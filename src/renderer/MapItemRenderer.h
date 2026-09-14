@@ -1,0 +1,34 @@
+#pragma once
+
+namespace RevisionEngine::util
+{
+class GameSettings;
+}
+
+namespace RevisionEngine
+{
+
+class EntityPlayer;
+class FontRenderer;
+class MapData;
+class RenderEngine;
+
+class MapItemRenderer
+{
+public:
+    MapItemRenderer(FontRenderer* fontrenderer, util::GameSettings* gamesettings, RenderEngine* renderengine);
+
+    void renderMap(EntityPlayer* entityplayer, RenderEngine* renderengine, MapData* mapdata);
+
+private:
+    MapItemRenderer(const MapItemRenderer&) = delete;
+    MapItemRenderer& operator=(const MapItemRenderer&) = delete;
+
+    int intArray[16384];
+    int bufferedImage;
+    util::GameSettings* gameSettings;
+    FontRenderer* fontRenderer;
+};
+
+} // namespace RevisionEngine
+

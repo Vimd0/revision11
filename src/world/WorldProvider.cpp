@@ -1,0 +1,207 @@
+#include "world/WorldProvider.h"
+#include "world/BiomeGenBase.h"
+#include "block/Block.h"
+#include "block/BlockGrass.h"
+#include "world/ChunkCoordinates.h"
+#include "world/ChunkProviderFlat.h"
+#include "world/ChunkProviderGenerate.h"
+#include "world/EnumWorldType.h"
+#include "world/IChunkProvider.h"
+#include "world/World.h"
+#include "world/WorldChunkManager.h"
+#include "world/WorldChunkManagerHell.h"
+#include "world/WorldInfo.h"
+#include "world/WorldProviderEnd.h"
+#include "world/WorldProviderHell.h"
+#include "world/WorldProviderSurface.h"
+#include "util/MathHelper.h"
+#include "util/Vec3D.h"
+
+#include <cmath>
+
+namespace RevisionEngine
+{
+
+WorldProvider::WorldProvider() : worldObj(nullptr), field_46067_b(EnumWorldType::DEFAULT), worldChunkMgr(nullptr), isAlternateDimension(false), isHellWorld(false), hasNoSky(false), lightBrightnessTable({}), worldType(0), colorsSunriseSunset({})
+{
+}
+
+void WorldProvider::registerWorld(World* world)
+{
+    worldObj = world;
+    field_46067_b = world->getWorldInfo()->func_46133_t();
+    registerWorldChunkManager();
+    generateLightBrightnessTable();
+}
+
+void WorldProvider::generateLightBrightnessTable()
+{
+    float f = 0.0f;
+    for (int i = 0; i <= 15; i++)
+    {
+        float f1 = 1.0f - (float)i / 15.0f;
+        lightBrightnessTable[i] = ((1.0f - f1) / (f1 * 3.0f + 1.0f)) * (1.0f - f) + f;
+    }
+}
+
+void WorldProvider::registerWorldChunkManager()
+{
+    if (worldObj->getWorldInfo()->func_46133_t() == EnumWorldType::FLAT)
+    {
+        worldChunkMgr = new WorldChunkManagerHell(BiomeGenBase::plains, 0.5f, 0.5f);
+    }
+    else
+    {
+        worldChunkMgr = new WorldChunkManager(worldObj);
+    }
+}
+
+IChunkProvider* WorldProvider::getChunkProvider()
+{
+    if (field_46067_b == EnumWorldType::FLAT)
+    {
+        return new ChunkProviderFlat(worldObj, worldObj->getWorldSeed(), worldObj->getWorldInfo()->isMapFeaturesEnabled());
+    }
+    else
+    {
+        return new ChunkProviderGenerate(worldObj, worldObj->getWorldSeed(), worldObj->getWorldInfo()->isMapFeaturesEnabled());
+    }
+}
+
+bool WorldProvider::canCoordinateBeSpawn(int i, int j)
+{
+    int k = worldObj->getFirstUncoveredBlock(i, j);
+    return k == Block::grass->blockID;
+}
+
+float WorldProvider::calculateCelestialAngle(std::int64_t l, float f)
+{
+    int i = (int)(l % 24000L);
+    float f1 = ((float)i + f) / 24000.0f - 0.25f;
+    if (f1 < 0.0f)
+    {
+        f1++;
+    }
+    if (f1 > 1.0f)
+    {
+        f1--;
+    }
+    float f2 = f1;
+    f1 = 1.0f - (float)((std::cos((double)f1 * 3.1415926535897931) + 1.0) / 2.0);
+    f1 = f2 + (f1 - f2) / 3.0f;
+    return f1;
+}
+
+int WorldProvider::func_40470_b(std::int64_t l, float f)
+{
+    (void)f;
+    return (int)(l / 24000L) % 8;
+}
+
+float* WorldProvider::calcSunriseSunsetColors(float f, float f1)
+{
+    (void)f1;
+    float f2 = 0.4f;
+    float f3 = RevisionEngine::util::MathHelper::cos(f * 3.141593f * 2.0f) - 0.0f;
+    float f4 = -0.0f;
+    if (f3 >= f4 - f2 && f3 <= f4 + f2)
+    {
+        float f5 = ((f3 - f4) / f2) * 0.5f + 0.5f;
+        float f6 = 1.0f - (1.0f - RevisionEngine::util::MathHelper::sin(f5 * 3.141593f)) * 0.99f;
+        f6 *= f6;
+        colorsSunriseSunset[0] = f5 * 0.3f + 0.7f;
+        colorsSunriseSunset[1] = f5 * f5 * 0.7f + 0.2f;
+        colorsSunriseSunset[2] = f5 * f5 * 0.0f + 0.2f;
+        colorsSunriseSunset[3] = f6;
+        return colorsSunriseSunset.data();
+    }
+    else
+    {
+        return nullptr;
+    }
+}
+
+RevisionEngine::util::Vec3D WorldProvider::getFogColor(float f, float f1)
+{
+    (void)f1;
+    float f2 = RevisionEngine::util::MathHelper::cos(f * 3.141593f * 2.0f) * 2.0f + 0.5f;
+    if (f2 < 0.0f)
+    {
+        f2 = 0.0f;
+    }
+    if (f2 > 1.0f)
+    {
+        f2 = 1.0f;
+    }
+    float f3 = 0.7529412f;
+    float f4 = 0.8470588f;
+    float f5 = 1.0f;
+    f3 *= f2 * 0.94f + 0.06f;
+    f4 *= f2 * 0.94f + 0.06f;
+    f5 *= f2 * 0.91f + 0.09f;
+    return RevisionEngine::util::Vec3D(f3, f4, f5);
+}
+
+bool WorldProvider::canRespawnHere()
+{
+    return true;
+}
+
+WorldProvider* WorldProvider::getProviderForDimension(int i)
+{
+    if (i == -1)
+    {
+        return new WorldProviderHell();
+    }
+    if (i == 0)
+    {
+        return new WorldProviderSurface();
+    }
+    if (i == 1)
+    {
+        return new WorldProviderEnd();
+    }
+    else
+    {
+        return nullptr;
+    }
+}
+
+float WorldProvider::getCloudHeight()
+{
+    return (float)worldObj->worldHeight;
+}
+
+bool WorldProvider::func_28112_c()
+{
+    return true;
+}
+
+ChunkCoordinates* WorldProvider::getEntrancePortalLocation()
+{
+    return nullptr;
+}
+
+int WorldProvider::func_46066_g()
+{
+    if (field_46067_b == EnumWorldType::FLAT)
+    {
+        return 4;
+    }
+    else
+    {
+        return worldObj->worldHeight / 2;
+    }
+}
+
+bool WorldProvider::func_46064_i()
+{
+    return field_46067_b != EnumWorldType::FLAT && !hasNoSky;
+}
+
+double WorldProvider::func_46065_j()
+{
+    return field_46067_b != EnumWorldType::FLAT ? 0.03125 : 1.0;
+}
+
+} // namespace RevisionEngine

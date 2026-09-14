@@ -1,0 +1,130 @@
+#include "GuiControls.h"
+
+#include "renderer/FontRenderer.h"
+#include "GuiSmallButton.h"
+#include "common/StringTranslate.h"
+
+#include "client/Minecraft.h"
+#include "util/GameSettings.h"
+#include "util/KeyBinding.h"
+
+namespace RevisionEngine
+{
+
+GuiControls::GuiControls(GuiScreen* parent, util::GameSettings* gamesettings) : parentScreen(parent), screenTitle("Controls"), options(gamesettings), buttonId(-1)
+{
+}
+
+static int getLeftColumnX(int screenWidth)
+{
+    return screenWidth / 2 - 155;
+}
+
+void GuiControls::initGui()
+{
+    StringTranslate* stringtranslate = StringTranslate::getInstance();
+    int colX = getLeftColumnX(width);
+    for (size_t j = 0; j < options->keyBindings.size(); j++)
+    {
+        controlList.push_back(new GuiSmallButton(static_cast<int>(j),colX + (static_cast<int>(j) % 2) * 160, height / 6 + 24 * (static_cast<int>(j) >> 1), 70, 20, options->getOptionDisplayString(static_cast<int>(j))));
+    }
+    controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + 168, stringtranslate->translateKey("gui.done")));
+    screenTitle = stringtranslate->translateKey("controls.title");
+}
+
+void GuiControls::actionPerformed(GuiButton* guibutton)
+{
+    // Java GuiControls.actionPerformed: refresh all display strings first
+    for (size_t i = 0; i < options->keyBindings.size(); i++)
+    {
+        controlList[i]->displayString = options->getOptionDisplayString(static_cast<int>(i));
+    }
+
+    if (guibutton->id == 200)
+    {
+        mc->displayGuiScreen(parentScreen);
+    }
+    else
+    {
+        // Start rebinding: set buttonId and show "> keybind <" prompt
+        buttonId = guibutton->id;
+        guibutton->displayString = std::string("> ") + options->getOptionDisplayString(guibutton->id) + " <";
+    }
+}
+
+void GuiControls::mouseClicked(int mouseX, int mouseY, int button)
+{
+    if (buttonId >= 0)
+    {
+        // Java GuiControls.mouseClicked: assign mouse button to the
+        // active binding. LWJGL button numbering: left=0, right=1,
+        // middle=2. The keybind keyCode is (lwjglButton - 100).
+        options->setKeyBinding(buttonId, -100 + button);
+        controlList[buttonId]->displayString = options->getOptionDisplayString(buttonId);
+        buttonId = -1;
+        util::KeyBinding::resetKeyBindingArrayAndHash();
+    }
+    else
+    {
+        GuiScreen::mouseClicked(mouseX, mouseY, button);
+    }
+}
+
+void GuiControls::keyTyped(char c, int keyCode)
+{
+    if (buttonId >= 0)
+    {
+        // Java GuiControls.keyTyped: assign the pressed key to the active binding.
+        options->setKeyBinding(buttonId, keyCode);
+        controlList[buttonId]->displayString = options->getOptionDisplayString(buttonId);
+        buttonId = -1;
+        util::KeyBinding::resetKeyBindingArrayAndHash();
+    }
+    else
+    {
+        GuiScreen::keyTyped(c, keyCode);
+    }
+}
+
+void GuiControls::drawScreen(int mouseX, int mouseY, float f)
+{
+    drawDefaultBackground();
+    drawCenteredString(fontRenderer, screenTitle, width / 2, 20, 0xffffff);
+    int colX = getLeftColumnX(width);
+    for (size_t l = 0; l < options->keyBindings.size(); l++)
+    {
+        bool conflict = false;
+        for (size_t i1 = 0; i1 < options->keyBindings.size(); i1++)
+        {
+            if (i1 != l && options->keyBindings[l]->keyCode == options->keyBindings[i1]->keyCode)
+            {
+                conflict = true;
+            }
+        }
+
+        int idx = static_cast<int>(l);
+        if (buttonId == idx)
+        {
+            // §f = white (0xffffff), §e = yellow (0xffff55)
+            controlList[idx]->displayString = "\xc2\xa7""f> \xc2\xa7""e??? \xc2\xa7""f<";
+        }
+        else if (conflict)
+        {
+            // §c = red (0xff5555)
+            controlList[idx]->displayString = std::string("\xc2\xa7""c") + options->getOptionDisplayString(idx);
+        }
+        else
+        {
+            controlList[idx]->displayString = options->getOptionDisplayString(idx);
+        }
+        // Draw key name label next to the button
+        drawString(fontRenderer, options->getKeyBindingDescription(idx),
+            colX + (idx % 2) * 160 + 70 + 6,
+            height / 6 + 24 * (idx >> 1) + 7,
+            -1);
+    }
+
+    GuiScreen::drawScreen(mouseX, mouseY, f);
+}
+
+} // namespace RevisionEngine

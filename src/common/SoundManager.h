@@ -1,0 +1,115 @@
+#pragma once
+
+#include <AL/al.h>
+#include <AL/alc.h>
+
+#include <filesystem>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "util/Random.h"
+
+namespace RevisionEngine::util
+{
+class GameSettings;
+}
+
+namespace RevisionEngine
+{
+
+class EntityLiving;
+class SoundPool;
+
+class SoundManager
+{
+public:
+    SoundManager();
+    ~SoundManager();
+
+    SoundManager(const SoundManager&) = delete;
+    SoundManager& operator=(const SoundManager&) = delete;
+
+    void loadSoundSettings(util::GameSettings* options);
+
+    // Total number of sound entries registered across all three pools.
+    int getTotalSoundCount() const;
+
+    void onSoundOptionsChanged();
+
+    void closeMinecraft();
+
+    // register sound files by category.
+    void addSound(const std::string& name, const std::filesystem::path& file);
+    void addStreaming(const std::string& name, const std::filesystem::path& file);
+    void addMusic(const std::string& name, const std::filesystem::path& file);
+
+    void loadSoundsFromDirectory(const std::filesystem::path& soundDir);
+
+    void playRandomMusicIfReady();
+
+    // from the player entity. Called every frame in the render loop under
+    // Profiler "sound".
+    void func_338_a(EntityLiving* entity, float partialTicks);
+
+    void playStreaming(const std::string& name, float x, float y, float z, float volume, float pitch);
+
+    void playSound(const std::string& name, float x, float y, float z, float volume, float pitch);
+
+    // portal trigger, etc.).
+    void playSoundFX(const std::string& name, float volume, float pitch);
+
+    // Decoded PCM audio buffer (all data decoded from OGG at load time).
+    // Public so decode helpers can reference the type.
+    struct DecodedAudio
+    {
+        std::vector<short> pcmData;
+        ALenum format;
+        ALsizei sampleRate;
+    };
+
+private:
+    // Per-source tracking for the fixed AL source pool.
+    struct AudioSource
+    {
+        ALuint sourceId;
+        ALuint bufferId;
+        std::string name;
+        bool active;
+    };
+
+    void initOpenAL();
+    void shutdownOpenAL();
+    DecodedAudio decodeOggFile(const std::filesystem::path& path);
+    DecodedAudio decodeWavFile(const std::filesystem::path& path);
+    int acquireSource(const std::string& name);
+    void stopSource(int index);
+    bool isSourcePlaying(int index);
+
+    static const int MAX_SOURCES = 32;
+    static const int BGMUSIC_SOURCE = 0;
+    static const int STREAMING_SOURCE = 1;
+    static const int SOUND_SOURCE_BASE = 2;
+    static const int SOUND_SOURCE_COUNT = 24;
+
+    ALCdevice* alDevice;
+    ALCcontext* alContext;
+    bool initialized;
+
+    SoundPool* soundPoolSounds;
+    SoundPool* soundPoolStreaming;
+    SoundPool* soundPoolMusic;
+
+    util::GameSettings* options;
+
+    AudioSource sources[MAX_SOURCES];
+    int latestSoundID;
+    int nextSoundSource;
+
+    // Music scheduler
+    int ticksBeforeMusic;
+    util::Random rand;
+};
+
+} // namespace RevisionEngine
+

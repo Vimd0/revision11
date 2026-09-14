@@ -1,0 +1,130 @@
+#include "world/GenLayer.h"
+
+#include "world/GenLayerDownfall.h"
+#include "world/GenLayerDownfallMix.h"
+#include "world/GenLayerHills.h"
+#include "world/GenLayerIsland.h"
+#include "world/GenLayerMushroomIsland.h"
+#include "world/GenLayerRiver.h"
+#include "world/GenLayerRiverInit.h"
+#include "world/GenLayerRiverMix.h"
+#include "world/GenLayerShore.h"
+#include "world/GenLayerSmooth.h"
+#include "world/GenLayerSmoothZoom.h"
+#include "world/GenLayerSnow.h"
+#include "world/GenLayerSwampRivers.h"
+#include "world/GenLayerTemperature.h"
+#include "world/GenLayerTemperatureMix.h"
+#include "world/GenLayerVillageLandscape.h"
+#include "world/GenLayerZoom.h"
+#include "world/GenLayerZoomFuzzy.h"
+#include "world/GenLayerZoomVoronoi.h"
+#include "world/LayerIsland.h"
+
+namespace RevisionEngine
+{
+
+std::array<GenLayer*, 5> GenLayer::func_35497_a(std::int64_t l)
+{
+    GenLayer* obj = new LayerIsland(1L);
+    obj = new GenLayerZoomFuzzy(2000L, obj);
+    obj = new GenLayerIsland(1L, obj);
+    obj = new GenLayerZoom(2001L, obj);
+    obj = new GenLayerIsland(2L, obj);
+    obj = new GenLayerSnow(2L, obj);
+    obj = new GenLayerZoom(2002L, obj);
+    obj = new GenLayerIsland(3L, obj);
+    obj = new GenLayerZoom(2003L, obj);
+    obj = new GenLayerIsland(4L, obj);
+    obj = new GenLayerMushroomIsland(5L, obj);
+    const int byte0 = 4;
+    GenLayer* obj1 = obj;
+    obj1 = GenLayerZoom::func_35515_a(1000L, obj1, 0);
+    obj1 = new GenLayerRiverInit(100L, obj1);
+    obj1 = GenLayerZoom::func_35515_a(1000L, obj1, byte0 + 2);
+    obj1 = new GenLayerRiver(1L, obj1);
+    obj1 = new GenLayerSmooth(1000L, obj1);
+    GenLayer* obj2 = obj;
+    obj2 = GenLayerZoom::func_35515_a(1000L, obj2, 0);
+    obj2 = new GenLayerVillageLandscape(200L, obj2);
+    obj2 = GenLayerZoom::func_35515_a(1000L, obj2, 2);
+    obj2 = new GenLayerHills(1000L, obj2);
+    GenLayer* obj3 = new GenLayerTemperature(obj2);
+    GenLayer* obj4 = new GenLayerDownfall(obj2);
+    for (int i = 0; i < byte0; i++)
+    {
+        obj2 = new GenLayerZoom(1000 + i, obj2);
+        if (i == 0)
+        {
+            obj2 = new GenLayerIsland(3L, obj2);
+        }
+        if (i == 1)
+        {
+            obj2 = new GenLayerShore(1000L, obj2);
+        }
+        if (i == 1)
+        {
+            obj2 = new GenLayerSwampRivers(1000L, obj2);
+        }
+        obj3 = new GenLayerSmoothZoom(1000 + i, obj3);
+        obj3 = new GenLayerTemperatureMix(obj3, obj2, i);
+        obj4 = new GenLayerSmoothZoom(1000 + i, obj4);
+        obj4 = new GenLayerDownfallMix(obj4, obj2, i);
+    }
+
+    obj2 = new GenLayerSmooth(1000L, obj2);
+    obj2 = new GenLayerRiverMix(100L, obj2, obj1);
+    GenLayerRiverMix* genlayerrivermix = static_cast<GenLayerRiverMix*>(obj2);
+    obj3 = GenLayerSmoothZoom::func_35517_a(1000L, obj3, 2);
+    obj4 = GenLayerSmoothZoom::func_35517_a(1000L, obj4, 2);
+    GenLayerZoomVoronoi* genlayerzoomvoronoi = new GenLayerZoomVoronoi(10L, obj2);
+    obj2->initWorldGenSeed(l);
+    obj3->initWorldGenSeed(l);
+    obj4->initWorldGenSeed(l);
+    genlayerzoomvoronoi->initWorldGenSeed(l);
+    return std::array<GenLayer*, 5>{obj2, genlayerzoomvoronoi, obj3, obj4, genlayerrivermix};
+}
+
+GenLayer::GenLayer(std::int64_t l) : worldGenSeed(0), chunkSeed(0), baseSeed(l)
+{
+    baseSeed *= baseSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL;
+    baseSeed += l;
+    baseSeed *= baseSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL;
+    baseSeed += l;
+    baseSeed *= baseSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL;
+    baseSeed += l;
+}
+
+void GenLayer::initWorldGenSeed(std::int64_t l)
+{
+    worldGenSeed = l;
+    if (parent != nullptr)
+    {
+        parent->initWorldGenSeed(l);
+    }
+    worldGenSeed = worldGenSeed * (worldGenSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL) + baseSeed;
+    worldGenSeed = worldGenSeed * (worldGenSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL) + baseSeed;
+    worldGenSeed = worldGenSeed * (worldGenSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL) + baseSeed;
+}
+
+void GenLayer::initChunkSeed(std::int64_t l, std::int64_t l1)
+{
+    chunkSeed = worldGenSeed;
+    chunkSeed = chunkSeed * (chunkSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL) + l;
+    chunkSeed = chunkSeed * (chunkSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL) + l1;
+    chunkSeed = chunkSeed * (chunkSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL) + l;
+    chunkSeed = chunkSeed * (chunkSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL) + l1;
+}
+
+int GenLayer::nextInt(int i)
+{
+    int j = static_cast<int>((chunkSeed >> 24) % static_cast<std::int64_t>(i));
+    if (j < 0)
+    {
+        j += i;
+    }
+    chunkSeed = chunkSeed * (chunkSeed * 0x5851f42d4c957f2dL + 0x14057b7ef767814fL) + worldGenSeed;
+    return j;
+}
+
+} // namespace RevisionEngine

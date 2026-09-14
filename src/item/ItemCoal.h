@@ -1,0 +1,16 @@
+#pragma once
+
+#include "item/Item.h"
+
+namespace RevisionEngine
+{
+
+class ItemCoal : public Item
+{
+public:
+    ItemCoal(int i);
+
+    std::string getItemNameIS(ItemStack* itemstack) override;
+};
+
+} // namespace RevisionEngine

@@ -1,0 +1,554 @@
+#include "gui/GuiContainer.h"
+
+#include "inventory/Container.h"
+#include "entity/EntityPlayer.h"
+#include "item/EnumRarity.h"
+#include "renderer/FontRenderer.h"
+#include "inventory/InventoryPlayer.h"
+#include "item/Item.h"
+#include "item/ItemStack.h"
+#include "renderer/OpenGlHelper.h"
+#include "entity/PlayerController.h"
+#include "renderer/RenderEngine.h"
+#include "renderer/RenderHelper.h"
+#include "renderer/RenderItem.h"
+#include "inventory/Slot.h"
+#include "common/StatCollector.h"
+#include "util/GameSettings.h"
+#include "platform/GL.h"
+
+#define SDL_MAIN_HANDLED
+#include <SDL2/SDL.h>
+
+#include <cstdio>
+#include <typeinfo>
+
+#include "client/Minecraft.h"
+
+namespace RevisionEngine
+{
+
+static RenderItem itemRender;
+static ItemStack* const zStack = new ItemStack(0, 0, 0);
+
+GuiContainer::GuiContainer(Container* container) : xSize(176), ySize(166), inventorySlots(container), guiLeft(0), guiTop(0), theSlot(nullptr), dragSplitting(false), ignoreMouseUp(true), dragSplittingLimit(0), clickedSlot(nullptr), isRightMouseClick(false), draggedStack(nullptr), returningStack(nullptr), returningStackDestSlot(nullptr), returningStackTime(0), returningStackSpeed(0), dragSplittingButton(0), dragSplittingRemnant(0), lastClickTime(0), lastClickSlot(nullptr), lastClickButton(0), doubleClick(false), shiftClickedSlot(nullptr), ownsContainer(true)
+{
+}
+
+GuiContainer::~GuiContainer()
+{
+    if (ownsContainer && inventorySlots != nullptr)
+    {
+        delete inventorySlots;
+        inventorySlots = nullptr;
+    }
+}
+
+void GuiContainer::initGui()
+{
+    GuiScreen::initGui();
+    std::fprintf(stderr, "Container screen: %s\n", typeid(*this).name());
+    mc->thePlayer->craftingInventory = inventorySlots;
+    guiLeft = (width - xSize) / 2;
+    guiTop = (height - ySize) / 2;
+}
+
+void GuiContainer::drawDefaultBackground()
+{
+    GuiScreen::drawDefaultBackground();
+}
+
+void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
+{
+    drawDefaultBackground();
+    int i = guiLeft;
+    int j = guiTop;
+    drawGuiContainerBackgroundLayer(partialTicks, mouseX, mouseY);
+
+    // func_41089_c sets up lighting in a rotated coordinate frame
+    // (-30° Y, 165° X) so block faces get correct directional shading.
+    RenderHelper::func_41089_c();
+    glPushMatrix();
+    glTranslatef(static_cast<float>(i), static_cast<float>(j), 0.0f);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    glEnable(32826);
+    theSlot = nullptr;
+
+    // Set lightmap to bright so slot items render at full brightness
+    int lightU = 240;
+    int lightV = 240;
+    OpenGlHelper::setLightmapTextureCoords(OpenGlHelper::lightmapEnabled,
+        static_cast<float>(lightU), static_cast<float>(lightV));
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
+    // Header text/labels drawn BEFORE the slot items and the dragged cursor
+    // item so block/item graphics composite on top of the title. Depth test is
+    // off so the labels stay legible everywhere; the items drawn afterwards
+    // pass GL_LEQUAL and overwrite them wherever they overlap.
+    glDisable(32826);
+    RenderHelper::disableStandardItemLighting();
+    glDisable(2929);
+    drawGuiContainerForegroundLayer(mouseX, mouseY);
+    glEnable(32826);
+    RenderHelper::func_41089_c();
+    glEnable(2929);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
+    for (int k = 0; k < inventorySlots->inventorySlots.size(); k++)
+    {
+        Slot* slot1 = inventorySlots->inventorySlots[k];
+        drawSlot(slot1);
+
+        if (isPointInRegion(slot1->xDisplayPosition, slot1->yDisplayPosition, 16, 16, mouseX, mouseY))
+        {
+            theSlot = slot1;
+            glDisable(2896);
+            glDisable(2929);
+            int l1 = slot1->xDisplayPosition;
+            int i2 = slot1->yDisplayPosition;
+            drawGradientRect(l1, i2, l1 + 16, i2 + 16, 0x80ffffff, 0x80ffffff);
+            glEnable(2896);
+            glEnable(2929);
+        }
+    }
+
+    // Cursor item (held item following mouse)
+    InventoryPlayer* inventoryplayer = mc->thePlayer->inventory;
+    ItemStack* heldItem = inventoryplayer->getItemStack();
+    if (heldItem != nullptr)
+    {
+        glTranslatef(0.0f, 0.0f, 32.0f);
+        zLevel = 200.0f;
+        itemRender.zLevel = 200.0f;
+        itemRender.renderItemIntoGUI(fontRenderer, mc->renderEngine,
+            heldItem, mouseX - i - 8, mouseY - j - 8);
+        itemRender.renderItemOverlayIntoGUI(fontRenderer, mc->renderEngine,
+            heldItem, mouseX - i - 8, mouseY - j - 8);
+        zLevel = 0.0f;
+        itemRender.zLevel = 0.0f;
+    }
+
+    // GL state cleanup before the tooltip pass (header text was already
+    // drawn before the slot items above, so no text needs lighting/depth here).
+    glDisable(32826);
+    RenderHelper::disableStandardItemLighting();
+    glDisable(2896);
+    glDisable(2929);
+
+    // tooltip (inside matrix, zLevel=300)
+    if (inventoryplayer->getItemStack() == nullptr && theSlot != nullptr && theSlot->getHasStack())
+    {
+        renderTooltip(mouseX, mouseY);
+    }
+
+    glPopMatrix();
+    GuiScreen::drawScreen(mouseX, mouseY, partialTicks);
+    glEnable(2896);
+    glEnable(2929);
+}
+
+void GuiContainer::drawGuiContainerForegroundLayer(int, int)
+{
+}
+
+bool GuiContainer::isPointInRegion(int rectX, int rectY, int rectW, int rectH, int pointX, int pointY)
+{
+    int i1 = pointX - guiLeft;
+    int j1 = pointY - guiTop;
+    return i1 >= rectX - 1 && i1 < rectX + rectW + 1 && j1 >= rectY - 1 && j1 < rectY + rectH + 1;
+}
+
+Slot* GuiContainer::getSlotAtPosition(int x, int y)
+{
+    for (int i = 0; i < inventorySlots->inventorySlots.size(); i++)
+    {
+        Slot* slot = inventorySlots->inventorySlots[i];
+        if (isPointInRegion(slot->xDisplayPosition, slot->yDisplayPosition, 16, 16, x, y))
+        {
+            return slot;
+        }
+    }
+    return nullptr;
+}
+
+void GuiContainer::drawSlot(Slot* slot)
+{
+    int i = slot->xDisplayPosition;
+    int j = slot->yDisplayPosition;
+    ItemStack* itemstack = slot->getStack();
+
+    if (slot == clickedSlot && !dragSplittingSlots.empty() && dragSplitting)
+    {
+        itemstack = nullptr;
+    }
+    else if (returningStack != nullptr && slot == returningStackDestSlot && returningStack != nullptr)
+    {
+        itemstack = returningStack;
+    }
+
+    zLevel = 100.0f;
+    itemRender.zLevel = 100.0f;
+
+    if (itemstack == nullptr)
+    {
+        int k = slot->getBackgroundIconIndex();
+        if (k >= 0)
+        {
+            // empty slot — just toggle GL_LIGHTING, no GL_BLEND/DEPTH changes
+            glDisable(2896);
+            glBindTexture(3553, mc->renderEngine->getTexture("/gui/items.png"));
+            drawTexturedModalRect(i, j, k % 16 * 16, k / 16 * 16, 16, 16);
+            glEnable(2896);
+        }
+    }
+    else
+    {
+        itemRender.renderItemIntoGUI(fontRenderer, mc->renderEngine, itemstack, i, j);
+        itemRender.renderItemOverlayIntoGUI(fontRenderer, mc->renderEngine, itemstack, i, j);
+    }
+
+    if (!slot->isEnabled())
+    {
+        RenderHelper::disableStandardItemLighting();
+        glDisable(2929);
+        drawRect(i, j, i + 16, j + 16, 0x80FF0000);
+        glEnable(2929);
+        RenderHelper::enableStandardItemLighting();
+    }
+
+    itemRender.zLevel = 0.0f;
+    zLevel = 0.0f;
+}
+
+void GuiContainer::drawItemStack(ItemStack* itemstack, int x, int y, const std::string& altText)
+{
+    glTranslatef(0.0f, 0.0f, 32.0f);
+    zLevel = 200.0f;
+    itemRender.zLevel = 200.0f;
+    itemRender.renderItemIntoGUI(fontRenderer, mc->renderEngine, itemstack, x, y);
+    itemRender.renderItemOverlayIntoGUI(fontRenderer, mc->renderEngine, itemstack, x, y, altText);
+    itemRender.zLevel = 0.0f;
+    zLevel = 0.0f;
+    glTranslatef(0.0f, 0.0f, -32.0f);
+}
+
+void GuiContainer::mouseClicked(int mouseX, int mouseY, int mouseButton)
+{
+    // compute shift, call handleMouseClick. All inventory manipulation
+    // happens inside Container::slotClick via handleMouseClick→windowClick.
+    if (mouseButton == 0 || mouseButton == 1)
+    {
+        Slot* slot = getSlotAtPosition(mouseX, mouseY);
+        int l = guiLeft;
+        int i1 = guiTop;
+        bool flag = mouseX < l || mouseY < i1 || mouseX >= l + xSize || mouseY >= i1 + ySize;
+        int j1 = -1;
+        if (slot != nullptr)
+        {
+            j1 = slot->slotNumber;
+        }
+        if (flag)
+        {
+            j1 = -999;
+        }
+        if (j1 != -1)
+        {
+            bool flag1 = j1 != -999 && (getModifiers() & 1);
+            handleMouseClick(slot, j1, mouseButton, flag1);
+        }
+    }
+}
+
+void GuiContainer::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    (void)mouseX;
+    (void)mouseY;
+    if (button != -1 && (button == 0 || button == 1))
+    {
+        if (dragSplitting)
+        {
+            // Finalize drag-splitting
+            dragSplitting = false;
+            if (!dragSplittingSlots.empty())
+            {
+                // Drop remaining on ground
+                ItemStack* remaining = mc->thePlayer->inventory->getItemStack();
+                if (remaining != nullptr)
+                {
+                    mc->thePlayer->dropPlayerItem(remaining);
+                    mc->thePlayer->inventory->setItemStack(nullptr);
+                }
+            }
+            dragSplittingSlots.clear();
+        }
+
+        // Handle returning stack animation
+        if (returningStack != nullptr)
+        {
+            returningStack = nullptr;
+            returningStackDestSlot = nullptr;
+            returningStackTime = 0;
+        }
+    }
+}
+
+void GuiContainer::mouseClickMove(int mouseX, int mouseY, int clickedButton, long /*timeSinceLastClick*/)
+{
+    Slot* slot = getSlotAtPosition(mouseX, mouseY);
+    ItemStack* itemstack = mc->thePlayer->inventory->getItemStack();
+
+    if (dragSplitting && slot != nullptr && itemstack != nullptr && clickedButton == 0)
+    {
+        // Distribute items from cursor across drag-splitting slots
+        if (dragSplittingSlots.size() > 0)
+        {
+            int itemsPerSlot = dragSplittingRemnant / static_cast<int>(dragSplittingSlots.size());
+
+            for (Slot* splitSlot : dragSplittingSlots)
+            {
+                if (splitSlot != nullptr && splitSlot->isEnabled() && splitSlot->getHasStack() &&
+                    splitSlot->getStack()->itemID == itemstack->itemID &&
+                    (!itemstack->getHasSubtypes() || splitSlot->getStack()->getItemDamage() == itemstack->getItemDamage()) &&
+                    ItemStack::func_46154_a(splitSlot->getStack(), itemstack))
+                {
+                    int targetSize = splitSlot->getStack()->stackSize + itemsPerSlot;
+                    if (targetSize > dragSplittingLimit)
+                    {
+                        targetSize = dragSplittingLimit;
+                    }
+                    if (targetSize < itemstack->stackSize)
+                    {
+                        dragSplittingRemnant += targetSize;
+                    }
+                    splitSlot->putStack(new ItemStack(itemstack->itemID, targetSize, itemstack->getItemDamage()));
+                }
+            }
+
+            if (itemstack->stackSize != dragSplittingRemnant)
+            {
+                dragSplittingRemnant = itemstack->stackSize - dragSplittingRemnant;
+            }
+            dragSplittingRemnant = func_85144_a(dragSplittingRemnant);
+        }
+
+        // Start tracking this slot if not already in the set
+        if (slot->isEnabled() && !dragSplittingSlots.empty())
+        {
+            dragSplittingSlots.insert(slot);
+        }
+    }
+}
+
+void GuiContainer::keyTyped(char, int keyCode)
+{
+    if (keyCode == 1 || keyCode == mc->gameSettings->keyBindInventory->keyCode)
+    {
+        mc->thePlayer->closeScreen();
+        if (mc->currentScreen == nullptr && inventorySlots == nullptr)
+        {
+            return;
+        }
+    }
+
+    if (theSlot != nullptr && theSlot->getHasStack() && keyCode == 57)
+    {
+        if (mc->thePlayer->inventory->getItemStack() != nullptr)
+        {
+            handleMouseClick(theSlot, theSlot->slotNumber, 0, true);
+        }
+        else
+        {
+            handleMouseClick(theSlot, theSlot->slotNumber, 0, false);
+        }
+        return;
+    }
+
+    if (theSlot != nullptr && theSlot->getHasStack())
+    {
+        if (keyCode == mc->gameSettings->keyBindPickBlock->keyCode)
+        {
+            // Pick block: deferred to creative mode
+        }
+    }
+}
+
+void GuiContainer::updateScreen()
+{
+    GuiScreen::updateScreen();
+    if (mc->thePlayer != nullptr && !mc->thePlayer->isEntityAlive())
+    {
+        mc->thePlayer->closeScreen();
+    }
+}
+
+void GuiContainer::onGuiClosed()
+{
+    if (mc->thePlayer != nullptr && inventorySlots != nullptr)
+    {
+        inventorySlots->onCraftGuiClosed(mc->thePlayer);
+        mc->playerController->func_20086_a(inventorySlots->windowId, mc->thePlayer);
+        if (ownsContainer)
+        {
+            delete inventorySlots;
+            inventorySlots = nullptr;
+        }
+    }
+    // Drop every cached pointer that references the reclaimed container's
+    // slots/stacks so a stray queued keyTyped/mouse event can never dereference
+    // a freed Slot (defensive: drawScreen would re-derive theSlot anyway).
+    theSlot = nullptr;
+    clickedSlot = nullptr;
+    lastClickSlot = nullptr;
+    returningStackDestSlot = nullptr;
+    draggedStack = nullptr;
+    returningStack = nullptr;
+    shiftClickedSlot = nullptr;
+    dragSplittingSlots.clear();
+}
+
+bool GuiContainer::doesGuiPauseGame()
+{
+    return false;
+}
+
+void GuiContainer::handleMouseClick(Slot* slot, int slotId, int mouseButton, bool shift)
+{
+    if (slot != nullptr)
+    {
+        slotId = slot->slotNumber;
+    }
+    mc->playerController->windowClick(inventorySlots->windowId, slotId, mouseButton, shift, mc->thePlayer);
+}
+
+int GuiContainer::getModifiers()
+{
+    int mods = 0;
+    SDL_Keymod sdlMods = SDL_GetModState();
+    if (sdlMods & (KMOD_LSHIFT | KMOD_RSHIFT)) mods |= 1;
+    if (sdlMods & (KMOD_LCTRL | KMOD_RCTRL)) mods |= 2;
+    if (sdlMods & (KMOD_LALT | KMOD_RALT)) mods |= 4;
+    return mods;
+}
+
+void GuiContainer::updateCraftingInventorySlot(Container*, int, ItemStack*)
+{
+}
+
+void GuiContainer::updateCraftingInventoryInfo(Container*, int, int)
+{
+}
+
+void GuiContainer::func_85141_a(ItemStack*, int, int, bool)
+{
+    // Deferred: creative inventory drag-splitting tooltip
+}
+
+int GuiContainer::func_85144_a(int i)
+{
+    if (dragSplitting)
+    {
+        ItemStack* held = mc->thePlayer->inventory->getItemStack();
+        if (held != nullptr)
+        {
+            int maxStack = held->getMaxStackSize();
+            if (i > maxStack)
+            {
+                i = maxStack;
+            }
+        }
+    }
+    return i;
+}
+
+void GuiContainer::renderTooltip(int mouseX, int mouseY)
+{
+    if (theSlot == nullptr || !theSlot->getHasStack())
+    {
+        return;
+    }
+
+    ItemStack* itemstack = theSlot->getStack();
+    std::vector<std::string> textLines = itemstack->getItemNameandInformation();
+
+    if (textLines.empty())
+    {
+        return;
+    }
+
+    int rarityColor = enumRarityColor(itemstack->func_40707_s());
+    const std::string hex = "0123456789abcdef";
+    for (std::size_t i = 0; i < textLines.size(); i++)
+    {
+        if (i == 0)
+        {
+            textLines[i] = "\247" + std::string(1, hex[static_cast<std::size_t>(rarityColor & 0xF)]) + textLines[i];
+        }
+        else
+        {
+            textLines[i] = "\247" "7" + textLines[i];
+        }
+    }
+
+    drawHoveringText(textLines, mouseX - guiLeft, mouseY - guiTop, fontRenderer);
+}
+
+void GuiContainer::drawHoveringText(const std::vector<std::string>& textLines, int x, int y, FontRenderer* font)
+{
+    if (textLines.empty())
+    {
+        return;
+    }
+
+    int i = 0;
+    for (const auto& line : textLines)
+    {
+        int j = font->getStringWidth(line);
+        if (j > i)
+        {
+            i = j;
+        }
+    }
+
+    int k = x + 12;
+    int l = y - 12;
+    int i1 = 8;
+    if (textLines.size() > 1)
+    {
+        i1 += 2 + (static_cast<int>(textLines.size()) - 1) * 10;
+    }
+
+    float f = zLevel;
+    zLevel = 300.0f;
+    itemRender.zLevel = 300.0f;
+
+    int j1 = -267386864;
+    drawGradientRect(k - 3, l - 4, k + i + 3, l - 3, j1, j1);
+    drawGradientRect(k - 3, l + i1 + 3, k + i + 3, l + i1 + 4, j1, j1);
+    drawGradientRect(k - 3, l - 3, k + i + 3, l + i1 + 3, j1, j1);
+    drawGradientRect(k - 4, l - 3, k - 3, l + i1 + 3, j1, j1);
+    drawGradientRect(k + i + 3, l - 3, k + i + 4, l + i1 + 3, j1, j1);
+
+    int l1 = 1347420415;
+    int j2 = (l1 & 0xfefefe) >> 1 | l1 & 0xff000000;
+    drawGradientRect(k - 3, (l - 3) + 1, (k - 3) + 1, (l + i1 + 3) - 1, l1, j2);
+    drawGradientRect(k + i + 2, (l - 3) + 1, k + i + 3, (l + i1 + 3) - 1, l1, j2);
+    drawGradientRect(k - 3, l - 3, k + i + 3, (l - 3) + 1, l1, l1);
+    drawGradientRect(k - 3, l + i1 + 2, k + i + 3, l + i1 + 3, j2, j2);
+
+    int k1 = -1;
+    for (int i2 = 0; i2 < static_cast<int>(textLines.size()); i2++)
+    {
+        font->drawStringWithShadow(textLines[i2], k, l, k1);
+        if (i2 == 0)
+        {
+            l += 2;
+        }
+        l += 10;
+    }
+
+    zLevel = f;
+    itemRender.zLevel = 0.0f;
+}
+
+} // namespace RevisionEngine
+

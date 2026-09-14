@@ -1,0 +1,75 @@
+#pragma once
+
+#define SDL_MAIN_HANDLED
+
+#include <SDL2/SDL.h>
+
+#include <array>
+#include <string>
+#include <vector>
+
+namespace RevisionEngine::platform
+{
+
+class Window
+{
+public:
+    Window();
+    ~Window();
+
+    Window(const Window&) = delete;
+    Window& operator=(const Window&) = delete;
+
+    bool init(int width, int height, const std::string& title);
+    void destroy();
+
+    void pollEvents();
+    bool shouldClose() const { return closed; }
+    void swapBuffers() const;
+
+    int getWidth() const { return width; }
+    int getHeight() const { return height; }
+
+    bool hasFocus() const { return focused; }
+
+    bool isKeyPressed(int key) const;
+    bool isMouseButtonDown(int button) const;
+    std::array<bool, 512> getKeySnapshot() const { return keys; }
+    std::array<bool, 8> getButtonSnapshot() const { return mouseButtons; }
+    void getMousePosition(int& x, int& y) const;
+    void centerMouse();
+    int getMouseDX() const { return mouseDX; }
+    int getMouseDY() const { return mouseDY; }
+    int getMouseDWheel() const { return mouseDWheel; }
+    void setRelativeMouse(bool enabled);
+
+    void consumeTextInput(std::string& out);
+
+    bool toggleFullscreen();
+    bool isFullscreen() const { return fullscreen; }
+
+    std::string getClipboardString() const;
+
+    const SDL_Event& getLastEvent() const { return lastEvent; }
+
+private:
+    SDL_Window* window;
+    SDL_GLContext glContext;
+    int width;
+    int height;
+    bool closed;
+    bool focused;
+    bool fullscreen;
+    bool mouseCaptured;
+    std::array<bool, 512> keys;
+    std::array<bool, 8> mouseButtons;
+    int mouseX;
+    int mouseY;
+    int mouseDX;
+    int mouseDY;
+    int mouseDWheel;
+    SDL_Event lastEvent;
+    std::vector<char> textInputBuffer;
+};
+
+} // namespace RevisionEngine::platform

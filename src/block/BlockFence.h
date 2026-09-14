@@ -1,0 +1,23 @@
+﻿#pragma once
+
+#include "block/Block.h"
+
+namespace RevisionEngine
+{
+
+class BlockFence : public Block
+{
+    friend class Block;
+public:
+    BlockFence(int i, int j);
+    BlockFence(int i, int j, Material* material);
+
+    void setBlockBoundsBasedOnState(IBlockAccess* iblockaccess, int i, int j, int k) override;
+    bool isOpaqueCube() override;
+    bool renderAsNormalBlock() override;
+    int getRenderType() override;
+    bool isFenceAt(IBlockAccess* iblockaccess, int i, int j, int k);
+    virtual RevisionEngine::util::AxisAlignedBB* getCollisionBoundingBoxFromPool(World* world, int i, int j, int k) override;
+};
+
+} // namespace RevisionEngine

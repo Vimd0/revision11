@@ -1,0 +1,21 @@
+#pragma once
+
+#include "item/ItemTool.h"
+
+#include <vector>
+
+namespace RevisionEngine
+{
+
+class ItemAxe : public ItemTool
+{
+public:
+    ItemAxe(int i, EnumToolMaterial enumtoolmaterial);
+
+    float getStrVsBlock(ItemStack* itemstack, Block* block) override;
+
+private:
+    static std::vector<Block*> blocksEffectiveAgainst;
+};
+
+} // namespace RevisionEngine

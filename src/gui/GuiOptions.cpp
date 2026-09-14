@@ -1,0 +1,116 @@
+#include "GuiOptions.h"
+
+#include "renderer/FontRenderer.h"
+#include "GuiControls.h"
+#include "GuiLanguage.h"
+#include "GuiSmallButton.h"
+#include "GuiSlider.h"
+#include "GuiVideoSettings.h"
+#include "common/StatCollector.h"
+#include "common/StringTranslate.h"
+
+#include "client/Minecraft.h"
+#include "util/EnumOptions.h"
+#include "util/GameSettings.h"
+#include "world/World.h"
+#include "world/WorldInfo.h"
+
+namespace RevisionEngine
+{
+
+static util::EnumOptions relevantOptions[] = {util::EnumOptions::Music, util::EnumOptions::Sound, util::EnumOptions::InvertMouse, util::EnumOptions::Sensitivity, util::EnumOptions::Fov, util::EnumOptions::Difficulty
+};
+
+GuiOptions::GuiOptions(GuiScreen* parent, util::GameSettings* gamesettings) : parentScreen(parent), screenTitle("Options"), options(gamesettings)
+{
+}
+
+void GuiOptions::initGui()
+{
+    StringTranslate* stringtranslate = StringTranslate::getInstance();
+    screenTitle = stringtranslate->translateKey("options.title");
+    int i = 0;
+    constexpr int numOptions = sizeof(relevantOptions) / sizeof(relevantOptions[0]);
+    for (int k = 0; k < numOptions; k++)
+    {
+        util::EnumOptions enumoptions = relevantOptions[k];
+        if (!util::isFloatOption(enumoptions))
+        {
+            GuiSmallButton* btn = new GuiSmallButton(
+                static_cast<int>(enumoptions),
+                (width / 2 - 155) + (i % 2) * 160,
+                height / 6 + 24 * (i >> 1),
+                &relevantOptions[k],
+                options->getKeyBinding(enumoptions));
+            // Disable difficulty button in hardcore mode
+            if (enumoptions == util::EnumOptions::Difficulty
+                && mc->theWorld != nullptr
+                && mc->theWorld->getWorldInfo()->isHardcoreModeEnabled())
+            {
+                btn->enabled = false;
+                btn->displayString = std::string(StatCollector::translateToLocal("options.difficulty")) + ": " + StatCollector::translateToLocal("options.difficulty.hardcore");
+            }
+            controlList.push_back(btn);
+        }
+        else
+        {
+            // Float: GuiSlider with drag-to-set value
+            controlList.push_back(new GuiSlider(static_cast<int>(enumoptions), (width / 2 - 155) + (i % 2) * 160, height / 6 + 24 * (i >> 1), &relevantOptions[k], options->getKeyBinding(enumoptions), options->getOptionFloatValue(enumoptions)));
+        }
+        i++;
+    }
+
+    controlList.push_back(new GuiButton(101, width / 2 - 100, (height / 6 + 96) - 6, stringtranslate->translateKey("options.video")));
+    controlList.push_back(new GuiButton(100, width / 2 - 100, (height / 6 + 120) - 6, stringtranslate->translateKey("options.controls")));
+    controlList.push_back(new GuiButton(102, width / 2 - 100, (height / 6 + 144) - 6, stringtranslate->translateKey("options.language")));
+    controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + 168, stringtranslate->translateKey("gui.done")));
+}
+
+void GuiOptions::actionPerformed(GuiButton* guibutton)
+{
+    if (!guibutton->enabled)
+    {
+        return;
+    }
+    if (guibutton->id < 100 && dynamic_cast<GuiSmallButton*>(guibutton) != nullptr)
+    {
+        GuiSmallButton* smallbtn = static_cast<GuiSmallButton*>(guibutton);
+        options->setOptionValue(*smallbtn->returnEnumOptions(), 1);
+        guibutton->displayString = options->getKeyBinding(
+            util::enumOptionsFromOrdinal(guibutton->id));
+    }
+    if (guibutton->id == 101)
+    {
+        // Video Settings
+        mc->gameSettings->saveOptions();
+        mc->displayGuiScreen(new GuiVideoSettings(this, options));
+    }
+    if (guibutton->id == 100)
+    {
+        // Controls
+        mc->gameSettings->saveOptions();
+        mc->displayGuiScreen(new GuiControls(this, options));
+    }
+    if (guibutton->id == 102)
+    {
+        // Language
+        mc->gameSettings->saveOptions();
+        mc->displayGuiScreen(new GuiLanguage(this, options));
+    }
+    if (guibutton->id == 200)
+    {
+        // Done — save and return to parent screen
+        mc->gameSettings->saveOptions();
+        mc->displayGuiScreen(parentScreen);
+    }
+}
+
+void GuiOptions::drawScreen(int mouseX, int mouseY, float f)
+{
+    drawDefaultBackground();
+    drawCenteredString(fontRenderer, screenTitle, width / 2, 20, 0xffffff);
+    GuiScreen::drawScreen(mouseX, mouseY, f);
+}
+
+} // namespace RevisionEngine
+

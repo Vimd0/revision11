@@ -1,0 +1,21 @@
+#pragma once
+
+#include "entity/EntityMob.h"
+
+namespace RevisionEngine
+{
+
+class EntityGiantZombie : public EntityMob
+{
+public:
+    explicit EntityGiantZombie(World* world);
+
+    const std::string getEntityString() override;
+    int getMaxHealth() override;
+    float getBlockPathWeight(int i, int j, int k) override;
+
+protected:
+    void entityInit() override;
+};
+
+} // namespace RevisionEngine

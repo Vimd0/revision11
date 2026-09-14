@@ -1,0 +1,33 @@
+﻿#pragma once
+
+#include "block/Block.h"
+
+#include <string>
+
+namespace RevisionEngine
+{
+
+class BlockStep : public Block
+{
+    friend class Block;
+public:
+    static const std::string blockStepTypes[6];
+
+    BlockStep(int i, bool flag);
+
+    int getBlockTextureFromSideAndMetadata(int i, int j) override;
+    int getBlockTextureFromSide(int i) override;
+    bool isOpaqueCube() override;
+    int idDropped(int i, RevisionEngine::util::Random& random, int j) override;
+    int quantityDropped(RevisionEngine::util::Random& random) override;
+    bool renderAsNormalBlock() override;
+
+protected:
+    int damageDropped(int i) override;
+    ItemStack* createStackedBlock(int i) override;
+
+private:
+    bool blockType;
+};
+
+} // namespace RevisionEngine

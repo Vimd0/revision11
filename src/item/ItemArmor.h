@@ -1,0 +1,29 @@
+#pragma once
+
+#include "item/Item.h"
+#include "item/EnumArmorMaterial.h"
+
+#include <array>
+
+namespace RevisionEngine
+{
+
+class ItemArmor : public Item
+{
+public:
+    ItemArmor(int i, EnumArmorMaterial enumarmormaterial, int j, int k);
+
+    int getItemEnchantability() override;
+
+    static const std::array<int, 4>& getMaxDamageArray();
+
+    const int armorType;
+    const int damageReduceAmount;
+    const int renderIndex;
+
+private:
+    static const std::array<int, 4> maxDamageArray;
+    const EnumArmorMaterial material;
+};
+
+} // namespace RevisionEngine

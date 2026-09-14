@@ -1,0 +1,60 @@
+#pragma once
+
+#include "Gui.h"
+
+#include <string>
+#include <vector>
+
+namespace RevisionEngine::client
+{
+class Minecraft;
+}
+
+namespace RevisionEngine
+{
+
+class FontRenderer;
+class GuiButton;
+class GuiParticle;
+
+class GuiScreen : public Gui
+{
+public:
+    GuiScreen();
+    virtual ~GuiScreen();
+
+    virtual void drawScreen(int mouseX, int mouseY, float partialTicks);
+    virtual void keyTyped(char c, int keyCode);
+    static std::string getClipboardString();
+    virtual void mouseClicked(int mouseX, int mouseY, int button);
+    virtual void mouseMovedOrUp(int mouseX, int mouseY, int button);
+    virtual void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick);
+    virtual void actionPerformed(GuiButton* button);
+    void setWorldAndResolution(class client::Minecraft* minecraft, int width, int height);
+    virtual void initGui();
+    void handleInput();
+    virtual void handleMouseInput();
+    virtual void handleKeyboardInput();
+    virtual void updateScreen();
+    virtual void onGuiClosed();
+    virtual void drawDefaultBackground();
+    void drawWorldBackground(int tint);
+    void drawBackground(int tint);
+    virtual bool doesGuiPauseGame();
+    virtual void deleteWorld(bool flag, int index);
+    virtual void selectNextField();
+
+    client::Minecraft* mc;
+    int width;
+    int height;
+    std::vector<GuiButton*> controlList;
+    bool allowUserInput;
+    FontRenderer* fontRenderer;
+    GuiParticle* guiParticles;
+
+private:
+    GuiButton* selectedButton;
+};
+
+} // namespace RevisionEngine
+

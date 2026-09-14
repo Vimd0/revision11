@@ -1,0 +1,33 @@
+#pragma once
+
+#include "gui/GuiScreen.h"
+
+#include <string>
+
+namespace RevisionEngine
+{
+
+class TileEntitySign;
+
+class GuiEditSign : public GuiScreen
+{
+public:
+    explicit GuiEditSign(TileEntitySign* tileentitysign);
+
+    void initGui() override;
+    void onGuiClosed() override;
+    void updateScreen() override;
+    void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+
+protected:
+    void keyTyped(char c, int keyCode) override;
+    void actionPerformed(GuiButton* button) override;
+
+private:
+    std::string screenTitle;
+    TileEntitySign* entitySign;
+    int updateCounter;
+    int editLine;
+};
+
+} // namespace RevisionEngine

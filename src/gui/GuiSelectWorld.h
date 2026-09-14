@@ -1,0 +1,72 @@
+#pragma once
+
+#include "GuiScreen.h"
+#include "GuiSlot.h"
+
+#include <string>
+#include <vector>
+
+namespace RevisionEngine::client
+{
+class Minecraft;
+}
+
+namespace RevisionEngine
+{
+
+class GuiButton;
+class SaveFormatComparator;
+class Tessellator;
+
+class GuiWorldSlot : public GuiSlot
+{
+public:
+    GuiWorldSlot(class GuiSelectWorld* parent, client::Minecraft* minecraft, int width, int height, int top, int bottom, int slotHeight);
+
+protected:
+    int getSize() override;
+    void elementClicked(int index, bool doubleClick) override;
+    bool isSelected(int index) override;
+    void drawBackground() override;
+    void drawSlot(int index, int x, int y, int slotWidth, Tessellator* tessellator) override;
+
+private:
+    class GuiSelectWorld* selectWorld;
+    int selectedWorld;
+};
+
+class GuiSelectWorld : public GuiScreen
+{
+    friend class GuiWorldSlot;
+public:
+    explicit GuiSelectWorld(GuiScreen* parent);
+    virtual ~GuiSelectWorld();
+
+    void initGui() override;
+    void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+    void actionPerformed(GuiButton* button) override;
+    void deleteWorld(bool flag, int index) override;
+    bool doesGuiPauseGame() override;
+
+    // Accessed by GuiWorldSlot
+    std::vector<SaveFormatComparator*> saveList;
+    std::string localizedGameModeText[3];
+    std::string localizedMustConvertText;
+    std::string localizedWorldText;
+
+private:
+    void loadSaves();
+    void selectWorld(int i);
+
+    GuiScreen* parentScreen;
+    std::string screenTitle;
+    bool selected;
+    int selectedWorld;
+    GuiWorldSlot* worldSlotContainer;
+    GuiButton* buttonRename;
+    GuiButton* buttonSelect;
+    GuiButton* buttonDelete;
+};
+
+} // namespace RevisionEngine
+

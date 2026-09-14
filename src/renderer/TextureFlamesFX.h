@@ -1,0 +1,20 @@
+#pragma once
+
+#include "renderer/TextureFX.h"
+
+namespace RevisionEngine
+{
+
+class TextureFlamesFX : public TextureFX
+{
+public:
+    explicit TextureFlamesFX(int i);
+
+    void onTick() override;
+
+protected:
+    float field_1133_g[320];
+    float field_1132_h[320];
+};
+
+} // namespace RevisionEngine

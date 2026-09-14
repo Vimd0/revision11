@@ -1,0 +1,1120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="ASan|x64">
+      <Configuration>ASan</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{B1A2C3D4-E5F6-7890-ABCD-EF1234567890}</ProjectGuid>
+    <RootNamespace>Revision11</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>Revision11</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ASan|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;GLEW_STATIC;_CRT_SECURE_NO_WARNINGS;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\src;$(ProjectDir)..\..\external\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\Win32;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
+    </Link>
+    <PostBuildEvent>
+      <Command>xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\SDL2.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\OpenAL32.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\soft_oal.dll" "$(OutDir)"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <Optimization>MaxSpeed</Optimization>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <SDLCheck>false</SDLCheck>
+      <BufferSecurityCheck>false</BufferSecurityCheck>
+      <PreprocessorDefinitions>NDEBUG;GLEW_STATIC;_CRT_SECURE_NO_WARNINGS;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\src;$(ProjectDir)..\..\external\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\Win32;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
+    </Link>
+    <PostBuildEvent>
+      <Command>xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\SDL2.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\OpenAL32.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\soft_oal.dll" "$(OutDir)"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;GLEW_STATIC;_CRT_SECURE_NO_WARNINGS;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\src;$(ProjectDir)..\..\external\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
+    </Link>
+    <PostBuildEvent>
+      <Command>xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\SDL2.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\OpenAL32.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <Optimization>MaxSpeed</Optimization>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <SDLCheck>false</SDLCheck>
+      <BufferSecurityCheck>false</BufferSecurityCheck>
+      <PreprocessorDefinitions>NDEBUG;GLEW_STATIC;_CRT_SECURE_NO_WARNINGS;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\src;$(ProjectDir)..\..\external\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
+    </Link>
+    <PostBuildEvent>
+      <Command>xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\SDL2.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\OpenAL32.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ASan|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;GLEW_STATIC;_CRT_SECURE_NO_WARNINGS;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..\src;$(ProjectDir)..\..\external\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/fsanitize=address %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 /fsanitize=address %(AdditionalOptions)</AdditionalOptions>
+    </Link>
+    <PostBuildEvent>
+      <Command>xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\SDL2.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\OpenAL32.dll" "$(OutDir)"
+xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+<ClCompile Include="..\..\src\item\ItemAxe.cpp" />
+<ClCompile Include="..\..\src\item\ItemBlock.cpp" />
+<ClCompile Include="..\..\src\item\ItemCloth.cpp" />
+<ClCompile Include="..\..\src\item\ItemColored.cpp" />
+<ClCompile Include="..\..\src\item\ItemLeaves.cpp" />
+<ClCompile Include="..\..\src\item\ItemLilyPad.cpp" />
+<ClCompile Include="..\..\src\item\ItemMetadata.cpp" />
+<ClCompile Include="..\..\src\item\ItemPickaxe.cpp" />
+<ClCompile Include="..\..\src\item\ItemPiston.cpp" />
+<ClCompile Include="..\..\src\item\ItemSapling.cpp" />
+<ClCompile Include="..\..\src\item\ItemSlab.cpp" />
+<ClCompile Include="..\..\src\item\ItemSpade.cpp" />
+    <ClCompile Include="..\..\src\main.cpp" />
+    <ClCompile Include="..\..\src\client\Minecraft.cpp" />
+    <ClCompile Include="..\..\src\platform\GL.cpp" />
+    <ClCompile Include="..\..\src\platform\Window.cpp" />
+    <ClCompile Include="..\..\src\util\AxisAlignedBB.cpp" />
+    <ClCompile Include="..\..\src\util\ColorizerFoliage.cpp" />
+    <ClCompile Include="..\..\src\util\ColorizerGrass.cpp" />
+    <ClCompile Include="..\..\src\util\ColorizerWater.cpp" />
+    <ClCompile Include="..\..\src\util\GameSettings.cpp" />
+    <ClCompile Include="..\..\src\util\IntCache.cpp" />
+    <ClCompile Include="..\..\src\util\KeyBinding.cpp" />
+    <ClCompile Include="..\..\src\util\KeyNames.cpp" />
+    <ClCompile Include="..\..\src\util\MathHelper.cpp" />
+    <ClCompile Include="..\..\src\util\MD5.cpp" />
+    <ClCompile Include="..\..\src\util\MouseFilter.cpp" />
+    <ClCompile Include="..\..\src\util\MovingObjectPosition.cpp" />
+    <ClCompile Include="..\..\src\util\Profiler.cpp" />
+    <ClCompile Include="..\..\src\util\ProfilerResult.cpp" />
+    <ClCompile Include="..\..\src\util\Random.cpp" />
+    <ClCompile Include="..\..\src\util\Timer.cpp" />
+    <ClCompile Include="..\..\src\util\Vec3D.cpp" />
+    <ClCompile Include="..\..\src\nbt\CompressedStreamTools.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTBase.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTIO.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagByte.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagByteArray.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagCompound.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagDouble.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagEnd.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagFloat.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagInt.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagList.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagLong.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagShort.cpp" />
+    <ClCompile Include="..\..\src\nbt\NBTTagString.cpp" />
+    <ClCompile Include="..\..\src\stats\Achievement.cpp" />
+    <ClCompile Include="..\..\src\stats\AchievementList.cpp" />
+    <ClCompile Include="..\..\src\stats\AchievementMap.cpp" />
+    <ClCompile Include="..\..\src\renderer\ActiveRenderInfo.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeCache.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeCacheBlock.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeDecorator.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeEndDecorator.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenBase.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenBeach.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenDesert.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenEnd.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenForest.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenHell.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenHills.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenMushroomIsland.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenOcean.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenPlains.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenRiver.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenSnow.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenSwamp.cpp" />
+    <ClCompile Include="..\..\src\world\BiomeGenTaiga.cpp" />
+    <ClCompile Include="..\..\src\block\Block.cpp" />
+    <ClCompile Include="..\..\src\block\BlockBed.cpp" />
+    <ClCompile Include="..\..\src\block\BlockBookshelf.cpp" />
+    <ClCompile Include="..\..\src\block\BlockBreakable.cpp" />
+    <ClCompile Include="..\..\src\block\BlockBrewingStand.cpp" />
+    <ClCompile Include="..\..\src\block\BlockButton.cpp" />
+    <ClCompile Include="..\..\src\block\BlockCactus.cpp" />
+    <ClCompile Include="..\..\src\block\BlockCake.cpp" />
+    <ClCompile Include="..\..\src\block\BlockCauldron.cpp" />
+    <ClCompile Include="..\..\src\block\BlockChest.cpp" />
+    <ClCompile Include="..\..\src\block\BlockClay.cpp" />
+    <ClCompile Include="..\..\src\block\BlockCloth.cpp" />
+    <ClCompile Include="..\..\src\block\BlockContainer.cpp" />
+    <ClCompile Include="..\..\src\block\BlockCrops.cpp" />
+    <ClCompile Include="..\..\src\block\BlockDeadBush.cpp" />
+    <ClCompile Include="..\..\src\block\BlockDetectorRail.cpp" />
+    <ClCompile Include="..\..\src\block\BlockDirt.cpp" />
+    <ClCompile Include="..\..\src\block\BlockDispenser.cpp" />
+    <ClCompile Include="..\..\src\block\BlockDoor.cpp" />
+    <ClCompile Include="..\..\src\block\BlockDragonEgg.cpp" />
+    <ClCompile Include="..\..\src\block\BlockEnchantmentTable.cpp" />
+    <ClCompile Include="..\..\src\block\BlockEndPortal.cpp" />
+    <ClCompile Include="..\..\src\block\BlockEndPortalFrame.cpp" />
+    <ClCompile Include="..\..\src\block\BlockFarmland.cpp" />
+    <ClCompile Include="..\..\src\block\BlockFence.cpp" />
+    <ClCompile Include="..\..\src\block\BlockFenceGate.cpp" />
+    <ClCompile Include="..\..\src\block\BlockFire.cpp" />
+    <ClCompile Include="..\..\src\block\BlockFlower.cpp" />
+    <ClCompile Include="..\..\src\block\BlockFlowing.cpp" />
+    <ClCompile Include="..\..\src\block\BlockFluid.cpp" />
+    <ClCompile Include="..\..\src\block\BlockFurnace.cpp" />
+    <ClCompile Include="..\..\src\block\BlockGlass.cpp" />
+    <ClCompile Include="..\..\src\block\BlockGlowStone.cpp" />
+    <ClCompile Include="..\..\src\block\BlockGrass.cpp" />
+    <ClCompile Include="..\..\src\block\BlockGravel.cpp" />
+    <ClCompile Include="..\..\src\block\BlockIce.cpp" />
+    <ClCompile Include="..\..\src\block\BlockJukeBox.cpp" />
+    <ClCompile Include="..\..\src\block\BlockLadder.cpp" />
+    <ClCompile Include="..\..\src\block\BlockLeaves.cpp" />
+    <ClCompile Include="..\..\src\block\BlockLeavesBase.cpp" />
+    <ClCompile Include="..\..\src\block\BlockLever.cpp" />
+    <ClCompile Include="..\..\src\block\BlockLilyPad.cpp" />
+    <ClCompile Include="..\..\src\block\BlockLockedChest.cpp" />
+    <ClCompile Include="..\..\src\block\BlockLog.cpp" />
+    <ClCompile Include="..\..\src\block\BlockMelon.cpp" />
+    <ClCompile Include="..\..\src\block\BlockMobSpawner.cpp" />
+    <ClCompile Include="..\..\src\block\BlockMushroom.cpp" />
+    <ClCompile Include="..\..\src\block\BlockMushroomCap.cpp" />
+    <ClCompile Include="..\..\src\block\BlockMycelium.cpp" />
+    <ClCompile Include="..\..\src\block\BlockNetherrack.cpp" />
+    <ClCompile Include="..\..\src\block\BlockNetherStalk.cpp" />
+    <ClCompile Include="..\..\src\block\BlockNote.cpp" />
+    <ClCompile Include="..\..\src\block\BlockObsidian.cpp" />
+    <ClCompile Include="..\..\src\block\BlockOre.cpp" />
+    <ClCompile Include="..\..\src\block\BlockOreStorage.cpp" />
+    <ClCompile Include="..\..\src\block\BlockPane.cpp" />
+    <ClCompile Include="..\..\src\block\BlockPistonBase.cpp" />
+    <ClCompile Include="..\..\src\block\BlockPistonExtension.cpp" />
+    <ClCompile Include="..\..\src\block\BlockPistonMoving.cpp" />
+    <ClCompile Include="..\..\src\block\BlockPortal.cpp" />
+    <ClCompile Include="..\..\src\block\BlockPressurePlate.cpp" />
+    <ClCompile Include="..\..\src\block\BlockPumpkin.cpp" />
+    <ClCompile Include="..\..\src\block\BlockRail.cpp" />
+    <ClCompile Include="..\..\src\block\RailLogic.cpp" />
+    <ClCompile Include="..\..\src\block\BlockRedstoneOre.cpp" />
+    <ClCompile Include="..\..\src\block\BlockRedstoneRepeater.cpp" />
+    <ClCompile Include="..\..\src\block\BlockRedstoneTorch.cpp" />
+    <ClCompile Include="..\..\src\block\BlockRedstoneWire.cpp" />
+    <ClCompile Include="..\..\src\block\BlockReed.cpp" />
+    <ClCompile Include="..\..\src\block\BlockSand.cpp" />
+    <ClCompile Include="..\..\src\block\BlockSandStone.cpp" />
+    <ClCompile Include="..\..\src\block\BlockSapling.cpp" />
+    <ClCompile Include="..\..\src\block\BlockSign.cpp" />
+    <ClCompile Include="..\..\src\block\BlockSilverfish.cpp" />
+    <ClCompile Include="..\..\src\block\BlockSnow.cpp" />
+    <ClCompile Include="..\..\src\block\BlockSnowBlock.cpp" />
+    <ClCompile Include="..\..\src\block\BlockSoulSand.cpp" />
+    <ClCompile Include="..\..\src\block\BlockSponge.cpp" />
+    <ClCompile Include="..\..\src\block\BlockStairs.cpp" />
+    <ClCompile Include="..\..\src\block\BlockStationary.cpp" />
+    <ClCompile Include="..\..\src\block\BlockStem.cpp" />
+    <ClCompile Include="..\..\src\block\BlockStep.cpp" />
+    <ClCompile Include="..\..\src\block\BlockStone.cpp" />
+    <ClCompile Include="..\..\src\block\BlockStoneBrick.cpp" />
+    <ClCompile Include="..\..\src\block\BlockTNT.cpp" />
+    <ClCompile Include="..\..\src\block\BlockTallGrass.cpp" />
+    <ClCompile Include="..\..\src\block\BlockTorch.cpp" />
+    <ClCompile Include="..\..\src\block\BlockTrapDoor.cpp" />
+    <ClCompile Include="..\..\src\block\BlockVine.cpp" />
+    <ClCompile Include="..\..\src\block\BlockWeb.cpp" />
+    <ClCompile Include="..\..\src\block\BlockWorkbench.cpp" />
+    <ClCompile Include="..\..\src\block\Material.cpp" />
+    <ClCompile Include="..\..\src\block\MaterialLiquid.cpp" />
+    <ClCompile Include="..\..\src\block\MaterialLogic.cpp" />
+    <ClCompile Include="..\..\src\block\MaterialPortal.cpp" />
+    <ClCompile Include="..\..\src\block\MaterialTransparent.cpp" />
+    <ClCompile Include="..\..\src\block\MaterialWeb.cpp" />
+    <ClCompile Include="..\..\src\block\MapColor.cpp" />
+    <ClCompile Include="..\..\src\world\MapCoord.cpp" />
+    <ClCompile Include="..\..\src\world\MapData.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenBase.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenCaves.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenMineshaft.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenRavine.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenStronghold.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenStructure.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenVillage.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenWaterlily.cpp" />
+    <ClCompile Include="..\..\src\world\MapInfo.cpp" />
+    <ClCompile Include="..\..\src\renderer\MapItemRenderer.cpp" />
+    <ClCompile Include="..\..\src\world\MapStorage.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelBase.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelBiped.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelBook.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelBox.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelChest.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelLargeChest.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelRenderer.cpp" />
+    <ClCompile Include="..\..\src\gui\MouseHelper.cpp" />
+    <ClCompile Include="..\..\src\entity\MovementInput.cpp" />
+    <ClCompile Include="..\..\src\entity\MovementInputFromOptions.cpp" />
+    <ClCompile Include="..\..\src\renderer\ClippingHelper.cpp" />
+    <ClCompile Include="..\..\src\renderer\ClippingHelperImpl.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentMineshaftCorridor.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentMineshaftCross.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentMineshaftRoom.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentMineshaftStairs.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStronghold.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdChestCorridor.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdCorridor.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdCrossing.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdLeftTurn.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdLibrary.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdPortalRoom.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdPrison.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdRightTurn.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdRoomCrossing.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdStairs.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdStairs2.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdStairsStraight.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentStrongholdStraight.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillage.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageChurch.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageField.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageField2.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageHall.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageHouse1.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageHouse2.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageHouse3.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageHouse4_Garden.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillagePathGen.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageRoadPiece.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageStartPiece.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageTorch.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageWell.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentVillageWoodHut.cpp" />
+    <ClCompile Include="..\..\src\inventory\CraftingManager.cpp" />
+    <ClCompile Include="..\..\src\renderer\ChestItemRenderHelper.cpp" />
+    <ClCompile Include="..\..\src\world\Chunk.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkBlockMap.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkCache.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkProvider.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkProviderFlat.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkProviderGenerate.cpp" />
+    <ClCompile Include="..\..\src\inventory\Container.cpp" />
+    <ClCompile Include="..\..\src\inventory\ContainerPlayer.cpp" />
+    <ClCompile Include="..\..\src\inventory\ContainerCreative.cpp" />
+    <ClCompile Include="..\..\src\inventory\ContainerWorkbench.cpp" />
+    <ClCompile Include="..\..\src\entity\DamageSource.cpp" />
+    <ClCompile Include="..\..\src\entity\DataWatcher.cpp" />
+    <ClCompile Include="..\..\src\world\EmptyChunk.cpp" />
+    <ClCompile Include="..\..\src\enchantment\Enchantment.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentArrowDamage.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentArrowFire.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentArrowInfinite.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentArrowKnockback.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentDamage.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentDigging.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentDurability.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentFireAspect.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentHelper.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentKnockback.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentLootBonus.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentModifierDamage.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentModifierLiving.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentNameParts.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentOxygen.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentProtection.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentUntouching.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnchantmentWaterWorker.cpp" />
+    <ClCompile Include="..\..\src\entity\Entity.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityAIAttackOnCollide.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityAILookIdle.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityAISwimming.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityAITasks.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityAIWander.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityAIWatchClosest.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityAnimal.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityArrow.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityBlaze.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityBoat.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityCaveSpider.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityChicken.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityCow.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityCreeper.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityCreature.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityDamageSource.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityDamageSourceIndirect.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityDragon.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityDragonBase.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityEnderman.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityEgg.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityEnderCrystal.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityEnderEye.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityEnderPearl.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityFallingSand.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityFireball.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityFishHook.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityFlying.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityGhast.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityGiantZombie.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityItem.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityJumpHelper.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityList.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityLightningBolt.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityLiving.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityLookHelper.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityMinecart.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityMooshroom.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityMagmaCube.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityMob.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityMoveHelper.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityPainting.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityPig.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityPigZombie.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityPotion.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityPlayer.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityPlayerSP.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityRenderer.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySheep.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySilverfish.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySkeleton.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySlime.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySmallFireball.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySnowball.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySnowman.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySnowmanBase.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntitySorter.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySpider.cpp" />
+    <ClCompile Include="..\..\src\entity\EntitySquid.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityThrowable.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityTNTPrimed.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityVillager.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityWaterMob.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityWeatherEffect.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityWolf.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityXPOrb.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityZombie.cpp" />
+    <ClCompile Include="..\..\src\world\Explosion.cpp" />
+    <ClCompile Include="..\..\src\renderer\EffectRenderer.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityAuraFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityBreakingFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityBubbleFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityCloudFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityCritFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityCrit2FX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityDiggingFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityDropParticleFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityEnchantmentTableParticleFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityExplodeFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityFlameFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityFootStepFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityHeartFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityHugeExplodeFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityLargeExplodeFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityLavaFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityNoteFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityPickupFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityPortalFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityRainFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityReddustFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntitySmokeFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntitySnowShovelFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntitySpellParticleFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntitySplashFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntitySuspendFX.cpp" />
+    <ClCompile Include="..\..\src\entity\EnumCreatureType.cpp" />
+    <ClCompile Include="..\..\src\entity\FoodStats.cpp" />
+    <ClCompile Include="..\..\src\enchantment\EnumEnchantmentType.cpp" />
+    <ClCompile Include="..\..\src\common\EnumJsonNodeTypeMappingHelper.cpp" />
+    <ClCompile Include="..\..\src\renderer\FontRenderer.cpp" />
+    <ClCompile Include="..\..\src\renderer\Frustrum.cpp" />
+    <ClCompile Include="..\..\src\inventory\FurnaceRecipes.cpp" />
+    <ClCompile Include="..\..\src\renderer\GLAllocation.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayer.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerDownfall.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerDownfallMix.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerHills.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerIsland.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerMushroomIsland.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerRiver.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerRiverInit.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerRiverMix.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerShore.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerSmooth.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerSmoothZoom.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerSnow.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerSwampRivers.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerTemperature.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerTemperatureMix.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerVillageLandscape.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerZoom.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerZoomFuzzy.cpp" />
+    <ClCompile Include="..\..\src\world\GenLayerZoomVoronoi.cpp" />
+    <ClCompile Include="..\..\src\gui\Gui.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiButton.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiButtonLanguage.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiChat.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiConflictWarning.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiConnecting.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiContainer.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiContainerCreative.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiCrafting.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiControls.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiDisconnected.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiDownloadTerrain.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiErrorScreen.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiGameOver.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiIngame.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiIngameMenu.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiInventory.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiLanguage.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiMainMenu.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiMultiplayer.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiOptions.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiParticle.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiScreen.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiScreenAddServer.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiScreenServerList.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSlot.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSlotLanguage.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSlotServer.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSleepMP.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiTexturePackSlot.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiTexturePacks.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSlider.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSmallButton.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiTextField.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiVideoSettings.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiWinGame.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiYesNo.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiUnused.cpp" />
+    <ClCompile Include="..\..\src\common\ImageData.cpp" />
+    <ClCompile Include="..\..\src\inventory\InventoryCrafting.cpp" />
+    <ClCompile Include="..\..\src\inventory\InventoryBasic.cpp" />
+    <ClCompile Include="..\..\src\inventory\InventoryCraftResult.cpp" />
+    <ClCompile Include="..\..\src\inventory\InventoryPlayer.cpp" />
+    <ClCompile Include="..\..\src\item\Item.cpp" />
+    <ClCompile Include="..\..\src\item\ItemAppleGold.cpp" />
+    <ClCompile Include="..\..\src\item\ItemArmor.cpp" />
+    <ClCompile Include="..\..\src\item\ItemBed.cpp" />
+    <ClCompile Include="..\..\src\item\ItemBoat.cpp" />
+    <ClCompile Include="..\..\src\item\ItemBow.cpp" />
+    <ClCompile Include="..\..\src\item\ItemBucket.cpp" />
+    <ClCompile Include="..\..\src\item\ItemBucketMilk.cpp" />
+    <ClCompile Include="..\..\src\item\ItemCoal.cpp" />
+    <ClCompile Include="..\..\src\item\ItemDoor.cpp" />
+    <ClCompile Include="..\..\src\item\ItemDye.cpp" />
+    <ClCompile Include="..\..\src\item\ItemEgg.cpp" />
+    <ClCompile Include="..\..\src\item\ItemEnderEye.cpp" />
+    <ClCompile Include="..\..\src\item\ItemEnderPearl.cpp" />
+    <ClCompile Include="..\..\src\item\ItemFishingRod.cpp" />
+    <ClCompile Include="..\..\src\item\ItemFlintAndSteel.cpp" />
+    <ClCompile Include="..\..\src\item\ItemFood.cpp" />
+    <ClCompile Include="..\..\src\item\ItemGlassBottle.cpp" />
+    <ClCompile Include="..\..\src\item\ItemHoe.cpp" />
+    <ClCompile Include="..\..\src\item\ItemMap.cpp" />
+    <ClCompile Include="..\..\src\item\ItemMapBase.cpp" />
+    <ClCompile Include="..\..\src\renderer\ItemRenderer.cpp" />
+    <ClCompile Include="..\..\src\item\ItemMinecart.cpp" />
+    <ClCompile Include="..\..\src\item\ItemMonsterPlacer.cpp" />
+    <ClCompile Include="..\..\src\item\ItemPainting.cpp" />
+    <ClCompile Include="..\..\src\item\ItemPotion.cpp" />
+    <ClCompile Include="..\..\src\item\ItemRecord.cpp" />
+    <ClCompile Include="..\..\src\item\ItemRedstone.cpp" />
+    <ClCompile Include="..\..\src\item\ItemReed.cpp" />
+    <ClCompile Include="..\..\src\item\ItemSaddle.cpp" />
+    <ClCompile Include="..\..\src\item\ItemSeeds.cpp" />
+    <ClCompile Include="..\..\src\item\ItemShears.cpp" />
+    <ClCompile Include="..\..\src\item\ItemSign.cpp" />
+    <ClCompile Include="..\..\src\item\ItemSnowball.cpp" />
+    <ClCompile Include="..\..\src\item\ItemSoup.cpp" />
+    <ClCompile Include="..\..\src\item\ItemStack.cpp" />
+    <ClCompile Include="..\..\src\item\ItemSword.cpp" />
+    <ClCompile Include="..\..\src\item\ItemTool.cpp" />
+    <ClCompile Include="..\..\src\common\J_ArrayNodeContainer.cpp" />
+    <ClCompile Include="..\..\src\common\J_ChainedFunctor.cpp" />
+    <ClCompile Include="..\..\src\common\J_CompactJsonFormatter.cpp" />
+    <ClCompile Include="..\..\src\common\J_FieldNodeContainer.cpp" />
+    <ClCompile Include="..\..\src\common\J_InvalidSyntaxException.cpp" />
+    <ClCompile Include="..\..\src\common\J_JdomParser.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonArray.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonArrayNodeBuilder.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonArrayNodeSelector.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonConstants.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonElementNodeSelector.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonEscapedString.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonFalseNodeBuilder.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonFieldBuilder.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonFieldNodeSelector.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonListenerToJdomAdapter.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNode.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNodeBuilders.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNodeDoesNotMatchChainedJsonNodeSelectorException.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNodeDoesNotMatchPathElementsException.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNodeFactories.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNodeSelector.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNodeSelectors.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNullNodeBuilder.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNumberNode.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonNumberNodeBuilder.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonObject.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonObjectNodeBuilder.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonObjectNodeSelector.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonStringNode.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonStringNodeBuilder.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonStringNodeSelector.cpp" />
+    <ClCompile Include="..\..\src\common\J_JsonTrueNodeBuilder.cpp" />
+    <ClCompile Include="..\..\src\common\J_LeafFunctor.cpp" />
+    <ClCompile Include="..\..\src\common\J_ObjectNodeContainer.cpp" />
+    <ClCompile Include="..\..\src\common\J_PositionTrackingPushbackReader.cpp" />
+    <ClCompile Include="..\..\src\common\J_SajParser.cpp" />
+    <ClCompile Include="..\..\src\world\LayerIsland.cpp" />
+    <ClCompile Include="..\..\src\renderer\LoadingScreenRenderer.cpp" />
+    <ClCompile Include="..\..\src\world\NextTickListEntry.cpp" />
+    <ClCompile Include="..\..\src\world\NibbleArray.cpp" />
+    <ClCompile Include="..\..\src\world\NoiseGenerator.cpp" />
+    <ClCompile Include="..\..\src\world\NoiseGeneratorOctaves.cpp" />
+    <ClCompile Include="..\..\src\world\NoiseGeneratorPerlin.cpp" />
+    <ClCompile Include="..\..\src\world\NoSaveHandler.cpp" />
+    <ClCompile Include="..\..\src\world\SaveConverterMcRegion.cpp" />
+    <ClCompile Include="..\..\src\world\SaveFormatOld.cpp" />
+    <ClCompile Include="..\..\src\world\SaveHandler.cpp" />
+    <ClCompile Include="..\..\src\world\SaveOldDir.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkLoader.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkProviderClient.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkProviderLoadOrGenerate.cpp" />
+    <ClCompile Include="..\..\src\world\ThreadedChunkLoader.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiRenameWorld.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiEditSign.cpp" />
+    <ClCompile Include="..\..\src\renderer\ScreenShotHelper.cpp" />
+    <ClCompile Include="..\..\src\common\SoundManager.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiAchievement.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiAchievements.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSlotStats.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSlotStatsBlock.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSlotStatsGeneral.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSlotStatsItem.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiStats.cpp" />
+    <ClCompile Include="..\..\src\stats\SorterStatsBlock.cpp" />
+    <ClCompile Include="..\..\src\stats\SorterStatsItem.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSelectWorld.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiCreateWorld.cpp" />
+    <ClCompile Include="..\..\src\renderer\OpenGlCapsChecker.cpp" />
+    <ClCompile Include="..\..\src\renderer\OpenGlHelper.cpp" />
+    <ClCompile Include="..\..\src\pathfinding\PathEntity.cpp" />
+    <ClCompile Include="..\..\src\pathfinding\PathFinder.cpp" />
+    <ClCompile Include="..\..\src\pathfinding\PathNavigate.cpp" />
+    <ClCompile Include="..\..\src\renderer\Particle.cpp" />
+    <ClCompile Include="..\..\src\entity\PlayerController.cpp" />
+    <ClCompile Include="..\..\src\entity\PlayerControllerSP.cpp" />
+    <ClCompile Include="..\..\src\entity\PlayerControllerCreative.cpp" />
+    <ClCompile Include="..\..\src\renderer\PositionTextureVertex.cpp" />
+    <ClCompile Include="..\..\src\potion\Potion.cpp" />
+    <ClCompile Include="..\..\src\potion\PotionEffect.cpp" />
+    <ClCompile Include="..\..\src\potion\PotionHealth.cpp" />
+    <ClCompile Include="..\..\src\potion\PotionHelper.cpp" />
+    <ClCompile Include="..\..\src\inventory\RecipeSorter.cpp" />
+    <ClCompile Include="..\..\src\inventory\RecipesArmor.cpp" />
+    <ClCompile Include="..\..\src\inventory\RecipesCrafting.cpp" />
+    <ClCompile Include="..\..\src\inventory\RecipesDyes.cpp" />
+    <ClCompile Include="..\..\src\inventory\RecipesFood.cpp" />
+    <ClCompile Include="..\..\src\inventory\RecipesIngots.cpp" />
+    <ClCompile Include="..\..\src\inventory\RecipesTools.cpp" />
+    <ClCompile Include="..\..\src\inventory\RecipesWeapons.cpp" />
+    <ClCompile Include="..\..\src\world\RegionFile.cpp" />
+    <ClCompile Include="..\..\src\world\RegionFileCache.cpp" />
+    <ClCompile Include="..\..\src\world\RegionFileChunkBuffer.cpp" />
+    <ClCompile Include="..\..\src\renderer\Render.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderBlocks.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderEnchantmentTable.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderEndPortal.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderEngine.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderGlobal.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderHelper.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderItem.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderList.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderLiving.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderManager.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderPlayer.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderSorter.cpp" />
+    <ClCompile Include="..\..\src\inventory\ShapedRecipes.cpp" />
+    <ClCompile Include="..\..\src\inventory\ShapelessRecipes.cpp" />
+    <ClCompile Include="..\..\src\renderer\SignModel.cpp" />
+    <ClCompile Include="..\..\src\world\ServerNBTStorage.cpp" />
+    <ClCompile Include="..\..\src\common\Session.cpp" />
+    <ClCompile Include="..\..\src\inventory\Slot.cpp" />
+    <ClCompile Include="..\..\src\inventory\SlotArmor.cpp" />
+    <ClCompile Include="..\..\src\inventory\SlotCrafting.cpp" />
+    <ClCompile Include="..\..\src\block\StepSound.cpp" />
+    <ClCompile Include="..\..\src\block\StepSoundSand.cpp" />
+    <ClCompile Include="..\..\src\block\StepSoundStone.cpp" />
+    <ClCompile Include="..\..\src\stats\StatBase.cpp" />
+    <ClCompile Include="..\..\src\stats\StatBasic.cpp" />
+    <ClCompile Include="..\..\src\common\StatCollector.cpp" />
+    <ClCompile Include="..\..\src\stats\StatCrafting.cpp" />
+    <ClCompile Include="..\..\src\stats\StatFileWriter.cpp" />
+    <ClCompile Include="..\..\src\stats\StatList.cpp" />
+    <ClCompile Include="..\..\src\stats\StatStringFormatKeyInv.cpp" />
+    <ClCompile Include="..\..\src\stats\StatsSyncher.cpp" />
+    <ClCompile Include="..\..\src\stats\StatTypeDistance.cpp" />
+    <ClCompile Include="..\..\src\stats\StatTypeSimple.cpp" />
+    <ClCompile Include="..\..\src\stats\StatTypeTime.cpp" />
+    <ClCompile Include="..\..\src\common\StringTranslate.cpp" />
+    <ClCompile Include="..\..\src\world\StructureComponent.cpp" />
+    <ClCompile Include="..\..\src\world\StructureMineshaftPieces.cpp" />
+    <ClCompile Include="..\..\src\world\StructureMineshaftStart.cpp" />
+    <ClCompile Include="..\..\src\world\StructureStart.cpp" />
+    <ClCompile Include="..\..\src\world\StructureStrongholdPieces.cpp" />
+    <ClCompile Include="..\..\src\world\StructureStrongholdStart.cpp" />
+    <ClCompile Include="..\..\src\world\StructureStrongholdStones.cpp" />
+    <ClCompile Include="..\..\src\world\StructureVillagePieces.cpp" />
+    <ClCompile Include="..\..\src\world\StructureVillageStart.cpp" />
+    <ClCompile Include="..\..\src\world\ThreadedFileIOBase.cpp" />
+    <ClCompile Include="..\..\src\stats\ThreadStatSyncherReceive.cpp" />
+    <ClCompile Include="..\..\src\stats\ThreadStatSyncherSend.cpp" />
+    <ClCompile Include="..\..\src\renderer\Tessellator.cpp" />
+    <ClCompile Include="..\..\src\renderer\TextureCompassFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\TextureFlamesFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\TextureFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\TextureLavaFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\TextureLavaFlowFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\TexturePortalFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\TextureWaterFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\TextureWaterFlowFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\TextureWatchFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\TexturePackBase.cpp" />
+    <ClCompile Include="..\..\src\renderer\TexturePackCustom.cpp" />
+    <ClCompile Include="..\..\src\renderer\TexturePackDefault.cpp" />
+    <ClCompile Include="..\..\src\renderer\TexturePackList.cpp" />
+    <ClCompile Include="..\..\src\renderer\TexturedQuad.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntity.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityChest.cpp" />
+    <ClCompile Include="..\..\src\renderer\TileEntityChestRenderer.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityEnchantmentTable.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityEndPortal.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityMobSpawner.cpp" />
+    <ClCompile Include="..\..\src\renderer\TileEntityMobSpawnerRenderer.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityPiston.cpp" />
+    <ClCompile Include="..\..\src\renderer\TileEntityRenderer.cpp" />
+    <ClCompile Include="..\..\src\renderer\TileEntityRendererPiston.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntitySign.cpp" />
+    <ClCompile Include="..\..\src\renderer\TileEntitySignRenderer.cpp" />
+    <ClCompile Include="..\..\src\renderer\TileEntitySpecialRenderer.cpp" />
+    <ClCompile Include="..\..\src\world\WorldInfo.cpp" />
+    <ClCompile Include="..\..\src\world\World.cpp" />
+    <ClCompile Include="..\..\src\world\WorldChunkManager.cpp" />
+    <ClCompile Include="..\..\src\world\WorldChunkManagerHell.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenBigMushroom.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenBigTree.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenCactus.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenClay.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenDeadBush.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenDungeons.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenerator.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenFlowers.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenForest.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenLakes.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenLiquids.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenMinable.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenPumpkin.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenReed.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenSand.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenSpikes.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenSwamp.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenTaiga1.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenTaiga2.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenTallGrass.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenTrees.cpp" />
+    <ClCompile Include="..\..\src\world\WorldProvider.cpp" />
+    <ClCompile Include="..\..\src\renderer\WorldRenderer.cpp" />
+    <ClCompile Include="..\..\src\common\WeightedRandom.cpp" />
+    <ClCompile Include="..\..\src\common\ZipFile.cpp" />
+    <ClCompile Include="..\..\src\inventory\ContainerBrewingStand.cpp" />
+    <ClCompile Include="..\..\src\inventory\ContainerChest.cpp" />
+    <ClCompile Include="..\..\src\inventory\ContainerDispenser.cpp" />
+    <ClCompile Include="..\..\src\inventory\ContainerEnchantment.cpp" />
+    <ClCompile Include="..\..\src\inventory\ContainerFurnace.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiBrewingStand.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiChest.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiDispenser.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiEnchantment.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiFurnace.cpp" />
+    <ClCompile Include="..\..\src\inventory\InventoryLargeChest.cpp" />
+    <ClCompile Include="..\..\src\inventory\SlotBrewingStandIngredient.cpp" />
+    <ClCompile Include="..\..\src\inventory\SlotBrewingStandPotion.cpp" />
+    <ClCompile Include="..\..\src\inventory\SlotEnchantment.cpp" />
+    <ClCompile Include="..\..\src\inventory\SlotEnchantmentTable.cpp" />
+    <ClCompile Include="..\..\src\inventory\SlotFurnace.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityBrewingStand.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityDispenser.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityFurnace.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityNote.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityRecordPlayer.cpp" />
+    <ClCompile Include="..\..\src\world\WorldProviderHell.cpp" />
+    <ClCompile Include="..\..\src\world\WorldProviderEnd.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenFire.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenGlowStone1.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenGlowStone2.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenHellLava.cpp" />
+    <ClCompile Include="..\..\src\world\SpawnerAnimals.cpp" />
+    <ClCompile Include="..\..\src\world\Teleporter.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenCavesHell.cpp" />
+    <ClCompile Include="..\..\src\entity\DragonPart.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkProviderHell.cpp" />
+    <ClCompile Include="..\..\src\world\ChunkProviderEnd.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgePiece.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeStartPiece.cpp" />
+    <ClCompile Include="..\..\src\world\MapGenNetherBridge.cpp" />
+    <ClCompile Include="..\..\src\world\StructureNetherBridgeStart.cpp" />
+    <ClCompile Include="..\..\src\world\StructureNetherBridgeEnd.cpp" />
+    <ClCompile Include="..\..\src\world\StructureNetherBridgePieces.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeStraight.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeCrossing3.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeCrossing.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeCorridor.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeCorridor2.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeCorridor3.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeCorridor4.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeCorridor5.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeStairs.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeCrossing2.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeEntrance.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeThrone.cpp" />
+    <ClCompile Include="..\..\src\world\ComponentNetherBridgeNetherStalkRoom.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelQuadruped.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelPig.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelCow.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelChicken.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelWolf.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelSpider.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelCreeper.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelEnderman.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelSlime.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelSilverfish.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelSquid.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelGhast.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelBlaze.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelZombie.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelSkeleton.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelVillager.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelMagmaCube.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelSnowMan.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelDragon.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelEnderCrystal.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelSheep1.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelSheep2.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelMinecart.cpp" />
+    <ClCompile Include="..\..\src\renderer\ModelBoat.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderPig.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderCow.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderChicken.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderWolf.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderSpider.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderBiped.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderCaveSpider.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderCreeper.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderEnderman.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderSlime.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderMagmaCube.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderSilverfish.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderSquid.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderGhast.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderBlaze.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderVillager.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderSnowMan.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderDragon.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderEnderCrystal.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderZombie.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderSkeleton.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderPigZombie.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderGiantZombie.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderSnowball.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderArrow.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderFireball.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderTNTPrimed.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderFallingSand.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderMinecart.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderMooshroom.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderBoat.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderPainting.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderXPOrb.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderLightningBolt.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderFish.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderSheep.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\src\inventory\ContainerBrewingStand.h" />
+    <ClInclude Include="..\..\src\world\Explosion.h" />
+    <ClInclude Include="..\..\src\inventory\ContainerChest.h" />
+    <ClInclude Include="..\..\src\inventory\ContainerDispenser.h" />
+    <ClInclude Include="..\..\src\inventory\ContainerEnchantment.h" />
+    <ClInclude Include="..\..\src\inventory\ContainerFurnace.h" />
+    <ClInclude Include="..\..\src\gui\GuiBrewingStand.h" />
+    <ClInclude Include="..\..\src\gui\GuiChest.h" />
+    <ClInclude Include="..\..\src\gui\GuiDispenser.h" />
+    <ClInclude Include="..\..\src\gui\GuiEnchantment.h" />
+    <ClInclude Include="..\..\src\gui\GuiFurnace.h" />
+    <ClInclude Include="..\..\src\inventory\InventoryLargeChest.h" />
+    <ClInclude Include="..\..\src\inventory\SlotBrewingStandIngredient.h" />
+    <ClInclude Include="..\..\src\inventory\SlotBrewingStandPotion.h" />
+    <ClInclude Include="..\..\src\inventory\SlotEnchantment.h" />
+    <ClInclude Include="..\..\src\inventory\SlotEnchantmentTable.h" />
+    <ClInclude Include="..\..\src\inventory\SlotFurnace.h" />
+    <ClInclude Include="..\..\src\tileentity\TileEntityBrewingStand.h" />
+    <ClInclude Include="..\..\src\tileentity\TileEntityDispenser.h" />
+    <ClInclude Include="..\..\src\gui\GuiAchievement.h" />
+    <ClInclude Include="..\..\src\gui\GuiAchievements.h" />
+    <ClInclude Include="..\..\src\gui\GuiSlotStats.h" />
+    <ClInclude Include="..\..\src\gui\GuiSlotStatsBlock.h" />
+    <ClInclude Include="..\..\src\gui\GuiSlotStatsGeneral.h" />
+    <ClInclude Include="..\..\src\gui\GuiSlotStatsItem.h" />
+    <ClInclude Include="..\..\src\gui\GuiStats.h" />
+    <ClInclude Include="..\..\src\stats\SorterStatsBlock.h" />
+    <ClInclude Include="..\..\src\stats\SorterStatsItem.h" />
+    <ClInclude Include="..\..\src\tileentity\TileEntityNote.h" />
+    <ClInclude Include="..\..\src\tileentity\TileEntityRecordPlayer.h" />
+    <ClInclude Include="..\..\src\world\WorldProviderHell.h" />
+    <ClInclude Include="..\..\src\world\WorldProviderEnd.h" />
+    <ClInclude Include="..\..\src\world\WorldGenFire.h" />
+    <ClInclude Include="..\..\src\world\WorldGenGlowStone1.h" />
+    <ClInclude Include="..\..\src\world\WorldGenGlowStone2.h" />
+    <ClInclude Include="..\..\src\world\WorldGenHellLava.h" />
+    <ClInclude Include="..\..\src\world\MapGenCavesHell.h" />
+    <ClInclude Include="..\..\src\entity\DragonPart.h" />
+    <ClInclude Include="..\..\src\world\ChunkProviderHell.h" />
+    <ClInclude Include="..\..\src\world\ChunkProviderEnd.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgePiece.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeStartPiece.h" />
+    <ClInclude Include="..\..\src\world\MapGenNetherBridge.h" />
+    <ClInclude Include="..\..\src\world\StructureNetherBridgeStart.h" />
+    <ClInclude Include="..\..\src\world\StructureNetherBridgeEnd.h" />
+    <ClInclude Include="..\..\src\world\StructureNetherBridgePieces.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeStraight.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeCrossing3.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeCrossing.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeCorridor.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeCorridor2.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeCorridor3.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeCorridor4.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeCorridor5.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeStairs.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeCrossing2.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeEntrance.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeThrone.h" />
+    <ClInclude Include="..\..\src\world\ComponentNetherBridgeNetherStalkRoom.h" />
+    <ClInclude Include="..\..\src\renderer\ModelQuadruped.h" />
+    <ClInclude Include="..\..\src\renderer\ModelPig.h" />
+    <ClInclude Include="..\..\src\renderer\ModelCow.h" />
+    <ClInclude Include="..\..\src\renderer\ModelChicken.h" />
+    <ClInclude Include="..\..\src\renderer\ModelWolf.h" />
+    <ClInclude Include="..\..\src\renderer\ModelSpider.h" />
+    <ClInclude Include="..\..\src\renderer\ModelCreeper.h" />
+    <ClInclude Include="..\..\src\renderer\ModelEnderman.h" />
+    <ClInclude Include="..\..\src\renderer\ModelSlime.h" />
+    <ClInclude Include="..\..\src\renderer\ModelSilverfish.h" />
+    <ClInclude Include="..\..\src\renderer\ModelSquid.h" />
+    <ClInclude Include="..\..\src\renderer\ModelGhast.h" />
+    <ClInclude Include="..\..\src\renderer\ModelBlaze.h" />
+    <ClInclude Include="..\..\src\renderer\ModelZombie.h" />
+    <ClInclude Include="..\..\src\renderer\ModelSkeleton.h" />
+    <ClInclude Include="..\..\src\renderer\ModelVillager.h" />
+    <ClInclude Include="..\..\src\renderer\ModelMagmaCube.h" />
+    <ClInclude Include="..\..\src\renderer\ModelSnowMan.h" />
+    <ClInclude Include="..\..\src\renderer\ModelDragon.h" />
+    <ClInclude Include="..\..\src\renderer\ModelEnderCrystal.h" />
+    <ClInclude Include="..\..\src\renderer\ModelSheep1.h" />
+    <ClInclude Include="..\..\src\renderer\ModelSheep2.h" />
+    <ClInclude Include="..\..\src\renderer\ModelMinecart.h" />
+    <ClInclude Include="..\..\src\renderer\ModelBoat.h" />
+    <ClInclude Include="..\..\src\renderer\RenderPig.h" />
+    <ClInclude Include="..\..\src\renderer\RenderCow.h" />
+    <ClInclude Include="..\..\src\renderer\RenderChicken.h" />
+    <ClInclude Include="..\..\src\renderer\RenderWolf.h" />
+    <ClInclude Include="..\..\src\renderer\RenderSpider.h" />
+    <ClInclude Include="..\..\src\renderer\RenderCaveSpider.h" />
+    <ClInclude Include="..\..\src\renderer\RenderCreeper.h" />
+    <ClInclude Include="..\..\src\renderer\RenderEnderman.h" />
+    <ClInclude Include="..\..\src\renderer\RenderSlime.h" />
+    <ClInclude Include="..\..\src\renderer\RenderMagmaCube.h" />
+    <ClInclude Include="..\..\src\renderer\RenderSilverfish.h" />
+    <ClInclude Include="..\..\src\renderer\RenderSquid.h" />
+    <ClInclude Include="..\..\src\renderer\RenderGhast.h" />
+    <ClInclude Include="..\..\src\renderer\RenderBlaze.h" />
+    <ClInclude Include="..\..\src\renderer\RenderVillager.h" />
+    <ClInclude Include="..\..\src\renderer\RenderSnowMan.h" />
+    <ClInclude Include="..\..\src\renderer\RenderDragon.h" />
+    <ClInclude Include="..\..\src\renderer\RenderEnderCrystal.h" />
+    <ClInclude Include="..\..\src\renderer\RenderZombie.h" />
+    <ClInclude Include="..\..\src\renderer\RenderSkeleton.h" />
+    <ClInclude Include="..\..\src\renderer\RenderBiped.h" />
+    <ClInclude Include="..\..\src\renderer\RenderPigZombie.h" />
+    <ClInclude Include="..\..\src\renderer\RenderGiantZombie.h" />
+    <ClInclude Include="..\..\src\renderer\RenderSnowball.h" />
+    <ClInclude Include="..\..\src\renderer\RenderArrow.h" />
+    <ClInclude Include="..\..\src\renderer\RenderFireball.h" />
+    <ClInclude Include="..\..\src\renderer\RenderTNTPrimed.h" />
+    <ClInclude Include="..\..\src\renderer\RenderFallingSand.h" />
+    <ClInclude Include="..\..\src\renderer\RenderMinecart.h" />
+    <ClInclude Include="..\..\src\renderer\RenderBoat.h" />
+    <ClInclude Include="..\..\src\renderer\RenderPainting.h" />
+    <ClInclude Include="..\..\src\renderer\RenderXPOrb.h" />
+    <ClInclude Include="..\..\src\renderer\RenderLightningBolt.h" />
+    <ClInclude Include="..\..\src\renderer\RenderFish.h" />
+    <ClInclude Include="..\..\src\renderer\RenderSheep.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Revision11.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

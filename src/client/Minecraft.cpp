@@ -1,0 +1,1928 @@
+#include "Minecraft.h"
+
+#include "block/Block.h"
+#include "block/BlockGrass.h"
+#include "renderer/EffectRenderer.h"
+#include "entity/EntityPlayerSP.h"
+#include "renderer/EntityRenderer.h"
+#include "renderer/FontRenderer.h"
+#include "gui/GuiScreen.h"
+#include "gui/GuiChat.h"
+#include "gui/GuiCrafting.h"
+#include "gui/GuiAchievement.h"
+#include "gui/GuiIngame.h"
+#include "gui/GuiIngameMenu.h"
+#include "gui/GuiInventory.h"
+#include "gui/GuiGameOver.h"
+#include "gui/GuiMainMenu.h"
+#include "gui/GuiParticle.h"
+#include "inventory/InventoryPlayer.h"
+#include "item/Item.h"
+#include "renderer/ItemRenderer.h"
+#include "item/ItemStack.h"
+#include "renderer/LoadingScreenRenderer.h"
+#include "gui/MouseHelper.h"
+#include "entity/MovementInputFromOptions.h"
+#include "world/NoSaveHandler.h"
+#include "renderer/OpenGlHelper.h"
+#include "entity/PlayerController.h"
+#include "entity/PlayerControllerSP.h"
+#include "renderer/RenderBlocks.h"
+#include "renderer/RenderEngine.h"
+#include "renderer/RenderGlobal.h"
+#include "renderer/RenderManager.h"
+#include "renderer/ScaledResolution.h"
+#include "world/SaveConverterMcRegion.h"
+#include "renderer/ScreenShotHelper.h"
+#include "common/Session.h"
+#include "common/SoundManager.h"
+#include "common/StatCollector.h"
+#include "stats/StatFileWriter.h"
+#include "stats/StatList.h"
+#include "stats/StatStringFormatKeyInv.h"
+#include "stats/Achievement.h"
+#include "stats/AchievementList.h"
+#include "common/StringTranslate.h"
+#include "renderer/Tessellator.h"
+#include "renderer/TexturePackList.h"
+#include "world/World.h"
+#include "world/WorldSettings.h"
+#include "renderer/WorldRenderer.h"
+#include "world/ISaveFormat.h"
+#include "world/ISaveHandler.h"
+#include "renderer/EffectRenderer.h"
+#include "world/IChunkProvider.h"
+#include "world/ChunkProviderLoadOrGenerate.h"
+#include "world/ChunkCoordinates.h"
+#include "entity/EntityPlayer.h"
+#include "world/WorldProvider.h"
+#include "world/Teleporter.h"
+#include "renderer/TextureLavaFX.h"
+#include "renderer/TextureWaterFX.h"
+#include "renderer/TexturePortalFX.h"
+#include "renderer/TextureCompassFX.h"
+#include "renderer/TextureWatchFX.h"
+#include "renderer/TextureWaterFlowFX.h"
+#include "renderer/TextureLavaFlowFX.h"
+#include "renderer/TextureFlamesFX.h"
+
+#include "platform/GL.h"
+#include "platform/Window.h"
+#include "util/ColorizerFoliage.h"
+#include "util/ColorizerGrass.h"
+#include "util/ColorizerWater.h"
+#include "util/GameSettings.h"
+#include "util/KeyBinding.h"
+#include "util/MathHelper.h"
+#include "util/MovingObjectPosition.h"
+#include "util/Profiler.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <exception>
+#include <filesystem>
+#include <vector>
+
+namespace RevisionEngine::client
+{
+
+namespace
+{
+
+// Java: new File(System.getProperty("user.home"), ".minecraft").
+// keeps user data (options.txt, texturepacks/) local to the working tree
+// for testability.
+std::filesystem::path defaultAppDataDir()
+{
+    return std::filesystem::current_path() / "data";
+}
+
+std::int64_t nowNanos()
+{
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+std::int64_t nowMillis()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+int lwjglKeyFromSdlScancode(int scancode)
+{
+    switch (scancode)
+{
+    case 4: return 30;   // A
+    case 5: return 48;   // B
+    case 6: return 46;   // C
+    case 7: return 32;   // D
+    case 8: return 18;   // E
+    case 9: return 33;   // F
+    case 10: return 34;  // G
+    case 11: return 35;  // H
+    case 12: return 23;  // I
+    case 13: return 36;  // J
+    case 14: return 37;  // K
+    case 15: return 38;  // L
+    case 16: return 50;  // M
+    case 17: return 49;  // N
+    case 18: return 24;  // O
+    case 19: return 25;  // P
+    case 20: return 16;  // Q
+    case 21: return 19;  // R
+    case 22: return 31;  // S
+    case 23: return 20;  // T
+    case 24: return 22;  // U
+    case 25: return 47;  // V
+    case 26: return 17;  // W
+    case 27: return 45;  // X
+    case 28: return 21;  // Y
+    case 29: return 44;  // Z
+    case 30: return 2;   // 1
+    case 31: return 3;   // 2
+    case 32: return 4;   // 3
+    case 33: return 5;   // 4
+    case 34: return 6;   // 5
+    case 35: return 7;   // 6
+    case 36: return 8;   // 7
+    case 37: return 9;   // 8
+    case 38: return 10;  // 9
+    case 39: return 11;  // 0
+    case 40: return 28;  // ENTER
+    case 41: return 1;   // ESCAPE
+    case 42: return 14;  // BACKSPACE
+    case 43: return 15;  // TAB
+    case 44: return 57;  // SPACE
+    case 45: return 12;  // MINUS
+    case 46: return 13;  // EQUALS
+    case 47: return 26;  // LBRACKET
+    case 48: return 27;  // RBRACKET
+    case 49: return 43;  // BACKSLASH
+    case 51: return 39;  // SEMICOLON
+    case 52: return 40;  // APOSTROPHE
+    case 53: return 41;  // GRAVE
+    case 54: return 51;  // COMMA
+    case 55: return 52;  // PERIOD
+    case 56: return 53;  // SLASH
+    case 58: return 59;  // F1
+    case 59: return 60;  // F2
+    case 60: return 61;  // F3
+    case 61: return 62;  // F4
+    case 62: return 63;  // F5
+    case 63: return 64;  // F6
+    case 64: return 65;  // F7
+    case 65: return 66;  // F8
+    case 66: return 67;  // F9
+    case 67: return 68;  // F10
+    case 68: return 87;  // F11
+    case 69: return 88;  // F12
+    case 70: return 199; // PRINTSCREEN
+    case 71: return 70;  // SCROLLLOCK
+    case 72: return 69;  // PAUSE
+    case 73: return 199; // INSERT
+    case 74: return 211; // HOME
+    case 75: return 201; // PAGEUP
+    case 76: return 71;  // DELETE
+    case 77: return 207; // END
+    case 78: return 209; // PAGEDOWN
+    case 79: return 79;  // RIGHT
+    case 80: return 80;  // LEFT
+    case 81: return 81;  // DOWN
+    case 82: return 208; // UP
+    case 224: return 29; // LCTRL
+    case 225: return 42; // LSHIFT
+    case 226: return 56; // LALT
+    case 227: return 219; // LWIN
+    case 228: return 157; // RCTRL
+    case 229: return 54; // RSHIFT
+    case 230: return 184; // RALT
+    default: return -1;
+    }
+}
+
+int sdlScancodeFromLwjglKey(int lwjglKeyCode)
+{
+    for (int scancode = 0; scancode < 256; scancode++)
+    {
+        if (lwjglKeyFromSdlScancode(scancode) == lwjglKeyCode)
+        {
+            return scancode;
+        }
+    }
+    return -1;
+}
+
+} // namespace
+
+Minecraft* Minecraft::theMinecraft = nullptr;
+
+Minecraft::Minecraft() : running_(false), width(0), height(0), gameSettings(nullptr), texturePackList(nullptr), renderEngine(nullptr), fontRenderer(nullptr), theWorld(nullptr), thePlayer(nullptr), renderViewEntity(nullptr), renderGlobal(nullptr), effectRenderer(nullptr), playerController(nullptr), statFileWriter(nullptr), session(nullptr), mouseHelper(nullptr), objectMouseOver(nullptr), displayWidth(0), displayHeight(0), inGameHasFocus(false), skipRenderWorld(false), currentScreen(nullptr), guiParticles(nullptr), loadingScreen(nullptr), ingameGUI(nullptr), guiAchievement(nullptr), sndManager(nullptr), hideQuitButton(false), isGamePaused(false), isTakingScreenshot(false), frameTimes{}, tickTimes{}, numRecordedFrameTimes(0), prevFrameTime(-1), lastTickNanos(0), debugProfilerName("root"), debug(""), fpsCounter(0), debugUpdateTime(0), saveLoader(nullptr), saveHandler(nullptr), prevKeys{}, prevMouseButtons{}, window(std::make_unique<platform::Window>())
+{
+    theMinecraft = this;
+}
+
+Minecraft::~Minecraft()
+{
+    theMinecraft = nullptr;
+    stop();
+}
+
+bool Minecraft::isGuiEnabled()
+{
+    return theMinecraft == nullptr || !theMinecraft->gameSettings->hideGUI;
+}
+
+bool Minecraft::isFancyGraphicsEnabled()
+{
+    return theMinecraft != nullptr && theMinecraft->gameSettings->fancyGraphics;
+}
+
+bool Minecraft::isAmbientOcclusionEnabled()
+{
+    return theMinecraft != nullptr && theMinecraft->gameSettings->ambientOcclusion;
+}
+
+bool Minecraft::isDebugInfoEnabled()
+{
+    return theMinecraft != nullptr && theMinecraft->gameSettings->showDebugInfo;
+}
+
+bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
+{
+    width = initWidth;
+    height = initHeight;
+
+    if (!window->init(width, height, title))
+    {
+        std::fprintf(stderr, "Minecraft: failed to create window\n");
+        return false;
+    }
+    displayWidth = width;
+    displayHeight = height;
+
+    const char* glVersion = glGetString(7938);
+    const char* glslVersion = glGetString(35724);
+    std::fprintf(stderr, "OpenGL: %s\n", glVersion != nullptr ? glVersion : "unknown");
+    std::fprintf(stderr, "GLSL: %s\n", glslVersion != nullptr ? glslVersion : "unknown");
+    try
+    {
+        // TexturePackList, RenderEngine, FontRenderer, language + colorizers.
+        RevisionEngine::OpenGlHelper::initializeTextures();
+        const std::filesystem::path appDir = defaultAppDataDir();
+        dataDir = appDir.string();
+        gameSettings = new util::GameSettings(this, appDir);
+        texturePackList = new RevisionEngine::TexturePackList(this, appDir);
+        renderEngine = new RevisionEngine::RenderEngine(texturePackList, gameSettings);
+        fontRenderer = new RevisionEngine::FontRenderer(gameSettings, "/font/default.png", renderEngine, false);
+        standardGalacticFontRenderer = new RevisionEngine::FontRenderer(gameSettings, "/font/alternate.png", renderEngine, false);
+        if (!gameSettings->language.empty())
+        {
+            RevisionEngine::StringTranslate::getInstance()->func_44023_a(gameSettings->language);
+            fontRenderer->func_44032_a(RevisionEngine::StringTranslate::getInstance()->func_46110_d());
+            fontRenderer->func_46123_b(RevisionEngine::StringTranslate::func_46109_d(gameSettings->language));
+        }
+        util::ColorizerWater::setWaterBiomeColorizer(renderEngine->getTextureContents("/misc/watercolor.png"));
+        util::ColorizerGrass::setGrassBiomeColorizer(renderEngine->getTextureContents("/misc/grasscolor.png"));
+        util::ColorizerFoliage::getFoilageBiomeColorizer(renderEngine->getTextureContents("/misc/foliagecolor.png"));
+    }
+    catch (const std::exception& e)
+    {
+        std::fprintf(stderr, "Minecraft: failed to set up the render foundation: %s\n", e.what());
+        delete fontRenderer;
+        delete standardGalacticFontRenderer;
+        delete renderEngine;
+        delete texturePackList;
+        delete gameSettings;
+        fontRenderer = nullptr;
+        standardGalacticFontRenderer = nullptr;
+        renderEngine = nullptr;
+        texturePackList = nullptr;
+        gameSettings = nullptr;
+        window->destroy();
+        return false;
+    }
+
+    // render stack assumes (textures, depth/alpha tests, face culling).
+    const std::filesystem::path savesDir = defaultAppDataDir() / "saves";
+    saveLoader = new RevisionEngine::SaveConverterMcRegion(savesDir);
+    glEnable(3553);
+    glShadeModel(7425);
+    glClearDepth(1.0);
+    glEnable(2929);
+    glDepthFunc(515);
+    glEnable(3008);
+    glAlphaFunc(516, 0.1f);
+    glCullFace(1029);
+    glMatrixMode(5889);
+    glLoadIdentity();
+    glMatrixMode(5888);
+    glLoadIdentity();
+
+    // already handled above): EntityRenderer + RenderManager.itemRenderer,
+    // Session/StatFileWriter, MouseHelper, RenderGlobal. The world is NOT
+    // created here — the player starts at the main menu and creates a world
+    // through the GuiSelectWorld flow (or startTestWorld for testing).
+    entityRenderer = new RevisionEngine::EntityRenderer(this);
+    RevisionEngine::RenderManager::getInstance()->itemRenderer = new RevisionEngine::ItemRenderer(this);
+    loadingScreen = new RevisionEngine::LoadingScreenRenderer(this);
+    guiParticles = new RevisionEngine::GuiParticle(this);
+    ingameGUI = new RevisionEngine::GuiIngame(this);
+    guiAchievement = new RevisionEngine::GuiAchievement(this);
+    // Session before startGame() runs: `new Session("Player" +
+    // System.currentTimeMillis() % 1000L, "")`. StatsSyncher reads the
+    // username (via StatFileWriter), so the session must exist before it.
+    const std::int64_t nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    session = new RevisionEngine::Session("Player" + std::to_string(nowMs % 1000), "");
+    statFileWriter = new RevisionEngine::StatFileWriter(session, defaultAppDataDir().string());
+    // new StatStringFormatKeyInv(this))`. Func_27374_a() has already run (via
+    // StatList::initStats at Item init), so openInventory is populated.
+    RevisionEngine::AchievementList::openInventory->setStatStringFormatter(new RevisionEngine::StatStringFormatKeyInv(this));
+    mouseHelper = new RevisionEngine::MouseHelper(window.get());
+    renderGlobal = new RevisionEngine::RenderGlobal(this, renderEngine);
+    effectRenderer = new RevisionEngine::EffectRenderer(nullptr, renderEngine);
+    playerController = new RevisionEngine::PlayerControllerSP(this);
+
+    sndManager = new RevisionEngine::SoundManager();
+    sndManager->loadSoundSettings(gameSettings);
+    std::fprintf(stderr, "SoundManager: initialized %d sounds loaded\n", sndManager->getTotalSoundCount());
+
+    // Dynamic texture effects
+    renderEngine->registerTextureFX(new RevisionEngine::TextureLavaFX());
+    renderEngine->registerTextureFX(new RevisionEngine::TextureWaterFX());
+    renderEngine->registerTextureFX(new RevisionEngine::TexturePortalFX());
+    renderEngine->registerTextureFX(new RevisionEngine::TextureCompassFX(this));
+    renderEngine->registerTextureFX(new RevisionEngine::TextureWatchFX(this));
+    renderEngine->registerTextureFX(new RevisionEngine::TextureWaterFlowFX());
+    renderEngine->registerTextureFX(new RevisionEngine::TextureLavaFlowFX());
+    renderEngine->registerTextureFX(new RevisionEngine::TextureFlamesFX(0));
+    renderEngine->registerTextureFX(new RevisionEngine::TextureFlamesFX(1));
+
+    // Show the main menu on startup.
+    displayGuiScreen(new RevisionEngine::GuiMainMenu());
+
+    running_ = true;
+    return true;
+}
+
+void Minecraft::displayInGameMenu()
+{
+    // guards with currentScreen != null to avoid stacking screens.
+    if (currentScreen != nullptr)
+    {
+        return;
+    }
+    displayGuiScreen(new RevisionEngine::GuiIngameMenu());
+}
+
+void Minecraft::shutdown()
+{
+    running_ = false;
+}
+
+void Minecraft::changeWorld1(RevisionEngine::World* world)
+{
+    // In Java this simply delegates to changeWorld2(world, "").
+    // We keep the multiplayer disconnect here since it must happen
+    // BEFORE saveWorldIndirectly sends its final packets.
+    if (world == nullptr && theWorld != nullptr && theWorld->multiplayerWorld)
+    {
+        theWorld->sendQuittingDisconnectingPacket();
+    }
+    changeWorld2(world, "");
+}
+
+bool Minecraft::lineIsCommand(const std::string& s)
+{
+    (void)s;
+    // Always returns false in singleplayer (server commands only)
+    return false;
+}
+
+std::string Minecraft::debugInfoRenders()
+{
+    return renderGlobal != nullptr ? renderGlobal->getDebugInfoRenders() : "";
+}
+
+std::string Minecraft::func_6262_n()
+{
+    return renderGlobal != nullptr ? renderGlobal->getDebugInfoEntities() : "";
+}
+
+std::string Minecraft::func_21002_o()
+{
+    return theWorld != nullptr ? theWorld->func_21119_g() : "";
+}
+
+std::string Minecraft::debugInfoEntities()
+{
+    std::string s = "P: ";
+    s += effectRenderer != nullptr ? effectRenderer->getStatistics() : "0";
+    s += ". T: ";
+    s += theWorld != nullptr ? theWorld->getDebugLoadedEntities() : "0";
+    return s;
+}
+
+RevisionEngine::ISaveFormat* Minecraft::getSaveLoader()
+{
+    return saveLoader;
+}
+
+void Minecraft::startWorld(const std::string& folderName, const std::string& worldName, RevisionEngine::WorldSettings* worldsettings)
+{
+    changeWorld1(nullptr);
+
+    if (saveLoader != nullptr && saveLoader->isOldMapFormat(folderName))
+    {
+        // deferred: convertMapFormat
+    }
+    else
+    {
+        if (loadingScreen != nullptr)
+        {
+            loadingScreen->printText(RevisionEngine::StatCollector::translateToLocal("menu.switchingLevel"));
+            loadingScreen->displayLoadingString("");
+        }
+        RevisionEngine::ISaveHandler* isavehandler = saveLoader->getSaveLoader(folderName, false);
+        saveHandler = isavehandler;
+        RevisionEngine::World* world = nullptr;
+        if (worldsettings != nullptr)
+        {
+            // New world with settings (GuiCreateWorld)
+            world = new RevisionEngine::World(isavehandler, worldName, worldsettings);
+        }
+        else
+        {
+            // Loading existing world (GuiSelectWorld)
+            world = new RevisionEngine::World(isavehandler, worldName, new RevisionEngine::WorldSettings(0LL, 0, false, false, RevisionEngine::EnumWorldType::DEFAULT));
+        }
+        if (world->isNewWorld)
+        {
+            changeWorld2(world, RevisionEngine::StatCollector::translateToLocal("menu.generatingLevel"));
+        }
+        else
+        {
+            changeWorld2(world, RevisionEngine::StatCollector::translateToLocal("menu.loadingLevel"));
+        }
+    }
+}
+
+void Minecraft::changeWorld2(RevisionEngine::World* world, const std::string& message)
+{
+    changeWorld(world, message, nullptr);
+}
+
+void Minecraft::changeWorld(RevisionEngine::World* world, const std::string& message, RevisionEngine::EntityPlayer* entityplayer)
+{
+    if (statFileWriter != nullptr)
+    {
+        statFileWriter->func_27175_b();
+        statFileWriter->syncStats();
+    }
+    renderViewEntity = nullptr;
+    if (loadingScreen != nullptr)
+    {
+        loadingScreen->printText(message);
+        loadingScreen->displayLoadingString("");
+    }
+    if (theWorld != nullptr)
+    {
+        theWorld->saveWorldIndirectly(loadingScreen);
+    }
+    if (sndManager != nullptr)
+    {
+        sndManager->playStreaming("", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    // Save the old world pointer so we can free it after the assignment.
+    RevisionEngine::World* oldWorld = theWorld;
+    theWorld = world;
+    if (world != nullptr)
+    {
+        if (playerController != nullptr)
+        {
+            playerController->onWorldChange(world);
+        }
+        if (!isMultiplayerWorld())
+        {
+            if (entityplayer == nullptr)
+            {
+                // deferred: thePlayer = world->func_4085_a(EntityPlayerSP.class)
+            }
+        }
+        else if (thePlayer != nullptr)
+        {
+            thePlayer->preparePlayerToSpawn();
+            if (world != nullptr)
+            {
+                world->spawnEntityInWorld(thePlayer);
+            }
+        }
+        if (!world->multiplayerWorld)
+        {
+            preloadWorld(message);
+        }
+        if (thePlayer == nullptr)
+        {
+            RevisionEngine::EntityPlayerSP* player = static_cast<RevisionEngine::EntityPlayerSP*>(playerController->createPlayer(world));
+            thePlayer = player;
+            thePlayer->preparePlayerToSpawn();
+            playerController->flipPlayer(thePlayer);
+        }
+        {
+            RevisionEngine::EntityPlayerSP* esp = static_cast<RevisionEngine::EntityPlayerSP*>(thePlayer);
+            delete esp->movementInput;
+            esp->movementInput = new RevisionEngine::MovementInputFromOptions(gameSettings);
+        }
+        if (renderGlobal != nullptr)
+        {
+            renderGlobal->changeWorld(world);
+        }
+        if (effectRenderer != nullptr)
+        {
+            effectRenderer->clearEffects(world);
+        }
+        world->spawnPlayerWithLoadedChunks(thePlayer);
+        playerController->func_6473_b(thePlayer);
+        if (world->isNewWorld)
+        {
+            world->saveWorldIndirectly(loadingScreen);
+        }
+        renderViewEntity = thePlayer;
+    }
+    else
+    {
+        // Quitting to title — Java relies on GC for cleanup; we must
+        // explicitly free the World, Player, and SaveHandler objects.
+        if (saveLoader != nullptr)
+        {
+            saveLoader->flushCache();
+        }
+        // Detach RenderGlobal from the old World BEFORE freeing it: worldObj
+        // still points at oldWorld until changeWorld runs, and its
+        // removeWorldAccess must not touch a freed worldAccesses container.
+        if (renderGlobal != nullptr)
+        {
+            renderGlobal->changeWorld(nullptr);
+        }
+        delete oldWorld;
+        if (renderViewEntity != thePlayer)
+        {
+            delete renderViewEntity;
+        }
+        renderViewEntity = nullptr;
+        delete thePlayer;
+        thePlayer = nullptr;
+        delete saveHandler;
+        saveHandler = nullptr;
+    }
+    systemTime = 0L;
+}
+
+void Minecraft::preloadWorld(const std::string& message)
+{
+    if (loadingScreen == nullptr)
+    {
+        return;
+    }
+    loadingScreen->printText(message);
+    loadingScreen->displayLoadingString(RevisionEngine::StatCollector::translateToLocal("menu.generatingTerrain"));
+    // Java uses the character literal '\200', which is octal for 128 blocks
+    // (17x17 chunk pre-generation around spawn).
+    int radius = 128;
+    if (playerController != nullptr && playerController->func_35643_e())
+    {
+        radius = 64; // '@' for creative mode
+    }
+    int totalChunks = 0;
+    int chunksPerAxis = (radius * 2) / 16 + 1;
+    int totalChunkCount = chunksPerAxis * chunksPerAxis;
+    RevisionEngine::ChunkCoordinates spawn = theWorld->getSpawnPoint();
+    if (thePlayer != nullptr)
+    {
+        spawn.posX = static_cast<int>(thePlayer->posX);
+        spawn.posZ = static_cast<int>(thePlayer->posZ);
+    }
+    for (int x = -radius; x <= radius; x += 16)
+    {
+        for (int z = -radius; z <= radius; z += 16)
+        {
+            if (loadingScreen != nullptr)
+            {
+                loadingScreen->setLoadingProgress((totalChunks++ * 100) / totalChunkCount);
+            }
+            theWorld->getBlockId(spawn.posX + x, 64, spawn.posZ + z);
+            if (playerController != nullptr && playerController->func_35643_e())
+            {
+                continue;
+            }
+            while (theWorld->updatingLighting())
+{
+            }
+        }
+    }
+    if (playerController == nullptr || !playerController->func_35643_e())
+    {
+        if (loadingScreen != nullptr)
+        {
+            loadingScreen->displayLoadingString(RevisionEngine::StatCollector::translateToLocal("menu.simulating"));
+        }
+        theWorld->dropOldChunks();
+    }
+}
+
+void Minecraft::respawn(bool flag, int dimension, bool copyInventory)
+{
+    // Called from EntityPlayerSP.respawnPlayer() with (false, 0, false).
+    if (!theWorld->multiplayerWorld && !theWorld->worldProvider->canRespawnHere())
+    {
+        usePortal(0);
+    }
+    RevisionEngine::ChunkCoordinates* bedSpawn = nullptr;
+    RevisionEngine::ChunkCoordinates spawnCoords;
+    bool useBedSpawn = false;
+    if (thePlayer != nullptr && !flag)
+    {
+        bedSpawn = thePlayer->getPlayerSpawnCoordinate();
+        if (bedSpawn != nullptr)
+        {
+            RevisionEngine::ChunkCoordinates* verified = RevisionEngine::EntityPlayer::verifyRespawnCoordinates(theWorld, bedSpawn);
+            if (verified != nullptr)
+            {
+                spawnCoords = *verified;
+                useBedSpawn = true;
+                delete verified;
+            }
+            else
+            {
+                thePlayer->addChatMessage("tile.bed.notValid");
+            }
+        }
+    }
+    if (!useBedSpawn)
+    {
+        spawnCoords = theWorld->getSpawnPoint();
+    }
+    // ChunkProviderLoadOrGenerate.setCurrentChunkOver (respawn path).
+    {
+        RevisionEngine::ChunkProviderLoadOrGenerate* cp = dynamic_cast<RevisionEngine::ChunkProviderLoadOrGenerate*>(theWorld->chunkProvider);
+        if (cp != nullptr)
+        {
+            cp->setCurrentChunkOver(spawnCoords.posX >> 4, spawnCoords.posZ >> 4);
+        }
+    }
+    theWorld->setSpawnLocation();
+    theWorld->updateEntityList();
+    int oldEntityId = 0;
+    if (thePlayer != nullptr)
+    {
+        oldEntityId = thePlayer->entityId;
+        theWorld->setEntityDead(thePlayer);
+    }
+    RevisionEngine::EntityPlayerSP* oldPlayer = dynamic_cast<RevisionEngine::EntityPlayerSP*>(thePlayer);
+    renderViewEntity = nullptr;
+    thePlayer = dynamic_cast<RevisionEngine::EntityPlayerSP*>(playerController->createPlayer(theWorld));
+    if (copyInventory && oldPlayer != nullptr && thePlayer != nullptr)
+    {
+        thePlayer->copyPlayer(oldPlayer);
+    }
+    thePlayer->dimension = dimension;
+    renderViewEntity = thePlayer;
+    thePlayer->preparePlayerToSpawn();
+    if (useBedSpawn)
+    {
+        thePlayer->setPlayerSpawnCoordinate(bedSpawn);
+        thePlayer->setLocationAndAngles(static_cast<float>(spawnCoords.posX) + 0.5f, static_cast<float>(spawnCoords.posY) + 0.1f, static_cast<float>(spawnCoords.posZ) + 0.5f, 0.0f, 0.0f);
+    }
+    playerController->flipPlayer(thePlayer);
+    theWorld->spawnPlayerWithLoadedChunks(thePlayer);
+    dynamic_cast<RevisionEngine::EntityPlayerSP*>(thePlayer)->movementInput = new RevisionEngine::MovementInputFromOptions(gameSettings);
+    thePlayer->entityId = oldEntityId;
+    thePlayer->func_6420_o();
+    playerController->func_6473_b(thePlayer);
+    preloadWorld(RevisionEngine::StatCollector::translateToLocal("menu.respawning"));
+    if (dynamic_cast<RevisionEngine::GuiGameOver*>(currentScreen) != nullptr)
+    {
+        displayGuiScreen(nullptr);
+    }
+}
+
+void Minecraft::usePortal(int dimension)
+{
+    if (thePlayer == nullptr || theWorld == nullptr)
+    {
+        return;
+    }
+    if (thePlayer->dimension == dimension)
+    {
+        return;
+    }
+    if (theWorld->multiplayerWorld)
+    {
+        return; // only single-player portals
+    }
+    int j = thePlayer->dimension;
+    thePlayer->dimension = dimension;
+    theWorld->setEntityDead(thePlayer);
+    thePlayer->isDead = false;
+    double d = thePlayer->posX;
+    double d1 = thePlayer->posZ;
+    double d2 = 1.0;
+    if (j > -1 && thePlayer->dimension == -1)
+    {
+        d2 = 0.125;
+    }
+    else if (j == -1 && thePlayer->dimension > -1)
+    {
+        d2 = 8.0;
+    }
+    d *= d2;
+    d1 *= d2;
+    RevisionEngine::World* oldWorld = theWorld;
+    if (thePlayer->dimension == -1)
+    {
+        // Nether
+        thePlayer->setLocationAndAngles(d, thePlayer->posY, d1, thePlayer->rotationYaw, thePlayer->rotationPitch);
+        if (thePlayer->isEntityAlive())
+        {
+            theWorld->updateEntityWithOptionalForce(thePlayer, false);
+        }
+        RevisionEngine::World* world = new RevisionEngine::World(oldWorld, RevisionEngine::WorldProvider::getProviderForDimension(thePlayer->dimension));
+        changeWorld(world, "Entering the Nether", thePlayer);
+    }
+    else if (thePlayer->dimension == 0)
+    {
+        // Overworld
+        if (thePlayer->isEntityAlive())
+        {
+            thePlayer->setLocationAndAngles(d, thePlayer->posY, d1, thePlayer->rotationYaw, thePlayer->rotationPitch);
+            theWorld->updateEntityWithOptionalForce(thePlayer, false);
+        }
+        RevisionEngine::World* world1 = new RevisionEngine::World(oldWorld, RevisionEngine::WorldProvider::getProviderForDimension(thePlayer->dimension));
+        changeWorld(world1, j == -1 ? "Leaving the Nether" : "Leaving the End", thePlayer);
+    }
+    else
+    {
+        // End
+        RevisionEngine::World* world2 = new RevisionEngine::World(oldWorld, RevisionEngine::WorldProvider::getProviderForDimension(thePlayer->dimension));
+        RevisionEngine::ChunkCoordinates* chunkcoordinates = world2->getEntrancePortalLocation();
+        d = static_cast<double>(chunkcoordinates->posX);
+        thePlayer->posY = static_cast<double>(chunkcoordinates->posY);
+        d1 = static_cast<double>(chunkcoordinates->posZ);
+        thePlayer->setLocationAndAngles(d, thePlayer->posY, d1, 90.0f, 0.0f);
+        if (thePlayer->isEntityAlive())
+        {
+            world2->updateEntityWithOptionalForce(thePlayer, false);
+        }
+        changeWorld(world2, "Entering the End", thePlayer);
+        delete chunkcoordinates;
+    }
+    thePlayer->worldObj = theWorld;
+    if (thePlayer->isEntityAlive() && j < 1)
+    {
+        thePlayer->setLocationAndAngles(d, thePlayer->posY, d1, thePlayer->rotationYaw, thePlayer->rotationPitch);
+        theWorld->updateEntityWithOptionalForce(thePlayer, false);
+        RevisionEngine::Teleporter teleporter;
+        teleporter.placeInPortal(theWorld, thePlayer);
+    }
+    // Java relies on GC here; the replaced world is never eagerly freed.
+}
+
+void Minecraft::displayGuiScreen(RevisionEngine::GuiScreen* screen)
+{
+    RevisionEngine::GuiScreen* oldScreen = currentScreen;
+    if (oldScreen != nullptr)
+    {
+        oldScreen->onGuiClosed();
+    }
+    // auto-show conditions before falling through to the null path.
+    if (screen == nullptr && theWorld == nullptr)
+    {
+        screen = new RevisionEngine::GuiMainMenu();
+    }
+    else if (screen == nullptr && thePlayer != nullptr &&
+               thePlayer->getEntityHealth() <= 0)
+    {
+        screen = new RevisionEngine::GuiGameOver();
+    }
+    // clears the chat history.
+    if (dynamic_cast<RevisionEngine::GuiMainMenu*>(screen) != nullptr)
+    {
+        gameSettings->showDebugInfo = false;
+        if (ingameGUI != nullptr)
+        {
+            ingameGUI->clearChatMessages();
+        }
+    }
+    if (screen != nullptr)
+    {
+        setIngameNotInFocus();
+        currentScreen = screen;
+        currentScreen->allowUserInput = false;
+        RevisionEngine::ScaledResolution scaledresolution(*gameSettings, displayWidth, displayHeight);
+        currentScreen->setWorldAndResolution(this, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
+        if (dynamic_cast<RevisionEngine::GuiContainer*>(screen) != nullptr)
+        {
+            window->centerMouse();
+        }
+    }
+    else
+    {
+        currentScreen = nullptr;
+        setIngameFocus();
+    }
+}
+
+void Minecraft::stop()
+{
+    if (!running_)
+    {
+        return;
+    }
+    running_ = false;
+    if (mouseHelper != nullptr)
+    {
+        mouseHelper->ungrabMouseCursor();
+    }
+    delete renderGlobal;
+    delete theWorld;
+    delete thePlayer;
+    delete effectRenderer;
+    delete playerController;
+    if (renderViewEntity != thePlayer)
+    {
+        delete renderViewEntity;
+    }
+    delete entityRenderer;
+    delete mouseHelper;
+    delete statFileWriter;
+    delete session;
+    delete saveHandler;
+    delete saveLoader;
+    delete guiParticles;
+    delete guiAchievement;
+    delete sndManager;
+    delete loadingScreen;
+    delete ingameGUI;
+    delete currentScreen;
+    currentScreen = nullptr;
+    renderGlobal = nullptr;
+    theWorld = nullptr;
+    thePlayer = nullptr;
+    effectRenderer = nullptr;
+    playerController = nullptr;
+    renderViewEntity = nullptr;
+    entityRenderer = nullptr;
+    mouseHelper = nullptr;
+    statFileWriter = nullptr;
+    session = nullptr;
+    saveHandler = nullptr;
+    saveLoader = nullptr;
+    objectMouseOver = nullptr;
+    guiParticles = nullptr;
+    guiAchievement = nullptr;
+    sndManager = nullptr;
+    loadingScreen = nullptr;
+    delete fontRenderer;
+    delete standardGalacticFontRenderer;
+    delete renderEngine;
+    delete texturePackList;
+    delete gameSettings;
+    fontRenderer = nullptr;
+    standardGalacticFontRenderer = nullptr;
+    renderEngine = nullptr;
+    texturePackList = nullptr;
+    gameSettings = nullptr;
+    window->destroy();
+}
+
+void Minecraft::setIngameFocus()
+{
+    if (!isWindowFocused())
+    {
+        return;
+    }
+    if (inGameHasFocus)
+    {
+        return;
+    }
+    inGameHasFocus = true;
+    if (mouseHelper != nullptr)
+    {
+        mouseHelper->grabMouseCursor();
+    }
+    displayGuiScreen(nullptr);
+    leftClickCounter = 10000;
+}
+
+void Minecraft::setIngameNotInFocus()
+{
+    if (!inGameHasFocus)
+    {
+        return;
+    }
+    util::KeyBinding::unPressAllKeys();
+    inGameHasFocus = false;
+    if (mouseHelper != nullptr)
+    {
+        mouseHelper->ungrabMouseCursor();
+    }
+}
+
+void Minecraft::toggleFullscreen()
+{
+    window->toggleFullscreen();
+    displayWidth = window->getWidth();
+    displayHeight = window->getHeight();
+    if (displayWidth <= 0)
+    {
+        displayWidth = 1;
+    }
+    if (displayHeight <= 0)
+    {
+        displayHeight = 1;
+    }
+    if (currentScreen != nullptr)
+    {
+        resize(displayWidth, displayHeight);
+    }
+}
+
+void Minecraft::resize(int w, int h)
+{
+    if (w <= 0)
+    {
+        w = 1;
+    }
+    if (h <= 0)
+    {
+        h = 1;
+    }
+    displayWidth = w;
+    displayHeight = h;
+    if (currentScreen != nullptr)
+    {
+        RevisionEngine::ScaledResolution scaledresolution(*gameSettings, w, h);
+        currentScreen->setWorldAndResolution(this, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
+    }
+}
+
+void Minecraft::pollMouseAndKeyboard()
+{
+    bool screenOpen = currentScreen != nullptr;
+    for (int button = 1; button < 8; button++)
+    {
+        const bool pressed = window->isMouseButtonDown(button);
+        const bool wasPressed = prevMouseButtons[button];
+        if (pressed == wasPressed)
+        {
+            continue;
+        }
+        int lwjglButton;
+        switch (button)
+        {
+            case 1: lwjglButton = 0; break; // SDL left  -> LWJGL 0 (attack)
+            case 2: lwjglButton = 2; break; // SDL middle-> LWJGL 2 (pick)
+            case 3: lwjglButton = 1; break; // SDL right -> LWJGL 1 (use)
+            default: lwjglButton = button; break; // X1/X2 (unbound)
+        }
+        const int lwjglKeyCode = lwjglButton - 100;
+        // Guard keybind state: when a screen is open, Java's handleInput()
+        // already consumed the events so the guarded block never runs.
+        if (!screenOpen)
+        {
+            util::KeyBinding::setKeyBindState(lwjglKeyCode, pressed);
+            if (pressed)
+            {
+                util::KeyBinding::onTick(lwjglKeyCode);
+            }
+        }
+        // Always forward mouse events to the screen.
+        if (screenOpen)
+        {
+            RevisionEngine::ScaledResolution scaledresolution(*gameSettings, displayWidth, displayHeight);
+            int rawMx, rawMy;
+            window->getMousePosition(rawMx, rawMy);
+            int mx = rawMx * scaledresolution.getScaledWidth() / displayWidth;
+            int my = rawMy * scaledresolution.getScaledHeight() / displayHeight;
+            if (pressed)
+            {
+                if (currentScreen != nullptr)
+                {
+                    currentScreen->mouseClicked(mx, my, lwjglButton);
+                }
+            }
+            else
+            {
+                if (currentScreen != nullptr)
+                {
+                    currentScreen->mouseMovedOrUp(mx, my, lwjglButton);
+                }
+            }
+        }
+    }
+    screenOpen = currentScreen != nullptr;
+    const int wheel = window->getMouseDWheel();
+    if (!screenOpen)
+    {
+        if (wheel != 0 && thePlayer != nullptr)
+        {
+            thePlayer->inventory->changeCurrentItem(wheel);
+            if (gameSettings->noclip)
+            {
+                const int i1 = wheel > 0 ? 1 : -1;
+                gameSettings->noclipRate += static_cast<float>(i1) * 0.25f;
+            }
+        }
+    }
+    else if (wheel != 0)
+    {
+        currentScreen->handleMouseInput();
+    }
+
+    const std::int64_t repeatNowMs = nowMillis();
+    const std::int64_t kKeyRepeatDelayMs = 250;
+    const std::int64_t kKeyRepeatIntervalMs = 33;
+    std::string pendingText;
+    if (screenOpen)
+    {
+        window->consumeTextInput(pendingText);
+    }
+    std::size_t textIdx = 0;
+    for (int scancode = 0; scancode < 256; scancode++)
+    {
+        const bool pressed = window->isKeyPressed(scancode);
+        const bool wasPressed = prevKeys[scancode];
+        if (pressed == wasPressed)
+        {
+            continue;
+        }
+        const int lwjglKeyCode = lwjglKeyFromSdlScancode(scancode);
+        if (lwjglKeyCode < 0)
+        {
+            continue;
+        }
+        // Guard keybind state.
+        if (!screenOpen)
+        {
+            util::KeyBinding::setKeyBindState(lwjglKeyCode, pressed);
+            if (pressed)
+            {
+                util::KeyBinding::onTick(lwjglKeyCode);
+            }
+        }
+        if (!pressed)
+        {
+            // Release: disarm any armed repeat state for this key.
+            keyRepeatPressMs[scancode] = 0;
+            keyRepeatChar[scancode] = '\0';
+            continue;
+        }
+        // Always forward keyboard events to the screen / handle game keys
+        char typedChar = '\0';
+        if (screenOpen && textIdx < pendingText.size())
+        {
+            typedChar = pendingText[textIdx++];
+        }
+        handleKeyboardInput(lwjglKeyCode, typedChar);
+        if (screenOpen)
+        {
+            keyRepeatPressMs[scancode] = repeatNowMs;
+            keyRepeatLastEmitMs[scancode] = repeatNowMs;
+            keyRepeatChar[scancode] = typedChar;
+        }
+    }
+    // Held-key repeat pass (screens only): re-fire keyTyped on a delay.
+    if (screenOpen)
+    {
+        for (int scancode = 0; scancode < 256; scancode++)
+        {
+            const std::int64_t pressMs = keyRepeatPressMs[scancode];
+            if (pressMs == 0 || !window->isKeyPressed(scancode))
+            {
+                continue;
+            }
+            if (repeatNowMs - pressMs < kKeyRepeatDelayMs ||
+                repeatNowMs - keyRepeatLastEmitMs[scancode] < kKeyRepeatIntervalMs)
+            {
+                continue;
+            }
+            keyRepeatLastEmitMs[scancode] = repeatNowMs;
+            const int lwjglKeyCode = lwjglKeyFromSdlScancode(scancode);
+            if (lwjglKeyCode < 0)
+            {
+                continue;
+            }
+            handleKeyboardInput(lwjglKeyCode, keyRepeatChar[scancode]);
+        }
+    }
+    prevKeys = window->getKeySnapshot();
+    prevMouseButtons = window->getButtonSnapshot();
+}
+
+void Minecraft::handleKeyboardInput(int lwjglKeyCode, char typedChar)
+{
+    if (lwjglKeyCode == 87)
+    {
+        toggleFullscreen();
+        return;
+    }
+    if (currentScreen != nullptr)
+    {
+        currentScreen->keyTyped(typedChar, lwjglKeyCode);
+        return;
+    }
+    if (lwjglKeyCode == 1)
+    {
+        displayInGameMenu();
+    }
+    const bool f3Down = window->isKeyPressed(sdlScancodeFromLwjglKey(61));
+    const bool shiftDown = window->isKeyPressed(sdlScancodeFromLwjglKey(42)) || window->isKeyPressed(sdlScancodeFromLwjglKey(54));
+    if (lwjglKeyCode == 31 && f3Down)
+    {
+        forceReload();
+    }
+    if (lwjglKeyCode == 20 && f3Down)
+    {
+        renderEngine->refreshTextures();
+    }
+    if (lwjglKeyCode == 33 && f3Down)
+    {
+        gameSettings->setOptionValue(util::EnumOptions::RenderDistance, shiftDown ? -1 : 1);
+    }
+    if (lwjglKeyCode == 30 && f3Down)
+    {
+        renderGlobal->loadRenderers();
+    }
+    if (lwjglKeyCode == 59)
+    {
+        gameSettings->hideGUI = !gameSettings->hideGUI;
+    }
+    if (lwjglKeyCode == 61)
+    {
+        gameSettings->showDebugInfo = !gameSettings->showDebugInfo;
+    }
+    if (lwjglKeyCode == 63)
+    {
+        gameSettings->thirdPersonView++;
+        if (gameSettings->thirdPersonView > 2)
+        {
+            gameSettings->thirdPersonView = 0;
+        }
+    }
+    if (lwjglKeyCode == 66)
+    {
+        gameSettings->smoothCamera = !gameSettings->smoothCamera;
+    }
+    if (lwjglKeyCode >= 2 && lwjglKeyCode <= 10 && thePlayer != nullptr)
+    {
+        thePlayer->inventory->currentItem = lwjglKeyCode - 2;
+    }
+    // navigate the profiler bracket shown in the F3 panel.
+    if (gameSettings->showDebugInfo)
+    {
+        if (lwjglKeyCode == 11)
+        {
+            updateDebugProfilerName(0);
+        }
+        for (int i = 0; i < 9; i++)
+        {
+            if (lwjglKeyCode == 2 + i)
+            {
+                updateDebugProfilerName(i + 1);
+            }
+        }
+    }
+}
+
+void Minecraft::runTick()
+{
+    if (rightClickDelayTimer > 0)
+    {
+        rightClickDelayTimer--;
+    }
+    if (ticksRan == 6000)
+    {
+        // Java startThreadCheckHasPaid() - the hasPaidCheckThread is not ported.
+    }
+    util::Profiler::startSection("stats");
+    statFileWriter->func_27178_d();
+    util::Profiler::endStartSection("gui");
+    if (!isGamePaused && ingameGUI != nullptr)
+    {
+        ingameGUI->updateTick();
+    }
+    util::Profiler::endStartSection("pick");
+    entityRenderer->getMouseOver(1.0f);
+    util::Profiler::endStartSection("centerChunkSource");
+    if (thePlayer != nullptr)
+    {
+        // Center the chunk provider on the player's current chunk.
+        RevisionEngine::ChunkProviderLoadOrGenerate* cp = dynamic_cast<RevisionEngine::ChunkProviderLoadOrGenerate*>(theWorld->chunkProvider);
+        if (cp != nullptr)
+        {
+            cp->setCurrentChunkOver(thePlayer->chunkCoordX, thePlayer->chunkCoordZ);
+        }
+    }
+    util::Profiler::endStartSection("gameMode");
+    if (!isGamePaused && theWorld != nullptr)
+    {
+        playerController->updateController();
+    }
+    glBindTexture(3553, renderEngine->getTexture("/terrain.png"));
+    util::Profiler::endStartSection("textures");
+    if (!isGamePaused)
+    {
+        renderEngine->updateDynamicTextures();
+    }
+    // the currentScreen input blocks (1322-1334).
+    isGamePaused = currentScreen != nullptr && currentScreen->doesGuiPauseGame() && !isMultiplayerWorld();
+    // has died, displayGuiScreen(null) triggers the GuiGameOver path.
+    if (currentScreen == nullptr && thePlayer != nullptr)
+    {
+        if (thePlayer->getEntityHealth() <= 0)
+        {
+            displayGuiScreen(nullptr);
+        }
+    }
+    else if (currentScreen != nullptr)
+    {
+        currentScreen->updateScreen();
+    }
+    if (leftClickCounter > 0)
+    {
+        leftClickCounter--;
+    }
+    util::Profiler::endStartSection("keyboard");
+    if (thePlayer != nullptr && thePlayer->inPortal)
+    {
+        while (gameSettings->keyBindInventory->isPressed())
+        {
+        }
+    }
+    for (; currentScreen == nullptr && gameSettings->keyBindInventory->isPressed(); displayGuiScreen(new RevisionEngine::GuiInventory(thePlayer)))
+    {
+    }
+    if (thePlayer != nullptr)
+    {
+        for (; gameSettings->keyBindDrop->isPressed(); thePlayer->dropCurrentItem())
+        {
+        }
+    }
+    for (; currentScreen == nullptr && gameSettings->keyBindChat->isPressed(); displayGuiScreen(new RevisionEngine::GuiChat()))
+    {
+    }
+    if (thePlayer != nullptr && thePlayer->isUsingItem())
+    {
+        if (!gameSettings->keyBindUseItem->pressed)
+        {
+            playerController->onStoppedUsingItem(thePlayer);
+        }
+        while (gameSettings->keyBindAttack->isPressed());
+        while (gameSettings->keyBindUseItem->isPressed());
+        while (gameSettings->keyBindPickBlock->isPressed());
+    }
+    else
+    {
+        if (thePlayer != nullptr)
+        {
+            for (; gameSettings->keyBindAttack->isPressed(); clickMouse(0))
+            {
+            }
+            for (; gameSettings->keyBindUseItem->isPressed(); clickMouse(1))
+            {
+            }
+            for (; gameSettings->keyBindPickBlock->isPressed(); clickMiddleMouseButton())
+            {
+            }
+        }
+    }
+    if (thePlayer != nullptr && gameSettings->keyBindUseItem->pressed && rightClickDelayTimer == 0 && !thePlayer->isUsingItem())
+    {
+        clickMouse(1);
+    }
+    sendClickBlockToController(0, currentScreen == nullptr && gameSettings->keyBindAttack->pressed && inGameHasFocus);
+    if (theWorld != nullptr)
+    {
+        if (thePlayer != nullptr)
+        {
+            joinPlayerCounter++;
+            if (joinPlayerCounter == 30)
+            {
+                joinPlayerCounter = 0;
+                theWorld->joinEntityInSurroundings(thePlayer);
+            }
+        }
+        theWorld->difficultySetting = theWorld->multiplayerWorld ? 1 : gameSettings->difficulty;
+        util::Profiler::endStartSection("gameRenderer");
+        if (!isGamePaused)
+        {
+            entityRenderer->updateRenderer();
+        }
+        util::Profiler::endStartSection("levelRenderer");
+        if (!isGamePaused)
+        {
+            renderGlobal->updateClouds();
+        }
+        util::Profiler::endStartSection("level");
+        if (!isGamePaused)
+        {
+            if (theWorld->lightningFlash > 0)
+            {
+                theWorld->lightningFlash--;
+            }
+            theWorld->updateEntities();
+        }
+        if (!isGamePaused || isMultiplayerWorld())
+        {
+            theWorld->setAllowedMobSpawns(theWorld->difficultySetting > 0, true);
+            theWorld->tick();
+        }
+        util::Profiler::endStartSection("animateTick");
+        if (!isGamePaused && theWorld != nullptr)
+        {
+            theWorld->randomDisplayUpdates(util::MathHelper::floor_double(thePlayer->posX), util::MathHelper::floor_double(thePlayer->posY), util::MathHelper::floor_double(thePlayer->posZ));
+        }
+        util::Profiler::endStartSection("particles");
+        if (!isGamePaused && effectRenderer != nullptr)
+        {
+            effectRenderer->updateEffects();
+        }
+    }
+    util::Profiler::endSection();
+    systemTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void Minecraft::sendClickBlockToController(int i, bool flag)
+{
+    if (!flag)
+    {
+        leftClickCounter = 0;
+    }
+    if (i == 0 && leftClickCounter > 0)
+    {
+        return;
+    }
+    if (flag && objectMouseOver != nullptr && objectMouseOver->typeOfHit == util::MovingObjectType::Tile && i == 0)
+    {
+        const int j = objectMouseOver->blockX;
+        const int k = objectMouseOver->blockY;
+        const int l = objectMouseOver->blockZ;
+        playerController->onPlayerDamageBlock(j, k, l, objectMouseOver->sideHit);
+        if (thePlayer->canPlayerEdit(j, k, l) && effectRenderer != nullptr)
+        {
+            effectRenderer->addBlockHitEffects(j, k, l, objectMouseOver->sideHit);
+            thePlayer->swingItem();
+        }
+    }
+    else
+    {
+        playerController->resetBlockRemoving();
+    }
+}
+
+void Minecraft::clickMouse(int i)
+{
+    if (i == 0 && leftClickCounter > 0)
+    {
+        return;
+    }
+    if (i == 0)
+    {
+        thePlayer->swingItem();
+    }
+    if (i == 1)
+    {
+        rightClickDelayTimer = 4;
+    }
+    bool flag = true;
+    RevisionEngine::ItemStack* itemstack = thePlayer->inventory->getCurrentItem();
+    if (objectMouseOver == nullptr)
+    {
+        if (i == 0 && playerController->func_35641_g())
+        {
+            leftClickCounter = 10;
+        }
+    }
+    else if (objectMouseOver->typeOfHit == util::MovingObjectType::Entity)
+    {
+        if (i == 0)
+        {
+            playerController->attackEntity(thePlayer, objectMouseOver->entityHit);
+        }
+        if (i == 1)
+        {
+            playerController->interactWithEntity(thePlayer, objectMouseOver->entityHit);
+        }
+    }
+    else if (objectMouseOver->typeOfHit == util::MovingObjectType::Tile)
+    {
+        const int j = objectMouseOver->blockX;
+        const int k = objectMouseOver->blockY;
+        const int l = objectMouseOver->blockZ;
+        const int i1 = objectMouseOver->sideHit;
+        if (i == 0)
+        {
+            playerController->clickBlock(j, k, l, objectMouseOver->sideHit);
+        }
+        else
+        {
+            RevisionEngine::ItemStack* itemstack2 = itemstack;
+            const int j1 = itemstack2 == nullptr ? 0 : itemstack2->stackSize;
+            if (playerController->onPlayerRightClick(thePlayer, theWorld, itemstack2, j, k, l, i1))
+            {
+                flag = false;
+                thePlayer->swingItem();
+            }
+            if (itemstack2 == nullptr)
+            {
+                return;
+            }
+            if (itemstack2->stackSize == 0)
+            {
+                thePlayer->inventory->mainInventory[thePlayer->inventory->currentItem] = nullptr;
+            }
+            else if (itemstack2->stackSize != j1 || playerController->isInCreativeMode())
+            {
+                entityRenderer->itemRenderer->func_9449_b();
+            }
+        }
+    }
+    if (flag && i == 1)
+    {
+        RevisionEngine::ItemStack* itemstack1 = thePlayer->inventory->getCurrentItem();
+        if (itemstack1 != nullptr && playerController->sendUseItem(thePlayer, theWorld, itemstack1))
+        {
+            entityRenderer->itemRenderer->func_9450_c();
+        }
+    }
+}
+
+void Minecraft::clickMiddleMouseButton()
+{
+    if (objectMouseOver == nullptr)
+    {
+        return;
+    }
+    int i = theWorld->getBlockId(objectMouseOver->blockX, objectMouseOver->blockY, objectMouseOver->blockZ);
+    if (i == RevisionEngine::Block::grass->blockID)
+    {
+        i = RevisionEngine::Block::dirt->blockID;
+    }
+    if (i == RevisionEngine::Block::stairDouble->blockID)
+    {
+        i = RevisionEngine::Block::stairSingle->blockID;
+    }
+    if (i == RevisionEngine::Block::bedrock->blockID)
+    {
+        i = RevisionEngine::Block::stone->blockID;
+    }
+    int j = 0;
+    bool flag = false;
+    if (RevisionEngine::Item::itemsList[i] != nullptr && RevisionEngine::Item::itemsList[i]->getHasSubtypes())
+    {
+        j = theWorld->getBlockMetadata(objectMouseOver->blockX, objectMouseOver->blockY, objectMouseOver->blockZ);
+        flag = true;
+    }
+    thePlayer->inventory->setCurrentItem(i, j, flag, playerController->isInCreativeMode());
+}
+
+void Minecraft::forceReload()
+{
+    renderEngine->refreshTextures();
+}
+
+bool Minecraft::isMultiplayerWorld()
+{
+    return theWorld != nullptr && theWorld->multiplayerWorld;
+}
+
+bool Minecraft::isWindowFocused() const
+{
+    return window->hasFocus();
+}
+
+void Minecraft::swapBuffers() const
+{
+    window->swapBuffers();
+}
+
+void Minecraft::getMousePosition(int& x, int& y) const
+{
+    window->getMousePosition(x, y);
+}
+
+bool Minecraft::isMouseButtonDown(int button) const
+{
+    // LWJGL Mouse.isButtonDown uses 0=left, 1=right, 2=middle.
+    // SDL uses 1=left, 2=middle, 3=right.
+    int sdlButton;
+    switch (button)
+    {
+        case 0: sdlButton = 1; break;
+        case 1: sdlButton = 3; break;
+        case 2: sdlButton = 2; break;
+        default: sdlButton = button; break;
+    }
+    return window->isMouseButtonDown(sdlButton);
+}
+
+int Minecraft::getMouseDWheel() const
+{
+    return window->getMouseDWheel();
+}
+
+bool Minecraft::tick()
+{
+    window->pollEvents();
+    if (window->shouldClose())
+    {
+        return false;
+    }
+    if (window->hasFocus() != inGameHasFocus)
+    {
+        if (window->hasFocus())
+        {
+            if (thePlayer != nullptr && currentScreen == nullptr)
+            {
+                setIngameFocus();
+            }
+        }
+        else
+        {
+            setIngameNotInFocus();
+        }
+    }
+    if (window->getWidth() != displayWidth || window->getHeight() != displayHeight)
+    {
+        resize(window->getWidth(), window->getHeight());
+    }
+    // per-frame loop; the tick loop below is its "tick" child.
+    util::Profiler::startSection("root");
+    isGamePaused = currentScreen != nullptr && currentScreen->doesGuiPauseGame() && !isMultiplayerWorld();
+    if (isGamePaused && theWorld != nullptr)
+    {
+        const float f = timer.renderPartialTicks;
+        timer.updateTimer();
+        timer.renderPartialTicks = f;
+    }
+    else
+    {
+        timer.updateTimer();
+    }
+    // profiled as "tick", and the elapsed nanos stored for the F3 overlay.
+    const long long l = nowNanos();
+    util::Profiler::startSection("tick");
+    pollMouseAndKeyboard();
+    for (int i = 0; i < timer.elapsedTicks; i++)
+    {
+        ticksRan++;
+        runTick();
+    }
+    util::Profiler::endSection();
+    lastTickNanos = nowNanos() - l;
+    if (skipRenderWorld)
+    {
+        // Java schedules a render-skip tick through timer.skipRenderWorld
+    }
+    util::Profiler::endSection();
+
+    return true;
+}
+
+void Minecraft::installResource(const std::string& name, const std::filesystem::path& file)
+{
+    const size_t slashPos = name.find('/');
+    if (slashPos == std::string::npos) return;
+
+    std::string category = name.substr(0, slashPos);
+    std::string soundName = name.substr(slashPos + 1);
+
+    // These are never used.
+    if (sndManager == nullptr) return;
+
+    if (category == "sound" || category == "newsound")
+    {
+        sndManager->addSound(soundName, file);
+    }
+    else if (category == "streaming")
+    {
+        sndManager->addStreaming(soundName, file);
+    }
+    else if (category == "music" || category == "newmusic")
+    {
+        sndManager->addMusic(soundName, file);
+    }
+}
+
+void Minecraft::onSoundOptionsChanged()
+{
+    if (sndManager != nullptr)
+    {
+        sndManager->onSoundOptionsChanged();
+    }
+}
+
+void Minecraft::onRenderOptionsChanged()
+{
+    if (renderGlobal != nullptr)
+    {
+        renderGlobal->loadRenderers();
+    }
+}
+
+void Minecraft::refreshTextures()
+{
+    if (renderEngine != nullptr)
+    {
+        renderEngine->refreshTextures();
+    }
+}
+
+void Minecraft::updateDebugProfilerName(int i)
+{
+    std::vector<util::ProfilerResult> list = util::Profiler::getProfilingData(debugProfilerName);
+    if (list.empty())
+    {
+        return;
+    }
+    util::ProfilerResult profilerresult = list.front();
+    list.erase(list.begin());
+    if (i == 0)
+    {
+        if (!profilerresult.name.empty())
+        {
+            const std::size_t j = debugProfilerName.rfind('.');
+            if (j != std::string::npos)
+            {
+                debugProfilerName = debugProfilerName.substr(0, j);
+            }
+        }
+    }
+    else
+    {
+        if (--i < static_cast<int>(list.size()) && list[static_cast<std::size_t>(i)].name != "unspecified")
+        {
+            if (!debugProfilerName.empty())
+            {
+                debugProfilerName += ".";
+            }
+            debugProfilerName += list[static_cast<std::size_t>(i)].name;
+        }
+    }
+}
+
+void Minecraft::displayDebugInfo(std::int64_t l)
+{
+    std::vector<util::ProfilerResult> list = util::Profiler::getProfilingData(debugProfilerName);
+    if (list.empty())
+    {
+        return;
+    }
+    util::ProfilerResult profilerresult = list.front();
+    list.erase(list.begin());
+    const long long l1 = 0xfe502aL; // 120 millis in nanos -> the red bar cap
+    if (prevFrameTime == -1LL)
+    {
+        prevFrameTime = nowNanos();
+    }
+    const long long l2 = nowNanos();
+    tickTimes[numRecordedFrameTimes & (static_cast<int>(frameTimes.size()) - 1)] = l;
+    frameTimes[numRecordedFrameTimes & (static_cast<int>(frameTimes.size()) - 1)] = l2 - prevFrameTime;
+    numRecordedFrameTimes++;
+    prevFrameTime = l2;
+
+    glClear(256);
+    glMatrixMode(5889);
+    glEnable(2903);
+    glLoadIdentity();
+    glOrtho(0.0, displayWidth, displayHeight, 0.0, 1000.0, 3000.0);
+    glMatrixMode(5888);
+    glLoadIdentity();
+    glTranslatef(0.0f, 0.0f, -2000.0f);
+    glLineWidth(1.0f);
+    glDisable(3553);
+    RevisionEngine::Tessellator& tessellator = RevisionEngine::Tessellator::instance;
+    const int i = static_cast<int>(l1 / 0x30d40L); // 120 millis in nanos / 1 millis
+    tessellator.startDrawing(7);
+    tessellator.setColorOpaque_I(0x20000000);
+    tessellator.addVertex(0.0, displayHeight - i, 0.0);
+    tessellator.addVertex(0.0, displayHeight, 0.0);
+    tessellator.addVertex((double)frameTimes.size(), displayHeight, 0.0);
+    tessellator.addVertex((double)frameTimes.size(), displayHeight - i, 0.0);
+    tessellator.setColorOpaque_I(0x20200000);
+    tessellator.addVertex(0.0, displayHeight - i * 2, 0.0);
+    tessellator.addVertex(0.0, displayHeight - i, 0.0);
+    tessellator.addVertex((double)frameTimes.size(), displayHeight - i, 0.0);
+    tessellator.addVertex((double)frameTimes.size(), displayHeight - i * 2, 0.0);
+    tessellator.draw();
+    long long l3 = 0L;
+    for (std::size_t j = 0; j < frameTimes.size(); j++)
+    {
+        l3 += frameTimes[j];
+    }
+    const int k = static_cast<int>(l3 / 0x30d40L / static_cast<long long>(frameTimes.size()));
+    tessellator.startDrawing(7);
+    tessellator.setColorOpaque_I(0x20400000);
+    tessellator.addVertex(0.0, displayHeight - k, 0.0);
+    tessellator.addVertex(0.0, displayHeight, 0.0);
+    tessellator.addVertex((double)frameTimes.size(), displayHeight, 0.0);
+    tessellator.addVertex((double)frameTimes.size(), displayHeight - k, 0.0);
+    tessellator.draw();
+    tessellator.startDrawing(1);
+    for (int i1 = 0; i1 < static_cast<int>(frameTimes.size()); i1++)
+    {
+        const int k1 = ((i1 - numRecordedFrameTimes & (static_cast<int>(frameTimes.size()) - 1)) * 255) / static_cast<int>(frameTimes.size());
+        int j2 = (k1 * k1) / 255;
+        j2 = (j2 * j2) / 255;
+        int i3 = (j2 * j2) / 255;
+        i3 = (i3 * i3) / 255;
+        if (frameTimes[static_cast<std::size_t>(i1)] > l1)
+        {
+            tessellator.setColorOpaque_I(0xff000000 + j2 * 0x10000);
+        }
+        else
+        {
+            tessellator.setColorOpaque_I(0xff000000 + j2 * 256);
+        }
+        const long long l4 = frameTimes[static_cast<std::size_t>(i1)] / 0x30d40L;
+        const long long l5 = tickTimes[static_cast<std::size_t>(i1)] / 0x30d40L;
+        tessellator.addVertex((double)i1 + 0.5, (double)((long long)displayHeight - l4) + 0.5, 0.0);
+        tessellator.addVertex((double)i1 + 0.5, (double)displayHeight + 0.5, 0.0);
+        tessellator.setColorOpaque_I(0xff000000 + j2 * 0x10000 + j2 * 256 + j2 * 1);
+        tessellator.addVertex((double)i1 + 0.5, (double)((long long)displayHeight - l4) + 0.5, 0.0);
+        tessellator.addVertex((double)i1 + 0.5, (double)((long long)displayHeight - (l4 - l5)) + 0.5, 0.0);
+    }
+    tessellator.draw();
+
+    const int j1 = 160;
+    const int i2 = displayWidth - j1 - 10;
+    const int k2 = displayHeight - j1 * 2;
+    glEnable(3042);
+    tessellator.startDrawingQuads();
+    tessellator.setColorRGBA_I(0, 200);
+    tessellator.addVertex((double)i2 - (double)j1 * 1.1, (double)k2 - (double)j1 * 0.6 - 16.0, 0.0);
+    tessellator.addVertex((double)i2 - (double)j1 * 1.1, (double)(k2 + j1 * 2), 0.0);
+    tessellator.addVertex((double)i2 + (double)j1 * 1.1, (double)(k2 + j1 * 2), 0.0);
+    tessellator.addVertex((double)i2 + (double)j1 * 1.1, (double)k2 - (double)j1 * 0.6 - 16.0, 0.0);
+    tessellator.draw();
+    glDisable(3042);
+
+    double d = 0.0;
+    for (std::size_t j3 = 0; j3 < list.size(); j3++)
+    {
+        util::ProfilerResult profilerresult1 = list[j3];
+        const int i4 = util::MathHelper::floor_double(profilerresult1.sectionPercentage / 4.0) + 1;
+        tessellator.startDrawing(6);
+        tessellator.setColorOpaque_I(profilerresult1.getDisplayColor());
+        tessellator.addVertex(i2, k2, 0.0);
+        for (int k4 = i4; k4 >= 0; k4--)
+        {
+            const float f = static_cast<float>(((d + (profilerresult1.sectionPercentage * static_cast<double>(k4)) / static_cast<double>(i4)) * 3.1415927410125732 * 2.0) / 100.0);
+            const float f2 = util::MathHelper::sin(f) * static_cast<float>(j1);
+            const float f4 = util::MathHelper::cos(f) * static_cast<float>(j1) * 0.5f;
+            tessellator.addVertex(static_cast<double>(i2) + static_cast<double>(f2), static_cast<double>(k2) - static_cast<double>(f4), 0.0);
+        }
+        tessellator.draw();
+        tessellator.startDrawing(5);
+        tessellator.setColorOpaque_I((profilerresult1.getDisplayColor() & 0xfefefe) >> 1);
+        for (int i5 = i4; i5 >= 0; i5--)
+        {
+            const float f1 = static_cast<float>(((d + (profilerresult1.sectionPercentage * static_cast<double>(i5)) / static_cast<double>(i4)) * 3.1415927410125732 * 2.0) / 100.0);
+            const float f3 = util::MathHelper::sin(f1) * static_cast<float>(j1);
+            const float f5 = util::MathHelper::cos(f1) * static_cast<float>(j1) * 0.5f;
+            tessellator.addVertex(static_cast<double>(i2) + static_cast<double>(f3), static_cast<double>(k2) - static_cast<double>(f5), 0.0);
+            tessellator.addVertex(static_cast<double>(i2) + static_cast<double>(f3), (static_cast<double>(k2) - static_cast<double>(f5)) + 10.0, 0.0);
+        }
+        tessellator.draw();
+        d += profilerresult1.sectionPercentage;
+    }
+
+    glEnable(3553);
+    char label[256];
+    std::string s;
+    if (profilerresult.name != "unspecified")
+    {
+        s += "[0] ";
+    }
+    if (profilerresult.name.empty())
+    {
+        s += "ROOT ";
+    }
+    else
+    {
+        s += profilerresult.name + " ";
+    }
+    const int j4 = 0xffffff;
+    fontRenderer->drawStringWithShadow(s, i2 - j1, k2 - j1 / 2 - 16, j4);
+    std::snprintf(label, sizeof(label), "%.2f", profilerresult.globalPercentage);
+    s = label;
+    fontRenderer->drawStringWithShadow(s + "%", (i2 + j1) - fontRenderer->getStringWidth(s + "%"), k2 - j1 / 2 - 16, j4);
+    for (std::size_t k3 = 0; k3 < list.size(); k3++)
+    {
+        util::ProfilerResult profilerresult2 = list[k3];
+        std::string s1;
+        if (profilerresult2.name != "unspecified")
+        {
+            s1 = "[" + std::to_string(k3 + 1) + "] ";
+        }
+        else
+        {
+            s1 = "[?] ";
+        }
+        s1 += profilerresult2.name;
+        fontRenderer->drawStringWithShadow(s1, i2 - j1, k2 + j1 / 2 + static_cast<int>(k3) * 8 + 20, profilerresult2.getDisplayColor());
+        std::snprintf(label, sizeof(label), "%.2f", profilerresult2.sectionPercentage);
+        s1 = label;
+        fontRenderer->drawStringWithShadow(s1 + "%", (i2 + j1) - 50 - fontRenderer->getStringWidth(s1 + "%"), k2 + j1 / 2 + static_cast<int>(k3) * 8 + 20, profilerresult2.getDisplayColor());
+        std::snprintf(label, sizeof(label), "%.2f", profilerresult2.globalPercentage);
+        s1 = label;
+        fontRenderer->drawStringWithShadow(s1 + "%", (i2 + j1) - fontRenderer->getStringWidth(s1 + "%"), k2 + j1 / 2 + static_cast<int>(k3) * 8 + 20, profilerresult2.getDisplayColor());
+    }
+}
+
+void Minecraft::render(float partialTicks)
+{
+    if (gameSettings->showDebugInfo)
+    {
+        if (!util::Profiler::profilingEnabled)
+        {
+            util::Profiler::clearProfiling();
+        }
+        util::Profiler::profilingEnabled = true;
+    }
+    else
+    {
+        util::Profiler::profilingEnabled = false;
+        prevFrameTime = nowNanos();
+    }
+
+    // around the frame; the F3 pie/piano browses these.
+    util::Profiler::startSection("root");
+
+    RevisionEngine::RenderBlocks::fancyGrass = gameSettings->fancyGraphics;
+
+    // from the player entity every frame, under Profiler "sound".
+    util::Profiler::startSection("sound");
+    if (sndManager != nullptr)
+    {
+        sndManager->func_338_a(thePlayer, timer.renderPartialTicks);
+    }
+    util::Profiler::endSection();
+    if (playerController != nullptr)
+    {
+        playerController->setPartialTime(timer.renderPartialTicks);
+    }
+    if (!skipRenderWorld)
+    {
+        util::Profiler::startSection("render");
+        util::Profiler::startSection("gameRenderer");
+        entityRenderer->updateCameraAndRender(partialTicks);
+        util::Profiler::endSection();
+        util::Profiler::endSection();
+    }
+    if (gameSettings->showDebugInfo)
+    {
+        displayDebugInfo(lastTickNanos);
+    }
+    if (guiAchievement)
+    {
+        guiAchievement->updateAchievementWindow();
+    }
+    screenshotListener();
+
+    fpsCounter++;
+    while (nowMillis() >= debugUpdateTime + 1000L)
+    {
+        debug = std::to_string(fpsCounter) + " fps, " + std::to_string(RevisionEngine::WorldRenderer::chunksUpdated) + " chunk updates";
+        RevisionEngine::WorldRenderer::chunksUpdated = 0;
+        debugUpdateTime += 1000L;
+        fpsCounter = 0;
+    }
+
+    window->swapBuffers();
+    util::Profiler::endSection(); // root
+}
+
+void Minecraft::screenshotListener()
+{
+    const bool f2Down = window->isKeyPressed(sdlScancodeFromLwjglKey(60));
+    if (f2Down)
+    {
+        if (!isTakingScreenshot)
+        {
+            isTakingScreenshot = true;
+            std::string result = RevisionEngine::ScreenShotHelper::saveScreenshot(dataDir, displayWidth, displayHeight);
+            if (ingameGUI != nullptr)
+            {
+                ingameGUI->addChatMessage(result);
+            }
+        }
+    }
+    else
+    {
+        isTakingScreenshot = false;
+    }
+}
+
+} // namespace RevisionEngine::client
+

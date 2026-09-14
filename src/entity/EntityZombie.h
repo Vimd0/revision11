@@ -1,0 +1,26 @@
+#pragma once
+
+#include "entity/EntityMob.h"
+
+namespace RevisionEngine
+{
+
+class EntityZombie : public EntityMob
+{
+public:
+    explicit EntityZombie(World* world);
+
+    const std::string getEntityString() override;
+    int getMaxHealth() override;
+    void onLivingUpdate() override;
+    EnumCreatureAttribute getCreatureAttribute() const override;
+
+protected:
+    void entityInit() override;
+    std::string getLivingSound() override;
+    std::string getHurtSound() override;
+    std::string getDeathSound() override;
+    int getDropItemId() override;
+};
+
+} // namespace RevisionEngine

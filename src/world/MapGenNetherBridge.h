@@ -1,0 +1,34 @@
+#pragma once
+
+#include "world/MapGenStructure.h"
+
+#include <vector>
+
+namespace RevisionEngine::util
+{
+class Random;
+}
+
+namespace RevisionEngine
+{
+
+class SpawnListEntry;
+class World;
+
+class MapGenNetherBridge : public MapGenStructure
+{
+public:
+    MapGenNetherBridge();
+
+    std::vector<SpawnListEntry*>& func_40485_b();
+
+protected:
+    bool canSpawnStructureAtCoords(int i, int j) override;
+    StructureStart* getStructureStart(int i, int j) override;
+
+private:
+    std::vector<SpawnListEntry*> field_40486_a;
+};
+
+} // namespace RevisionEngine
+

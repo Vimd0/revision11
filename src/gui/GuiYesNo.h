@@ -1,0 +1,34 @@
+#pragma once
+
+#include "GuiScreen.h"
+
+#include <string>
+
+namespace RevisionEngine
+{
+
+class GuiButton;
+class GuiScreen;
+
+class GuiYesNo : public GuiScreen
+{
+public:
+    GuiYesNo(GuiScreen* parent, const std::string& message1, const std::string& message2, const std::string& buttonText1, const std::string& buttonText2, int worldNumber);
+    virtual ~GuiYesNo() = default;
+
+    void initGui() override;
+    void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+
+protected:
+    void actionPerformed(GuiButton* button) override;
+
+private:
+    GuiScreen* parentScreen;
+    std::string message1;
+    std::string message2;
+    std::string buttonText1;
+    std::string buttonText2;
+    int worldNumber;
+};
+
+} // namespace RevisionEngine

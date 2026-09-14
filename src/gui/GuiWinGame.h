@@ -1,0 +1,41 @@
+#pragma once
+
+#include "GuiScreen.h"
+
+#include <string>
+#include <vector>
+
+namespace RevisionEngine
+{
+
+class FontRenderer;
+class Tessellator;
+
+class GuiWinGame : public GuiScreen
+{
+public:
+    GuiWinGame();
+    virtual ~GuiWinGame() = default;
+
+    void initGui() override;
+    void updateScreen() override;
+    void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+
+    bool doesGuiPauseGame() override;
+
+protected:
+    void keyTyped(char c, int key) override;
+    void actionPerformed(GuiButton* button) override;
+
+private:
+    void func_41041_e();
+    void func_41040_b(int mouseX, int mouseY, float partialTicks);
+
+    int updateCounter;
+    std::vector<std::string> field_41044_b;
+    std::vector<int> field_41045_c;
+    int field_41042_d;
+    float field_41043_e;
+};
+
+} // namespace RevisionEngine

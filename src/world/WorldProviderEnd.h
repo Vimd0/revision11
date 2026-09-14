@@ -1,0 +1,26 @@
+#pragma once
+
+#include "world/WorldProvider.h"
+
+namespace RevisionEngine
+{
+
+class WorldProviderEnd : public WorldProvider
+{
+public:
+    WorldProviderEnd();
+
+    void registerWorldChunkManager() override;
+    IChunkProvider* getChunkProvider() override;
+    float calculateCelestialAngle(std::int64_t l, float f) override;
+    float* calcSunriseSunsetColors(float f, float f1) override;
+    RevisionEngine::util::Vec3D getFogColor(float f, float f1) override;
+    bool func_28112_c() override;
+    bool canRespawnHere() override;
+    float getCloudHeight() override;
+    bool canCoordinateBeSpawn(int i, int j) override;
+    ChunkCoordinates* getEntrancePortalLocation() override;
+    int func_46066_g() override;
+};
+
+} // namespace RevisionEngine

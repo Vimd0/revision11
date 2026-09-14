@@ -1,0 +1,633 @@
+#include "renderer/ItemRenderer.h"
+
+#include <chrono>
+#include <cstdint>
+
+#include "platform/GL.h"
+#include "client/Minecraft.h"
+#include "block/Block.h"
+#include "block/BlockFire.h"
+#include "entity/Entity.h"
+#include "entity/EntityLiving.h"
+#include "entity/EntityPlayer.h"
+#include "entity/EntityPlayerSP.h"
+#include "item/EnumAction.h"
+#include "inventory/InventoryPlayer.h"
+#include "item/Item.h"
+#include "item/ItemBlock.h"
+#include "item/ItemMap.h"
+#include "item/ItemStack.h"
+#include "world/MapData.h"
+#include "renderer/MapItemRenderer.h"
+#include "block/Material.h"
+#include "renderer/OpenGlHelper.h"
+#include "renderer/RenderEngine.h"
+#include "renderer/RenderHelper.h"
+#include "renderer/RenderManager.h"
+#include "renderer/RenderPlayer.h"
+#include "renderer/Tessellator.h"
+#include "world/World.h"
+#include "util/MathHelper.h"
+
+namespace RevisionEngine
+{
+
+namespace
+{
+
+std::int64_t currentTimeMillis()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+} // namespace
+
+ItemRenderer::ItemRenderer(client::Minecraft* minecraft)
+{
+    itemToRender = nullptr;
+    equippedProgress = 0.0f;
+    prevEquippedProgress = 0.0f;
+    field_20099_f = -1;
+    mc = minecraft;
+    mapItemRenderer = new MapItemRenderer(minecraft->fontRenderer, minecraft->gameSettings, minecraft->renderEngine);
+}
+
+void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, int i)
+{
+    glPushMatrix();
+    if (itemstack->itemID < 256 && Block::blocksList[itemstack->itemID] != nullptr && RenderBlocks::renderItemIn3d(Block::blocksList[itemstack->itemID]->getRenderType()))
+    {
+        glBindTexture(3553, mc->renderEngine->getTexture("/terrain.png"));
+        renderBlocksInstance.renderBlockAsItem(Block::blocksList[itemstack->itemID], itemstack->getItemDamage(), 1.0f);
+    }
+    else
+    {
+        if (itemstack->itemID < 256)
+        {
+            glBindTexture(3553, mc->renderEngine->getTexture("/terrain.png"));
+        }
+        else
+        {
+            glBindTexture(3553, mc->renderEngine->getTexture("/gui/items.png"));
+        }
+        Tessellator& tessellator = Tessellator::instance;
+        int j = entityliving->getItemIcon(itemstack, i);
+        float f = (static_cast<float>((j % 16) * 16) + 0.0f) / 256.0f;
+        float f1 = (static_cast<float>((j % 16) * 16) + 15.99f) / 256.0f;
+        float f2 = (static_cast<float>((j / 16) * 16) + 0.0f) / 256.0f;
+        float f3 = (static_cast<float>((j / 16) * 16) + 15.99f) / 256.0f;
+        float f4 = 0.0f;
+        float f5 = 0.3f;
+        glEnable(32826);
+        glTranslatef(-f4, -f5, 0.0f);
+        float f6 = 1.5f;
+        glScalef(f6, f6, f6);
+        glRotatef(50.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(335.0f, 0.0f, 0.0f, 1.0f);
+        glTranslatef(-0.9375f, -0.0625f, 0.0f);
+        func_40686_a(tessellator, f1, f2, f, f3);
+        if (itemstack != nullptr && itemstack->func_40713_r() && i == 0)
+        {
+            glDepthFunc(514);
+            glDisable(2896);
+            mc->renderEngine->bindTexture(mc->renderEngine->getTexture("%blur%/misc/glint.png"));
+            glEnable(3042);
+            glBlendFunc(768, 1);
+            float f7 = 0.76f;
+            glColor4f(0.5f * f7, 0.25f * f7, 0.8f * f7, 1.0f);
+            glMatrixMode(5890);
+            glPushMatrix();
+            float f8 = 0.125f;
+            glScalef(f8, f8, f8);
+            float f9 = (static_cast<float>(currentTimeMillis() % 3000LL) / 3000.0f) * 8.0f;
+            glTranslatef(f9, 0.0f, 0.0f);
+            glRotatef(-50.0f, 0.0f, 0.0f, 1.0f);
+            func_40686_a(tessellator, 0.0f, 0.0f, 1.0f, 1.0f);
+            glPopMatrix();
+            glPushMatrix();
+            glScalef(f8, f8, f8);
+            f9 = (static_cast<float>(currentTimeMillis() % 4873LL) / 4873.0f) * 8.0f;
+            glTranslatef(-f9, 0.0f, 0.0f);
+            glRotatef(10.0f, 0.0f, 0.0f, 1.0f);
+            func_40686_a(tessellator, 0.0f, 0.0f, 1.0f, 1.0f);
+            glPopMatrix();
+            glMatrixMode(5888);
+            glDisable(3042);
+            glEnable(2896);
+            glDepthFunc(515);
+        }
+        glDisable(32826);
+    }
+    glPopMatrix();
+}
+
+void ItemRenderer::func_40686_a(Tessellator& tessellator, float f, float f1, float f2, float f3)
+{
+    float f4 = 1.0f;
+    float f5 = 0.0625f;
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(0.0f, 0.0f, 1.0f);
+    tessellator.addVertexWithUV(0.0, 0.0, 0.0, f, f3);
+    tessellator.addVertexWithUV(f4, 0.0, 0.0, f2, f3);
+    tessellator.addVertexWithUV(f4, 1.0, 0.0, f2, f1);
+    tessellator.addVertexWithUV(0.0, 1.0, 0.0, f, f1);
+    tessellator.draw();
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(0.0f, 0.0f, -1.0f);
+    tessellator.addVertexWithUV(0.0, 1.0, 0.0f - f5, f, f1);
+    tessellator.addVertexWithUV(f4, 1.0, 0.0f - f5, f2, f1);
+    tessellator.addVertexWithUV(f4, 0.0, 0.0f - f5, f2, f3);
+    tessellator.addVertexWithUV(0.0, 0.0, 0.0f - f5, f, f3);
+    tessellator.draw();
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(-1.0f, 0.0f, 0.0f);
+    for (int i = 0; i < 16; i++)
+    {
+        float f6 = static_cast<float>(i) / 16.0f;
+        float f10 = (f + (f2 - f) * f6) - 0.001953125f;
+        float f14 = f4 * f6;
+        tessellator.addVertexWithUV(f14, 0.0, 0.0f - f5, f10, f3);
+        tessellator.addVertexWithUV(f14, 0.0, 0.0, f10, f3);
+        tessellator.addVertexWithUV(f14, 1.0, 0.0, f10, f1);
+        tessellator.addVertexWithUV(f14, 1.0, 0.0f - f5, f10, f1);
+    }
+    tessellator.draw();
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(1.0f, 0.0f, 0.0f);
+    for (int j = 0; j < 16; j++)
+    {
+        float f7 = static_cast<float>(j) / 16.0f;
+        float f11 = (f + (f2 - f) * f7) - 0.001953125f;
+        float f15 = f4 * f7 + 0.0625f;
+        tessellator.addVertexWithUV(f15, 1.0, 0.0f - f5, f11, f1);
+        tessellator.addVertexWithUV(f15, 1.0, 0.0, f11, f1);
+        tessellator.addVertexWithUV(f15, 0.0, 0.0, f11, f3);
+        tessellator.addVertexWithUV(f15, 0.0, 0.0f - f5, f11, f3);
+    }
+    tessellator.draw();
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(0.0f, 1.0f, 0.0f);
+    for (int k = 0; k < 16; k++)
+    {
+        float f8 = static_cast<float>(k) / 16.0f;
+        float f12 = (f3 + (f1 - f3) * f8) - 0.001953125f;
+        float f16 = f4 * f8 + 0.0625f;
+        tessellator.addVertexWithUV(0.0, f16, 0.0, f, f12);
+        tessellator.addVertexWithUV(f4, f16, 0.0, f2, f12);
+        tessellator.addVertexWithUV(f4, f16, 0.0f - f5, f2, f12);
+        tessellator.addVertexWithUV(0.0, f16, 0.0f - f5, f, f12);
+    }
+    tessellator.draw();
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(0.0f, -1.0f, 0.0f);
+    for (int l = 0; l < 16; l++)
+    {
+        float f9 = static_cast<float>(l) / 16.0f;
+        float f13 = (f3 + (f1 - f3) * f9) - 0.001953125f;
+        float f17 = f4 * f9;
+        tessellator.addVertexWithUV(f4, f17, 0.0, f2, f13);
+        tessellator.addVertexWithUV(0.0, f17, 0.0, f, f13);
+        tessellator.addVertexWithUV(0.0, f17, 0.0f - f5, f, f13);
+        tessellator.addVertexWithUV(f4, f17, 0.0f - f5, f2, f13);
+    }
+    tessellator.draw();
+}
+
+void ItemRenderer::renderItemInFirstPerson(float f)
+{
+    float f1 = prevEquippedProgress + (equippedProgress - prevEquippedProgress) * f;
+    EntityPlayer* entityplayer = mc->thePlayer;
+    float f2 = entityplayer->prevRotationPitch + (entityplayer->rotationPitch - entityplayer->prevRotationPitch) * f;
+    glPushMatrix();
+    glRotatef(f2, 1.0f, 0.0f, 0.0f);
+    glRotatef(entityplayer->prevRotationYaw + (entityplayer->rotationYaw - entityplayer->prevRotationYaw) * f, 0.0f, 1.0f, 0.0f);
+    RenderHelper::enableStandardItemLighting();
+    glPopMatrix();
+    // branch interpolates prevRenderArmPitch / renderArmPitch and
+    // prevRenderArmYaw / renderArmYaw (updated each tick in
+    // EntityPlayerSP::updateEntityActionState) so the held item lags behind
+    // the view before catching up.
+    EntityPlayerSP* entityplayersp = dynamic_cast<EntityPlayerSP*>(entityplayer);
+    if (entityplayersp != nullptr)
+    {
+        float f3 = entityplayersp->prevRenderArmPitch + (entityplayersp->renderArmPitch - entityplayersp->prevRenderArmPitch) * f;
+        float f5 = entityplayersp->prevRenderArmYaw + (entityplayersp->renderArmYaw - entityplayersp->prevRenderArmYaw) * f;
+        glRotatef((entityplayer->rotationPitch - f3) * 0.1f, 1.0f, 0.0f, 0.0f);
+        glRotatef((entityplayer->rotationYaw - f5) * 0.1f, 0.0f, 1.0f, 0.0f);
+    }
+    ItemStack* itemstack = itemToRender;
+    float f4 = mc->theWorld->getLightBrightness(RevisionEngine::util::MathHelper::floor_double(entityplayer->posX), RevisionEngine::util::MathHelper::floor_double(entityplayer->posY), RevisionEngine::util::MathHelper::floor_double(entityplayer->posZ));
+    f4 = 1.0f;
+    int i = mc->theWorld->getLightBrightnessForSkyBlocks(RevisionEngine::util::MathHelper::floor_double(entityplayer->posX), RevisionEngine::util::MathHelper::floor_double(entityplayer->posY), RevisionEngine::util::MathHelper::floor_double(entityplayer->posZ), 0);
+    int k = i % 0x10000;
+    int l = i / 0x10000;
+    OpenGlHelper::setLightmapTextureCoords(OpenGlHelper::lightmapEnabled, static_cast<float>(k) / 1.0f, static_cast<float>(l) / 1.0f);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    if (itemstack != nullptr)
+    {
+        int j = Item::itemsList[itemstack->itemID]->getColorFromDamage(itemstack->getItemDamage(), 0);
+        float f9 = static_cast<float>(j >> 16 & 0xff) / 255.0f;
+        float f14 = static_cast<float>(j >> 8 & 0xff) / 255.0f;
+        float f20 = static_cast<float>(j & 0xff) / 255.0f;
+        glColor4f(f4 * f9, f4 * f14, f4 * f20, 1.0f);
+    }
+    else
+    {
+        glColor4f(f4, f4, f4, 1.0f);
+    }
+    if (itemstack != nullptr && itemstack->itemID == Item::map->shiftedIndex)
+    {
+        glPushMatrix();
+        float f6 = 0.8f;
+        float f10 = entityplayer->getSwingProgress(f);
+        float f15 = RevisionEngine::util::MathHelper::sin(f10 * 3.141593f);
+        float f21 = RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f10) * 3.141593f);
+        glTranslatef(-f21 * 0.4f, RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f10) * 3.141593f * 2.0f) * 0.2f, -f15 * 0.2f);
+        f10 = (1.0f - f2 / 45.0f) + 0.1f;
+        if (f10 < 0.0f)
+        {
+            f10 = 0.0f;
+        }
+        if (f10 > 1.0f)
+        {
+            f10 = 1.0f;
+        }
+        f10 = -RevisionEngine::util::MathHelper::cos(f10 * 3.141593f) * 0.5f + 0.5f;
+        glTranslatef(0.0f, (0.0f * f6 - (1.0f - f1) * 1.2f - f10 * 0.5f) + 0.04f, -0.9f * f6);
+        glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(f10 * -85.0f, 0.0f, 0.0f, 1.0f);
+        glEnable(32826);
+        // Java binds RenderEngine::getTextureForDownloadableImage(skinUrl,
+        // getEntityTexture()) here; that method is not ported and the ported
+        // Render/loadDownloadableImageTexture behavior always resolves to the
+        // fallback entity texture, so it is bound directly.
+        glBindTexture(3553, mc->renderEngine->getTexture(mc->thePlayer->getEntityTexture()));
+        for (f15 = 0; f15 < 2; f15++)
+        {
+            f21 = f15 * 2 - 1;
+            glPushMatrix();
+            glTranslatef(-0.0f, -0.6f, 1.1f * (float)f21);
+            glRotatef(-45 * f21, 1.0f, 0.0f, 0.0f);
+            glRotatef(-90.0f, 0.0f, 0.0f, 1.0f);
+            glRotatef(59.0f, 0.0f, 0.0f, 1.0f);
+            glRotatef(-65 * f21, 0.0f, 1.0f, 0.0f);
+            RenderPlayer* renderplayer = static_cast<RenderPlayer*>(RenderManager::getInstance()->getEntityRenderObject(mc->thePlayer));
+            float f35 = 1.0f;
+            glScalef(f35, f35, f35);
+            renderplayer->drawFirstPersonHand();
+            glPopMatrix();
+        }
+        f15 = entityplayer->getSwingProgress(f);
+        f21 = RevisionEngine::util::MathHelper::sin(f15 * f15 * 3.141593f);
+        float f28 = RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f15) * 3.141593f);
+        glRotatef(-f21 * 20.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(-f28 * 20.0f, 0.0f, 0.0f, 1.0f);
+        glRotatef(-f28 * 80.0f, 1.0f, 0.0f, 0.0f);
+        f15 = 0.38f;
+        glScalef(f15, f15, f15);
+        glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(180.0f, 0.0f, 0.0f, 1.0f);
+        glTranslatef(-1.0f, -1.0f, 0.0f);
+        f21 = 0.015625f;
+        glScalef(f21, f21, f21);
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/misc/mapbg.png"));
+        Tessellator& tessellator = Tessellator::instance;
+        glNormal3f(0.0f, 0.0f, -1.0f);
+        tessellator.startDrawingQuads();
+        std::int8_t byte0 = 7;
+        tessellator.addVertexWithUV(0 - byte0, 128 + byte0, 0.0, 0.0, 1.0);
+        tessellator.addVertexWithUV(128 + byte0, 128 + byte0, 0.0, 1.0, 1.0);
+        tessellator.addVertexWithUV(128 + byte0, 0 - byte0, 0.0, 1.0, 0.0);
+        tessellator.addVertexWithUV(0 - byte0, 0 - byte0, 0.0, 0.0, 0.0);
+        tessellator.draw();
+        MapData* mapdata = Item::map->getMapData(itemstack, mc->theWorld);
+        mapItemRenderer->renderMap(mc->thePlayer, mc->renderEngine, mapdata);
+        glPopMatrix();
+    }
+    else if (itemstack != nullptr)
+    {
+        glPushMatrix();
+        float f7 = 0.8f;
+        if (entityplayer->func_35205_Y() > 0)
+        {
+            EnumAction enumaction = itemstack->getItemUseAction();
+            if (enumaction == EnumAction::eat || enumaction == EnumAction::drink)
+            {
+                float f16 = (static_cast<float>(entityplayer->func_35205_Y()) - f) + 1.0f;
+                float f22 = 1.0f - f16 / static_cast<float>(itemstack->getMaxItemUseDuration());
+                float f29 = f22;
+                float f32 = 1.0f - f29;
+                f32 = f32 * f32 * f32;
+                f32 = f32 * f32 * f32;
+                f32 = f32 * f32 * f32;
+                float f36 = 1.0f - f32;
+                glTranslatef(0.0f, RevisionEngine::util::MathHelper::abs(RevisionEngine::util::MathHelper::cos((f16 / 4.0f) * 3.141593f) * 0.1f) * (static_cast<float>(static_cast<double>(f29) <= 0.20000000000000001 ? 0 : 1)), 0.0f);
+                glTranslatef(f36 * 0.6f, -f36 * 0.5f, 0.0f);
+                glRotatef(f36 * 90.0f, 0.0f, 1.0f, 0.0f);
+                glRotatef(f36 * 10.0f, 1.0f, 0.0f, 0.0f);
+                glRotatef(f36 * 30.0f, 0.0f, 0.0f, 1.0f);
+            }
+        }
+        else
+        {
+            float f11 = entityplayer->getSwingProgress(f);
+            float f17 = RevisionEngine::util::MathHelper::sin(f11 * 3.141593f);
+            float f23 = RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f11) * 3.141593f);
+            glTranslatef(-f23 * 0.4f, RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f11) * 3.141593f * 2.0f) * 0.2f, -f17 * 0.2f);
+        }
+        glTranslatef(0.7f * f7, -0.65f * f7 - (1.0f - f1) * 0.6f, -0.9f * f7);
+        glRotatef(45.0f, 0.0f, 1.0f, 0.0f);
+        glEnable(32826);
+        float f12 = entityplayer->getSwingProgress(f);
+        float f18 = RevisionEngine::util::MathHelper::sin(f12 * f12 * 3.141593f);
+        float f24 = RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f12) * 3.141593f);
+        glRotatef(-f18 * 20.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(-f24 * 20.0f, 0.0f, 0.0f, 1.0f);
+        glRotatef(-f24 * 80.0f, 1.0f, 0.0f, 0.0f);
+        f12 = 0.4f;
+        glScalef(f12, f12, f12);
+        if (entityplayer->func_35205_Y() > 0)
+        {
+            EnumAction enumaction1 = itemstack->getItemUseAction();
+            if (enumaction1 == EnumAction::block)
+            {
+                glTranslatef(-0.5f, 0.2f, 0.0f);
+                glRotatef(30.0f, 0.0f, 1.0f, 0.0f);
+                glRotatef(-80.0f, 1.0f, 0.0f, 0.0f);
+                glRotatef(60.0f, 0.0f, 1.0f, 0.0f);
+            }
+            else if (enumaction1 == EnumAction::bow)
+            {
+                glRotatef(-18.0f, 0.0f, 0.0f, 1.0f);
+                glRotatef(-12.0f, 0.0f, 1.0f, 0.0f);
+                glRotatef(-8.0f, 1.0f, 0.0f, 0.0f);
+                glTranslatef(-0.9f, 0.2f, 0.0f);
+                float f25 = static_cast<float>(itemstack->getMaxItemUseDuration()) - ((static_cast<float>(entityplayer->func_35205_Y()) - f) + 1.0f);
+                float f30 = f25 / 20.0f;
+                f30 = (f30 * f30 + f30 * 2.0f) / 3.0f;
+                if (f30 > 1.0f)
+                {
+                    f30 = 1.0f;
+                }
+                if (f30 > 0.1f)
+                {
+                    glTranslatef(0.0f, RevisionEngine::util::MathHelper::sin((f25 - 0.1f) * 1.3f) * 0.01f * (f30 - 0.1f), 0.0f);
+                }
+                glTranslatef(0.0f, 0.0f, f30 * 0.1f);
+                glRotatef(-335.0f, 0.0f, 0.0f, 1.0f);
+                glRotatef(-50.0f, 0.0f, 1.0f, 0.0f);
+                glTranslatef(0.0f, 0.5f, 0.0f);
+                float f33 = 1.0f + f30 * 0.2f;
+                glScalef(1.0f, 1.0f, f33);
+                glTranslatef(0.0f, -0.5f, 0.0f);
+                glRotatef(50.0f, 0.0f, 1.0f, 0.0f);
+                glRotatef(335.0f, 0.0f, 0.0f, 1.0f);
+            }
+        }
+        if (itemstack->getItem()->shouldRotateAroundWhenRendering())
+        {
+            glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
+        }
+        if (itemstack->getItem()->func_46058_c())
+        {
+            renderItem(mc->thePlayer, itemstack, 0);
+            int i1 = Item::itemsList[itemstack->itemID]->getColorFromDamage(itemstack->getItemDamage(), 1);
+            float f26 = static_cast<float>(i1 >> 16 & 0xff) / 255.0f;
+            float f31 = static_cast<float>(i1 >> 8 & 0xff) / 255.0f;
+            float f34 = static_cast<float>(i1 & 0xff) / 255.0f;
+            glColor4f(f4 * f26, f4 * f31, f4 * f34, 1.0f);
+            renderItem(mc->thePlayer, itemstack, 1);
+        }
+        else
+        {
+            renderItem(mc->thePlayer, itemstack, 0);
+        }
+        glPopMatrix();
+    }
+    else
+    {
+        glPushMatrix();
+        float f8 = 0.8f;
+        float f13 = entityplayer->getSwingProgress(f);
+        float f19 = RevisionEngine::util::MathHelper::sin(f13 * 3.141593f);
+        float f27 = RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f13) * 3.141593f);
+        glTranslatef(-f27 * 0.3f, RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f13) * 3.141593f * 2.0f) * 0.4f, -f19 * 0.4f);
+        glTranslatef(0.8f * f8, -0.75f * f8 - (1.0f - f1) * 0.6f, -0.9f * f8);
+        glRotatef(45.0f, 0.0f, 1.0f, 0.0f);
+        glEnable(32826);
+        f13 = entityplayer->getSwingProgress(f);
+        f19 = RevisionEngine::util::MathHelper::sin(f13 * f13 * 3.141593f);
+        f27 = RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f13) * 3.141593f);
+        glRotatef(f27 * 70.0f, 0.0f, 1.0f, 0.0f);
+        glRotatef(-f19 * 20.0f, 0.0f, 0.0f, 1.0f);
+        // Java binds RenderEngine::getTextureForDownloadableImage(skinUrl,
+        // getEntityTexture()) here; that method is not ported and the ported
+        // Render/loadDownloadableImageTexture behavior always resolves to the
+        // fallback entity texture, so it is bound directly.
+        glBindTexture(3553, mc->renderEngine->getTexture(mc->thePlayer->getEntityTexture()));
+        glTranslatef(-1.0f, 3.6f, 3.5f);
+        glRotatef(120.0f, 0.0f, 0.0f, 1.0f);
+        glRotatef(200.0f, 1.0f, 0.0f, 0.0f);
+        glRotatef(-135.0f, 0.0f, 1.0f, 0.0f);
+        glScalef(1.0f, 1.0f, 1.0f);
+        glTranslatef(5.6f, 0.0f, 0.0f);
+        RenderPlayer* renderplayer = static_cast<RenderPlayer*>(RenderManager::getInstance()->getEntityRenderObject(mc->thePlayer));
+        f27 = 1.0f;
+        glScalef(f27, f27, f27);
+        renderplayer->drawFirstPersonHand();
+        glPopMatrix();
+    }
+    glDisable(32826);
+    RenderHelper::disableStandardItemLighting();
+}
+
+void ItemRenderer::renderOverlays(float f)
+{
+    glDisable(3008);
+    if (mc->thePlayer->isBurning())
+    {
+        int i = mc->renderEngine->getTexture("/terrain.png");
+        glBindTexture(3553, i);
+        renderFireInFirstPerson(f);
+    }
+    if (mc->thePlayer->isEntityInsideOpaqueBlock())
+    {
+        int j = RevisionEngine::util::MathHelper::floor_double(mc->thePlayer->posX);
+        int l = RevisionEngine::util::MathHelper::floor_double(mc->thePlayer->posY);
+        int i1 = RevisionEngine::util::MathHelper::floor_double(mc->thePlayer->posZ);
+        int j1 = mc->renderEngine->getTexture("/terrain.png");
+        glBindTexture(3553, j1);
+        int k1 = mc->theWorld->getBlockId(j, l, i1);
+        if (mc->theWorld->isBlockNormalCube(j, l, i1))
+        {
+            renderInsideOfBlock(f, Block::blocksList[k1]->getBlockTextureFromSide(2));
+        }
+        else
+        {
+            for (int l1 = 0; l1 < 8; l1++)
+            {
+                float f1 = (static_cast<float>((l1 >> 0) % 2) - 0.5f) * mc->thePlayer->width * 0.9f;
+                float f2 = (static_cast<float>((l1 >> 1) % 2) - 0.5f) * mc->thePlayer->height * 0.2f;
+                float f3 = (static_cast<float>((l1 >> 2) % 2) - 0.5f) * mc->thePlayer->width * 0.9f;
+                int i2 = RevisionEngine::util::MathHelper::floor_float(static_cast<float>(j) + f1);
+                int j2 = RevisionEngine::util::MathHelper::floor_float(static_cast<float>(l) + f2);
+                int k2 = RevisionEngine::util::MathHelper::floor_float(static_cast<float>(i1) + f3);
+                if (mc->theWorld->isBlockNormalCube(i2, j2, k2))
+                {
+                    k1 = mc->theWorld->getBlockId(i2, j2, k2);
+                }
+            }
+        }
+        if (Block::blocksList[k1] != nullptr)
+        {
+            renderInsideOfBlock(f, Block::blocksList[k1]->getBlockTextureFromSide(2));
+        }
+    }
+    if (mc->thePlayer->isInsideOfMaterial(Material::water))
+    {
+        int k = mc->renderEngine->getTexture("/misc/water.png");
+        glBindTexture(3553, k);
+        renderWarpedTextureOverlay(f);
+    }
+    glEnable(3008);
+}
+
+void ItemRenderer::renderInsideOfBlock(float f, int i)
+{
+    (void)f;
+    Tessellator& tessellator = Tessellator::instance;
+    float f1 = mc->thePlayer->getEntityBrightness(f);
+    f1 = 0.1f;
+    glColor4f(f1, f1, f1, 0.5f);
+    glPushMatrix();
+    float f2 = -1.0f;
+    float f3 = 1.0f;
+    float f4 = -1.0f;
+    float f5 = 1.0f;
+    float f6 = -0.5f;
+    float f7 = 0.0078125f;
+    float f8 = static_cast<float>(i % 16) / 256.0f - f7;
+    float f9 = (static_cast<float>(i % 16) + 15.99f) / 256.0f + f7;
+    float f10 = static_cast<float>(i / 16) / 256.0f - f7;
+    float f11 = (static_cast<float>(i / 16) + 15.99f) / 256.0f + f7;
+    tessellator.startDrawingQuads();
+    tessellator.addVertexWithUV(f2, f4, f6, f9, f11);
+    tessellator.addVertexWithUV(f3, f4, f6, f8, f11);
+    tessellator.addVertexWithUV(f3, f5, f6, f8, f10);
+    tessellator.addVertexWithUV(f2, f5, f6, f9, f10);
+    tessellator.draw();
+    glPopMatrix();
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+}
+
+void ItemRenderer::renderWarpedTextureOverlay(float f)
+{
+    Tessellator& tessellator = Tessellator::instance;
+    float f1 = mc->thePlayer->getEntityBrightness(f);
+    glColor4f(f1, f1, f1, 0.5f);
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    glPushMatrix();
+    float f2 = 4.0f;
+    float f3 = -1.0f;
+    float f4 = 1.0f;
+    float f5 = -1.0f;
+    float f6 = 1.0f;
+    float f7 = -0.5f;
+    float f8 = -mc->thePlayer->rotationYaw / 64.0f;
+    float f9 = mc->thePlayer->rotationPitch / 64.0f;
+    tessellator.startDrawingQuads();
+    tessellator.addVertexWithUV(f3, f5, f7, f2 + f8, f2 + f9);
+    tessellator.addVertexWithUV(f4, f5, f7, 0.0f + f8, f2 + f9);
+    tessellator.addVertexWithUV(f4, f6, f7, 0.0f + f8, 0.0f + f9);
+    tessellator.addVertexWithUV(f3, f6, f7, f2 + f8, 0.0f + f9);
+    tessellator.draw();
+    glPopMatrix();
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    glDisable(3042);
+}
+
+void ItemRenderer::renderFireInFirstPerson(float f)
+{
+    (void)f;
+    Tessellator& tessellator = Tessellator::instance;
+    glColor4f(1.0f, 1.0f, 1.0f, 0.9f);
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    float f1 = 1.0f;
+    for (int i = 0; i < 2; i++)
+    {
+        glPushMatrix();
+        int j = Block::fire->blockIndexInTexture + i * 16;
+        int k = (j & 0xf) << 4;
+        int l = j & 0xf0;
+        float f2 = static_cast<float>(k) / 256.0f;
+        float f3 = (static_cast<float>(k) + 15.99f) / 256.0f;
+        float f4 = static_cast<float>(l) / 256.0f;
+        float f5 = (static_cast<float>(l) + 15.99f) / 256.0f;
+        float f6 = (0.0f - f1) / 2.0f;
+        float f7 = f6 + f1;
+        float f8 = 0.0f - f1 / 2.0f;
+        float f9 = f8 + f1;
+        float f10 = -0.5f;
+        glTranslatef(static_cast<float>(-(i * 2 - 1)) * 0.24f, -0.3f, 0.0f);
+        glRotatef(static_cast<float>(i * 2 - 1) * 10.0f, 0.0f, 1.0f, 0.0f);
+        tessellator.startDrawingQuads();
+        tessellator.addVertexWithUV(f6, f8, f10, f3, f5);
+        tessellator.addVertexWithUV(f7, f8, f10, f2, f5);
+        tessellator.addVertexWithUV(f7, f9, f10, f2, f4);
+        tessellator.addVertexWithUV(f6, f9, f10, f3, f4);
+        tessellator.draw();
+        glPopMatrix();
+    }
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    glDisable(3042);
+}
+
+void ItemRenderer::updateEquippedItem()
+{
+    prevEquippedProgress = equippedProgress;
+    EntityPlayer* entityplayer = mc->thePlayer;
+    ItemStack* itemstack = entityplayer->inventory->getCurrentItem();
+    ItemStack* itemstack1 = itemstack;
+    bool flag = field_20099_f == entityplayer->inventory->currentItem && itemstack1 == itemToRender;
+    if (itemToRender == nullptr && itemstack1 == nullptr)
+    {
+        flag = true;
+    }
+    if (itemstack1 != nullptr && itemToRender != nullptr && itemstack1 != itemToRender && itemstack1->itemID == itemToRender->itemID && itemstack1->getItemDamage() == itemToRender->getItemDamage())
+    {
+        itemToRender = itemstack1;
+        flag = true;
+    }
+    float f = 0.4f;
+    float f1 = flag ? 1.0f : 0.0f;
+    float f2 = f1 - equippedProgress;
+    if (f2 < -f)
+    {
+        f2 = -f;
+    }
+    if (f2 > f)
+    {
+        f2 = f;
+    }
+    equippedProgress += f2;
+    if (equippedProgress < 0.1f)
+    {
+        itemToRender = itemstack1;
+        field_20099_f = entityplayer->inventory->currentItem;
+    }
+}
+
+void ItemRenderer::func_9449_b()
+{
+    equippedProgress = 0.0f;
+}
+
+void ItemRenderer::func_9450_c()
+{
+    equippedProgress = 0.0f;
+}
+
+} // namespace RevisionEngine
+

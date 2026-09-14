@@ -1,0 +1,44 @@
+#include "inventory/SlotBrewingStandPotion.h"
+
+#include "stats/Achievement.h"
+#include "stats/AchievementList.h"
+#include "entity/EntityPlayer.h"
+#include "item/Item.h"
+#include "item/ItemPotion.h"
+#include "item/ItemStack.h"
+
+namespace RevisionEngine
+{
+
+SlotBrewingStandPotion::SlotBrewingStandPotion(EntityPlayer* player, IInventory* inventory, int index, int x, int y) : Slot(inventory, index, x, y), thePlayer(player)
+{
+}
+
+bool SlotBrewingStandPotion::isItemValid(ItemStack* itemstack)
+{
+    return itemstack != nullptr && (itemstack->getItem()->shiftedIndex == Item::potion->shiftedIndex || itemstack->getItem()->shiftedIndex == Item::glassBottle->shiftedIndex);
+}
+
+int SlotBrewingStandPotion::getSlotStackLimit()
+{
+    return 1;
+}
+
+void SlotBrewingStandPotion::onPickupFromSlot(ItemStack* itemstack)
+{
+    if (itemstack == nullptr)
+    {
+        return;
+    }
+
+    if (itemstack->getItem()->shiftedIndex == Item::potion->shiftedIndex &&
+        itemstack->getItemDamage() > 0)
+    {
+        thePlayer->addStat(static_cast<StatBase*>(AchievementList::potion), 1);
+    }
+
+    Slot::onPickupFromSlot(itemstack);
+}
+
+} // namespace RevisionEngine
+

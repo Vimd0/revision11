@@ -1,0 +1,68 @@
+#include "renderer/RenderMooshroom.h"
+
+#include "platform/GL.h"
+#include "block/Block.h"
+#include "block/BlockFlower.h"
+#include "entity/EntityLiving.h"
+#include "entity/EntityMooshroom.h"
+#include "renderer/ModelQuadruped.h"
+#include "renderer/ModelRenderer.h"
+#include "renderer/RenderBlocks.h"
+
+namespace RevisionEngine
+{
+
+RenderMooshroom::RenderMooshroom(ModelBase* modelbase, float f) : RenderLiving(modelbase, f)
+{
+}
+
+void RenderMooshroom::func_40273_a(EntityMooshroom* entitymooshroom, double d, double d1, double d2, float f, float f1)
+{
+    RenderLiving::doRenderLiving(entitymooshroom, d, d1, d2, f, f1);
+}
+
+void RenderMooshroom::func_40272_a(EntityMooshroom* entitymooshroom, float f)
+{
+    RenderLiving::renderEquippedItems(entitymooshroom, f);
+    if (entitymooshroom->isChild())
+    {
+        return;
+    }
+    loadTexture("/terrain.png");
+    glEnable(2884);
+    glPushMatrix();
+    glScalef(1.0f, -1.0f, 1.0f);
+    glTranslatef(0.2f, 0.4f, 0.5f);
+    glRotatef(42.0f, 0.0f, 1.0f, 0.0f);
+    renderBlocks->renderBlockAsItem(Block::mushroomRed, 0, 1.0f);
+    glTranslatef(0.1f, 0.0f, -0.6f);
+    glRotatef(42.0f, 0.0f, 1.0f, 0.0f);
+    renderBlocks->renderBlockAsItem(Block::mushroomRed, 0, 1.0f);
+    glPopMatrix();
+    glPushMatrix();
+    (static_cast<ModelQuadruped*>(mainModel))->head->postRender(0.0625f);
+    glScalef(1.0f, -1.0f, 1.0f);
+    glTranslatef(0.0f, 0.75f, -0.2f);
+    glRotatef(12.0f, 0.0f, 1.0f, 0.0f);
+    renderBlocks->renderBlockAsItem(Block::mushroomRed, 0, 1.0f);
+    glPopMatrix();
+    glDisable(2884);
+}
+
+void RenderMooshroom::renderEquippedItems(EntityLiving* entityliving, float f)
+{
+    func_40272_a(static_cast<EntityMooshroom*>(entityliving), f);
+}
+
+void RenderMooshroom::doRenderLiving(EntityLiving* entityliving, double d, double d1, double d2, float f, float f1)
+{
+    func_40273_a(static_cast<EntityMooshroom*>(entityliving), d, d1, d2, f, f1);
+}
+
+void RenderMooshroom::doRender(Entity* entity, double d, double d1, double d2, float f, float f1)
+{
+    func_40273_a(static_cast<EntityMooshroom*>(entity), d, d1, d2, f, f1);
+}
+
+} // namespace RevisionEngine
+

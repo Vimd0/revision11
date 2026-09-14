@@ -1,0 +1,198 @@
+#pragma once
+
+#include "util/Timer.h"
+
+#include <array>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+
+namespace RevisionEngine::platform
+{
+class Window;
+}
+
+namespace RevisionEngine
+{
+class EffectRenderer;
+class EntityLiving;
+class EntityPlayer;
+class EntityRenderer;
+class FontRenderer;
+class GuiChat;
+class GuiAchievement;
+class GuiGameOver;
+class GuiIngame;
+class GuiIngameMenu;
+class GuiMainMenu;
+class GuiParticle;
+class GuiScreen;
+class IProgressUpdate;
+class ISaveFormat;
+class ISaveHandler;
+class LoadingScreenRenderer;
+class MouseHelper;
+class PlayerController;
+class RenderEngine;
+class RenderGlobal;
+class Session;
+class SoundManager;
+class StatFileWriter;
+class TexturePackList;
+class World;
+class WorldSettings;
+}
+
+namespace RevisionEngine::util
+{
+class GameSettings;
+class MovingObjectPosition;
+}
+
+namespace RevisionEngine::client
+{
+
+class Minecraft
+{
+public:
+    Minecraft();
+    ~Minecraft();
+
+    Minecraft(const Minecraft&) = delete;
+    Minecraft& operator=(const Minecraft&) = delete;
+
+    static Minecraft* theMinecraft;
+
+    static bool isGuiEnabled();
+    static bool isFancyGraphicsEnabled();
+    static bool isAmbientOcclusionEnabled();
+    static bool isDebugInfoEnabled();
+
+    bool init(int width, int height, const std::string& title);
+    void stop();
+
+    bool tick();
+    void render(float partialTicks);
+
+    bool running() const { return running_; }
+    int getWidth() const { return width; }
+    int getHeight() const { return height; }
+    float getRenderPartialTicks() const { return timer.renderPartialTicks; }
+
+    void swapBuffers() const;
+    bool isWindowFocused() const;
+    void getMousePosition(int& x, int& y) const;
+    bool isMouseButtonDown(int button) const;
+    int getMouseDWheel() const;
+
+    std::string dataDir;
+
+    bool isMultiplayerWorld();
+    void toggleFullscreen();
+    void resize(int w, int h);
+
+    void shutdown();
+
+    void changeWorld1(RevisionEngine::World* world);
+
+    bool lineIsCommand(const std::string& s);
+
+    std::string debugInfoRenders();
+    std::string func_6262_n();
+    std::string func_21002_o();
+    std::string debugInfoEntities();
+
+    RevisionEngine::ISaveFormat* getSaveLoader();
+
+    void startWorld(const std::string& folderName, const std::string& worldName, RevisionEngine::WorldSettings* worldsettings);
+    void changeWorld2(RevisionEngine::World* world, const std::string& message);
+    void changeWorld(RevisionEngine::World* world, const std::string& message, RevisionEngine::EntityPlayer* entityplayer);
+    void preloadWorld(const std::string& message);
+    void respawn(bool flag, int dimension, bool copyInventory);
+    void usePortal(int dimension);
+    bool hideQuitButton;
+
+    std::string debug;
+    util::GameSettings* gameSettings;
+    RevisionEngine::TexturePackList* texturePackList;
+    RevisionEngine::RenderEngine* renderEngine;
+    RevisionEngine::FontRenderer* fontRenderer;
+    RevisionEngine::FontRenderer* standardGalacticFontRenderer;
+    RevisionEngine::RenderGlobal* renderGlobal;
+    RevisionEngine::EntityRenderer* entityRenderer;
+    RevisionEngine::EffectRenderer* effectRenderer;
+    RevisionEngine::World* theWorld;
+    RevisionEngine::EntityPlayer* thePlayer;
+    RevisionEngine::EntityLiving* renderViewEntity;
+    RevisionEngine::PlayerController* playerController;
+    RevisionEngine::StatFileWriter* statFileWriter;
+    RevisionEngine::Session* session;
+    RevisionEngine::MouseHelper* mouseHelper;
+    util::MovingObjectPosition* objectMouseOver;
+
+    int displayWidth;
+    int displayHeight;
+    bool inGameHasFocus;
+    bool skipRenderWorld;
+    bool isGamePaused;
+
+    RevisionEngine::GuiScreen* currentScreen;
+    RevisionEngine::GuiParticle* guiParticles;
+    RevisionEngine::LoadingScreenRenderer* loadingScreen;
+    RevisionEngine::GuiIngame* ingameGUI;
+    RevisionEngine::GuiAchievement* guiAchievement;
+    RevisionEngine::SoundManager* sndManager;
+
+    void installResource(const std::string& name, const std::filesystem::path& file);
+    void onSoundOptionsChanged();
+    void onRenderOptionsChanged();
+    void refreshTextures();
+    void displayInGameMenu();
+    void displayGuiScreen(RevisionEngine::GuiScreen* screen);
+    void setIngameFocus();
+
+private:
+    void runTick();
+    void setIngameNotInFocus();
+    void clickMouse(int i);
+    void sendClickBlockToController(int i, bool flag);
+    void clickMiddleMouseButton();
+    void pollMouseAndKeyboard();
+    void handleKeyboardInput(int lwjglKeyCode, char typedChar);
+    void forceReload();
+    void screenshotListener();
+    void updateDebugProfilerName(int i);
+    void displayDebugInfo(std::int64_t l);
+
+    util::Timer timer{20.0f};
+    bool isTakingScreenshot;
+    int ticksRan;
+    int leftClickCounter;
+    int rightClickDelayTimer;
+    int joinPlayerCounter;
+    std::int64_t systemTime;
+    std::array<std::int64_t, 512> frameTimes;
+    std::array<std::int64_t, 512> tickTimes;
+    int numRecordedFrameTimes;
+    std::int64_t prevFrameTime;
+    std::int64_t lastTickNanos;
+    std::string debugProfilerName;
+    int fpsCounter;
+    std::int64_t debugUpdateTime;
+    std::array<bool, 512> prevKeys;
+    std::array<bool, 8> prevMouseButtons;
+    std::array<std::int64_t, 256> keyRepeatPressMs{};
+    std::array<std::int64_t, 256> keyRepeatLastEmitMs{};
+    std::array<char, 256> keyRepeatChar{};
+
+    bool running_;
+    int width;
+    int height;
+    std::unique_ptr<platform::Window> window;
+    RevisionEngine::ISaveFormat* saveLoader;
+    RevisionEngine::ISaveHandler* saveHandler;
+};
+
+} // namespace RevisionEngine::client
+

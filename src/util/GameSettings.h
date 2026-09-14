@@ -1,0 +1,97 @@
+#pragma once
+
+#include "util/EnumOptions.h"
+#include "util/KeyBinding.h"
+
+#include <array>
+#include <filesystem>
+#include <string>
+
+namespace RevisionEngine::client
+{
+class Minecraft;
+}
+
+namespace RevisionEngine::util
+{
+
+class GameSettings
+{
+public:
+    static const char* const RENDER_DISTANCES[4];
+    static const char* const DIFFICULTIES[4];
+    static const char* const GUISCALES[4];
+    static const char* const PARTICLES[3];
+    static const char* const LIMIT_FRAMERATES[3];
+
+    float musicVolume;
+    float soundVolume;
+    float mouseSensitivity;
+    bool invertMouse;
+    int renderDistance;
+    bool viewBobbing;
+    bool anaglyph;
+    bool advancedOpengl;
+    int limitFramerate;
+    bool fancyGraphics;
+    bool ambientOcclusion;
+    bool clouds;
+    std::string skin;
+    KeyBinding* keyBindForward;
+    KeyBinding* keyBindLeft;
+    KeyBinding* keyBindBack;
+    KeyBinding* keyBindRight;
+    KeyBinding* keyBindJump;
+    KeyBinding* keyBindInventory;
+    KeyBinding* keyBindDrop;
+    KeyBinding* keyBindChat;
+    KeyBinding* keyBindSneak;
+    KeyBinding* keyBindAttack;
+    KeyBinding* keyBindUseItem;
+    KeyBinding* keyBindPlayerList;
+    KeyBinding* keyBindPickBlock;
+    std::array<KeyBinding*, 13> keyBindings;
+    client::Minecraft* mc;
+    std::filesystem::path optionsFile;
+    int difficulty;
+    bool hideGUI;
+    int thirdPersonView;
+    bool showDebugInfo;
+    std::string lastServer;
+    bool noclip;
+    bool smoothCamera;
+    bool debugCamEnable;
+    float noclipRate;
+    float debugCamRate;
+    float fovSetting;
+    float gammaSetting;
+    int guiScale;
+    int particles;
+    std::string language;
+
+    GameSettings(client::Minecraft* minecraft, const std::filesystem::path& appDir);
+    GameSettings();
+    ~GameSettings();
+
+    GameSettings(const GameSettings&) = delete;
+    GameSettings& operator=(const GameSettings&) = delete;
+
+    std::string getKeyBindingDescription(int index) const;
+    std::string getOptionDisplayString(int index) const;
+    static std::string getKeyDisplayString(int keyCode);
+    void setKeyBinding(int index, int keyCode);
+    void setOptionFloatValue(EnumOptions option, float value);
+    void setOptionValue(EnumOptions option, int dir);
+    float getOptionFloatValue(EnumOptions option) const;
+    bool getOptionOrdinalValue(EnumOptions option) const;
+    std::string getKeyBinding(EnumOptions option) const;
+    void loadOptions();
+    void saveOptions() const;
+    bool shouldRenderClouds() const;
+
+private:
+    void initDefaults();
+    float parseFloat(const std::string& value) const;
+};
+
+} // namespace RevisionEngine::util

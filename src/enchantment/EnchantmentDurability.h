@@ -1,0 +1,18 @@
+#pragma once
+
+#include "enchantment/Enchantment.h"
+
+namespace RevisionEngine
+{
+
+class EnchantmentDurability : public Enchantment
+{
+public:
+    EnchantmentDurability(int i, int j);
+
+    int getMinEnchantability(int i) const override;
+    int getMaxEnchantability(int i) const override;
+    int getMaxLevel() const override;
+};
+
+} // namespace RevisionEngine

@@ -1,0 +1,25 @@
+#pragma once
+
+#include <string>
+#include "IStatStringFormat.h"
+
+namespace RevisionEngine::client
+{
+    class Minecraft;
+}
+
+namespace RevisionEngine
+{
+
+class StatStringFormatKeyInv : public IStatStringFormat
+{
+public:
+    explicit StatStringFormatKeyInv(client::Minecraft* minecraft);
+
+    std::string formatString(const std::string& s) override;
+
+private:
+    client::Minecraft* mc;
+};
+
+} // namespace RevisionEngine

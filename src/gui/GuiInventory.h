@@ -1,0 +1,27 @@
+#pragma once
+
+#include "gui/GuiContainer.h"
+
+namespace RevisionEngine
+{
+
+class EntityPlayer;
+
+class GuiInventory : public GuiContainer
+{
+public:
+    explicit GuiInventory(EntityPlayer* entityplayer);
+
+    void initGui() override;
+    void updateScreen() override;
+    void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+    void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) override;
+    void drawGuiContainerForegroundLayer(int mouseX, int mouseY) override;
+
+private:
+    EntityPlayer* player;
+    float mouseX_f;
+    float mouseY_f;
+};
+
+} // namespace RevisionEngine

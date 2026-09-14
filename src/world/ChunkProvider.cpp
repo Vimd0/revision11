@@ -1,0 +1,249 @@
+#include "world/ChunkProvider.h"
+#include "world/Chunk.h"
+#include "world/ChunkCoordIntPair.h"
+#include "world/ChunkCoordinates.h"
+#include "world/ChunkPosition.h"
+#include "world/EmptyChunk.h"
+#include "entity/EntityPlayer.h"
+#include "entity/EnumCreatureType.h"
+#include "world/IChunkLoader.h"
+#include "world/SpawnListEntry.h"
+#include "world/World.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <exception>
+
+namespace RevisionEngine
+{
+
+ChunkProvider::ChunkProvider(World* world, IChunkLoader* ichunkloader, IChunkProvider* ichunkprovider) : emptyChunk(new EmptyChunk(world, new std::uint8_t[256 * world->worldHeight], 0, 0)), chunkProvider(ichunkprovider), chunkLoader(ichunkloader), worldObj(world), field_35392_h(0)
+{
+}
+
+bool ChunkProvider::chunkExists(int i, int j)
+{
+    return chunkMap.containsKey(ChunkCoordIntPair::chunkXZ2Int(i, j));
+}
+
+void ChunkProvider::dropChunk(int i, int j)
+{
+    ChunkCoordinates chunkcoordinates = worldObj->getSpawnPoint();
+    int k = (i * 16 + 8) - chunkcoordinates.posX;
+    int l = (j * 16 + 8) - chunkcoordinates.posZ;
+    int c = 128;
+    if (k < -c || k > c || l < -c || l > c)
+    {
+        droppedChunksSet.insert(ChunkCoordIntPair::chunkXZ2Int(i, j));
+    }
+}
+
+Chunk* ChunkProvider::loadChunk(int i, int j)
+{
+    std::int64_t l = ChunkCoordIntPair::chunkXZ2Int(i, j);
+    droppedChunksSet.erase(l);
+    Chunk* chunk = chunkMap.getValueByKey(l);
+    if (chunk == nullptr)
+    {
+        int k = 0x1c9c3c;
+        if (i < -k || j < -k || i >= k || j >= k)
+        {
+            return emptyChunk;
+        }
+        chunk = loadChunkFromFile(i, j);
+        if (chunk == nullptr)
+        {
+            if (chunkProvider == nullptr)
+            {
+                chunk = emptyChunk;
+            }
+            else
+            {
+                chunk = chunkProvider->provideChunk(i, j);
+            }
+        }
+        chunkMap.add(l, chunk);
+        chunkList.push_back(chunk);
+        if (chunk != nullptr)
+        {
+            chunk->func_4143_d();
+            chunk->onChunkLoad();
+        }
+        chunk->populateChunk(this, this, i, j);
+    }
+    return chunk;
+}
+
+Chunk* ChunkProvider::provideChunk(int i, int j)
+{
+    Chunk* chunk = chunkMap.getValueByKey(ChunkCoordIntPair::chunkXZ2Int(i, j));
+    if (chunk == nullptr)
+    {
+        return loadChunk(i, j);
+    }
+    else
+    {
+        return chunk;
+    }
+}
+
+Chunk* ChunkProvider::loadChunkFromFile(int i, int j)
+{
+    if (chunkLoader == nullptr)
+    {
+        return nullptr;
+    }
+    try
+    {
+        Chunk* chunk = chunkLoader->loadChunk(worldObj, i, j);
+        if (chunk != nullptr)
+        {
+            chunk->lastSaveTime = worldObj->getWorldTime();
+        }
+        return chunk;
+    }
+    catch (std::exception& exception)
+    {
+        (void)exception;
+    }
+    return nullptr;
+}
+
+void ChunkProvider::unloadAndSaveChunkData(Chunk* chunk)
+{
+    if (chunkLoader == nullptr)
+    {
+        return;
+    }
+    try
+    {
+        chunkLoader->saveExtraChunkData(worldObj, chunk);
+    }
+    catch (std::exception& exception)
+    {
+        (void)exception;
+    }
+}
+
+void ChunkProvider::unloadAndSaveChunk(Chunk* chunk)
+{
+    if (chunkLoader == nullptr)
+    {
+        return;
+    }
+    try
+    {
+        chunk->lastSaveTime = worldObj->getWorldTime();
+        chunkLoader->saveChunk(worldObj, chunk);
+    }
+    catch (std::exception& exception)
+    {
+        (void)exception;
+    }
+}
+
+void ChunkProvider::populate(IChunkProvider* ichunkprovider, int i, int j)
+{
+    Chunk* chunk = provideChunk(i, j);
+    if (!chunk->isTerrainPopulated)
+    {
+        chunk->isTerrainPopulated = true;
+        if (chunkProvider != nullptr)
+        {
+            chunkProvider->populate(ichunkprovider, i, j);
+            chunk->setChunkModified();
+        }
+    }
+}
+
+bool ChunkProvider::saveChunks(bool flag, IProgressUpdate* iprogressupdate)
+{
+    (void)iprogressupdate;
+    int i = 0;
+    for (int j = 0; j < static_cast<int>(chunkList.size()); j++)
+    {
+        Chunk* chunk = chunkList[j];
+        if (flag && !chunk->neverSave)
+        {
+            unloadAndSaveChunkData(chunk);
+        }
+        if (!chunk->needsSaving(flag))
+        {
+            continue;
+        }
+        unloadAndSaveChunk(chunk);
+        chunk->isModified = false;
+        if (++i == 24 && !flag)
+        {
+            return false;
+        }
+    }
+    if (flag)
+    {
+        if (chunkLoader == nullptr)
+        {
+            return true;
+        }
+        chunkLoader->saveExtraData();
+    }
+    return true;
+}
+
+bool ChunkProvider::unload100OldestChunks()
+{
+    for (int i = 0; i < 100; i++)
+    {
+        if (!droppedChunksSet.empty())
+        {
+            std::int64_t long1 = *droppedChunksSet.begin();
+            Chunk* chunk1 = chunkMap.getValueByKey(long1);
+            chunk1->onChunkUnload();
+            unloadAndSaveChunk(chunk1);
+            unloadAndSaveChunkData(chunk1);
+            droppedChunksSet.erase(long1);
+            chunkMap.remove(long1);
+            chunkList.erase(std::remove(chunkList.begin(), chunkList.end(), chunk1), chunkList.end());
+        }
+    }
+    for (int j = 0; j < 10; j++)
+    {
+        if (field_35392_h >= static_cast<int>(chunkList.size()))
+        {
+            field_35392_h = 0;
+            break;
+        }
+        Chunk* chunk = chunkList[field_35392_h++];
+        EntityPlayer* entityplayer = worldObj->getClosestPlayer((double)(chunk->xPosition << 4) + 8.0, 64.0, (double)(chunk->zPosition << 4) + 8.0, 288.0);
+        if (entityplayer == nullptr)
+        {
+            dropChunk(chunk->xPosition, chunk->zPosition);
+        }
+    }
+    if (chunkLoader != nullptr)
+    {
+        chunkLoader->func_814_a();
+    }
+    return chunkProvider->unload100OldestChunks();
+}
+
+bool ChunkProvider::canSave()
+{
+    return true;
+}
+
+std::string ChunkProvider::makeString()
+{
+    return std::string("ServerChunkCache: ") + std::to_string(chunkMap.getNumHashElements()) + " Drop: " + std::to_string(droppedChunksSet.size());
+}
+
+std::vector<SpawnListEntry*>* ChunkProvider::func_40377_a(EnumCreatureType* enumcreaturetype, int i, int j, int k)
+{
+    return chunkProvider->func_40377_a(enumcreaturetype, i, j, k);
+}
+
+ChunkPosition* ChunkProvider::func_40376_a(World* world, const std::string& s, int i, int j, int k)
+{
+    return chunkProvider->func_40376_a(world, s, i, j, k);
+}
+
+} // namespace RevisionEngine

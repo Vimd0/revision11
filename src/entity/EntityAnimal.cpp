@@ -1,0 +1,301 @@
+#include "entity/EntityAnimal.h"
+
+#include "block/Block.h"
+#include "entity/DataWatcher.h"
+#include "entity/EntityPlayer.h"
+#include "inventory/InventoryPlayer.h"
+#include "item/Item.h"
+#include "item/ItemStack.h"
+#include "world/World.h"
+#include "nbt/NBTTagCompound.h"
+#include "util/AxisAlignedBB.h"
+#include "util/MathHelper.h"
+#include "util/Random.h"
+
+#include <cmath>
+#include <typeinfo>
+
+namespace RevisionEngine
+{
+
+using RevisionEngine::util::MathHelper;
+
+EntityAnimal::EntityAnimal(World* world) : EntityCreature(world), inLove(0), breeding(0)
+{
+}
+
+void EntityAnimal::entityInit()
+{
+    EntityCreature::entityInit();
+    dataWatcher->addObject(12, static_cast<std::int32_t>(0));
+}
+
+int EntityAnimal::getDelay()
+{
+    return dataWatcher->getWatchableObjectInt(12);
+}
+
+void EntityAnimal::setDelay(int i)
+{
+    dataWatcher->updateObject(12, static_cast<std::int32_t>(i));
+}
+
+void EntityAnimal::onLivingUpdate()
+{
+    EntityCreature::onLivingUpdate();
+    int i = getDelay();
+    if (i < 0)
+    {
+        i++;
+        setDelay(i);
+    }
+    else if (i > 0)
+    {
+        i--;
+        setDelay(i);
+    }
+    if (inLove > 0)
+    {
+        inLove--;
+        if (inLove % 10 == 0)
+        {
+            double d = rand->nextGaussian() * 0.02;
+            double d1 = rand->nextGaussian() * 0.02;
+            double d2 = rand->nextGaussian() * 0.02;
+            worldObj->spawnParticle("heart", (posX + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), posY + 0.5 + static_cast<double>(rand->nextFloat() * height), (posZ + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), d, d1, d2);
+        }
+    }
+    else
+    {
+        breeding = 0;
+    }
+}
+
+void EntityAnimal::attackEntity(Entity* entity, float f)
+{
+    if (dynamic_cast<EntityPlayer*>(entity) != nullptr)
+    {
+        if (f < 3.0f)
+        {
+            double d = entity->posX - posX;
+            double d1 = entity->posZ - posZ;
+            rotationYaw = static_cast<float>((std::atan2(d1, d) * 180.0) / 3.1415927410125732) - 90.0f;
+            hasAttacked = true;
+        }
+        EntityPlayer* entityplayer = static_cast<EntityPlayer*>(entity);
+        if (entityplayer->getCurrentEquippedItem() == nullptr || !isWheat(entityplayer->getCurrentEquippedItem()))
+        {
+            entityToAttack = nullptr;
+        }
+    }
+    else if (dynamic_cast<EntityAnimal*>(entity) != nullptr)
+    {
+        EntityAnimal* entityanimal = static_cast<EntityAnimal*>(entity);
+        if (getDelay() > 0 && entityanimal->getDelay() < 0)
+        {
+            if (static_cast<double>(f) < 2.5)
+            {
+                hasAttacked = true;
+            }
+        }
+        else if (inLove > 0 && entityanimal->inLove > 0)
+        {
+            if (entityanimal->entityToAttack == nullptr)
+            {
+                entityanimal->entityToAttack = this;
+            }
+            if (entityanimal->entityToAttack == this && static_cast<double>(f) < 3.5)
+            {
+                entityanimal->inLove++;
+                inLove++;
+                breeding++;
+                if (breeding % 4 == 0)
+                {
+                    worldObj->spawnParticle("heart", (posX + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), posY + 0.5 + static_cast<double>(rand->nextFloat() * height), (posZ + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), 0.0, 0.0, 0.0);
+                }
+                if (breeding == 60)
+                {
+                    procreate(entityanimal);
+                }
+            }
+            else
+            {
+                breeding = 0;
+            }
+        }
+        else
+        {
+            breeding = 0;
+            entityToAttack = nullptr;
+        }
+    }
+}
+
+void EntityAnimal::procreate(EntityAnimal* entityanimal)
+{
+    EntityAnimal* entityanimal1 = spawnBabyAnimal(entityanimal);
+    if (entityanimal1 != nullptr)
+    {
+        setDelay(6000);
+        entityanimal->setDelay(6000);
+        inLove = 0;
+        breeding = 0;
+        entityToAttack = nullptr;
+        entityanimal->entityToAttack = nullptr;
+        entityanimal->breeding = 0;
+        entityanimal->inLove = 0;
+        entityanimal1->setDelay(-24000);
+        entityanimal1->setLocationAndAngles(posX, posY, posZ, rotationYaw, rotationPitch);
+        for (int i = 0; i < 7; i++)
+        {
+            double d = rand->nextGaussian() * 0.02;
+            double d1 = rand->nextGaussian() * 0.02;
+            double d2 = rand->nextGaussian() * 0.02;
+            worldObj->spawnParticle("heart", (posX + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), posY + 0.5 + static_cast<double>(rand->nextFloat() * height), (posZ + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), d, d1, d2);
+        }
+        worldObj->spawnEntityInWorld(entityanimal1);
+    }
+}
+
+void EntityAnimal::attackBlockedEntity(Entity* entity, float f)
+{
+    (void)entity;
+    (void)f;
+}
+
+bool EntityAnimal::attackEntityFrom(DamageSource* damagesource, int i)
+{
+    fleeingTick = 60;
+    entityToAttack = nullptr;
+    inLove = 0;
+    return EntityCreature::attackEntityFrom(damagesource, i);
+}
+
+float EntityAnimal::getBlockPathWeight(int i, int j, int k)
+{
+    if (worldObj->getBlockId(i, j - 1, k) == ((Block*)Block::grass)->blockID)
+    {
+        return 10.0f;
+    }
+    return worldObj->getLightBrightness(i, j, k) - 0.5f;
+}
+
+void EntityAnimal::writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound)
+{
+    EntityCreature::writeEntityToNBT(nbttagcompound);
+    nbttagcompound->setInteger("Age", getDelay());
+    nbttagcompound->setInteger("InLove", inLove);
+}
+
+void EntityAnimal::readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound)
+{
+    EntityCreature::readEntityFromNBT(nbttagcompound);
+    setDelay(nbttagcompound->getInteger("Age"));
+    inLove = nbttagcompound->getInteger("InLove");
+}
+
+Entity* EntityAnimal::findPlayerToAttack()
+{
+    if (fleeingTick > 0)
+    {
+        return nullptr;
+    }
+    float f = 8.0f;
+    if (inLove > 0)
+    {
+        std::vector<Entity*>& list = worldObj->getEntitiesWithinAABB<EntityAnimal>(boundingBox->expand(f, f, f));
+        for (int i = 0; i < static_cast<int>(list.size()); i++)
+        {
+            EntityAnimal* entityanimal = static_cast<EntityAnimal*>(list[i]);
+            if (entityanimal != this && entityanimal->inLove > 0)
+            {
+                return entityanimal;
+            }
+        }
+    }
+    else if (getDelay() == 0)
+    {
+        std::vector<Entity*>& list1 = worldObj->getEntitiesWithinAABB<EntityPlayer>(boundingBox->expand(f, f, f));
+        for (int j = 0; j < static_cast<int>(list1.size()); j++)
+        {
+            EntityPlayer* entityplayer = static_cast<EntityPlayer*>(list1[j]);
+            if (entityplayer->getCurrentEquippedItem() != nullptr && isWheat(entityplayer->getCurrentEquippedItem()))
+            {
+                return entityplayer;
+            }
+        }
+    }
+    else if (getDelay() > 0)
+    {
+        std::vector<Entity*>& list2 = worldObj->getEntitiesWithinAABB<EntityAnimal>(boundingBox->expand(f, f, f));
+        for (int k = 0; k < static_cast<int>(list2.size()); k++)
+        {
+            EntityAnimal* entityanimal1 = static_cast<EntityAnimal*>(list2[k]);
+            if (entityanimal1 != this && entityanimal1->getDelay() < 0 && typeid(*entityanimal1) == typeid(*this))
+            {
+                return entityanimal1;
+            }
+        }
+    }
+    return nullptr;
+}
+
+bool EntityAnimal::getCanSpawnHere()
+{
+    int i = MathHelper::floor_double(posX);
+    int j = MathHelper::floor_double(boundingBox->minY);
+    int k = MathHelper::floor_double(posZ);
+    return worldObj->getBlockId(i, j - 1, k) == ((Block*)Block::grass)->blockID && worldObj->getFullBlockLightValue(i, j, k) > 8 && EntityCreature::getCanSpawnHere();
+}
+
+int EntityAnimal::getTalkInterval()
+{
+    return 120;
+}
+
+bool EntityAnimal::canDespawn()
+{
+    return false;
+}
+
+int EntityAnimal::getExperiencePoints(EntityPlayer* entityplayer)
+{
+    (void)entityplayer;
+    return 1 + worldObj->rand->nextInt(3);
+}
+
+bool EntityAnimal::isWheat(ItemStack* itemstack)
+{
+    return itemstack->itemID == Item::wheat->shiftedIndex;
+}
+
+bool EntityAnimal::interact(EntityPlayer* entityplayer)
+{
+    ItemStack* itemstack = entityplayer->inventory->getCurrentItem();
+    if (itemstack != nullptr && isWheat(itemstack) && getDelay() == 0)
+    {
+        itemstack->stackSize--;
+        if (itemstack->stackSize <= 0)
+        {
+            entityplayer->inventory->setInventorySlotContents(entityplayer->inventory->currentItem, nullptr);
+        }
+        inLove = 600;
+        entityToAttack = nullptr;
+        for (int i = 0; i < 7; i++)
+        {
+            double d = rand->nextGaussian() * 0.02;
+            double d1 = rand->nextGaussian() * 0.02;
+            double d2 = rand->nextGaussian() * 0.02;
+            worldObj->spawnParticle("heart", (posX + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), posY + 0.5 + static_cast<double>(rand->nextFloat() * height), (posZ + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), d, d1, d2);
+        }
+        return true;
+    }
+    return Entity::interact(entityplayer);
+}
+
+bool EntityAnimal::isChild()
+{
+    return getDelay() < 0;
+}
+
+} // namespace RevisionEngine

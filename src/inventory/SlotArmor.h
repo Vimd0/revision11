@@ -1,0 +1,23 @@
+#pragma once
+
+#include "inventory/Slot.h"
+
+namespace RevisionEngine
+{
+
+class ContainerPlayer;
+class InventoryPlayer;
+
+class SlotArmor : public Slot
+{
+public:
+    SlotArmor(ContainerPlayer* containerplayer, InventoryPlayer* inventoryplayer, int i, int j, int k, int l);
+
+    bool isItemValid(ItemStack* itemstack) override;
+
+private:
+    int armorType;
+};
+
+} // namespace RevisionEngine
+

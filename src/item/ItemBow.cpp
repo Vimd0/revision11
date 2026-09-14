@@ -1,0 +1,110 @@
+#include "item/ItemBow.h"
+
+#include "enchantment/Enchantment.h"
+#include "enchantment/EnchantmentHelper.h"
+#include "entity/EntityArrow.h"
+#include "entity/EntityPlayer.h"
+#include "inventory/InventoryPlayer.h"
+#include "item/Item.h"
+#include "item/ItemStack.h"
+#include "entity/PlayerCapabilities.h"
+#include "world/World.h"
+
+namespace RevisionEngine
+{
+
+ItemBow::ItemBow(int i) : Item(i)
+{
+    maxStackSize = 1;
+    setMaxDamage(384);
+}
+
+int ItemBow::getMaxItemUseDuration(ItemStack* itemstack)
+{
+    (void)itemstack;
+    return 0x11940;
+}
+
+EnumAction ItemBow::getItemUseAction(ItemStack* itemstack)
+{
+    (void)itemstack;
+    return EnumAction::bow;
+}
+
+int ItemBow::getItemEnchantability()
+{
+    return 1;
+}
+
+ItemStack* ItemBow::onItemRightClick(ItemStack* itemstack, World*, EntityPlayer* entityplayer)
+{
+    if (entityplayer->capabilities->depleteBuckets || entityplayer->inventory->hasItem(Item::arrow->shiftedIndex))
+    {
+        entityplayer->setItemInUse(itemstack, getMaxItemUseDuration(itemstack));
+    }
+    return itemstack;
+}
+
+ItemStack* ItemBow::onFoodEaten(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
+{
+    (void)world;
+    (void)entityplayer;
+    return itemstack;
+}
+
+void ItemBow::onPlayerStoppedUsing(ItemStack* itemstack, World* world, EntityPlayer* entityplayer, int i)
+{
+    bool flag = entityplayer->capabilities->depleteBuckets || EnchantmentHelper::getEnchantmentLevel(Enchantment::field_46042_v->effectId, itemstack) > 0;
+    if (flag || entityplayer->inventory->hasItem(Item::arrow->shiftedIndex))
+    {
+        int j = getMaxItemUseDuration(itemstack) - i;
+        float f = static_cast<float>(j) / 20.0f;
+        f = (f * f + f * 2.0f) / 3.0f;
+        if (static_cast<double>(f) < 0.10000000000000001)
+        {
+            return;
+        }
+        if (f > 1.0f)
+        {
+            f = 1.0f;
+        }
+        // The draw strength reaches the EntityArrow ctor, which launches at
+        // (f * 2.0F) * 1.5F = f * 3.0F net speed (full power 3.0 at f == 1.0F).
+        EntityArrow* entityarrow = new EntityArrow(world, entityplayer, f * 2.0f);
+        if (f == 1.0f)
+        {
+            entityarrow->arrowCritical = true;
+        }
+        int k = EnchantmentHelper::getEnchantmentLevel(Enchantment::field_46045_s->effectId, itemstack);
+        if (k > 0)
+        {
+            entityarrow->func_46024_b(entityarrow->func_46025_l() + static_cast<double>(k) * 0.5 + 0.5);
+        }
+        int l = EnchantmentHelper::getEnchantmentLevel(Enchantment::field_46044_t->effectId, itemstack);
+        if (l > 0)
+        {
+            entityarrow->func_46023_b(l);
+        }
+        if (EnchantmentHelper::getEnchantmentLevel(Enchantment::field_46043_u->effectId, itemstack) > 0)
+        {
+            entityarrow->setFire(100);
+        }
+        itemstack->damageItem(1, entityplayer);
+        world->playSoundAtEntity(entityplayer, "random.bow", 1.0f, 1.0f / (Item::itemRand.nextFloat() * 0.4f + 1.2f) + f * 0.5f);
+        if (!flag)
+        {
+            entityplayer->inventory->consumeInventoryItem(Item::arrow->shiftedIndex);
+        }
+        else
+        {
+            entityarrow->doesArrowBelongToPlayer = false;
+        }
+        if (!world->multiplayerWorld)
+        {
+            world->spawnEntityInWorld(entityarrow);
+        }
+    }
+}
+
+} // namespace RevisionEngine
+

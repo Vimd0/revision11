@@ -1,0 +1,125 @@
+#include "world/ComponentVillagePathGen.h"
+
+#include <algorithm>
+
+#include "block/Block.h"
+#include "world/ComponentVillageStartPiece.h"
+#include "world/StructureBoundingBox.h"
+#include "world/StructureComponent.h"
+#include "world/StructureVillagePieces.h"
+#include "world/World.h"
+#include "util/MathHelper.h"
+#include "util/Random.h"
+
+namespace RevisionEngine
+{
+
+ComponentVillagePathGen::ComponentVillagePathGen(int i, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox, int j) : ComponentVillageRoadPiece(i), averageGroundLevel(0)
+{
+    (void)random;
+    coordBaseMode = j;
+    boundingBox = structureboundingbox;
+    averageGroundLevel = std::max(structureboundingbox.getXSize(), structureboundingbox.getZSize());
+}
+
+void ComponentVillagePathGen::buildComponent(StructureComponent* structurecomponent, std::vector<StructureComponent*>& list, RevisionEngine::util::Random& random)
+{
+    bool flag = false;
+    for (int i = random.nextInt(5); i < averageGroundLevel - 8; i += 2 + random.nextInt(5))
+    {
+        StructureComponent* structurecomponent1 = func_35077_a(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, 0, i);
+        if (structurecomponent1 != nullptr)
+        {
+            i += std::max(structurecomponent1->getBoundingBox().getXSize(), structurecomponent1->getBoundingBox().getZSize());
+            flag = true;
+        }
+    }
+
+    for (int j = random.nextInt(5); j < averageGroundLevel - 8; j += 2 + random.nextInt(5))
+    {
+        StructureComponent* structurecomponent2 = func_35076_b(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, 0, j);
+        if (structurecomponent2 != nullptr)
+        {
+            j += std::max(structurecomponent2->getBoundingBox().getXSize(), structurecomponent2->getBoundingBox().getZSize());
+            flag = true;
+        }
+    }
+
+    if (flag && random.nextInt(3) > 0)
+    {
+        switch (coordBaseMode)
+        {
+            case 2:
+                StructureVillagePieces::getNextStructureComponentVillagePath(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, boundingBox.minX - 1, boundingBox.minY, boundingBox.minZ, 1, getComponentType());
+                break;
+
+            case 0:
+                StructureVillagePieces::getNextStructureComponentVillagePath(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, boundingBox.minX - 1, boundingBox.minY, boundingBox.maxZ - 2, 1, getComponentType());
+                break;
+
+            case 3:
+                StructureVillagePieces::getNextStructureComponentVillagePath(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, boundingBox.maxX - 2, boundingBox.minY, boundingBox.minZ - 1, 2, getComponentType());
+                break;
+
+            case 1:
+                StructureVillagePieces::getNextStructureComponentVillagePath(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, boundingBox.minX, boundingBox.minY, boundingBox.minZ - 1, 2, getComponentType());
+                break;
+        }
+    }
+    if (flag && random.nextInt(3) > 0)
+    {
+        switch (coordBaseMode)
+        {
+            case 2:
+                StructureVillagePieces::getNextStructureComponentVillagePath(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, boundingBox.maxX + 1, boundingBox.minY, boundingBox.minZ, 3, getComponentType());
+                break;
+
+            case 0:
+                StructureVillagePieces::getNextStructureComponentVillagePath(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, boundingBox.maxX + 1, boundingBox.minY, boundingBox.maxZ - 2, 3, getComponentType());
+                break;
+
+            case 3:
+                StructureVillagePieces::getNextStructureComponentVillagePath(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, boundingBox.maxX - 2, boundingBox.minY, boundingBox.maxZ + 1, 0, getComponentType());
+                break;
+
+            case 1:
+                StructureVillagePieces::getNextStructureComponentVillagePath(dynamic_cast<ComponentVillageStartPiece*>(structurecomponent), list, random, boundingBox.minX, boundingBox.minY, boundingBox.maxZ + 1, 0, getComponentType());
+                break;
+        }
+    }
+}
+
+StructureBoundingBox* ComponentVillagePathGen::func_35087_a(ComponentVillageStartPiece* componentvillagestartpiece, std::vector<StructureComponent*>& list, RevisionEngine::util::Random& random, int i, int j, int k, int l)
+{
+    (void)componentvillagestartpiece;
+    for (int i1 = 7 * RevisionEngine::util::MathHelper::getRandomIntegerInRange(random, 3, 5); i1 >= 7; i1 -= 7)
+    {
+        StructureBoundingBox structureboundingbox = StructureBoundingBox::getComponentToAddBoundingBox(i, j, k, 0, 0, 0, 3, 3, i1, l);
+        if (StructureComponent::getIntersectingStructureComponent(list, structureboundingbox) == nullptr)
+        {
+            return new StructureBoundingBox(structureboundingbox);
+        }
+    }
+
+    return nullptr;
+}
+
+bool ComponentVillagePathGen::addComponentParts(World* world, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox)
+{
+    (void)random;
+    for (int i = boundingBox.minX; i <= boundingBox.maxX; i++)
+    {
+        for (int j = boundingBox.minZ; j <= boundingBox.maxZ; j++)
+        {
+            if (structureboundingbox.isVecInside(i, 64, j))
+            {
+                int k = world->getTopSolidOrLiquidBlock(i, j) - 1;
+                world->setBlock(i, k, j, Block::gravel->blockID);
+            }
+        }
+    }
+
+    return true;
+}
+
+} // namespace RevisionEngine

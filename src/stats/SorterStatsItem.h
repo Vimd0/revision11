@@ -1,0 +1,21 @@
+#pragma once
+
+#include "StatCrafting.h"
+
+namespace RevisionEngine
+{
+
+class GuiSlotStatsItem;
+class GuiStats;
+
+struct SorterStatsItem
+{
+    GuiSlotStatsItem* slotStatsItemGUI;
+    GuiStats* statsGUI;
+
+    SorterStatsItem(GuiSlotStatsItem* guislotstatsitem, GuiStats* guistats);
+    int func_27371_a(StatCrafting* a, StatCrafting* b);
+    bool operator()(StatCrafting* a, StatCrafting* b);
+};
+
+} // namespace RevisionEngine

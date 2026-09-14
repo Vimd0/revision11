@@ -1,0 +1,115 @@
+#include "GuiVideoSettings.h"
+
+#include "renderer/FontRenderer.h"
+#include "GuiSmallButton.h"
+#include "GuiSlider.h"
+#include "renderer/ScaledResolution.h"
+#include "common/StatCollector.h"
+#include "common/StringTranslate.h"
+
+#include "client/Minecraft.h"
+#include "util/EnumOptions.h"
+#include "util/GameSettings.h"
+
+namespace RevisionEngine
+{
+
+static util::EnumOptions videoOptions[] = {
+    util::EnumOptions::Graphics,
+    util::EnumOptions::RenderDistance,
+    util::EnumOptions::AmbientOcclusion,
+    util::EnumOptions::FramerateLimit,
+    util::EnumOptions::Anaglyph,
+    util::EnumOptions::ViewBobbing,
+    util::EnumOptions::GuiScale,
+    util::EnumOptions::AdvancedOpengl,
+    util::EnumOptions::Gamma,
+    util::EnumOptions::RenderClouds,
+    util::EnumOptions::Particles
+};
+
+GuiVideoSettings::GuiVideoSettings(GuiScreen* parent, util::GameSettings* gamesettings) : parentGuiScreen(parent), screenTitle("Video Settings"), guiGameSettings(gamesettings), field_40231_d(false)
+{
+}
+
+void GuiVideoSettings::initGui()
+{
+    StringTranslate* stringtranslate = StringTranslate::getInstance();
+    screenTitle = stringtranslate->translateKey("options.videoTitle");
+    int i = 0;
+    constexpr int numOptions = sizeof(videoOptions) / sizeof(videoOptions[0]);
+    for (int k = 0; k < numOptions; k++)
+    {
+        util::EnumOptions enumoptions = videoOptions[k];
+        if (!util::isFloatOption(enumoptions))
+        {
+            controlList.push_back(new GuiSmallButton(
+                static_cast<int>(enumoptions),
+                (width / 2 - 155) + (i % 2) * 160,
+                height / 6 + 24 * (i >> 1),
+                &videoOptions[k],
+                guiGameSettings->getKeyBinding(enumoptions)));
+        }
+        else
+        {
+            controlList.push_back(new GuiSlider(
+                static_cast<int>(enumoptions),
+                (width / 2 - 155) + (i % 2) * 160,
+                height / 6 + 24 * (i >> 1),
+                &videoOptions[k],
+                guiGameSettings->getKeyBinding(enumoptions),
+                guiGameSettings->getOptionFloatValue(enumoptions)));
+        }
+        i++;
+    }
+
+    controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + 168, stringtranslate->translateKey("gui.done")));
+    field_40231_d = false;
+    // Java GuiVideoSettings: check if JVM is 64-bit. In C++ we check the
+    // compiled architecture — 64-bit builds always use 64-bit pointers.
+    if constexpr (sizeof(void*) == 8)
+    {
+        field_40231_d = true;
+    }
+}
+
+void GuiVideoSettings::actionPerformed(GuiButton* guibutton)
+{
+    if (!guibutton->enabled)
+    {
+        return;
+    }
+    int prevGuiScale = guiGameSettings->guiScale;
+    if (guibutton->id < 100 && dynamic_cast<GuiSmallButton*>(guibutton) != nullptr)
+    {
+        GuiSmallButton* smallbtn = static_cast<GuiSmallButton*>(guibutton);
+        guiGameSettings->setOptionValue(*smallbtn->returnEnumOptions(), 1);
+        guibutton->displayString = guiGameSettings->getKeyBinding(util::enumOptionsFromOrdinal(guibutton->id));
+    }
+    if (guibutton->id == 200)
+    {
+        mc->gameSettings->saveOptions();
+        mc->displayGuiScreen(parentGuiScreen);
+    }
+    if (guiGameSettings->guiScale != prevGuiScale)
+    {
+        ScaledResolution scaledresolution(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
+        setWorldAndResolution(mc, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
+    }
+}
+
+void GuiVideoSettings::drawScreen(int mouseX, int mouseY, float f)
+{
+    drawDefaultBackground();
+    drawCenteredString(fontRenderer, screenTitle, width / 2, 20, 0xffffff);
+    // Java GuiVideoSettings: warn when far render distance is selected on
+    // a 32-bit JVM (insufficient memory). Matches the original quirk.
+    if (!field_40231_d && guiGameSettings->renderDistance == 0)
+    {
+        drawCenteredString(fontRenderer, StatCollector::translateToLocal("options.farWarning1"), width / 2, height / 6 + 144, 0xaf0000);
+        drawCenteredString(fontRenderer, StatCollector::translateToLocal("options.farWarning2"), width / 2, height / 6 + 144 + 12, 0xaf0000);
+    }
+    GuiScreen::drawScreen(mouseX, mouseY, f);
+}
+
+} // namespace RevisionEngine

@@ -1,0 +1,68 @@
+#include "GuiLanguage.h"
+#include "GuiSlotLanguage.h"
+
+#include "renderer/FontRenderer.h"
+#include "GuiSmallButton.h"
+#include "common/StringTranslate.h"
+#include "renderer/TexturePackList.h"
+
+#include "client/Minecraft.h"
+#include "util/GameSettings.h"
+
+namespace RevisionEngine
+{
+
+GuiLanguage::GuiLanguage(GuiScreen* parent, util::GameSettings* gamesettings) : parentScreen(parent), refreshCounter(-1), slotLanguage(nullptr), gameSettings(gamesettings), doneButton(nullptr)
+{
+}
+
+void GuiLanguage::initGui()
+{
+    StringTranslate* stringtranslate = StringTranslate::getInstance();
+    doneButton = new GuiSmallButton(6, width / 2 - 75, height - 38, stringtranslate->translateKey("gui.done"));
+    controlList.push_back(doneButton);
+    slotLanguage = new GuiSlotLanguage(this);
+    slotLanguage->registerScrollButtons(7, 8);
+}
+
+void GuiLanguage::actionPerformed(GuiButton* guibutton)
+{
+    if (!guibutton->enabled)
+    {
+        return;
+    }
+    if (guibutton->id != 5)
+    {
+        if (guibutton->id == 6)
+        {
+            gameSettings->saveOptions();
+            mc->displayGuiScreen(parentScreen);
+        }
+        else
+        {
+            slotLanguage->actionPerformed(guibutton);
+        }
+    }
+}
+
+void GuiLanguage::drawScreen(int mouseX, int mouseY, float partialTicks)
+{
+    slotLanguage->drawScreen(mouseX, mouseY, partialTicks);
+    if (refreshCounter <= 0)
+    {
+        mc->texturePackList->updateAvaliableTexturePacks();
+        refreshCounter += 20;
+    }
+    StringTranslate* stringtranslate = StringTranslate::getInstance();
+    drawCenteredString(fontRenderer, stringtranslate->translateKey("options.language"), width / 2, 16, 0xffffff);
+    drawCenteredString(fontRenderer, std::string("(") + stringtranslate->translateKey("options.languageWarning") + ")", width / 2, height - 56, 0x808080);
+    GuiScreen::drawScreen(mouseX, mouseY, partialTicks);
+}
+
+void GuiLanguage::updateScreen()
+{
+    GuiScreen::updateScreen();
+    refreshCounter--;
+}
+
+} // namespace RevisionEngine

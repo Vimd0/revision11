@@ -1,0 +1,27 @@
+#pragma once
+
+#include "inventory/IRecipe.h"
+
+#include <vector>
+
+namespace RevisionEngine
+{
+
+class ItemStack;
+
+class ShapelessRecipes : public IRecipe
+{
+public:
+    ShapelessRecipes(ItemStack* itemstack, std::vector<ItemStack*>& list);
+
+    ItemStack* getRecipeOutput() const override;
+    bool matches(InventoryCrafting& inventorycrafting) override;
+    ItemStack* getCraftingResult(InventoryCrafting& inventorycrafting) override;
+    int getRecipeSize() const override;
+
+private:
+    ItemStack* recipeOutput;
+    std::vector<ItemStack*> recipeItems;
+};
+
+} // namespace RevisionEngine

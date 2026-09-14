@@ -1,0 +1,315 @@
+#include "renderer/Render.h"
+
+#include "platform/GL.h"
+#include "block/Block.h"
+#include "block/BlockFire.h"
+#include "entity/Entity.h"
+#include "entity/EntityAnimal.h"
+#include "entity/EntityLiving.h"
+#include "renderer/FontRenderer.h"
+#include "renderer/ModelBiped.h"
+#include "renderer/RenderBlocks.h"
+#include "renderer/RenderEngine.h"
+#include "renderer/RenderManager.h"
+#include "renderer/Tessellator.h"
+#include "world/World.h"
+#include "util/AxisAlignedBB.h"
+#include "util/GameSettings.h"
+#include "util/MathHelper.h"
+
+namespace RevisionEngine
+{
+
+Render::Render() : renderManager(nullptr), renderBlocks(new RenderBlocks()), shadowSize(0.0f), shadowOpaque(1.0f)
+{
+    modelBase = new ModelBiped();
+}
+
+void Render::loadTexture(const std::string& s)
+{
+    RenderEngine* renderengine = renderManager->renderEngine;
+    renderengine->bindTexture(renderengine->getTexture(s));
+}
+
+bool Render::loadDownloadableImageTexture(const std::string& s, const std::string* s1)
+{
+    // DEFERRED: Java calls renderengine.getTextureForDownloadableImage(s, s1)
+    // - the downloadable-image texture path (RenderEngine) is not ported.
+    // Java returns false whenever the image is not downloadable, which the
+    // ported callers treat as "use the normal texture".
+    (void)s;
+    (void)s1;
+    return false;
+}
+
+void Render::renderEntityOnFire(Entity* entity, double d, double d1, double d2, float f)
+{
+    (void)f;
+    glDisable(2896);
+    int i = Block::fire->blockIndexInTexture;
+    int j = (i & 0xf) << 4;
+    int k = i & 0xf0;
+    float f1 = static_cast<float>(j) / 256.0f;
+    float f3 = (static_cast<float>(j) + 15.99f) / 256.0f;
+    float f5 = static_cast<float>(k) / 256.0f;
+    float f7 = (static_cast<float>(k) + 15.99f) / 256.0f;
+    // Java declares f1/f3/f5/f7 here and recomputes the same values from
+    // j/k inside the loop below, so they stay unused (kept for fidelity).
+    (void)f1;
+    (void)f3;
+    (void)f5;
+    (void)f7;
+    glPushMatrix();
+    glTranslatef(static_cast<float>(d), static_cast<float>(d1), static_cast<float>(d2));
+    float f9 = entity->width * 1.4f;
+    glScalef(f9, f9, f9);
+    loadTexture("/terrain.png");
+    Tessellator& tessellator = Tessellator::instance;
+    float f10 = 0.5f;
+    float f11 = 0.0f;
+    float f12 = entity->height / f9;
+    float f13 = static_cast<float>(entity->posY - entity->boundingBox->minY);
+    glRotatef(-renderManager->playerViewY, 0.0f, 1.0f, 0.0f);
+    glTranslatef(0.0f, 0.0f, -0.3f + static_cast<float>(static_cast<int>(f12)) * 0.02f);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    float f14 = 0.0f;
+    int l = 0;
+    tessellator.startDrawingQuads();
+    while (f12 > 0.0f)
+    {
+        float f2;
+        float f4;
+        float f6;
+        float f8;
+        if (l % 2 == 0)
+        {
+            f2 = static_cast<float>(j) / 256.0f;
+            f4 = (static_cast<float>(j) + 15.99f) / 256.0f;
+            f6 = static_cast<float>(k) / 256.0f;
+            f8 = (static_cast<float>(k) + 15.99f) / 256.0f;
+        }
+        else
+        {
+            f2 = static_cast<float>(j) / 256.0f;
+            f4 = (static_cast<float>(j) + 15.99f) / 256.0f;
+            f6 = static_cast<float>(k + 16) / 256.0f;
+            f8 = (static_cast<float>(k + 16) + 15.99f) / 256.0f;
+        }
+        if ((l / 2) % 2 == 0)
+        {
+            float f15 = f4;
+            f4 = f2;
+            f2 = f15;
+        }
+        tessellator.addVertexWithUV(f10 - f11, 0.0f - f13, f14, f4, f8);
+        tessellator.addVertexWithUV(-f10 - f11, 0.0f - f13, f14, f2, f8);
+        tessellator.addVertexWithUV(-f10 - f11, 1.4f - f13, f14, f2, f6);
+        tessellator.addVertexWithUV(f10 - f11, 1.4f - f13, f14, f4, f6);
+        f12 -= 0.45f;
+        f13 -= 0.45f;
+        f10 *= 0.9f;
+        f14 += 0.03f;
+        l++;
+    }
+    tessellator.draw();
+    glPopMatrix();
+    glEnable(2896);
+}
+
+void Render::renderShadow(Entity* entity, double d, double d1, double d2, float f, float f1)
+{
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    RenderEngine* renderengine = renderManager->renderEngine;
+    renderengine->bindTexture(renderengine->getTexture("%clamp%/misc/shadow.png"));
+    World* world = getWorldFromRenderManager();
+    glDepthMask(false);
+    float f2 = shadowSize;
+    if (dynamic_cast<EntityLiving*>(entity) != nullptr)
+    {
+        EntityLiving* entityliving = static_cast<EntityLiving*>(entity);
+        f2 *= entityliving->func_35159_aC();
+        if (dynamic_cast<EntityAnimal*>(entity) != nullptr)
+        {
+            EntityAnimal* entityanimal = static_cast<EntityAnimal*>(entity);
+            if (entityanimal->isChild())
+            {
+                f2 *= 0.5f;
+            }
+        }
+    }
+    double d3 = entity->lastTickPosX + (entity->posX - entity->lastTickPosX) * static_cast<double>(f1);
+    double d4 = entity->lastTickPosY + (entity->posY - entity->lastTickPosY) * static_cast<double>(f1) + static_cast<double>(entity->getShadowSize());
+    double d5 = entity->lastTickPosZ + (entity->posZ - entity->lastTickPosZ) * static_cast<double>(f1);
+    int i = RevisionEngine::util::MathHelper::floor_double(d3 - static_cast<double>(f2));
+    int j = RevisionEngine::util::MathHelper::floor_double(d3 + static_cast<double>(f2));
+    int k = RevisionEngine::util::MathHelper::floor_double(d4 - static_cast<double>(f2));
+    int l = RevisionEngine::util::MathHelper::floor_double(d4);
+    int i1 = RevisionEngine::util::MathHelper::floor_double(d5 - static_cast<double>(f2));
+    int j1 = RevisionEngine::util::MathHelper::floor_double(d5 + static_cast<double>(f2));
+    double d6 = d - d3;
+    double d7 = d1 - d4;
+    double d8 = d2 - d5;
+    Tessellator& tessellator = Tessellator::instance;
+    tessellator.startDrawingQuads();
+    for (int k1 = i; k1 <= j; k1++)
+    {
+        for (int l1 = k; l1 <= l; l1++)
+        {
+            for (int i2 = i1; i2 <= j1; i2++)
+            {
+                int j2 = world->getBlockId(k1, l1 - 1, i2);
+                if (j2 > 0 && world->getBlockLightValue(k1, l1, i2) > 3)
+                {
+                    renderShadowOnBlock(Block::blocksList[static_cast<std::size_t>(j2)], d, d1 + static_cast<double>(entity->getShadowSize()), d2, k1, l1, i2, f, f2, d6, d7 + static_cast<double>(entity->getShadowSize()), d8);
+                }
+            }
+        }
+    }
+
+    tessellator.draw();
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    glDisable(3042);
+    glDepthMask(true);
+}
+
+World* Render::getWorldFromRenderManager()
+{
+    return renderManager->worldObj;
+}
+
+void Render::renderShadowOnBlock(Block* block, double d, double d1, double d2, int i, int j, int k, float f, float f1, double d3, double d4, double d5)
+{
+    Tessellator& tessellator = Tessellator::instance;
+    if (!block->renderAsNormalBlock())
+    {
+        return;
+    }
+    double d6 = (static_cast<double>(f) - (d1 - (static_cast<double>(j) + d4)) / 2.0) * 0.5 * static_cast<double>(getWorldFromRenderManager()->getLightBrightness(i, j, k));
+    if (d6 < 0.0)
+    {
+        return;
+    }
+    if (d6 > 1.0)
+    {
+        d6 = 1.0;
+    }
+    tessellator.setColorRGBA_F(1.0f, 1.0f, 1.0f, static_cast<float>(d6));
+    double d7 = static_cast<double>(i) + block->minX + d3;
+    double d8 = static_cast<double>(i) + block->maxX + d3;
+    double d9 = static_cast<double>(j) + block->minY + d4 + 0.015625;
+    double d10 = static_cast<double>(k) + block->minZ + d5;
+    double d11 = static_cast<double>(k) + block->maxZ + d5;
+    float f2 = static_cast<float>((d - d7) / 2.0 / static_cast<double>(f1) + 0.5);
+    float f3 = static_cast<float>((d - d8) / 2.0 / static_cast<double>(f1) + 0.5);
+    float f4 = static_cast<float>((d2 - d10) / 2.0 / static_cast<double>(f1) + 0.5);
+    float f5 = static_cast<float>((d2 - d11) / 2.0 / static_cast<double>(f1) + 0.5);
+    tessellator.addVertexWithUV(d7, d9, d10, f2, f4);
+    tessellator.addVertexWithUV(d7, d9, d11, f2, f5);
+    tessellator.addVertexWithUV(d8, d9, d11, f3, f5);
+    tessellator.addVertexWithUV(d8, d9, d10, f3, f4);
+}
+
+void Render::renderOffsetAABB(RevisionEngine::util::AxisAlignedBB* axisalignedbb, double d, double d1, double d2)
+{
+    glDisable(3553);
+    Tessellator& tessellator = Tessellator::instance;
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    tessellator.startDrawingQuads();
+    tessellator.setTranslationD(d, d1, d2);
+    tessellator.setNormal(0.0f, 0.0f, -1.0f);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->minZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->minZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->minZ);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->minZ);
+    tessellator.setNormal(0.0f, 0.0f, 1.0f);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->maxZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->maxZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->maxZ);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->maxZ);
+    tessellator.setNormal(0.0f, -1.0f, 0.0f);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->minZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->minZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->maxZ);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->maxZ);
+    tessellator.setNormal(0.0f, 1.0f, 0.0f);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->maxZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->maxZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->minZ);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->minZ);
+    tessellator.setNormal(-1.0f, 0.0f, 0.0f);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->maxZ);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->maxZ);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->minZ);
+    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->minZ);
+    tessellator.setNormal(1.0f, 0.0f, 0.0f);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->minZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->minZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->maxZ);
+    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->maxZ);
+    tessellator.setTranslationD(0.0, 0.0, 0.0);
+    tessellator.draw();
+    glEnable(3553);
+}
+
+void Render::renderAABB(const RevisionEngine::util::AxisAlignedBB& axisalignedbb)
+{
+    Tessellator& tessellator = Tessellator::instance;
+    tessellator.startDrawingQuads();
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.maxY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.maxY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.minY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.minY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.minY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.minY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.maxY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.maxY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.minY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.minY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.minY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.minY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.maxY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.maxY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.maxY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.maxY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.minY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.maxY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.maxY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.minX, axisalignedbb.minY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.minY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.maxY, axisalignedbb.minZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.maxY, axisalignedbb.maxZ);
+    tessellator.addVertex(axisalignedbb.maxX, axisalignedbb.minY, axisalignedbb.maxZ);
+    tessellator.draw();
+}
+
+void Render::setRenderManager(RenderManager* rendermanager)
+{
+    renderManager = rendermanager;
+}
+
+void Render::doRenderShadowAndFire(Entity* entity, double d, double d1, double d2, float f, float f1)
+{
+    (void)f;
+    if (renderManager->options->fancyGraphics && shadowSize > 0.0f)
+    {
+        double d3 = renderManager->getDistanceToCamera(entity->posX, entity->posY, entity->posZ);
+        float f2 = static_cast<float>((1.0 - d3 / 256.0) * static_cast<double>(shadowOpaque));
+        if (f2 > 0.0f)
+        {
+            renderShadow(entity, d, d1, d2, f2, f1);
+        }
+    }
+    if (entity->isBurning())
+    {
+        renderEntityOnFire(entity, d, d1, d2, f1);
+    }
+}
+
+FontRenderer* Render::getFontRendererFromRenderManager()
+{
+    return renderManager->getFontRenderer();
+}
+
+} // namespace RevisionEngine
+

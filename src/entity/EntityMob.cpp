@@ -1,0 +1,141 @@
+#include "entity/EntityMob.h"
+
+#include "entity/DamageSource.h"
+#include "entity/Entity.h"
+#include "entity/EntityLiving.h"
+#include "entity/EntityPlayer.h"
+#include "world/EnumSkyBlock.h"
+#include "potion/Potion.h"
+#include "potion/PotionEffect.h"
+#include "world/World.h"
+#include "util/AxisAlignedBB.h"
+#include "util/MathHelper.h"
+#include "util/Random.h"
+
+namespace RevisionEngine
+{
+
+EntityMob::EntityMob(World* world) : EntityCreature(world)
+{
+    attackStrength = 2;
+    experienceValue = 5;
+}
+
+void EntityMob::onLivingUpdate()
+{
+    float f = getEntityBrightness(1.0f);
+    if (f > 0.5f)
+    {
+        entityAge += 2;
+    }
+    EntityLiving::onLivingUpdate();
+}
+
+void EntityMob::onUpdate()
+{
+    EntityLiving::onUpdate();
+    if (!worldObj->multiplayerWorld && worldObj->difficultySetting == 0)
+    {
+        setEntityDead();
+    }
+}
+
+Entity* EntityMob::findPlayerToAttack()
+{
+    EntityPlayer* entityplayer = worldObj->getClosestVulnerablePlayerToEntity(this, 16.0);
+    if (entityplayer != nullptr && canEntityBeSeen(entityplayer))
+    {
+        return entityplayer;
+    }
+    else
+    {
+        return nullptr;
+    }
+}
+
+bool EntityMob::attackEntityFrom(DamageSource* damagesource, int i)
+{
+    if (EntityLiving::attackEntityFrom(damagesource, i))
+    {
+        Entity* entity = damagesource->getEntity();
+        if (riddenByEntity == entity || ridingEntity == entity)
+        {
+            return true;
+        }
+        if (entity != this)
+        {
+            entityToAttack = entity;
+            field_46020_bQ = dynamic_cast<EntityLiving*>(entity);
+        }
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool EntityMob::attackEntityAsMob(Entity* entity)
+{
+    int i = attackStrength;
+    if (isPotionActive(Potion::damageBoost))
+    {
+        i += 3 << getActivePotionEffect(Potion::damageBoost)->getAmplifier();
+    }
+    if (isPotionActive(Potion::weakness))
+    {
+        i -= 2 << getActivePotionEffect(Potion::weakness)->getAmplifier();
+    }
+    return entity->attackEntityFrom(DamageSource::causeMobDamage(this), i);
+}
+
+void EntityMob::attackEntity(Entity* entity, float f)
+{
+    if (attackTime <= 0 && f < 2.0f && entity->boundingBox->maxY > boundingBox->minY && entity->boundingBox->minY < boundingBox->maxY)
+    {
+        attackTime = 20;
+        attackEntityAsMob(entity);
+    }
+}
+
+float EntityMob::getBlockPathWeight(int i, int j, int k)
+{
+    return 0.5f - worldObj->getLightBrightness(i, j, k);
+}
+
+void EntityMob::writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound)
+{
+    EntityLiving::writeEntityToNBT(nbttagcompound);
+}
+
+void EntityMob::readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound)
+{
+    EntityLiving::readEntityFromNBT(nbttagcompound);
+}
+
+bool EntityMob::func_40147_Y()
+{
+    int i = RevisionEngine::util::MathHelper::floor_double(posX);
+    int j = RevisionEngine::util::MathHelper::floor_double(boundingBox->minY);
+    int k = RevisionEngine::util::MathHelper::floor_double(posZ);
+    if (worldObj->getSavedLightValue(EnumSkyBlock::Sky, i, j, k) > rand->nextInt(32))
+    {
+        return false;
+    }
+    int l = worldObj->getBlockLightValue(i, j, k);
+    if (worldObj->getIsThundering())
+    {
+        int i1 = worldObj->skylightSubtracted;
+        worldObj->skylightSubtracted = 10;
+        l = worldObj->getBlockLightValue(i, j, k);
+        worldObj->skylightSubtracted = i1;
+    }
+    return l <= rand->nextInt(8);
+}
+
+bool EntityMob::getCanSpawnHere()
+{
+    return func_40147_Y() && EntityCreature::getCanSpawnHere();
+}
+
+} // namespace RevisionEngine

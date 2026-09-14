@@ -1,0 +1,643 @@
+#include "SoundManager.h"
+
+#include "common/SoundPool.h"
+#include "common/SoundPoolEntry.h"
+#include "entity/EntityLiving.h"
+#include "common/StringTranslate.h"
+#include "util/GameSettings.h"
+#include "util/MathHelper.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+
+// stb_vorbis: OGG Vorbis decoder (single-file library).
+#define STB_VORBIS_IMPLEMENTATION
+#include <stb/stb_vorbis.c>
+
+// The bundled AL header is an OpenAL 1.0-era header that omits the 1.1
+// distance-model constants.  The runtime DLL is OpenAL Soft, which implements
+// them (linear clamped matches paulscode's ATTENUATION_LINEAR).
+// Define the missing constant if the header does not provide it.
+#ifndef AL_LINEAR_DISTANCE_CLAMPED
+#define AL_LINEAR_DISTANCE_CLAMPED 0xD004
+#endif
+
+namespace RevisionEngine
+{
+
+namespace
+{
+
+SoundManager::DecodedAudio decodeOggFromPath(const std::filesystem::path& path)
+{
+    SoundManager::DecodedAudio result{};
+    // Read the entire file into a memory buffer.
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file.is_open())
+    {
+        std::fprintf(stderr, "SoundManager: cannot open %s\n", path.string().c_str());
+        return result;
+    }
+    const auto fileSize = file.tellg();
+    if (fileSize <= 0)
+    {
+        return result;
+    }
+    file.seekg(0, std::ios::beg);
+    std::vector<unsigned char> fileData(static_cast<size_t>(fileSize));
+    if (!file.read(reinterpret_cast<char*>(fileData.data()), fileSize))
+    {
+        std::fprintf(stderr, "SoundManager: read failed for %s\n", path.string().c_str());
+        return result;
+    }
+
+    // Decode via stb_vorbis — stb_vorbis_decode_memory returns the number of
+    // samples PER CHANNEL (not the interleaved length), or -1 on error.  The
+    // malloc'd 'decoded' buffer contains totalSamples * channels shorts.
+    int channels = 0;
+    int sampleRate = 0;
+    short* decoded = nullptr;
+    int totalSamples = stb_vorbis_decode_memory(
+        fileData.data(), static_cast<int>(fileData.size()),
+        &channels, &sampleRate, &decoded);
+
+    if (totalSamples <= 0 || decoded == nullptr)
+    {
+        std::fprintf(stderr, "SoundManager: OGG decode failed for %s\n", path.string().c_str());
+        if (decoded) free(decoded);
+        return result;
+    }
+
+    result.format = (channels == 1) ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16;
+    result.sampleRate = sampleRate;
+    // Copy the full interleaved PCM. Stereo files hold totalSamples * 2 shorts;
+    // copying only totalSamples previously truncated every stereo sound to half
+    // its duration (music/records stopped halfway through).
+    result.pcmData.assign(decoded, decoded + static_cast<size_t>(totalSamples) * static_cast<size_t>(channels));
+    free(decoded);
+    return result;
+}
+
+} // anonymous namespace
+
+SoundManager::SoundManager() : alDevice(nullptr), alContext(nullptr), initialized(false), soundPoolSounds(new SoundPool()), soundPoolStreaming(new SoundPool()), soundPoolMusic(new SoundPool()), options(nullptr), latestSoundID(0), nextSoundSource(0), ticksBeforeMusic(0)
+{
+    rand = util::Random();
+    ticksBeforeMusic = rand.nextInt(12000);
+
+    for (int i = 0; i < MAX_SOURCES; i++)
+    {
+        sources[i].sourceId = 0;
+        sources[i].bufferId = 0;
+        sources[i].active = false;
+    }
+}
+
+SoundManager::~SoundManager()
+{
+    closeMinecraft();
+    delete soundPoolSounds;
+    delete soundPoolStreaming;
+    delete soundPoolMusic;
+}
+
+void SoundManager::initOpenAL()
+{
+    alDevice = alcOpenDevice(nullptr);
+    if (!alDevice)
+    {
+        std::fprintf(stderr, "SoundManager: alcOpenDevice failed\n");
+        return;
+    }
+    alContext = alcCreateContext(alDevice, nullptr);
+    if (!alContext)
+    {
+        std::fprintf(stderr, "SoundManager: alcCreateContext failed\n");
+        alcCloseDevice(alDevice);
+        alDevice = nullptr;
+        return;
+    }
+    alcMakeContextCurrent(alContext);
+
+    // Pre-allocate MAX_SOURCES OpenAL sources.
+    ALuint srcIds[MAX_SOURCES];
+    alGenSources(MAX_SOURCES, srcIds);
+    if (alGetError() != AL_NO_ERROR)
+    {
+        std::fprintf(stderr, "SoundManager: alGenSources failed\n");
+        alcDestroyContext(alContext);
+        alcCloseDevice(alDevice);
+        alContext = nullptr;
+        alDevice = nullptr;
+        return;
+    }
+    for (int i = 0; i < MAX_SOURCES; i++)
+    {
+        sources[i].sourceId = srcIds[i];
+        sources[i].bufferId = 0;
+        sources[i].active = false;
+        alSource3f(sources[i].sourceId, AL_POSITION, 0.0f, 0.0f, 0.0f);
+        alSource3f(sources[i].sourceId, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
+        alSource3f(sources[i].sourceId, AL_DIRECTION, 0.0f, 0.0f, 0.0f);
+        alSourcef(sources[i].sourceId, AL_GAIN, 1.0f);
+        alSourcef(sources[i].sourceId, AL_PITCH, 1.0f);
+    }
+
+    // Default listener orientation: looking down -Z, up is +Y.
+    alListener3f(AL_POSITION, 0.0f, 0.0f, 0.0f);
+    alListener3f(AL_VELOCITY, 0.0f, 0.0f, 0.0f);
+    ALfloat orient[6] = {0.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f};
+    alListenerfv(AL_ORIENTATION, orient);
+
+    // Use LINEAR (clamped) distance attenuation, matching paulscode's
+    // ATTENUATION_LINEAR: full volume at the source, then a linear fade to
+    // silence at the max distance. The OpenAL default is INVERSE_DISTANCE,
+    // which makes sounds inaudible far too quickly and produces the wrong
+    // volume/distance behaviour.
+    alDistanceModel(AL_LINEAR_DISTANCE_CLAMPED);
+
+    initialized = true;
+}
+
+void SoundManager::shutdownOpenAL()
+{
+    if (!initialized) return;
+
+    // Stop and delete all sources + any attached buffers.
+    for (int i = 0; i < MAX_SOURCES; i++)
+    {
+        if (sources[i].sourceId != 0)
+        {
+            alSourceStop(sources[i].sourceId);
+            if (sources[i].bufferId != 0)
+            {
+                alDeleteBuffers(1, &sources[i].bufferId);
+            }
+        }
+    }
+    ALuint srcIds[MAX_SOURCES];
+    for (int i = 0; i < MAX_SOURCES; i++)
+    {
+        srcIds[i] = sources[i].sourceId;
+    }
+    alDeleteSources(MAX_SOURCES, srcIds);
+
+    if (alContext)
+    {
+        alcMakeContextCurrent(nullptr);
+        alcDestroyContext(alContext);
+        alContext = nullptr;
+    }
+    if (alDevice)
+    {
+        alcCloseDevice(alDevice);
+        alDevice = nullptr;
+    }
+    initialized = false;
+}
+
+void SoundManager::addSound(const std::string& name, const std::filesystem::path& file)
+{
+    soundPoolSounds->addSound(name, file);
+}
+
+void SoundManager::addStreaming(const std::string& name, const std::filesystem::path& file)
+{
+    soundPoolStreaming->addSound(name, file);
+}
+
+void SoundManager::addMusic(const std::string& name, const std::filesystem::path& file)
+{
+    soundPoolMusic->addSound(name, file);
+}
+
+void SoundManager::loadSoundsFromDirectory(const std::filesystem::path& soundDir)
+{
+    if (!std::filesystem::exists(soundDir) || !std::filesystem::is_directory(soundDir))
+    {
+        std::printf("SoundManager: sound directory not found: %s\n", soundDir.string().c_str());
+        std::fflush(stdout);
+        return;
+    }
+
+    int soundCount = 0;
+    int musicCount = 0;
+    int recordCount = 0;
+
+    // Recursively iterate all .ogg files under soundDir.
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(soundDir))
+    {
+        if (!entry.is_regular_file()) continue;
+        if (entry.path().extension() != ".ogg") continue;
+
+        // Compute the path relative to soundDir using forward slashes.
+        std::string relPath;
+        std::error_code ec;
+        auto rel = std::filesystem::relative(entry.path(), soundDir, ec);
+        if (!ec)
+        {
+            relPath = rel.generic_string();
+        }
+        else
+        {
+            relPath = entry.path().filename().generic_string();
+        }
+        if (relPath.rfind("music/game/", 0) == 0)
+        {
+            std::string musicName = relPath.substr(11);
+            addMusic(musicName, entry.path());
+            musicCount++;
+        }
+        else if (relPath.rfind("records/", 0) == 0)
+        {
+            std::string recName = relPath.substr(8);
+            addStreaming(recName, entry.path());
+            recordCount++;
+        }
+        else
+        {
+            addSound(relPath, entry.path());
+            soundCount++;
+        }
+    }
+}
+
+int SoundManager::getTotalSoundCount() const
+{
+    int total = 0;
+    if (soundPoolSounds) total += soundPoolSounds->numberOfSoundPoolEntries;
+    if (soundPoolStreaming) total += soundPoolStreaming->numberOfSoundPoolEntries;
+    if (soundPoolMusic) total += soundPoolMusic->numberOfSoundPoolEntries;
+    return total;
+}
+
+void SoundManager::loadSoundSettings(util::GameSettings* opts)
+{
+    soundPoolStreaming->isGetRandomSound = false;
+    options = opts;
+    if (!initialized && (opts == nullptr || opts->soundVolume != 0.0f || opts->musicVolume != 0.0f))
+    {
+        initOpenAL();
+    }
+    // After OpenAL is up, scan the resource/audio/ directory for .ogg files.
+    loadSoundsFromDirectory(StringTranslate::resourcePath("audio"));
+}
+
+void SoundManager::onSoundOptionsChanged()
+{
+    if (!initialized && options != nullptr &&
+        (options->soundVolume != 0.0f || options->musicVolume != 0.0f))
+    {
+        initOpenAL();
+    }
+    if (initialized && options != nullptr)
+    {
+        if (options->musicVolume == 0.0f)
+        {
+            // Stop background music.
+            alSourceStop(sources[BGMUSIC_SOURCE].sourceId);
+        }
+        else
+        {
+            alSourcef(sources[BGMUSIC_SOURCE].sourceId, AL_GAIN, options->musicVolume);
+        }
+    }
+}
+
+void SoundManager::closeMinecraft()
+{
+    if (initialized)
+    {
+        shutdownOpenAL();
+    }
+}
+
+int SoundManager::acquireSource(const std::string& name)
+{
+    // Cycle through the SFX source pool. Java allocates a fresh source for every
+    // sound (up to 256) and never stops a still-playing one, so a sound always
+    // runs to completion. Match that by reusing a free/finished source first and
+    // only stopping a live source when every pool slot is busy.
+    int skip = 0;
+    for (; skip < SOUND_SOURCE_COUNT; skip++)
+    {
+        int cand = SOUND_SOURCE_BASE + ((nextSoundSource + skip) % SOUND_SOURCE_COUNT);
+        if (!sources[cand].active || !isSourcePlaying(cand))
+        {
+            int idx = cand;
+            nextSoundSource += skip + 1;
+            // Free the previous occupant of this slot (already stopped/done, or a
+            // leftover buffer that reached AL_STOPPED).
+            if (sources[idx].bufferId != 0)
+            {
+                alSourceStop(sources[idx].sourceId);
+                alSourcei(sources[idx].sourceId, AL_BUFFER, 0);
+                alDeleteBuffers(1, &sources[idx].bufferId);
+                sources[idx].bufferId = 0;
+            }
+            sources[idx].name = name;
+            sources[idx].active = true;
+            return idx;
+        }
+    }
+
+    // All SOUND_SOURCE_COUNT slots are busy playing; rotate and reclaim the
+    // oldest so new sounds are never dropped.
+    int idx = SOUND_SOURCE_BASE + (nextSoundSource % SOUND_SOURCE_COUNT);
+    nextSoundSource++;
+    alSourceStop(sources[idx].sourceId);
+    if (sources[idx].bufferId != 0)
+    {
+        alSourcei(sources[idx].sourceId, AL_BUFFER, 0);
+        alDeleteBuffers(1, &sources[idx].bufferId);
+        sources[idx].bufferId = 0;
+    }
+    sources[idx].name = name;
+    sources[idx].active = true;
+    return idx;
+}
+
+void SoundManager::stopSource(int index)
+{
+    if (index < 0 || index >= MAX_SOURCES) return;
+    alSourceStop(sources[index].sourceId);
+    if (sources[index].bufferId != 0)
+    {
+        alDeleteBuffers(1, &sources[index].bufferId);
+        sources[index].bufferId = 0;
+    }
+    sources[index].active = false;
+}
+
+bool SoundManager::isSourcePlaying(int index)
+{
+    if (index < 0 || index >= MAX_SOURCES) return false;
+    ALint state;
+    alGetSourcei(sources[index].sourceId, AL_SOURCE_STATE, &state);
+    return state == AL_PLAYING || state == AL_PAUSED;
+}
+
+void SoundManager::func_338_a(EntityLiving* entity, float partialTicks)
+{
+    if (!initialized || options == nullptr || options->soundVolume == 0.0f) return;
+    if (entity == nullptr) return;
+
+    float yaw = entity->prevRotationYaw + (entity->rotationYaw - entity->prevRotationYaw) * partialTicks;
+    double x = entity->prevPosX + (entity->posX - entity->prevPosX) * static_cast<double>(partialTicks);
+    double y = entity->prevPosY + (entity->posY - entity->prevPosY) * static_cast<double>(partialTicks);
+    double z = entity->prevPosZ + (entity->posZ - entity->prevPosZ) * static_cast<double>(partialTicks);
+
+    float radYaw = util::MathHelper::cos(-yaw * 0.01745329f - 3.141593f);
+    float sinYaw = util::MathHelper::sin(-yaw * 0.01745329f - 3.141593f);
+    float fx = -sinYaw;
+    float fy = 0.0f;
+    float fz = -radYaw;
+    // Up vector is always (0, 1, 0).
+    float ux = 0.0f;
+    float uy = 1.0f;
+    float uz = 0.0f;
+
+    alListener3f(AL_POSITION, static_cast<ALfloat>(x), static_cast<ALfloat>(y), static_cast<ALfloat>(z));
+    ALfloat orient[6] = {fx, fy, fz, ux, uy, uz};
+    alListenerfv(AL_ORIENTATION, orient);
+
+    // Reclaim SFX sources that finished playing so acquireSource reuses them
+    // instead of stealing a live source. music/streaming are managed separately.
+    for (int i = SOUND_SOURCE_BASE; i < SOUND_SOURCE_BASE + SOUND_SOURCE_COUNT; i++)
+    {
+        if (sources[i].active && !isSourcePlaying(i))
+        {
+            sources[i].active = false;
+            if (sources[i].bufferId != 0)
+            {
+                alSourcei(sources[i].sourceId, AL_BUFFER, 0);
+                alDeleteBuffers(1, &sources[i].bufferId);
+                sources[i].bufferId = 0;
+            }
+        }
+    }
+}
+
+void SoundManager::playSound(const std::string& name, float x, float y, float z, float volume, float pitch)
+{
+    if (!initialized || options == nullptr || options->soundVolume == 0.0f) return;
+
+    SoundPoolEntry* entry = soundPoolSounds->getRandomSoundFromSoundPool(name);
+    if (entry == nullptr || volume <= 0.0f) return;
+
+    std::fprintf(stderr, "Playing sound %s at (%f, %f, %f)\n", name.c_str(), x, y, z);
+
+    // Decode the OGG file referenced by the SoundPoolEntry. The pool stores
+    // the original file string as soundUrl (void* pointing to a std::string*).
+    const std::string* filePath = static_cast<const std::string*>(entry->soundUrl);
+    if (filePath == nullptr || filePath->empty()) return;
+
+    DecodedAudio audio = decodeOggFromPath(std::filesystem::path(*filePath));
+    if (audio.pcmData.empty()) return;
+
+    // Acquire a source from the positional-sound pool.
+    int idx = acquireSource(name);
+    ALuint src = sources[idx].sourceId;
+
+    // Create and fill an AL buffer.
+    ALuint buf;
+    alGenBuffers(1, &buf);
+    alBufferData(buf, audio.format, audio.pcmData.data(), static_cast<ALsizei>(audio.pcmData.size() * sizeof(short)), audio.sampleRate);
+    sources[idx].bufferId = buf;
+    alSourcei(src, AL_BUFFER, buf);
+
+    // Positional properties.
+    alSource3f(src, AL_POSITION, x, y, z);
+    alSource3f(src, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
+    alSourcei(src, AL_SOURCE_RELATIVE, AL_FALSE);
+    alSourcei(src, AL_LOOPING, AL_FALSE);
+
+    // Distance model: attenuation factor 2, max distance 16 * volume
+    // under the LINEAR_DISTANCE model reproduces paulscode's
+    // ATTENUATION_LINEAR: volume fades linearly from full at distance 0 to silence at maxDist.
+    float maxDist = 16.0f;
+    if (volume > 1.0f)
+    {
+        maxDist *= volume;
+    }
+    alSourcef(src, AL_MAX_DISTANCE, maxDist);
+    alSourcef(src, AL_ROLLOFF_FACTOR, 1.0f);
+    alSourcef(src, AL_REFERENCE_DISTANCE, 0.0f);
+
+    // Pitch from the caller (e.g. randomised step sound pitch).
+    alSourcef(src, AL_PITCH, pitch);
+
+    // Volume: capped to [0..1] after scaling, then multiplied by the global
+    float vol = volume;
+    if (vol > 1.0f) vol = 1.0f;
+    alSourcef(src, AL_GAIN, vol * options->soundVolume);
+
+    alSourcePlay(src);
+}
+
+void SoundManager::playStreaming(const std::string& name, float x, float y, float z, float volume, float pitch)
+{
+    (void)pitch;
+    if (!initialized || options == nullptr || options->soundVolume == 0.0f) return;
+
+    if (isSourcePlaying(STREAMING_SOURCE))
+    {
+        alSourceStop(sources[STREAMING_SOURCE].sourceId);
+    }
+    if (name.empty()) return;
+
+    SoundPoolEntry* entry = soundPoolStreaming->getRandomSoundFromSoundPool(name);
+    if (entry == nullptr || volume <= 0.0f) return;
+
+    std::fprintf(stderr, "Playing streaming %s at (%f, %f, %f)\n", name.c_str(), x, y, z);
+
+    const std::string* filePath = static_cast<const std::string*>(entry->soundUrl);
+    if (filePath == nullptr || filePath->empty()) return;
+
+    DecodedAudio audio = decodeOggFromPath(std::filesystem::path(*filePath));
+    if (audio.pcmData.empty()) return;
+
+    int idx = STREAMING_SOURCE;
+    ALuint src = sources[idx].sourceId;
+
+    // Clean up previous buffer (detach before delete so a finished/still-bound
+    // buffer cannot keep the source from accepting a new one).
+    if (sources[idx].bufferId != 0)
+    {
+        alSourcei(src, AL_BUFFER, 0);
+        alDeleteBuffers(1, &sources[idx].bufferId);
+        sources[idx].bufferId = 0;
+    }
+
+    ALuint buf;
+    alGenBuffers(1, &buf);
+    alBufferData(buf, audio.format, audio.pcmData.data(), static_cast<ALsizei>(audio.pcmData.size() * sizeof(short)), audio.sampleRate);
+    sources[idx].bufferId = buf;
+    sources[idx].active = true;
+    sources[idx].name = "streaming";
+    alSourcei(src, AL_BUFFER, buf);
+
+    alSource3f(src, AL_POSITION, x, y, z);
+    alSource3f(src, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
+    alSourcei(src, AL_SOURCE_RELATIVE, AL_FALSE);
+    alSourcei(src, AL_LOOPING, AL_FALSE);
+    alSourcef(src, AL_MAX_DISTANCE, 64.0f);
+    alSourcef(src, AL_ROLLOFF_FACTOR, 1.0f);
+    alSourcef(src, AL_REFERENCE_DISTANCE, 0.0f);
+    alSourcef(src, AL_PITCH, 1.0f);
+
+    alSourcef(src, AL_GAIN, 0.5f * options->soundVolume);
+
+    alSourcePlay(src);
+
+    // Stop background music while streaming plays.
+    if (isSourcePlaying(BGMUSIC_SOURCE))
+    {
+        alSourceStop(sources[BGMUSIC_SOURCE].sourceId);
+    }
+}
+
+void SoundManager::playSoundFX(const std::string& name, float volume, float pitch)
+{
+    if (!initialized || options == nullptr || options->soundVolume == 0.0f) return;
+
+    SoundPoolEntry* entry = soundPoolSounds->getRandomSoundFromSoundPool(name);
+    if (entry == nullptr) return;
+
+    std::fprintf(stderr, "Playing sound FX %s\n", name.c_str());
+
+    const std::string* filePath = static_cast<const std::string*>(entry->soundUrl);
+    if (filePath == nullptr || filePath->empty()) return;
+
+    DecodedAudio audio = decodeOggFromPath(std::filesystem::path(*filePath));
+    if (audio.pcmData.empty()) return;
+
+    int idx = acquireSource(name);
+    ALuint src = sources[idx].sourceId;
+
+    ALuint buf;
+    alGenBuffers(1, &buf);
+    alBufferData(buf, audio.format, audio.pcmData.data(), static_cast<ALsizei>(audio.pcmData.size() * sizeof(short)), audio.sampleRate);
+    sources[idx].bufferId = buf;
+    alSourcei(src, AL_BUFFER, buf);
+
+    alSource3f(src, AL_POSITION, 0.0f, 0.0f, 0.0f);
+    alSourcei(src, AL_SOURCE_RELATIVE, AL_TRUE);
+    alSourcei(src, AL_LOOPING, AL_FALSE);
+    alSourcef(src, AL_MAX_DISTANCE, 0.0f);
+    alSourcef(src, AL_ROLLOFF_FACTOR, 0.0f);
+    alSourcef(src, AL_REFERENCE_DISTANCE, 0.0f);
+
+    alSourcef(src, AL_PITCH, pitch);
+
+    float vol = volume;
+    if (vol > 1.0f) vol = 1.0f;
+    vol *= 0.25f;
+    alSourcef(src, AL_GAIN, vol * options->soundVolume);
+
+    alSourcePlay(src);
+}
+
+void SoundManager::playRandomMusicIfReady()
+{
+    if (!initialized || options == nullptr || options->musicVolume == 0.0f) return;
+
+    // Don't start new music if music or streaming is already playing
+    if (isSourcePlaying(BGMUSIC_SOURCE) || isSourcePlaying(STREAMING_SOURCE)) return;
+
+    if (ticksBeforeMusic > 0)
+    {
+        ticksBeforeMusic--;
+        return;
+    }
+
+    SoundPoolEntry* entry = soundPoolMusic->getRandomSound();
+    if (entry == nullptr) return;
+
+    std::fprintf(stderr, "Playing music %s\n", entry->soundName.c_str());
+
+    ticksBeforeMusic = rand.nextInt(12000) + 12000;
+
+    const std::string* filePath = static_cast<const std::string*>(entry->soundUrl);
+    if (filePath == nullptr || filePath->empty()) return;
+
+    DecodedAudio audio = decodeOggFromPath(std::filesystem::path(*filePath));
+    if (audio.pcmData.empty()) return;
+
+    int idx = BGMUSIC_SOURCE;
+    ALuint src = sources[idx].sourceId;
+
+    // Reset the source cleanly before (re)binding a new buffer. A source that
+    // finished an older one-shot buffer must be unbound before its buffer is
+    // deleted, otherwise rebinding may fail and the next scheduled track never
+    // plays (music keeps shuffling a gap but stays silent afterwards).
+    alSourceStop(src);
+    if (sources[idx].bufferId != 0)
+    {
+        alSourcei(src, AL_BUFFER, 0);
+        alDeleteBuffers(1, &sources[idx].bufferId);
+        sources[idx].bufferId = 0;
+    }
+
+    ALuint buf;
+    alGenBuffers(1, &buf);
+    alBufferData(buf, audio.format, audio.pcmData.data(), static_cast<ALsizei>(audio.pcmData.size() * sizeof(short)), audio.sampleRate);
+    sources[idx].bufferId = buf;
+    sources[idx].active = true;
+    sources[idx].name = entry->soundName;
+    alSourcei(src, AL_BUFFER, buf);
+
+    alSource3f(src, AL_POSITION, 0.0f, 0.0f, 0.0f);
+    alSourcei(src, AL_SOURCE_RELATIVE, AL_TRUE);
+    alSourcei(src, AL_LOOPING, AL_FALSE);
+    alSourcef(src, AL_PITCH, 1.0f);
+    alSourcef(src, AL_GAIN, options->musicVolume);
+
+    alSourcePlay(src);
+}
+
+} // namespace RevisionEngine
+

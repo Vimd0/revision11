@@ -1,0 +1,64 @@
+#include "inventory/ShapelessRecipes.h"
+
+#include "inventory/InventoryCrafting.h"
+#include "item/ItemStack.h"
+
+#include <cstddef>
+
+namespace RevisionEngine
+{
+
+ShapelessRecipes::ShapelessRecipes(ItemStack* itemstack, std::vector<ItemStack*>& list) : recipeOutput(itemstack), recipeItems(list)
+{
+}
+
+ItemStack* ShapelessRecipes::getRecipeOutput() const
+{
+    return recipeOutput;
+}
+
+bool ShapelessRecipes::matches(InventoryCrafting& inventorycrafting)
+{
+    std::vector<ItemStack*> arraylist(recipeItems);
+    for (int i = 0; i < 3; i++)
+    {
+        for (int j = 0; j < 3; j++)
+        {
+            ItemStack* itemstack = inventorycrafting.getStackInRowAndColumn(j, i);
+            if (itemstack == nullptr)
+            {
+                continue;
+            }
+            bool flag = false;
+            for (std::size_t k = 0; k < arraylist.size(); k++)
+            {
+                ItemStack* itemstack1 = arraylist[k];
+                if (itemstack->itemID != itemstack1->itemID || (itemstack1->getItemDamage() != -1 && itemstack->getItemDamage() != itemstack1->getItemDamage()))
+                {
+                    continue;
+                }
+                flag = true;
+                arraylist.erase(arraylist.begin() + static_cast<std::ptrdiff_t>(k));
+                break;
+            }
+            if (!flag)
+            {
+                return false;
+            }
+        }
+    }
+    return arraylist.empty();
+}
+
+ItemStack* ShapelessRecipes::getCraftingResult(InventoryCrafting& inventorycrafting)
+{
+    (void)inventorycrafting;
+    return recipeOutput->copy();
+}
+
+int ShapelessRecipes::getRecipeSize() const
+{
+    return static_cast<int>(recipeItems.size());
+}
+
+} // namespace RevisionEngine
