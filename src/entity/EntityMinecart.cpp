@@ -106,7 +106,7 @@ double EntityMinecart::getMountedYOffset()
     return (double)height * 0.0 - 0.30000001192092896;
 }
 
-bool EntityMinecart::attackEntityFrom(DamageSource* damagesource, int i)
+bool EntityMinecart::attackEntityFrom(DamageSource*, int i)
 {
     if (worldObj->multiplayerWorld || isDead)
     {

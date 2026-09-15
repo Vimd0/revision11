@@ -50,7 +50,7 @@ Chunk* ChunkProviderClient::loadChunk(int i, int j)
     // Fill skylight with fully lit.
     if (chunk->skylightMap != nullptr && chunk->skylightMap->data != nullptr)
     {
-        std::memset(chunk->skylightMap->data, -1, static_cast<std::size_t>(1 << (worldObj->heightShift + 3)));
+        std::memset(chunk->skylightMap->data, -1, static_cast<std::size_t>(1ULL << (worldObj->heightShift + 3)));
     }
     chunkMapping.add(ChunkCoordIntPair::chunkXZ2Int(i, j), chunk);
     chunk->isChunkLoaded = true;

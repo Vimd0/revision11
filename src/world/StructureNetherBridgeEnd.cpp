@@ -16,7 +16,7 @@ StructureNetherBridgeEnd::StructureNetherBridgeEnd(int i, RevisionEngine::util::
     boundingBox = structureboundingbox;
 }
 
-void StructureNetherBridgeEnd::buildComponent(StructureComponent* structurecomponent, std::vector<StructureComponent*>& list, RevisionEngine::util::Random& random)
+void StructureNetherBridgeEnd::buildComponent(StructureComponent*, std::vector<StructureComponent*>&, RevisionEngine::util::Random&)
 {
 }
 
@@ -30,7 +30,7 @@ StructureNetherBridgeEnd* StructureNetherBridgeEnd::func_40023_a(std::vector<Str
     return new StructureNetherBridgeEnd(i1, random, bb, l);
 }
 
-bool StructureNetherBridgeEnd::addComponentParts(World* world, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox)
+bool StructureNetherBridgeEnd::addComponentParts(World* world, RevisionEngine::util::Random&, StructureBoundingBox structureboundingbox)
 {
     RevisionEngine::util::Random random1(field_40024_a);
     for (int i = 0; i <= 4; i++)

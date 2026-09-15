@@ -81,8 +81,8 @@ void EntitySkeleton::attackEntity(Entity* entity, float f)
             entityarrow->motionY *= 1.6;
             entityarrow->motionZ *= 1.6;
             float f3 = MathHelper::sqrt_double(entityarrow->motionX * entityarrow->motionX + entityarrow->motionZ * entityarrow->motionZ);
-            entityarrow->prevRotationYaw = entityarrow->rotationYaw = (float)(MathHelper::atan2(entityarrow->motionX, entityarrow->motionZ) * 180.0) / 3.1415927410125732;
-            entityarrow->prevRotationPitch = entityarrow->rotationPitch = (float)(MathHelper::atan2(entityarrow->motionY, (double)f3) * 180.0) / 3.1415927410125732;
+            entityarrow->prevRotationYaw = entityarrow->rotationYaw = static_cast<float>((float)(MathHelper::atan2(entityarrow->motionX, entityarrow->motionZ) * 180.0) / 3.1415927410125732);
+            entityarrow->prevRotationPitch = entityarrow->rotationPitch = static_cast<float>((float)(MathHelper::atan2(entityarrow->motionY, (double)f3) * 180.0) / 3.1415927410125732);
             attackTime = 60;
         }
         rotationYaw = (float)((MathHelper::atan2(d1, d) * 180.0) / 3.1415927410125732) - 90.0f;

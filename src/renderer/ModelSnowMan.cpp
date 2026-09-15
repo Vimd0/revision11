@@ -50,7 +50,7 @@ void ModelSnowMan::setRotationAngles(float f, float f1, float f2, float f3, floa
     field_40303_e->rotationPointZ = f6 * 5.0f;
 }
 
-void ModelSnowMan::render(Entity* entity, float f, float f1, float f2, float f3, float f4, float f5)
+void ModelSnowMan::render(Entity*, float f, float f1, float f2, float f3, float f4, float f5)
 {
     setRotationAngles(f, f1, f2, f3, f4, f5);
     field_40306_a->render(f5);

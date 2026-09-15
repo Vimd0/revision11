@@ -10,7 +10,7 @@ namespace RevisionEngine
 
 const int ComponentNetherBridgeEntrance::pieceClassTag = 11;
 
-ComponentNetherBridgeEntrance::ComponentNetherBridgeEntrance(int i, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox, int j) : ComponentNetherBridgePiece(i)
+ComponentNetherBridgeEntrance::ComponentNetherBridgeEntrance(int i, RevisionEngine::util::Random&, StructureBoundingBox structureboundingbox, int j) : ComponentNetherBridgePiece(i)
 {
     coordBaseMode = j;
     boundingBox = structureboundingbox;

@@ -59,9 +59,6 @@ void RenderFish::doRenderFishHook(EntityFishHook* entityfishhook, double d, doub
     EntityPlayer* angler = entityfishhook->getAngler();
     if (angler != nullptr)
     {
-        float f9 = ((angler->prevRotationYaw + (angler->rotationYaw - angler->prevRotationYaw) * f1) * 3.141593f) / 180.0f;
-        double d3 = RevisionEngine::util::MathHelper::sin(f9);
-        double d5 = RevisionEngine::util::MathHelper::cos(f9);
         float f11 = angler->getSwingProgress(f1);
         float f12 = RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f11) * 3.141593f);
         RevisionEngine::util::Vec3D* vec3d = RevisionEngine::util::Vec3D::createVector(-0.5, 0.029999999999999999, 0.80000000000000004);

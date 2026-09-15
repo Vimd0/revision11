@@ -48,7 +48,7 @@ void EntityChicken::onLivingUpdate()
     {
         field_755_h = 1.0f;
     }
-    field_755_h = field_755_h * 0.90000000000000002;
+    field_755_h = static_cast<float>(field_755_h * 0.90000000000000002);
     if (!onGround && motionY < 0.0)
     {
         motionY *= 0.59999999999999998;

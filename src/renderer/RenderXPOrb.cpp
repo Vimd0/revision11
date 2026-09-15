@@ -19,7 +19,7 @@ RenderXPOrb::RenderXPOrb()
     shadowOpaque = 0.75f;
 }
 
-void RenderXPOrb::doRender(Entity* entity, double d, double d1, double d2, float f, float f1)
+void RenderXPOrb::doRender(Entity* entity, double d, double d1, double d2, float, float f1)
 {
     EntityXPOrb* xpOrb = static_cast<EntityXPOrb*>(entity);
     glPushMatrix();

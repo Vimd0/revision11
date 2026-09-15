@@ -60,8 +60,8 @@ void EntityCritFX::onUpdate()
         setEntityDead();
     }
     moveEntity(motionX, motionY, motionZ);
-    particleGreen *= 0.95999999999999996;
-    particleBlue *= 0.90000000000000002;
+    particleGreen *= 0.96f;
+    particleBlue *= 0.9f;
     motionX *= 0.69999998807907104;
     motionY *= 0.69999998807907104;
     motionZ *= 0.69999998807907104;

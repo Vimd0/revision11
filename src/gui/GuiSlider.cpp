@@ -15,12 +15,12 @@ GuiSlider::GuiSlider(int buttonId, int x, int y, util::EnumOptions* options, con
     sliderValue = value;
 }
 
-int GuiSlider::getHoverState(bool mouseOver)
+int GuiSlider::getHoverState(bool)
 {
     return 0;
 }
 
-void GuiSlider::mouseDragged(client::Minecraft* minecraft, int mouseX, int mouseY)
+void GuiSlider::mouseDragged(client::Minecraft* minecraft, int mouseX, int)
 {
     if (!visible)
     {
@@ -67,7 +67,7 @@ bool GuiSlider::mousePressed(client::Minecraft* minecraft, int mouseX, int mouse
     return false;
 }
 
-void GuiSlider::mouseReleased(int mouseX, int mouseY)
+void GuiSlider::mouseReleased(int, int)
 {
     dragging = false;
 }

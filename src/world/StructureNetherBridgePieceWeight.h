@@ -20,7 +20,7 @@ public:
     {
     }
 
-    bool func_40693_a(int i) const
+    bool func_40693_a(int) const
     {
         return field_40695_d == 0 || field_40698_c < field_40695_d;
     }

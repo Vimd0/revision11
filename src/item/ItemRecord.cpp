@@ -25,7 +25,7 @@ void ItemRecord::addInformation(ItemStack*, std::vector<std::string>& list)
     list.push_back("C418 - " + recordName);
 }
 
-bool ItemRecord::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)
+bool ItemRecord::onItemUse(ItemStack* itemstack, EntityPlayer*, World* world, int i, int j, int k, int)
 {
     if (world->getBlockId(i, j, k) == Block::jukebox->blockID && world->getBlockMetadata(i, j, k) == 0)
     {

@@ -9,7 +9,7 @@ GuiDownloadTerrain::GuiDownloadTerrain(NetClientHandler* netHandler) : netHandle
 {
 }
 
-void GuiDownloadTerrain::keyTyped(char c, int keyCode)
+void GuiDownloadTerrain::keyTyped(char, int)
 {
 }
 
@@ -29,7 +29,7 @@ void GuiDownloadTerrain::updateScreen()
     }
 }
 
-void GuiDownloadTerrain::actionPerformed(GuiButton* guibutton)
+void GuiDownloadTerrain::actionPerformed(GuiButton*)
 {
 }
 

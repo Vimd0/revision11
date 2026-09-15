@@ -14,21 +14,21 @@ ModelMinecart::ModelMinecart()
     sideModels[3] = new ModelRenderer(this, 0, 0);
     sideModels[4] = new ModelRenderer(this, 0, 0);
     sideModels[5] = new ModelRenderer(this, 44, 10);
-    std::int8_t byte0 = 20;
-    std::int8_t byte1 = 8;
-    std::int8_t byte2 = 16;
-    std::int8_t byte3 = 4;
-    sideModels[0]->addBox(-byte0 / 2, -byte2 / 2, -1.0f, byte0, byte2, 2, 0.0f);
+    float byte0 = 20;
+    float byte1 = 8;
+    float byte2 = 16;
+    float byte3 = 4;
+    sideModels[0]->addBox(-byte0 / 2, -byte2 / 2, -1.0f, static_cast<int>(byte0), static_cast<int>(byte2), 2, 0.0f);
     sideModels[0]->setRotationPoint(0.0f, 0 + byte3, 0.0f);
-    sideModels[5]->addBox(-byte0 / 2 + 1, -byte2 / 2 + 1, -1.0f, byte0 - 2, byte2 - 2, 1, 0.0f);
+    sideModels[5]->addBox(-byte0 / 2 + 1, -byte2 / 2 + 1, -1.0f, static_cast<int>(byte0 - 2), static_cast<int>(byte2 - 2), 1, 0.0f);
     sideModels[5]->setRotationPoint(0.0f, 0 + byte3, 0.0f);
-    sideModels[1]->addBox(-byte0 / 2 + 2, -byte1 - 1, -1.0f, byte0 - 4, byte1, 2, 0.0f);
+    sideModels[1]->addBox(-byte0 / 2 + 2, -byte1 - 1, -1.0f, static_cast<int>(byte0 - 4), static_cast<int>(byte1), 2, 0.0f);
     sideModels[1]->setRotationPoint(-byte0 / 2 + 1, 0 + byte3, 0.0f);
-    sideModels[2]->addBox(-byte0 / 2 + 2, -byte1 - 1, -1.0f, byte0 - 4, byte1, 2, 0.0f);
+    sideModels[2]->addBox(-byte0 / 2 + 2, -byte1 - 1, -1.0f, static_cast<int>(byte0 - 4), static_cast<int>(byte1), 2, 0.0f);
     sideModels[2]->setRotationPoint(byte0 / 2 - 1, 0 + byte3, 0.0f);
-    sideModels[3]->addBox(-byte0 / 2 + 2, -byte1 - 1, -1.0f, byte0 - 4, byte1, 2, 0.0f);
+    sideModels[3]->addBox(-byte0 / 2 + 2, -byte1 - 1, -1.0f, static_cast<int>(byte0 - 4), static_cast<int>(byte1), 2, 0.0f);
     sideModels[3]->setRotationPoint(0.0f, 0 + byte3, -byte2 / 2 + 1);
-    sideModels[4]->addBox(-byte0 / 2 + 2, -byte1 - 1, -1.0f, byte0 - 4, byte1, 2, 0.0f);
+    sideModels[4]->addBox(-byte0 / 2 + 2, -byte1 - 1, -1.0f, static_cast<int>(byte0 - 4), static_cast<int>(byte1), 2, 0.0f);
     sideModels[4]->setRotationPoint(0.0f, 0 + byte3, byte2 / 2 - 1);
     sideModels[0]->rotateAngleX = 1.570796f;
     sideModels[1]->rotateAngleY = 4.712389f;
@@ -37,7 +37,7 @@ ModelMinecart::ModelMinecart()
     sideModels[5]->rotateAngleX = -1.570796f;
 }
 
-void ModelMinecart::render(Entity* entity, float f, float f1, float f2, float f3, float f4, float f5)
+void ModelMinecart::render(Entity*, float, float, float f2, float, float, float f5)
 {
     sideModels[5]->rotationPointY = 4.0f - f2;
     for (int i = 0; i < 6; i++)
@@ -46,7 +46,7 @@ void ModelMinecart::render(Entity* entity, float f, float f1, float f2, float f3
     }
 }
 
-void ModelMinecart::setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5)
+void ModelMinecart::setRotationAngles(float, float, float, float, float, float)
 {
 }
 

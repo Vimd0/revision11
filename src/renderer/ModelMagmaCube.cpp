@@ -37,7 +37,7 @@ int ModelMagmaCube::func_40343_a()
     return 5;
 }
 
-void ModelMagmaCube::setLivingAnimations(EntityLiving* entityliving, float f, float f1, float f2)
+void ModelMagmaCube::setLivingAnimations(EntityLiving* entityliving, float, float, float f2)
 {
     EntityMagmaCube* entitymagmacube = dynamic_cast<EntityMagmaCube*>(entityliving);
     float f3 = entitymagmacube->prevSquishAmount + (entitymagmacube->squishAmount - entitymagmacube->prevSquishAmount) * f2;
@@ -51,11 +51,11 @@ void ModelMagmaCube::setLivingAnimations(EntityLiving* entityliving, float f, fl
     }
 }
 
-void ModelMagmaCube::setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5)
+void ModelMagmaCube::setRotationAngles(float, float, float, float, float, float)
 {
 }
 
-void ModelMagmaCube::render(Entity* entity, float f, float f1, float f2, float f3, float f4, float f5)
+void ModelMagmaCube::render(Entity*, float f, float f1, float f2, float f3, float f4, float f5)
 {
     setRotationAngles(f, f1, f2, f3, f4, f5);
     field_40344_b->render(f5);

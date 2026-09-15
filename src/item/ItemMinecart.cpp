@@ -14,7 +14,7 @@ ItemMinecart::ItemMinecart(int i, int j) : Item(i), minecartType(j)
     maxStackSize = 1;
 }
 
-bool ItemMinecart::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)
+bool ItemMinecart::onItemUse(ItemStack* itemstack, EntityPlayer*, World* world, int i, int j, int k, int)
 {
     int i1 = world->getBlockId(i, j, k);
     if (BlockRail::isRailBlock(i1))

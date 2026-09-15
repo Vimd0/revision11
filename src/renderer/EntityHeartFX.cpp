@@ -10,7 +10,7 @@ EntityHeartFX::EntityHeartFX(World* world, double d, double d1, double d2, doubl
 {
 }
 
-EntityHeartFX::EntityHeartFX(World* world, double d, double d1, double d2, double d3, double d4, double d5, float f) : EntityFX(world, d, d1, d2, 0.0, 0.0, 0.0)
+EntityHeartFX::EntityHeartFX(World* world, double d, double d1, double d2, double, double, double, float f) : EntityFX(world, d, d1, d2, 0.0, 0.0, 0.0)
 {
     motionX *= 0.0099999997764825821;
     motionY *= 0.0099999997764825821;

@@ -32,7 +32,7 @@ void LoadingScreenRenderer::printText(const std::string& s)
     setupDisplay(s);
 }
 
-void LoadingScreenRenderer::displaySavingString(const std::string& s)
+void LoadingScreenRenderer::displaySavingString(const std::string&)
 {
     if (!mc->running())
     {

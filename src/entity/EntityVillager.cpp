@@ -40,7 +40,7 @@ int EntityVillager::getMaxHealth()
     return 20;
 }
 
-bool EntityVillager::interact(EntityPlayer* entityplayer)
+bool EntityVillager::interact(EntityPlayer*)
 {
     return false;
 }

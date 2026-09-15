@@ -21,7 +21,7 @@ EntityFootStepFX::EntityFootStepFX(RenderEngine* renderengine, World* world, dou
     field_27020_o = 200;
 }
 
-void EntityFootStepFX::renderParticle(Tessellator* tessellator, float f, float f1, float f2, float f3, float f4, float f5)
+void EntityFootStepFX::renderParticle(Tessellator* tessellator, float f, float, float, float, float, float)
 {
     float f6 = (static_cast<float>(field_27018_a) + f) / static_cast<float>(field_27020_o);
     f6 *= f6;

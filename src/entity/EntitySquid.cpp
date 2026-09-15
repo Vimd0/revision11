@@ -156,7 +156,7 @@ void EntitySquid::onLivingUpdate()
             motionY *= 0.98000001907348633;
             motionZ = 0.0;
         }
-        squishPitch += (double)(-90.0f - squishPitch) * 0.02;
+        squishPitch += static_cast<float>((double)(-90.0f - squishPitch) * 0.02);
     }
 }
 

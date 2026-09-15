@@ -23,7 +23,7 @@ EntityPickupFX::EntityPickupFX(World* world, Entity* entity, Entity* entity1, fl
     field_676_r = f;
 }
 
-void EntityPickupFX::renderParticle(Tessellator* tessellator, float f, float f1, float f2, float f3, float f4, float f5)
+void EntityPickupFX::renderParticle(Tessellator*, float f, float, float, float, float, float)
 {
     float f6 = (static_cast<float>(age) + f) / static_cast<float>(maxAge);
     f6 *= f6;
@@ -36,9 +36,6 @@ void EntityPickupFX::renderParticle(Tessellator* tessellator, float f, float f1,
     double d6 = d + (d3 - d) * static_cast<double>(f6);
     double d7 = d1 + (d4 - d1) * static_cast<double>(f6);
     double d8 = d2 + (d5 - d2) * static_cast<double>(f6);
-    int i = MathHelper::floor_double(d6);
-    int j = MathHelper::floor_double(d7 + static_cast<double>(yOffset / 2.0f));
-    int k = MathHelper::floor_double(d8);
     int l = getEntityBrightnessForRender(f);
     int i1 = l % 0x10000;
     int j1 = l / 0x10000;

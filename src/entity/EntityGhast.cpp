@@ -166,7 +166,7 @@ void EntityGhast::updateEntityActionState()
     }
 }
 
-bool EntityGhast::isCourseTraversable(double d, double d1, double d2, double d3)
+bool EntityGhast::isCourseTraversable(double, double, double, double d3)
 {
     double d4 = (waypointX - posX) / d3;
     double d5 = (waypointY - posY) / d3;

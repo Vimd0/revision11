@@ -11,7 +11,7 @@ RenderSquid::RenderSquid() : RenderLiving(new ModelSquid(), 0.7f)
 {
 }
 
-void RenderSquid::rotateCorpse(EntityLiving* entityliving, float f, float f1, float f2)
+void RenderSquid::rotateCorpse(EntityLiving* entityliving, float, float f1, float f2)
 {
     EntitySquid* squid = static_cast<EntitySquid*>(entityliving);
     float f3 = squid->prevSquishPitch + (squid->squishPitch - squid->prevSquishPitch) * f2;

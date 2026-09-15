@@ -14,8 +14,17 @@
 #include <fstream>
 
 // stb_vorbis: OGG Vorbis decoder (single-file library).
+// Vendored third-party code is compiled verbatim; silence the known /W4
+// noise it emits (unused/hiding locals and intentional narrowing casts).
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable: 4456 4457 4244 4245)
+#endif
 #define STB_VORBIS_IMPLEMENTATION
 #include <stb/stb_vorbis.c>
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 // The bundled AL header is an OpenAL 1.0-era header that omits the 1.1
 // distance-model constants.  The runtime DLL is OpenAL Soft, which implements

@@ -24,7 +24,7 @@ MapItemRenderer::MapItemRenderer(FontRenderer* fontrenderer, util::GameSettings*
     }
 }
 
-void MapItemRenderer::renderMap(EntityPlayer* entityplayer, RenderEngine* renderengine, MapData* mapdata)
+void MapItemRenderer::renderMap(EntityPlayer*, RenderEngine* renderengine, MapData* mapdata)
 {
     for (int i = 0; i < 16384; i++)
     {

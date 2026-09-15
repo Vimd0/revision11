@@ -10,7 +10,7 @@ namespace RevisionEngine
 
 const int ComponentNetherBridgeNetherStalkRoom::pieceClassTag = 13;
 
-ComponentNetherBridgeNetherStalkRoom::ComponentNetherBridgeNetherStalkRoom(int i, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox, int j) : ComponentNetherBridgePiece(i)
+ComponentNetherBridgeNetherStalkRoom::ComponentNetherBridgeNetherStalkRoom(int i, RevisionEngine::util::Random&, StructureBoundingBox structureboundingbox, int j) : ComponentNetherBridgePiece(i)
 {
     coordBaseMode = j;
     boundingBox = structureboundingbox;
@@ -35,7 +35,7 @@ ComponentNetherBridgeNetherStalkRoom* ComponentNetherBridgeNetherStalkRoom::func
     }
 }
 
-bool ComponentNetherBridgeNetherStalkRoom::addComponentParts(World* world, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox)
+bool ComponentNetherBridgeNetherStalkRoom::addComponentParts(World* world, RevisionEngine::util::Random&, StructureBoundingBox structureboundingbox)
 {
     fillWithBlocks(world, structureboundingbox, 0, 3, 0, 12, 4, 12, Block::netherBrick->blockID, Block::netherBrick->blockID, false);
     fillWithBlocks(world, structureboundingbox, 0, 5, 0, 12, 13, 12, 0, 0, false);

@@ -52,19 +52,19 @@ void GuiSlotServer::drawBackground()
     owner->drawDefaultBackground();
 }
 
-void GuiSlotServer::drawSlot(int i, int j, int k, int l, Tessellator* tessellator)
+void GuiSlotServer::drawSlot(int i, int j, int k, int, Tessellator* tessellator)
 {
     ServerNBTStorage* server = owner->serverList[i];
 
     // Use mc->fontRenderer->drawStringWithShadow (public) instead of
     // owner->drawString (protected on Gui, inaccessible from GuiSlot subclass).
-    mc->fontRenderer->drawStringWithShadow(server->name, static_cast<float>(j + 2), static_cast<float>(k + 1), 0xffffff);
-    mc->fontRenderer->drawStringWithShadow(server->motd, static_cast<float>(j + 2), static_cast<float>(k + 12), 0x808080);
+    mc->fontRenderer->drawStringWithShadow(server->name, j + 2, k + 1, 0xffffff);
+    mc->fontRenderer->drawStringWithShadow(server->motd, j + 2, k + 12, 0x808080);
 
     int playerCountWidth = mc->fontRenderer->getStringWidth(server->playerCount);
-    mc->fontRenderer->drawStringWithShadow(server->playerCount, static_cast<float>((j + 215) - playerCountWidth), static_cast<float>(k + 12), 0x808080);
+    mc->fontRenderer->drawStringWithShadow(server->playerCount, (j + 215) - playerCountWidth, k + 12, 0x808080);
 
-    mc->fontRenderer->drawStringWithShadow(server->host, static_cast<float>(j + 2), static_cast<float>(k + 12 + 11), 0x303030);
+    mc->fontRenderer->drawStringWithShadow(server->host, j + 2, k + 12 + 11, 0x303030);
 
     // Connection status icon — draw from /gui/icons.png atlas.
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);

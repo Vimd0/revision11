@@ -16,7 +16,7 @@ void GuiDisconnected::updateScreen()
 {
 }
 
-void GuiDisconnected::keyTyped(char c, int keyCode)
+void GuiDisconnected::keyTyped(char, int)
 {
 }
 

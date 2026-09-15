@@ -87,7 +87,7 @@ void GuiSlotStats::drawHeader(int i, int j, Tessellator*)
     }
 }
 
-void GuiSlotStats::func_27255_a(int i, int j)
+void GuiSlotStats::func_27255_a(int i, int)
 {
     field_27268_b = -1;
     if (i >= 79 && i < 115)

@@ -11,7 +11,7 @@
 namespace RevisionEngine
 {
 
-EntityLargeExplodeFX::EntityLargeExplodeFX(RenderEngine* renderengine, World* world, double d, double d1, double d2, double d3, double d4, double d5) : EntityFX(world, d, d1, d2, 0.0, 0.0, 0.0)
+EntityLargeExplodeFX::EntityLargeExplodeFX(RenderEngine* renderengine, World* world, double d, double d1, double d2, double d3, double, double) : EntityFX(world, d, d1, d2, 0.0, 0.0, 0.0)
 {
     field_35130_a = 0;
     field_35129_ay = 0;

@@ -26,7 +26,7 @@ EntityCrit2FX::EntityCrit2FX(World* world, Entity* entity, const std::string& s)
     onUpdate();
 }
 
-void EntityCrit2FX::renderParticle(Tessellator* tessellator, float f, float f1, float f2, float f3, float f4, float f5)
+void EntityCrit2FX::renderParticle(Tessellator*, float, float, float, float, float, float)
 {
 }
 

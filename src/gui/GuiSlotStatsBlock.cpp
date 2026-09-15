@@ -68,7 +68,7 @@ void GuiSlotStatsBlock::drawHeader(int i, int j, Tessellator* tessellator)
     }
 }
 
-void GuiSlotStatsBlock::drawSlot(int i, int j, int k, int l, Tessellator*)
+void GuiSlotStatsBlock::drawSlot(int i, int j, int k, int, Tessellator*)
 {
     StatCrafting* statcrafting = func_27264_b(i);
     int i1 = statcrafting->func_25072_b();

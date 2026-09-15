@@ -73,7 +73,7 @@ double EntityBoat::getMountedYOffset()
     return (double)height * 0.0 - 0.30000001192092896;
 }
 
-bool EntityBoat::attackEntityFrom(DamageSource* damagesource, int i)
+bool EntityBoat::attackEntityFrom(DamageSource*, int i)
 {
     if (worldObj->multiplayerWorld || isDead)
     {
@@ -198,8 +198,8 @@ void EntityBoat::onUpdate()
             for (; d17 >= 180.0; d17 -= 360.0)
         {
             }
-            rotationYaw += d17 / (double)boatPosRotationIncrements;
-            rotationPitch += (boatPitch - (double)rotationPitch) / (double)boatPosRotationIncrements;
+            rotationYaw += static_cast<float>(d17 / (double)boatPosRotationIncrements);
+            rotationPitch += static_cast<float>((boatPitch - (double)rotationPitch) / (double)boatPosRotationIncrements);
             boatPosRotationIncrements--;
             setPosition(d4, d10, d13);
             setRotation(rotationYaw, rotationPitch);
@@ -308,7 +308,7 @@ void EntityBoat::onUpdate()
     {
         d20 = -20.0;
     }
-    rotationYaw += d20;
+    rotationYaw += static_cast<float>(d20);
     setRotation(rotationYaw, rotationPitch);
     std::vector<Entity*>& list = worldObj->getEntitiesWithinAABBExcludingEntity(this, boundingBox->expand(0.20000000298023224, 0.0, 0.20000000298023224));
     if (!list.empty())
@@ -350,11 +350,11 @@ void EntityBoat::updateRiderPosition()
     riddenByEntity->setPosition(posX + d, posY + getMountedYOffset() + riddenByEntity->getYOffset(), posZ + d1);
 }
 
-void EntityBoat::writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound)
+void EntityBoat::writeEntityToNBT(nbt::NBTTagCompound*)
 {
 }
 
-void EntityBoat::readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound)
+void EntityBoat::readEntityFromNBT(nbt::NBTTagCompound*)
 {
 }
 

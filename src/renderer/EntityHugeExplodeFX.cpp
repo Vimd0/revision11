@@ -7,14 +7,14 @@
 namespace RevisionEngine
 {
 
-EntityHugeExplodeFX::EntityHugeExplodeFX(World* world, double d, double d1, double d2, double d3, double d4, double d5) : EntityFX(world, d, d1, d2, 0.0, 0.0, 0.0)
+EntityHugeExplodeFX::EntityHugeExplodeFX(World* world, double d, double d1, double d2, double, double, double) : EntityFX(world, d, d1, d2, 0.0, 0.0, 0.0)
 {
     field_35139_a = 0;
     field_35138_ay = 0;
     field_35138_ay = 8;
 }
 
-void EntityHugeExplodeFX::renderParticle(Tessellator* tessellator, float f, float f1, float f2, float f3, float f4, float f5)
+void EntityHugeExplodeFX::renderParticle(Tessellator*, float, float, float, float, float, float)
 {
 }
 

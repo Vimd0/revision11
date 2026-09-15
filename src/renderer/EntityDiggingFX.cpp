@@ -9,7 +9,7 @@
 namespace RevisionEngine
 {
 
-EntityDiggingFX::EntityDiggingFX(World* world, double d, double d1, double d2, double d3, double d4, double d5, Block* block, int i, int j) : EntityFX(world, d, d1, d2, d3, d4, d5)
+EntityDiggingFX::EntityDiggingFX(World* world, double d, double d1, double d2, double d3, double d4, double d5, Block* block, int, int j) : EntityFX(world, d, d1, d2, d3, d4, d5)
 {
     blockInstance = block;
     setParticleTextureIndex(block->getBlockTextureFromSideAndMetadata(0, j));

@@ -31,7 +31,7 @@ GuiScreen::~GuiScreen()
     controlList.clear();
 }
 
-void GuiScreen::drawScreen(int mouseX, int mouseY, float partialTicks)
+void GuiScreen::drawScreen(int mouseX, int mouseY, float)
 {
     for (size_t i = 0; i < controlList.size(); i++)
     {
@@ -40,7 +40,7 @@ void GuiScreen::drawScreen(int mouseX, int mouseY, float partialTicks)
     }
 }
 
-void GuiScreen::keyTyped(char c, int keyCode)
+void GuiScreen::keyTyped(char, int keyCode)
 {
     if (keyCode == 1)
     {
@@ -88,7 +88,7 @@ void GuiScreen::mouseMovedOrUp(int mouseX, int mouseY, int button)
     }
 }
 
-void GuiScreen::actionPerformed(GuiButton* button)
+void GuiScreen::actionPerformed(GuiButton*)
 {
 }
 
@@ -180,7 +180,7 @@ bool GuiScreen::doesGuiPauseGame()
     return true;
 }
 
-void GuiScreen::deleteWorld(bool flag, int index)
+void GuiScreen::deleteWorld(bool, int)
 {
 }
 

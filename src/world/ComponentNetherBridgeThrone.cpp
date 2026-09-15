@@ -11,13 +11,13 @@ namespace RevisionEngine
 
 const int ComponentNetherBridgeThrone::pieceClassTag = 12;
 
-ComponentNetherBridgeThrone::ComponentNetherBridgeThrone(int i, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox, int j) : ComponentNetherBridgePiece(i), field_40027_a(false)
+ComponentNetherBridgeThrone::ComponentNetherBridgeThrone(int i, RevisionEngine::util::Random&, StructureBoundingBox structureboundingbox, int j) : ComponentNetherBridgePiece(i), field_40027_a(false)
 {
     coordBaseMode = j;
     boundingBox = structureboundingbox;
 }
 
-void ComponentNetherBridgeThrone::buildComponent(StructureComponent* structurecomponent, std::vector<StructureComponent*>& list, RevisionEngine::util::Random& random)
+void ComponentNetherBridgeThrone::buildComponent(StructureComponent*, std::vector<StructureComponent*>&, RevisionEngine::util::Random&)
 {
 }
 
@@ -34,7 +34,7 @@ ComponentNetherBridgeThrone* ComponentNetherBridgeThrone::func_40026_a(std::vect
     }
 }
 
-bool ComponentNetherBridgeThrone::addComponentParts(World* world, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox)
+bool ComponentNetherBridgeThrone::addComponentParts(World* world, RevisionEngine::util::Random&, StructureBoundingBox structureboundingbox)
 {
     fillWithBlocks(world, structureboundingbox, 0, 2, 0, 6, 7, 7, 0, 0, false);
     fillWithBlocks(world, structureboundingbox, 1, 0, 0, 5, 1, 7, Block::netherBrick->blockID, Block::netherBrick->blockID, false);

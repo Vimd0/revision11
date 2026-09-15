@@ -25,7 +25,7 @@ void ItemSaddle::useItemOnEntity(ItemStack* itemstack, EntityLiving* entitylivin
     }
 }
 
-bool ItemSaddle::hitEntity(ItemStack* itemstack, EntityLiving* entityliving, EntityLiving* entityliving1)
+bool ItemSaddle::hitEntity(ItemStack* itemstack, EntityLiving* entityliving, EntityLiving*)
 {
     useItemOnEntity(itemstack, entityliving);
     return true;

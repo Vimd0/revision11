@@ -65,15 +65,15 @@ void GuiButton::drawButton(client::Minecraft* minecraft, int mouseX, int mouseY)
     }
 }
 
-void GuiButton::mouseDragged(client::Minecraft* minecraft, int mouseX, int mouseY)
+void GuiButton::mouseDragged(client::Minecraft*, int, int)
 {
 }
 
-void GuiButton::mouseReleased(int mouseX, int mouseY)
+void GuiButton::mouseReleased(int, int)
 {
 }
 
-bool GuiButton::mousePressed(client::Minecraft* minecraft, int mouseX, int mouseY)
+bool GuiButton::mousePressed(client::Minecraft*, int mouseX, int mouseY)
 {
     return enabled && visible && mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width && mouseY < yPosition + height;
 }

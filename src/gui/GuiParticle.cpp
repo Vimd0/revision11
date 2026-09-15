@@ -56,12 +56,7 @@ void GuiParticle::renderParticles(float partialTicks)
         {
             continue;
         }
-        float r = static_cast<float>(p->prevTintRed + (p->tintRed - p->prevTintRed) * partialTicks);
-        float g = static_cast<float>(p->prevTintGreen + (p->tintGreen - p->prevTintGreen) * partialTicks);
-        float b = static_cast<float>(p->prevTintBlue + (p->tintBlue - p->prevTintBlue) * partialTicks);
-        float x = static_cast<float>(p->prevPosX + (p->posX - p->prevPosX) * partialTicks);
-        float y = static_cast<float>(p->prevPosY + (p->posY - p->prevPosY) * partialTicks);
-    }
+        }
 }
 
 void GuiParticle::addEffect(Particle* particle)

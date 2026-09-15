@@ -105,7 +105,7 @@ void GuiSlot::func_27257_b(int, int)
 {
 }
 
-void GuiSlot::drawScreen(int mouseX, int mouseY, float partialTicks)
+void GuiSlot::drawScreen(int mouseX, int mouseY, float)
 {
     field_35409_k = mouseX;
     field_35408_l = mouseY;

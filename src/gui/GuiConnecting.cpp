@@ -31,7 +31,7 @@ void GuiConnecting::updateScreen()
     }
 }
 
-void GuiConnecting::keyTyped(char c, int keyCode)
+void GuiConnecting::keyTyped(char, int)
 {
 }
 

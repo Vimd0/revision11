@@ -19,6 +19,7 @@ ModelEnderCrystal::ModelEnderCrystal(float)
 void ModelEnderCrystal::render(Entity* entity, float f, float f1, float f2, float f3, float f4, float f5)
 {
     (void)entity;
+    (void)f;
     (void)f3;
     (void)f4;
     glPushMatrix();
