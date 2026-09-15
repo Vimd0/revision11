@@ -83,6 +83,7 @@
 #include <cstdio>
 #include <exception>
 #include <filesystem>
+#include <shlobj.h>
 #include <vector>
 
 namespace RevisionEngine::client
@@ -91,12 +92,25 @@ namespace RevisionEngine::client
 namespace
 {
 
-// Java: new File(System.getProperty("user.home"), ".minecraft").
-// keeps user data (options.txt, texturepacks/) local to the working tree
-// for testability.
+// Java: new File(System.getProperty("user.home"), ".minecraft"). On Windows
+// this resolves to %APPDATA%\Revision11 (CSIDL_APPDATA, roaming), keeping
+// game data out of the executable/working directory.
 std::filesystem::path defaultAppDataDir()
 {
-    return std::filesystem::current_path() / "data";
+    std::filesystem::path base;
+    wchar_t appDataPath[MAX_PATH];
+    if (SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, appDataPath) == S_OK)
+    {
+        base = appDataPath;
+    }
+    else
+    {
+        base = std::filesystem::temp_directory_path();
+    }
+    const std::filesystem::path dir = base / "Revision11";
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    return dir;
 }
 
 std::int64_t nowNanos()
