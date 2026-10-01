@@ -1,15 +1,22 @@
 #include "GuiSleepMP.h"
 #include "GuiButton.h"
+#include "GuiIngame.h"
 #include "renderer/FontRenderer.h"
 #include "common/StringTranslate.h"
 
 #include "client/Minecraft.h"
+#include "entity/EntityClientPlayerMP.h"
+#include "network/NetClientHandler.h"
+#include "network/Packet19EntityAction.h"
 
 namespace RevisionEngine
 {
 
 void GuiSleepMP::initGui()
 {
+    // Java GuiSleepMP.initGui: super.initGui() (creates the chat entry field)
+    // plus the stop-sleeping button.
+    GuiChat::initGui();
     StringTranslate* stringtranslate = StringTranslate::getInstance();
     controlList.push_back(new GuiButton(1, width / 2 - 100, height - 40, stringtranslate->translateKey("multiplayer.stopSleeping")));
 }
@@ -19,7 +26,7 @@ void GuiSleepMP::onGuiClosed()
     // Java: Keyboard.enableRepeatEvents(false)
 }
 
-void GuiSleepMP::keyTyped(char c, int keyCode)
+void GuiSleepMP::keyTyped(const std::string& c, int keyCode)
 {
     if (keyCode == 1)
     {
@@ -37,10 +44,18 @@ void GuiSleepMP::keyTyped(char c, int keyCode)
         }
         if (!trimmed.empty())
         {
-            // deferred: mc->thePlayer->sendChatMessage(trimmed);
-            // EntityPlayerSP / EntityClientPlayerMP not ported for multiplayer.
+            EntityClientPlayerMP* mp = dynamic_cast<EntityClientPlayerMP*>(mc->thePlayer);
+            if (mp != nullptr)
+            {
+                mp->sendChatMessage(trimmed);
+            }
         }
+        // Java: inputField.setText(""); getChatGUI().resetScroll();
         clearMessage();
+        if (mc->ingameGUI != nullptr)
+        {
+            mc->ingameGUI->resetScroll();
+        }
     }
     else
     {
@@ -67,12 +82,13 @@ void GuiSleepMP::actionPerformed(GuiButton* guibutton)
 
 void GuiSleepMP::stopSleeping()
 {
-    // deferred: Packet19EntityAction — networking not implemented yet.
-    /*if (mc.thePlayer instanceof EntityClientPlayerMP)
+    // Java: if the local player is a multiplayer client, tell the server we
+    // left the bed (Packet19EntityAction state 3 = leave bed).
+    EntityClientPlayerMP* mp = dynamic_cast<EntityClientPlayerMP*>(mc->thePlayer);
+    if (mp != nullptr)
+    {
+        mp->sendQueue->addToSendQueue(new Packet19EntityAction(mp, 3));
     }
-        NetClientHandler nch = ((EntityClientPlayerMP)mc.thePlayer).sendQueue;
-        nch.addToSendQueue(new Packet19EntityAction(mc.thePlayer, 3));
-    }*/
     mc->displayGuiScreen(nullptr);
 }
 

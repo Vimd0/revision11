@@ -129,6 +129,8 @@ public:
     virtual void applyEntityCollision(Entity* entity);
     virtual void addVelocity(double d, double d1, double d2);
     virtual bool attackEntityFrom(DamageSource* damagesource, int i);
+    virtual bool canAttackWithItem();
+    virtual bool func_85031_j(Entity* entity);
     virtual bool canBeCollidedWith();
     virtual bool canBePushed();
     virtual void addToPlayerScore(Entity* entity, int i);
@@ -159,7 +161,7 @@ public:
     virtual void handleHealthUpdate(std::int8_t byte0);
     virtual void performHurtAnimation();
     virtual void updateCloak();
-    void outfitWithItem(int i, int j, int k);
+    virtual void outfitWithItem(int i, int j, int k);
     virtual bool isBurning(); // virtual: EntityMagmaCube overrides to hide fire (Java declares it virtual)
     bool isRiding();
     virtual bool isSneaking();
@@ -175,6 +177,7 @@ public:
     virtual Entity** getParts();
     bool isEntityEqual(Entity* entity);
     virtual const std::string getEntityString();
+    virtual std::string getTranslatedEntityName(); // Java 1.5.2 getTranslatedEntityName: virtual; EntityLiving maps to "entity.<type>.name" and EntityPlayer returns the username.
 
 protected:
     virtual void entityInit() = 0;
@@ -189,6 +192,8 @@ protected:
     virtual void dealFireDamage(int i);
     virtual void fall(float f);
     void setBeenAttacked();
+    bool isEntityInvulnerable() const;
+    bool setEntityInvulnerable(bool flag);
     virtual void readEntityFromNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound) = 0;
     virtual void writeEntityToNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound) = 0;
     RevisionEngine::nbt::NBTTagList* newDoubleNBTList(const double* ad, int length);
@@ -200,6 +205,7 @@ protected:
 private:
     static int nextEntityID;
     int fire;
+    bool invulnerable;
     bool inWater;
     bool firstUpdate;
     double entityRiderPitchDelta;

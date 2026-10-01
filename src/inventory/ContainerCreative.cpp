@@ -31,7 +31,6 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     };
 
     // Counters for metadata variants.
-    int stairSingleMeta = 0;
     int woodMeta = 0;
     int saplingMeta = 0;
     int stoneBrickMeta = 0;
@@ -62,6 +61,9 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlockAuto(Block::stoneBrick, stoneBrickMeta);
     addBlockAuto(Block::stoneBrick, stoneBrickMeta);
     addBlockAuto(Block::stoneBrick, stoneBrickMeta);
+    addBlock(Block::silverfish, 0);
+    addBlock(Block::silverfish, 1);
+    addBlock(Block::silverfish, 2);
     addBlock(Block::blockClay, 0);
     addBlock(Block::blockDiamond, 0);
     addBlock(Block::blockGold, 0);
@@ -70,12 +72,14 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(Block::blockLapis, 0);
     addBlock(Block::brick, 0);
     addBlock(Block::cobblestoneMossy, 0);
-    addBlockAuto(Block::stairSingle, stairSingleMeta);
-    addBlockAuto(Block::stairSingle, stairSingleMeta);
-    addBlockAuto(Block::stairSingle, stairSingleMeta);
-    addBlockAuto(Block::stairSingle, stairSingleMeta);
-    addBlockAuto(Block::stairSingle, stairSingleMeta);
-    addBlockAuto(Block::stairSingle, stairSingleMeta);
+    addBlock(Block::stairSingle, 0);
+    addBlock(Block::stairSingle, 1);
+    addBlock(Block::woodSingleSlab, 0);
+    addBlock(Block::woodSingleSlab, 1);
+    addBlock(Block::woodSingleSlab, 2);
+    addBlock(Block::stairSingle, 3);
+    addBlock(Block::stairSingle, 4);
+    addBlock(Block::stairSingle, 5);
     addBlock(Block::obsidian, 0);
     addBlock(Block::netherrack, 0);
     addBlock(Block::slowSand, 0);
@@ -90,9 +94,13 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(static_cast<Block*>(Block::grass), 0);
     addBlock(Block::sand, 0);
     addBlock(Block::sandStone, 0);
+    addBlock(Block::sandStone, 1);
+    addBlock(Block::sandStone, 2);
     addBlock(Block::gravel, 0);
     addBlock(Block::web, 0);
     addBlock(Block::planks, 0);
+    addBlock(Block::planks, 1);
+    addBlock(Block::planks, 2);
     addBlockAuto(Block::sapling, saplingMeta);
     addBlockAuto(Block::sapling, saplingMeta);
     addBlockAuto(Block::sapling, saplingMeta);
@@ -100,6 +108,7 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(Block::sponge, 0);
     addBlock(Block::ice, 0);
     addBlock(Block::blockSnow, 0);
+    addBlock(Block::snow, 0);
     addBlock(static_cast<Block*>(Block::plantYellow), 0);
     addBlock(static_cast<Block*>(Block::plantRed), 0);
     addBlock(static_cast<Block*>(Block::mushroomBrown), 0);
@@ -142,6 +151,8 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(Block::railDetector, 0);
     addBlock(Block::torchWood, 0);
     addBlock(Block::stairCompactPlanks, 0);
+    addBlock(Block::stairsWoodSpruce, 0);
+    addBlock(Block::stairsWoodBirch, 0);
     addBlock(Block::stairCompactCobblestone, 0);
     addBlock(Block::stairsBrick, 0);
     addBlock(Block::stairsStoneBrickSmooth, 0);
@@ -150,6 +161,7 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(Block::pressurePlatePlanks, 0);
     addBlock(Block::torchRedstoneActive, 0);
     addBlock(Block::button, 0);
+    addBlock(Block::woodenButton, 0);
     addBlock(Block::trapdoor, 0);
     addBlock(Block::enchantmentTable, 0);
     addBlock(Block::endPortalFrame, 0);
@@ -190,14 +202,11 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
         }
     }
 
-    // Potions: the water bottle, then every effect potion in its base,
-    // extended (+0x40) and level II (+0x20) form, then each again as a
-    // splash potion (+0x4000). This is a deliberate deviation -- vanilla
-    // 1.1 has no potions in the creative list.
     auto addPotion = [&](int damage)
     {
         itemList.push_back(new ItemStack(Item::potion->shiftedIndex, 1, damage));
     };
+
     const int potionBase[] =
     {
         8193, // regeneration
@@ -207,21 +216,25 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
         8197, // healing
         8201, // strength
         8202, // slowness
-        8203, // weakness
         8204, // harming
     };
+
+    const int splash = 0x4000;
     addPotion(0); // water bottle
+    addPotion(8208); // awkward potion
+
     for (int base : potionBase)
     {
         addPotion(base);
         addPotion(base + 0x40);
         addPotion(base + 0x20);
     }
+    
     for (int base : potionBase)
     {
-        addPotion(base + 0x4000);
-        addPotion(base + 0x40 + 0x4000);
-        addPotion(base + 0x20 + 0x4000);
+        addPotion(base + splash);
+        addPotion(base + 0x40 + splash);
+        addPotion(base + 0x20 + splash);
     }
 
     for (Item* record : records)

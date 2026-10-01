@@ -30,6 +30,7 @@ public:
     // from a bow passes f * 2.0F, yielding net speed f * 3.0F).
     EntityArrow(World* world, EntityLiving* shooter, float f);
     EntityArrow(World* world, double x, double y, double z, double motX, double motY, double motZ);
+    EntityArrow(World* world, double x, double y, double z);
     EntityArrow(World* world);
 
     const std::string getEntityString() override;

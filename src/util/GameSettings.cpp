@@ -2,9 +2,10 @@
 
 #include "client/Minecraft.h"
 #include "common/StringTranslate.h"
+#include "gui/GuiIngame.h"
 #include "util/KeyNames.h"
+#include "util/MathHelper.h"
 
-#include <charconv>
 #include <cstdio>
 #include <fstream>
 #include <vector>
@@ -17,6 +18,8 @@ const char* const GameSettings::DIFFICULTIES[4] = {"options.difficulty.peaceful"
 const char* const GameSettings::GUISCALES[4] = {"options.guiScale.auto", "options.guiScale.small", "options.guiScale.normal", "options.guiScale.large"};
 const char* const GameSettings::PARTICLES[3] = {"options.particles.all", "options.particles.decreased", "options.particles.minimal"};
 const char* const GameSettings::LIMIT_FRAMERATES[3] = {"performance.max", "performance.balanced", "performance.powersaver"};
+const char* const GameSettings::CHAT_VISIBILITIES[3] = {"options.chat.visibility.full", "options.chat.visibility.system", "options.chat.visibility.hidden"};
+const char* const GameSettings::AMBIENT_OCCLUSIONS[3] = {"options.ao.off", "options.ao.min", "options.ao.max"};
 
 namespace
 {
@@ -83,7 +86,7 @@ void GameSettings::initDefaults()
     advancedOpengl = false;
     limitFramerate = 1;
     fancyGraphics = true;
-    ambientOcclusion = true;
+    ambientOcclusion = 2;
     clouds = true;
     skin = "Default";
     keyBindForward = new KeyBinding("key.forward", 17);
@@ -94,12 +97,13 @@ void GameSettings::initDefaults()
     keyBindInventory = new KeyBinding("key.inventory", 18);
     keyBindDrop = new KeyBinding("key.drop", 16);
     keyBindChat = new KeyBinding("key.chat", 20);
+    keyBindCommand = new KeyBinding("key.command", 53);
     keyBindSneak = new KeyBinding("key.sneak", 42);
     keyBindAttack = new KeyBinding("key.attack", -100);
     keyBindUseItem = new KeyBinding("key.use", -99);
     keyBindPlayerList = new KeyBinding("key.playerlist", 15);
     keyBindPickBlock = new KeyBinding("key.pickItem", -98);
-    keyBindings = { keyBindAttack, keyBindUseItem, keyBindForward, keyBindLeft, keyBindBack, keyBindRight, keyBindJump, keyBindSneak, keyBindDrop, keyBindInventory, keyBindChat, keyBindPlayerList, keyBindPickBlock };
+    keyBindings = { keyBindAttack, keyBindUseItem, keyBindForward, keyBindLeft, keyBindBack, keyBindRight, keyBindJump, keyBindSneak, keyBindDrop, keyBindInventory, keyBindChat, keyBindPlayerList, keyBindPickBlock, keyBindCommand };
     difficulty = 2;
     hideGUI = false;
     thirdPersonView = 0;
@@ -115,6 +119,23 @@ void GameSettings::initDefaults()
     guiScale = 0;
     particles = 0;
     language = "en_US";
+    username = "Steve";
+    heldItemTooltips = true;
+    chatVisibility = 0;
+    chatColours = true;
+    chatLinks = true;
+    chatLinksPrompt = true;
+    chatOpacity = 1.0f;
+    chatScale = 1.0f;
+    chatWidth = 1.0f;
+    chatHeightUnfocused = 0.44366196f;
+    chatHeightFocused = 1.0f;
+    snooperEnabled = true;
+    touchscreen = false;
+    serverTextures = true;
+    fullScreen = false;
+    enableVsync = true;
+    showCape = true;
 }
 
 std::string GameSettings::getKeyBindingDescription(int index) const
@@ -172,6 +193,46 @@ void GameSettings::setOptionFloatValue(EnumOptions option, float value)
     if (option == EnumOptions::Gamma)
     {
         gammaSetting = value;
+    }
+    if (option == EnumOptions::ChatOpacity)
+    {
+        chatOpacity = value;
+        if (mc != nullptr && mc->ingameGUI != nullptr)
+        {
+            mc->ingameGUI->refreshChat();
+        }
+    }
+    if (option == EnumOptions::ChatHeightFocused)
+    {
+        chatHeightFocused = value;
+        if (mc != nullptr && mc->ingameGUI != nullptr)
+        {
+            mc->ingameGUI->refreshChat();
+        }
+    }
+    if (option == EnumOptions::ChatHeightUnfocused)
+    {
+        chatHeightUnfocused = value;
+        if (mc != nullptr && mc->ingameGUI != nullptr)
+        {
+            mc->ingameGUI->refreshChat();
+        }
+    }
+    if (option == EnumOptions::ChatWidth)
+    {
+        chatWidth = value;
+        if (mc != nullptr && mc->ingameGUI != nullptr)
+        {
+            mc->ingameGUI->refreshChat();
+        }
+    }
+    if (option == EnumOptions::ChatScale)
+    {
+        chatScale = value;
+        if (mc != nullptr && mc->ingameGUI != nullptr)
+        {
+            mc->ingameGUI->refreshChat();
+        }
     }
 }
 
@@ -235,11 +296,59 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     }
     if (option == EnumOptions::AmbientOcclusion)
     {
-        ambientOcclusion = !ambientOcclusion;
+        ambientOcclusion = (ambientOcclusion + dir) % 3;
         if (mc != nullptr)
         {
             mc->onRenderOptionsChanged();
         }
+    }
+    if (option == EnumOptions::ChatVisibility)
+    {
+        chatVisibility = (chatVisibility + dir) % 3;
+    }
+    if (option == EnumOptions::ChatColor)
+    {
+        chatColours = !chatColours;
+    }
+    if (option == EnumOptions::ChatLinks)
+    {
+        chatLinks = !chatLinks;
+    }
+    if (option == EnumOptions::ChatLinksPrompt)
+    {
+        chatLinksPrompt = !chatLinksPrompt;
+    }
+    if (option == EnumOptions::ServerTextures)
+    {
+        serverTextures = !serverTextures;
+    }
+    if (option == EnumOptions::ShowCape)
+    {
+        showCape = !showCape;
+    }
+    if (option == EnumOptions::FullScreen)
+    {
+        fullScreen = !fullScreen;
+
+        // Java compares the desired state with the DISPLAY's actual state:
+        // if (this.mc.isFullScreen() != this.fullScreen) this.mc.toggleFullscreen();
+        if (mc != nullptr && mc->isFullScreen() != fullScreen)
+        {
+            mc->toggleFullscreen();
+        }
+    }
+    if (option == EnumOptions::Vsync)
+    {
+        enableVsync = !enableVsync;
+        toggleVsync();
+    }
+    if (option == EnumOptions::SnooperEnabled)
+    {
+        snooperEnabled = !snooperEnabled;
+    }
+    if (option == EnumOptions::Touchscreen)
+    {
+        touchscreen = !touchscreen;
     }
     saveOptions();
 }
@@ -266,6 +375,26 @@ float GameSettings::getOptionFloatValue(EnumOptions option) const
     {
         return mouseSensitivity;
     }
+    if (option == EnumOptions::ChatOpacity)
+    {
+        return chatOpacity;
+    }
+    if (option == EnumOptions::ChatHeightFocused)
+    {
+        return chatHeightFocused;
+    }
+    if (option == EnumOptions::ChatHeightUnfocused)
+    {
+        return chatHeightUnfocused;
+    }
+    if (option == EnumOptions::ChatScale)
+    {
+        return chatScale;
+    }
+    if (option == EnumOptions::ChatWidth)
+    {
+        return chatWidth;
+    }
     return 0.0f;
 }
 
@@ -281,10 +410,26 @@ bool GameSettings::getOptionOrdinalValue(EnumOptions option) const
             return anaglyph;
         case EnumOptions::AdvancedOpengl:
             return advancedOpengl;
-        case EnumOptions::AmbientOcclusion:
-            return ambientOcclusion;
         case EnumOptions::RenderClouds:
             return clouds;
+        case EnumOptions::ChatColor:
+            return chatColours;
+        case EnumOptions::ChatLinks:
+            return chatLinks;
+        case EnumOptions::ChatLinksPrompt:
+            return chatLinksPrompt;
+        case EnumOptions::SnooperEnabled:
+            return snooperEnabled;
+        case EnumOptions::ServerTextures:
+            return serverTextures;
+        case EnumOptions::FullScreen:
+            return fullScreen;
+        case EnumOptions::Vsync:
+            return enableVsync;
+        case EnumOptions::ShowCape:
+            return showCape;
+        case EnumOptions::Touchscreen:
+            return touchscreen;
         default:
             return false;
     }
@@ -333,11 +478,32 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
             }
             return s + "+" + std::to_string(static_cast<int>(f * 100.0f)) + "%";
         }
+        if (option == EnumOptions::ChatOpacity)
+        {
+            return s + std::to_string(static_cast<int>(f * 90.0f + 10.0f)) + "%";
+        }
+        if (option == EnumOptions::ChatHeightFocused || option == EnumOptions::ChatHeightUnfocused)
+        {
+            return s + std::to_string(MathHelper::floor_float(f * (180.0f - 20.0f) + 20.0f)) + "px";
+        }
+        if (option == EnumOptions::ChatWidth)
+        {
+            return s + std::to_string(MathHelper::floor_float(f * (320.0f - 40.0f) + 40.0f)) + "px";
+        }
         if (f == 0.0f)
         {
             return s + stringtranslate->translateKey("options.off");
         }
         return s + std::to_string(static_cast<int>(f * 100.0f)) + "%";
+    }
+    if (option == EnumOptions::AmbientOcclusion)
+    {
+        int i = ambientOcclusion;
+        if (i < 0 || i > 2)
+        {
+            i = 0;
+        }
+        return s + stringtranslate->translateKey(AMBIENT_OCCLUSIONS[i]);
     }
     if (isBooleanOption(option))
     {
@@ -362,6 +528,10 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
     if (option == EnumOptions::Particles)
     {
         return s + stringtranslate->translateKey(PARTICLES[particles]);
+    }
+    if (option == EnumOptions::ChatVisibility)
+    {
+        return s + stringtranslate->translateKey(CHAT_VISIBILITIES[chatVisibility]);
     }
     if (option == EnumOptions::FramerateLimit)
     {
@@ -461,7 +631,18 @@ void GameSettings::loadOptions()
                 }
                 if (key == "ao")
                 {
-                    ambientOcclusion = value == "true";
+                    if (value == "true")
+                    {
+                        ambientOcclusion = 2;
+                    }
+                    else if (value == "false")
+                    {
+                        ambientOcclusion = 0;
+                    }
+                    else
+                    {
+                        ambientOcclusion = std::stoi(value);
+                    }
                 }
                 if (key == "clouds")
                 {
@@ -478,6 +659,74 @@ void GameSettings::loadOptions()
                 if (key == "lang")
                 {
                     language = value;
+                }
+                if (key == "username")
+                {
+                    username = sanitizeUsername(value);
+                }
+                if (key == "chatVisibility")
+                {
+                    chatVisibility = std::stoi(value);
+                }
+                if (key == "chatColors")
+                {
+                    chatColours = value == "true";
+                }
+                if (key == "chatLinks")
+                {
+                    chatLinks = value == "true";
+                }
+                if (key == "chatLinksPrompt")
+                {
+                    chatLinksPrompt = value == "true";
+                }
+                if (key == "snooperEnabled")
+                {
+                    snooperEnabled = value == "true";
+                }
+                if (key == "touchscreen")
+                {
+                    touchscreen = value == "true";
+                }
+                if (key == "serverTextures")
+                {
+                    serverTextures = value == "true";
+                }
+                if (key == "fullscreen")
+                {
+                    fullScreen = value == "true";
+                }
+                if (key == "enableVsync")
+                {
+                    enableVsync = value == "true";
+                }
+                if (key == "showCape")
+                {
+                    showCape = value == "true";
+                }
+                if (key == "chatOpacity")
+                {
+                    chatOpacity = parseFloat(value);
+                }
+                if (key == "heldItemTooltips")
+                {
+                    heldItemTooltips = value == "true";
+                }
+                if (key == "chatHeightFocused")
+                {
+                    chatHeightFocused = parseFloat(value);
+                }
+                if (key == "chatHeightUnfocused")
+                {
+                    chatHeightUnfocused = parseFloat(value);
+                }
+                if (key == "chatScale")
+                {
+                    chatScale = parseFloat(value);
+                }
+                if (key == "chatWidth")
+                {
+                    chatWidth = parseFloat(value);
                 }
                 for (KeyBinding* binding : keyBindings)
                 {
@@ -509,6 +758,32 @@ float GameSettings::parseFloat(const std::string& value) const
     return std::stof(value);
 }
 
+std::string GameSettings::sanitizeUsername(const std::string& value)
+{
+    const std::size_t first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos)
+    {
+        return "Steve";
+    }
+    const std::size_t last = value.find_last_not_of(" \t\r\n");
+    const std::string trimmed = value.substr(first, last - first + 1);
+
+    if (trimmed.empty() || trimmed.size() > 16)
+    {
+        return "Steve";
+    }
+    for (const char c : trimmed)
+    {
+        const bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') || c == '_';
+        if (!allowed)
+        {
+            return "Steve";
+        }
+    }
+    return trimmed;
+}
+
 void GameSettings::saveOptions() const
 {
     std::ofstream out(optionsFile);
@@ -532,11 +807,28 @@ void GameSettings::saveOptions() const
     out << "fpsLimit:" << limitFramerate << "\n";
     out << "difficulty:" << difficulty << "\n";
     out << "fancyGraphics:" << (fancyGraphics ? "true" : "false") << "\n";
-    out << "ao:" << (ambientOcclusion ? "true" : "false") << "\n";
+    out << "ao:" << ambientOcclusion << "\n";
     out << "clouds:" << (clouds ? "true" : "false") << "\n";
     out << "skin:" << skin << "\n";
     out << "lastServer:" << lastServer << "\n";
     out << "lang:" << language << "\n";
+    out << "username:" << username << "\n";
+    out << "chatVisibility:" << chatVisibility << "\n";
+    out << "chatColors:" << (chatColours ? "true" : "false") << "\n";
+    out << "chatLinks:" << (chatLinks ? "true" : "false") << "\n";
+    out << "chatLinksPrompt:" << (chatLinksPrompt ? "true" : "false") << "\n";
+    out << "chatOpacity:" << javaFloat(chatOpacity) << "\n";
+    out << "heldItemTooltips:" << (heldItemTooltips ? "true" : "false") << "\n";
+    out << "chatHeightFocused:" << javaFloat(chatHeightFocused) << "\n";
+    out << "chatHeightUnfocused:" << javaFloat(chatHeightUnfocused) << "\n";
+    out << "chatScale:" << javaFloat(chatScale) << "\n";
+    out << "chatWidth:" << javaFloat(chatWidth) << "\n";
+    out << "snooperEnabled:" << (snooperEnabled ? "true" : "false") << "\n";
+    out << "touchscreen:" << (touchscreen ? "true" : "false") << "\n";
+    out << "serverTextures:" << (serverTextures ? "true" : "false") << "\n";
+    out << "fullscreen:" << (fullScreen ? "true" : "false") << "\n";
+    out << "enableVsync:" << (enableVsync ? "true" : "false") << "\n";
+    out << "showCape:" << (showCape ? "true" : "false") << "\n";
     for (const KeyBinding* binding : keyBindings)
     {
         out << "key_" << binding->keyDescription << ":" << binding->keyCode << "\n";
@@ -546,6 +838,14 @@ void GameSettings::saveOptions() const
 bool GameSettings::shouldRenderClouds() const
 {
     return renderDistance < 2 && clouds;
+}
+
+void GameSettings::toggleVsync()
+{
+    if (mc != nullptr)
+    {
+        mc->setVsyncEnabled(enableVsync);
+    }
 }
 
 } // namespace RevisionEngine::util

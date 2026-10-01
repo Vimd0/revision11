@@ -21,6 +21,7 @@ public:
     void cleanupCache();
     BiomeGenBase** getCachedBiomes(int i, int j);
     static WorldChunkManager* getWorldChunkManager(BiomeCache* biomecache);
+    void setBiomeIds(int i, int j, const std::uint8_t* ids, int count);
 
 private:
     WorldChunkManager* const chunkmanager;

@@ -16,8 +16,9 @@ public:
     const bool requiresConversion_;
     const int gameType;
     const bool hardcore;
+    const bool cheatsEnabled;
 
-    SaveFormatComparator(const std::string& s, const std::string& s1, std::int64_t l, std::int64_t l1, int i, bool flag, bool flag1) : fileName(s), displayName(s1), lastTimePlayed(l), sizeOnDisk(l1), requiresConversion_(flag), gameType(i), hardcore(flag1)
+    SaveFormatComparator(const std::string& s, const std::string& s1, std::int64_t l, std::int64_t l1, int i, bool flag, bool flag1, bool flag2) : fileName(s), displayName(s1), lastTimePlayed(l), sizeOnDisk(l1), requiresConversion_(flag), gameType(i), hardcore(flag1), cheatsEnabled(flag2)
     {
     }
 
@@ -62,6 +63,11 @@ public:
     bool isHardcoreModeEnabled() const
     {
         return hardcore;
+    }
+
+    bool getCheatsEnabled() const
+    {
+        return cheatsEnabled;
     }
 };
 

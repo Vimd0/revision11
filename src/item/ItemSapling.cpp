@@ -1,6 +1,7 @@
 #include "item/ItemSapling.h"
 
 #include "block/Block.h"
+#include "item/ItemStack.h"
 
 namespace RevisionEngine
 {
@@ -19,6 +20,17 @@ int ItemSapling::getMetadata(int i)
 int ItemSapling::getIconFromDamage(int i)
 {
     return Block::sapling->getBlockTextureFromSideAndMetadata(0, i);
+}
+
+std::string ItemSapling::getItemNameIS(ItemStack* itemstack)
+{
+    static const char* const woodNames[] = {"oak", "spruce", "birch", "jungle"};
+    int i = itemstack->getItemDamage();
+    if (i >= 0 && i < 4)
+    {
+        return ItemBlock::getItemNameIS(itemstack) + "." + woodNames[i];
+    }
+    return ItemBlock::getItemNameIS(itemstack);
 }
 
 } // namespace RevisionEngine

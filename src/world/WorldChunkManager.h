@@ -43,6 +43,8 @@ public:
     virtual bool areBiomesViable(int i, int j, int k, std::vector<BiomeGenBase*>& list);
     virtual ChunkPosition* func_35556_a(int i, int j, int k, std::vector<BiomeGenBase*>& list, RevisionEngine::util::Random& random);
     void cleanupCache();
+    void setBiomeIds(int i, int j, const std::uint8_t* ids, int count);
+    void getBiomeIds(int baseX, int baseZ, std::vector<std::uint8_t>& out);
 
 protected:
     WorldChunkManager();

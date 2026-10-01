@@ -3,10 +3,12 @@
 #include "block/Block.h"
 #include "entity/EntityArrow.h"
 #include "entity/EntityEgg.h"
+#include "entity/EntityExpBottle.h"
 #include "entity/EntityItem.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityPlayer.h"
 #include "entity/EntityPotion.h"
+#include "entity/EntitySmallFireball.h"
 #include "entity/EntitySnowball.h"
 #include "world/IBlockAccess.h"
 #include "item/Item.h"
@@ -201,6 +203,27 @@ void BlockDispenser::dispenseItem(World* world, int i, int j, int k, RevisionEng
                 entitypotion->setThrowableHeading(i1, 0.10000000149011612, j1, 1.375f, 3.0f);
                 world->spawnEntityInWorld(entitypotion);
                 world->playAuxSFX(1002, i, j, k, 0);
+            }
+            else if (itemstack->itemID == Item::fireballCharge->shiftedIndex)
+            {
+                // Java 1.5.2 DispenserBehaviorFireball: small fireball with
+                // gaussian inaccuracy, ghast-fireball sound.
+                double d4 = d + static_cast<double>(i1) * 0.3;
+                double d5 = d1 + static_cast<double>(j1) * 0.3;
+                double d6 = d2 + static_cast<double>(j1) * 0.3;
+                EntitySmallFireball* entitysmallfireball = new EntitySmallFireball(world, d4, d5, d6, random.nextGaussian() * 0.05 + i1, random.nextGaussian() * 0.05, random.nextGaussian() * 0.05 + j1);
+                world->spawnEntityInWorld(entitysmallfireball);
+                world->playAuxSFX(1009, i, j, k, 0);
+                itemstack->stackSize--;
+            }
+            else if (itemstack->itemID == Item::expBottle->shiftedIndex)
+            {
+                // Java 1.5.2 DispenserBehaviorExperience.
+                EntityExpBottle* entityexpbottle = new EntityExpBottle(world, d, d1, d2);
+                entityexpbottle->setThrowableHeading(i1, 0.10000000149011612, j1, 1.375f, 3.0f);
+                world->spawnEntityInWorld(entityexpbottle);
+                world->playAuxSFX(1002, i, j, k, 0);
+                itemstack->stackSize--;
             }
             else
             {

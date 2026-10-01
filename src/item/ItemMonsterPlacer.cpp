@@ -12,7 +12,7 @@ namespace RevisionEngine
 
 ItemMonsterPlacer::ItemMonsterPlacer(int i) : Item(i)
 {
-    setMaxStackSize(1);
+    setMaxStackSize(16); // TU11
     setHasSubtypes(true);
 }
 

@@ -22,6 +22,12 @@ public:
     int quantityDropped(RevisionEngine::util::Random& random) override;
     bool renderAsNormalBlock() override;
 
+    // True when this block is the double-slab variant.
+    bool isDoubleSlab() const
+    {
+        return blockType;
+    }
+
 protected:
     int damageDropped(int i) override;
     ItemStack* createStackedBlock(int i) override;

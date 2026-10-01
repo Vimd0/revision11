@@ -12,8 +12,9 @@ public:
     bool isFlying;
     bool allowFlying;
     bool depleteBuckets;
+    bool allowEdit; // Java 1.5.2 PlayerCapabilities.allowEdit. Adventure mode would take use of this
 
-    PlayerCapabilities() : disableDamage(false), isFlying(false), allowFlying(false), depleteBuckets(false)
+    PlayerCapabilities() : disableDamage(false), isFlying(false), allowFlying(false), depleteBuckets(false), allowEdit(true)
     {
     }
 
@@ -24,6 +25,7 @@ public:
         nbttagcompound1->setBoolean("flying", isFlying);
         nbttagcompound1->setBoolean("mayfly", allowFlying);
         nbttagcompound1->setBoolean("instabuild", depleteBuckets);
+        nbttagcompound1->setBoolean("mayBuild", allowEdit);
         nbttagcompound->setTag("abilities", nbttagcompound1);
     }
 
@@ -37,6 +39,8 @@ public:
             allowFlying = nbttagcompound1->getBoolean("mayfly");
             depleteBuckets = nbttagcompound1->getBoolean("instabuild");
         }
+        // Java 1.5.2 PlayerCapabilities.allowEdit. Adventure mode would take use of this
+        allowEdit = true;
     }
 };
 

@@ -3,8 +3,10 @@
 #include "block/Block.h"
 #include "enchantment/Enchantment.h"
 #include "enchantment/EnchantmentHelper.h"
+#include "entity/EntityItemFrame.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
 #include "item/Item.h"
 #include "stats/StatList.h"
 #include "world/World.h"
@@ -43,7 +45,7 @@ ItemStack::ItemStack(Item* item, int i, int j) : ItemStack(item->shiftedIndex, i
 {
 }
 
-ItemStack::ItemStack(int i, int j, int k) : stackSize(0), animationsToGo(0), itemID(i), stackTagCompound(nullptr), itemDamage(k)
+ItemStack::ItemStack(int i, int j, int k) : stackSize(0), animationsToGo(0), itemID(i), stackTagCompound(nullptr), itemDamage(k), itemFrame(nullptr)
 {
     stackSize = j;
 }
@@ -53,7 +55,7 @@ ItemStack::~ItemStack()
     delete stackTagCompound;
 }
 
-ItemStack::ItemStack() : stackSize(0), animationsToGo(0), itemID(0), stackTagCompound(nullptr), itemDamage(0)
+ItemStack::ItemStack() : stackSize(0), animationsToGo(0), itemID(0), stackTagCompound(nullptr), itemDamage(0), itemFrame(nullptr)
 {
 }
 
@@ -77,6 +79,14 @@ ItemStack* ItemStack::splitStack(int i)
 
 Item* ItemStack::getItem() const
 {
+    // itemID can originate from the network, so bound it before indexing
+    // Item::itemsList. Callers already have to cope with a null Item because
+    // most array slots are legitimately empty, and returning null here keeps
+    // a bad ID from turning into an out-of-bounds read.
+    if (itemID < 0 || itemID >= static_cast<int>(Item::itemsList.size()))
+    {
+        return nullptr;
+    }
     return Item::itemsList[static_cast<std::size_t>(itemID)];
 }
 
@@ -155,8 +165,8 @@ int ItemStack::getMaxDamage() const
 
 ItemStack* ItemStack::copy() const
 {
-    ItemStack* itemstack = new ItemStack(itemID, stackSize, itemDamage);
-    if (stackTagCompound != nullptr)
+        ItemStack* itemstack = new ItemStack(itemID, stackSize, itemDamage);
+        if (stackTagCompound != nullptr)
     {
         itemstack->stackTagCompound = static_cast<NBTTagCompound*>(stackTagCompound->cloneTag());
         if (!itemstack->stackTagCompound->equals(*stackTagCompound))
@@ -196,6 +206,26 @@ bool ItemStack::areItemStacksEqual(ItemStack* itemstack, ItemStack* itemstack1)
         return false;
     }
     return itemstack->isItemStackEqual(itemstack1);
+}
+
+bool ItemStack::areItemStackTagsEqual(ItemStack* itemstack, ItemStack* itemstack1)
+{
+    if (itemstack == nullptr && itemstack1 == nullptr)
+    {
+        return true;
+    }
+
+    if (itemstack == nullptr || itemstack1 == nullptr)
+    {
+        return false;
+    }
+
+    if (itemstack->stackTagCompound == nullptr)
+    {
+        return itemstack1->stackTagCompound == nullptr;
+    }
+
+    return itemstack->stackTagCompound->equals(*itemstack1->stackTagCompound);
 }
 
 bool ItemStack::isItemStackEqual(ItemStack* itemstack) const
@@ -280,11 +310,51 @@ bool ItemStack::func_40713_r() const
     return getItem()->hasEffect(const_cast<ItemStack*>(this));
 }
 
+bool ItemStack::hasDisplayName() const
+{
+    // Java ItemStack.hasDisplayName: a display.Name tag exists.
+    if (!hasTagCompound())
+    {
+        return false;
+    }
+    nbt::NBTTagCompound* tag = getTagCompound();
+    return tag->hasKey("display") && tag->getCompoundTag("display")->hasKey("Name");
+}
+
+std::string ItemStack::getDisplayName() const
+{
+    std::string var1 = getItem()->getItemDisplayName(const_cast<ItemStack*>(this));
+
+    if (hasTagCompound())
+    {
+        nbt::NBTTagCompound* nbttagcompound = getTagCompound();
+
+        if (nbttagcompound->hasKey("display"))
+        {
+            nbt::NBTTagCompound* nbttagcompound1 = nbttagcompound->getCompoundTag("display");
+
+            if (nbttagcompound1 != nullptr && nbttagcompound1->hasKey("Name"))
+            {
+                var1 = nbttagcompound1->getString("Name");
+            }
+        }
+    }
+
+    return var1;
+}
+
 std::vector<std::string> ItemStack::getItemNameandInformation() const
 {
+    // Java ItemStack.getTooltip: a custom display.Name renders in italic, reset back afterwards.
+    std::string var5 = getItem()->getItemDisplayName(const_cast<ItemStack*>(this));
+    if (hasDisplayName())
+    {
+        var5 = std::string("\247o") + var5 + "\247r";
+    }
+
     std::vector<std::string> arraylist;
     Item* item = getItem();
-    arraylist.push_back(item->getItemDisplayName(const_cast<ItemStack*>(this)));
+    arraylist.push_back(var5);
     item->addInformation(const_cast<ItemStack*>(this), arraylist);
     if (hasTagCompound())
     {
@@ -341,6 +411,21 @@ bool ItemStack::isItemEnchanted() const
     return stackTagCompound != nullptr && stackTagCompound->hasKey("ench");
 }
 
+EntityItemFrame* ItemStack::getItemFrame() const
+{
+    return itemFrame;
+}
+
+void ItemStack::setItemFrame(EntityItemFrame* frame)
+{
+    itemFrame = frame;
+}
+
+bool ItemStack::isOnItemFrame() const
+{
+    return itemFrame != nullptr;
+}
+
 bool ItemStack::useItem(EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)
 {
     bool flag = getItem()->onItemUse(this, entityplayer, world, i, j, k, l);
@@ -368,6 +453,12 @@ ItemStack* ItemStack::onFoodEaten(World* world, EntityPlayer* entityplayer)
 
 void ItemStack::damageItem(int i, EntityLiving* entityliving)
 {
+    // TU11: creative players never deplete durability.
+    EntityPlayer* entityplayer = dynamic_cast<EntityPlayer*>(entityliving);
+    if (entityplayer != nullptr && entityplayer->capabilities->depleteBuckets)
+    {
+        return;
+    }
     if (!isItemStackDamageable())
     {
         return;
@@ -446,6 +537,12 @@ void ItemStack::updateAnimation(World* world, Entity* entity, int i, bool flag)
 void ItemStack::onCrafting(World* world, EntityPlayer* entityplayer)
 {
     entityplayer->addStat(StatList::objectCraftStats[static_cast<std::size_t>(itemID)], stackSize);
+    getItem()->onCreated(this, world, entityplayer);
+}
+
+void ItemStack::onCrafting(World* world, EntityPlayer* entityplayer, int i)
+{
+    entityplayer->addStat(StatList::objectCraftStats[static_cast<std::size_t>(itemID)], i);
     getItem()->onCreated(this, world, entityplayer);
 }
 

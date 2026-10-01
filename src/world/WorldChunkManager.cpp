@@ -6,6 +6,7 @@
 #include "world/ChunkPosition.h"
 #include "world/GenLayer.h"
 #include "world/World.h"
+#include "world/WorldInfo.h"
 #include "util/IntCache.h"
 #include "util/Random.h"
 
@@ -61,7 +62,7 @@ WorldChunkManager::WorldChunkManager() : rendererBiomeGenCache(nullptr), tempera
 
 WorldChunkManager::WorldChunkManager(World* world) : WorldChunkManager()
 {
-    std::array<GenLayer*, 5> agenlayer = GenLayer::func_35497_a(world->getWorldSeed());
+    std::array<GenLayer*, 5> agenlayer = GenLayer::func_35497_a(world->getWorldSeed(), world->getWorldInfo()->func_46133_t());
     field_34903_b = agenlayer[0];
     biomeIndexLayer = agenlayer[1];
     temperatureLayer = agenlayer[2];
@@ -235,6 +236,24 @@ ChunkPosition* WorldChunkManager::func_35556_a(int i, int j, int k, std::vector<
 void WorldChunkManager::cleanupCache()
 {
     biomeCache->cleanupCache();
+}
+
+void WorldChunkManager::setBiomeIds(int i, int j, const std::uint8_t* ids, int count)
+{
+    biomeCache->setBiomeIds(i, j, ids, count);
+}
+
+void WorldChunkManager::getBiomeIds(int baseX, int baseZ, std::vector<std::uint8_t>& out)
+{
+    out.assign(256, 0);
+    for (int x = 0; x < 16; ++x)
+    {
+        for (int z = 0; z < 16; ++z)
+        {
+            BiomeGenBase* biome = getBiomeGenAt(baseX + x, baseZ + z);
+            out[x * 16 + z] = biome != nullptr ? static_cast<std::uint8_t>(biome->biomeID) : 0;
+        }
+    }
 }
 
 } // namespace RevisionEngine

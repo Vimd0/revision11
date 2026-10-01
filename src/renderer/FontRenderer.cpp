@@ -3,15 +3,17 @@
 #include "gui/ChatAllowedCharacters.h"
 #include "common/ImageData.h"
 #include "renderer/RenderEngine.h"
+#include "renderer/Tessellator.h"
 #include "renderer/TexturePackBase.h"
 
 #include "platform/GL.h"
 #include "util/GameSettings.h"
+#include "util/Utf8.h"
 
-#include <cctype>
 #include <cstdio>
 #include <memory>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace RevisionEngine
@@ -20,587 +22,999 @@ namespace RevisionEngine
 namespace
 {
 
-const int kMaxAllowedPosition = 223;
-
-std::vector<std::string> javaSplit(const std::string& s, char delim)
+std::string glyphTexturePath(int page)
 {
-    std::vector<std::string> tokens;
-    std::size_t start = 0;
-    for (std::size_t i = 0; i <= s.size(); i++)
-    {
-        if (i == s.size() || s[i] == delim)
-        {
-            tokens.push_back(s.substr(start, i - start));
-            start = i + 1;
-        }
-    }
-    while (!tokens.empty() && tokens.back().empty())
-    {
-        tokens.pop_back();
-    }
-    return tokens;
+    char buffer[32];
+    std::snprintf(buffer, sizeof(buffer), "/font/glyph_%02X.png", page);
+    return buffer;
 }
 
-int decodeUtf8(const std::string& s, std::size_t i, int* advance);
-
-int allowedCharIndex(int codePoint)
+int decodeUtf8At(const std::string& s, std::size_t i, std::size_t* advance)
 {
-    if (codePoint < 0 || codePoint > 0xFFFF)
-    {
-        return -1;
-    }
-    const std::string& s = ChatAllowedCharacters::allowedCharacters;
-    std::size_t index = 0;
-    for (std::size_t p = 0; p < s.size(); index++)
-    {
-        int advance = 1;
-        const int decoded = decodeUtf8(s, p, &advance);
-        if (decoded == codePoint)
-        {
-            return static_cast<int>(index) <= kMaxAllowedPosition ? static_cast<int>(index) : -1;
-        }
-        p += static_cast<std::size_t>(advance);
-    }
-    return -1;
-}
-
-// Java String.trim(): strips leading/trailing chars <= ' '.
-std::string javaTrim(const std::string& s)
-{
-    std::size_t a = 0;
-    std::size_t b = s.size();
-    while (a < b && static_cast<unsigned char>(s[a]) <= ' ')
-    {
-        a++;
-    }
-    while (b > a && static_cast<unsigned char>(s[b - 1]) <= ' ')
-    {
-        b--;
-    }
-    return s.substr(a, b - a);
-}
-
-int decodeUtf8(const std::string& s, std::size_t i, int* advance)
-{
-    const unsigned char c0 = static_cast<unsigned char>(s[i]);
-    if (c0 < 0x80)
-    {
-        *advance = 1;
-        return c0;
-    }
-    std::size_t n = 0;
-    unsigned int cp = 0;
-    if ((c0 & 0xE0) == 0xC0)
-    {
-        n = 2;
-        cp = c0 & 0x1F;
-    }
-    else if ((c0 & 0xF0) == 0xE0)
-    {
-        n = 3;
-        cp = c0 & 0x0F;
-    }
-    else if ((c0 & 0xF8) == 0xF0)
-    {
-        n = 4;
-        cp = c0 & 0x07;
-    }
-    else
-    {
-        *advance = 1;
-        return c0;
-    }
-    if (i + n > s.size())
-    {
-        *advance = 1;
-        return c0;
-    }
-    for (std::size_t j = 1; j < n; j++)
-    {
-        const unsigned char bj = static_cast<unsigned char>(s[i + j]);
-        if ((bj & 0xC0) != 0x80)
-        {
-            *advance = 1;
-            return c0;
-        }
-        cp = (cp << 6) | (bj & 0x3F);
-    }
-    if (cp > 0xFFFF)
-    {
-        cp = 0xFFFD;
-    }
-    *advance = static_cast<int>(n);
-    return static_cast<int>(cp);
-}
-
-int allowedCharCount()
-{
-    const std::string& s = ChatAllowedCharacters::allowedCharacters;
-    std::size_t count = 0;
-    for (std::size_t p = 0; p < s.size(); )
-    {
-        int advance = 1;
-        decodeUtf8(s, p, &advance);
-        p += static_cast<std::size_t>(advance);
-        if (count >= static_cast<std::size_t>(kMaxAllowedPosition) + 1)
-        {
-            break;
-        }
-        count++;
-    }
-    return static_cast<int>(count);
+    return utf8::codePointAt(s, i, advance);
 }
 
 } // namespace
 
-FontRenderer::FontRenderer(util::GameSettings* gamesettings, const std::string& s, RenderEngine* renderengine, bool flag) : fontTextureName(0), FONT_HEIGHT(8), field_41064_c(), field_44038_h(0), field_44039_i(renderengine), field_46126_j(0.0f), field_46127_k(0.0f), field_44037_j(flag), field_46125_m(false)
+FontRenderer::FontRenderer(util::GameSettings* gamesettings, const std::string& s, RenderEngine* renderengine, bool flag) : fontTextureName(0), FONT_HEIGHT(9), field_41064_c(), fontTexturePath(s), renderEngine(renderengine), posX(0.0f), posY(0.0f), unicodeFlag(flag), bidiFlag(false), red(0.0f), green(0.0f), blue(0.0f), alpha(0.0f), textColor(0), randomStyle(false), boldStyle(false), italicStyle(false), underlineStyle(false), strikethroughStyle(false)
 {
+    readFontData();
+
     std::shared_ptr<std::vector<unsigned char>> fontbytes = TexturePackBase::readResource(s);
     if (fontbytes == nullptr)
     {
         throw std::runtime_error("font texture not found: " + s);
-    }
-    std::shared_ptr<std::vector<unsigned char>> glyphbytes = TexturePackBase::readResource("/font/glyph_sizes.bin");
-    if (glyphbytes != nullptr)
-    {
-        const std::size_t n = glyphbytes->size() < 0x10000 ? glyphbytes->size() : 0x10000;
-        for (std::size_t i = 0; i < n; i++)
-        {
-            field_44036_e[i] = static_cast<signed char>((*glyphbytes)[i]);
-        }
     }
     std::shared_ptr<ImageData> bufferedimage = ImageData::load(fontbytes->data(), fontbytes->size());
     if (bufferedimage == nullptr)
     {
         throw std::runtime_error("font texture decode failed: " + s);
     }
-    const int i = bufferedimage->width;
-    const int j = bufferedimage->height;
-    const int cellRows = j / 8;
-    std::vector<int> ai(static_cast<std::size_t>(i * j));
-    bufferedimage->getRGB(ai.data());
-    for (int k = 0; k < 512; k++)
-    {
-        const int i1 = k % 16;
-        const int k1 = k / 16;
-        int i2 = 7;
-        if (k1 < cellRows)
-        {
-            for (;;)
-            {
-                if (i2 < 0)
-                {
-                    break;
-                }
-                const int k2 = i1 * 8 + i2;
-                bool flag1 = true;
-                for (int j3 = 0; j3 < 8 && flag1; j3++)
-                {
-                    const int l3 = (k1 * 8 + j3) * i;
-                    const int j4 = ai[k2 + l3] & 0xff;
-                    if (j4 > 0)
-                    {
-                        flag1 = false;
-                    }
-                }
-                if (!flag1)
-                {
-                    break;
-                }
-                i2--;
-            }
-        }
-        else
-        {
-            i2 = -2;
-        }
-        if (k == 32)
-        {
-            i2 = 2;
-        }
-        charWidth[k] = i2 + 2;
-    }
+    fontTextureName = renderEngine->allocateAndSetupTexture(bufferedimage);
 
-    fontTextureName = renderengine->allocateAndSetupTexture(bufferedimage);
-    for (int l = 0; l < 32; l++)
+    for (int var5 = 0; var5 < 32; ++var5)
     {
-        const int j1 = (l >> 3 & 1) * 85;
-        int l1 = (l >> 2 & 1) * 170 + j1;
-        int j2 = (l >> 1 & 1) * 170 + j1;
-        int l2 = (l >> 0 & 1) * 170 + j1;
-        if (l == 6)
+        int var6 = (var5 >> 3 & 1) * 85;
+        int var7 = (var5 >> 2 & 1) * 170 + var6;
+        int var8 = (var5 >> 1 & 1) * 170 + var6;
+        int var9 = (var5 >> 0 & 1) * 170 + var6;
+
+        if (var5 == 6)
         {
-            l1 += 85;
+            var7 += 85;
         }
+
         if (gamesettings->anaglyph)
         {
-            const int i3 = (l1 * 30 + j2 * 59 + l2 * 11) / 100;
-            const int k3 = (l1 * 30 + j2 * 70) / 100;
-            const int i4 = (l1 * 30 + l2 * 70) / 100;
-            l1 = i3;
-            j2 = k3;
-            l2 = i4;
+            int var10 = (var7 * 30 + var8 * 59 + var9 * 11) / 100;
+            int var11 = (var7 * 30 + var8 * 70) / 100;
+            int var12 = (var7 * 30 + var9 * 70) / 100;
+            var7 = var10;
+            var8 = var11;
+            var9 = var12;
         }
-        if (l >= 16)
+
+        if (var5 >= 16)
         {
-            l1 /= 4;
-            j2 /= 4;
-            l2 /= 4;
+            var7 /= 4;
+            var8 /= 4;
+            var9 /= 4;
         }
-        field_44035_g[l] = (l1 & 0xff) << 16 | (j2 & 0xff) << 8 | l2 & 0xff;
+
+        colorCode[var5] = (var7 & 255) << 16 | (var8 & 255) << 8 | var9 & 255;
     }
 }
 
-void FontRenderer::func_44031_a(int i)
+void FontRenderer::readFontData()
 {
-    const float f = static_cast<float>((i % 16) * 8);
-    const float f1 = static_cast<float>((i / 16) * 8);
-    if (field_44038_h != fontTextureName)
+    readGlyphSizes();
+    readFontTexture(fontTexturePath);
+}
+
+void FontRenderer::readFontTexture(const std::string& s)
+{
+    std::shared_ptr<std::vector<unsigned char>> fontbytes = TexturePackBase::readResource(s);
+    if (fontbytes == nullptr)
     {
-        glBindTexture(3553, fontTextureName);
-        field_44038_h = fontTextureName;
+        throw std::runtime_error("font texture not found: " + s);
     }
-    const float f2 = static_cast<float>(charWidth[i]) - 0.01f;
-    glBegin(5);
-    glTexCoord2f(f / 128.0f, f1 / 128.0f);
-    glVertex3f(field_46126_j, field_46127_k, 0.0f);
-    glTexCoord2f(f / 128.0f, (f1 + 7.99f) / 128.0f);
-    glVertex3f(field_46126_j, field_46127_k + 7.99f, 0.0f);
-    glTexCoord2f((f + f2) / 128.0f, f1 / 128.0f);
-    glVertex3f(field_46126_j + f2, field_46127_k, 0.0f);
-    glTexCoord2f((f + f2) / 128.0f, (f1 + 7.99f) / 128.0f);
-    glVertex3f(field_46126_j + f2, field_46127_k + 7.99f, 0.0f);
-    glEnd();
-    field_46126_j += static_cast<float>(charWidth[i]);
+    std::shared_ptr<ImageData> bufferedimage = ImageData::load(fontbytes->data(), fontbytes->size());
+    if (bufferedimage == nullptr)
+    {
+        throw std::runtime_error("font texture decode failed: " + s);
+    }
+
+    const int var3 = bufferedimage->width;
+    const int var4 = bufferedimage->height;
+    std::vector<int> var5(static_cast<std::size_t>(var3 * var4));
+    bufferedimage->getRGB(var5.data());
+
+    for (int var6 = 0; var6 < 256; ++var6)
+    {
+        const int var7 = var6 % 16;
+        const int var8 = var6 / 16;
+        int var9 = 7;
+
+        for (;;)
+        {
+            if (var9 >= 0)
+            {
+                const int var10 = var7 * 8 + var9;
+                bool var11 = true;
+
+                for (int var12 = 0; var12 < 8 && var11; ++var12)
+                {
+                    const int var13 = (var8 * 8 + var12) * var3;
+                    const int var14 = var5[static_cast<std::size_t>(var10 + var13)] & 255;
+
+                    if (var14 > 0)
+                    {
+                        var11 = false;
+                    }
+                }
+
+                if (var11)
+                {
+                    --var9;
+                    continue;
+                }
+            }
+
+            if (var6 == 32)
+            {
+                var9 = 2;
+            }
+
+            charWidth[var6] = var9 + 2;
+            break;
+        }
+    }
 }
 
-void FontRenderer::func_44030_b(int i)
+void FontRenderer::readGlyphSizes()
 {
-    char buffer[32];
-    std::snprintf(buffer, sizeof(buffer), "/font/glyph_%02X.png", i);
-    std::shared_ptr<std::vector<unsigned char>> bytes = TexturePackBase::readResource(buffer);
+    std::shared_ptr<std::vector<unsigned char>> glyphbytes = TexturePackBase::readResource("/font/glyph_sizes.bin");
+    if (glyphbytes == nullptr)
+    {
+        throw std::runtime_error("glyph_sizes.bin not found");
+    }
+    const std::size_t n = glyphbytes->size() < sizeof(glyphWidth) ? glyphbytes->size() : sizeof(glyphWidth);
+    for (std::size_t i = 0; i < n; i++)
+    {
+        glyphWidth[i] = (*glyphbytes)[i];
+    }
+}
+
+float FontRenderer::renderCharAtPos(int par1, int par2, bool par3)
+{
+    return par2 == 32 ? 4.0f : (par1 > 0 && !unicodeFlag ? renderDefaultChar(par1 + 32, par3) : renderUnicodeChar(par2, par3));
+}
+
+float FontRenderer::renderDefaultChar(int par1, bool par2)
+{
+    const float var3 = static_cast<float>(par1 % 16 * 8);
+    const float var4 = static_cast<float>(par1 / 16 * 8);
+    const float var5 = par2 ? 1.0f : 0.0f;
+    // Java: this.renderEngine.bindTexture(this.fontTextureName) — the shared
+    // engine cache decides whether a real bind is needed.
+    renderEngine->bindTexture(fontTextureName);
+    const float var6 = static_cast<float>(charWidth[par1]) - 0.01f;
+    glBegin(5);
+    glTexCoord2f(var3 / 128.0f, var4 / 128.0f);
+    glVertex3f(posX + var5, posY, 0.0f);
+    glTexCoord2f(var3 / 128.0f, (var4 + 7.99f) / 128.0f);
+    glVertex3f(posX - var5, posY + 7.99f, 0.0f);
+    glTexCoord2f((var3 + var6) / 128.0f, var4 / 128.0f);
+    glVertex3f(posX + var6 + var5, posY, 0.0f);
+    glTexCoord2f((var3 + var6) / 128.0f, (var4 + 7.99f) / 128.0f);
+    glVertex3f(posX + var6 - var5, posY + 7.99f, 0.0f);
+    glEnd();
+    return static_cast<float>(charWidth[par1]);
+}
+
+void FontRenderer::loadGlyphTexture(int par1)
+{
+    const std::string var2 = glyphTexturePath(par1);
+    std::shared_ptr<std::vector<unsigned char>> bytes = TexturePackBase::readResource(var2);
     if (bytes == nullptr)
     {
-        throw std::runtime_error("glyph page not found: " + std::string(buffer));
+        throw std::runtime_error("glyph page not found: " + var2);
     }
     std::shared_ptr<ImageData> bufferedimage = ImageData::load(bytes->data(), bytes->size());
     if (bufferedimage == nullptr)
     {
-        throw std::runtime_error("glyph page decode failed: " + std::string(buffer));
+        throw std::runtime_error("glyph page decode failed: " + var2);
     }
-    field_44034_f[i] = field_44039_i->allocateAndSetupTexture(bufferedimage);
-    field_44038_h = field_44034_f[i];
+    glyphTextureName[par1] = renderEngine->allocateAndSetupTexture(bufferedimage);
 }
 
-void FontRenderer::func_44033_a(int c)
+float FontRenderer::renderUnicodeChar(int par1, bool par2)
 {
-    if (field_44036_e[c] == 0)
+    if (glyphWidth[par1] == 0)
     {
-        return;
+        return 0.0f;
     }
-    const int i = c / 256;
-    if (field_44034_f[i] == 0)
+
+    const int var3 = par1 / 256;
+    if (glyphTextureName[var3] == 0)
     {
-        func_44030_b(i);
+        loadGlyphTexture(var3);
     }
-    if (field_44038_h != field_44034_f[i])
-    {
-        glBindTexture(3553, field_44034_f[i]);
-        field_44038_h = field_44034_f[i];
-    }
-    const int j = static_cast<int>(static_cast<unsigned int>(static_cast<int>(field_44036_e[c])) >> 4);
-    const int k = field_44036_e[c] & 0xf;
-    const float f = static_cast<float>(j);
-    const float f1 = static_cast<float>(k + 1);
-    const float f2 = static_cast<float>((c % 16) * 16) + f;
-    const float f3 = static_cast<float>(((c & 0xff) / 16) * 16);
-    const float f4 = f1 - f - 0.02f;
+    // Java func_50105_a: this.renderEngine.bindTexture(var2) with var2 being
+    // the glyph page's GL name.
+    renderEngine->bindTexture(glyphTextureName[var3]);
+    const int var4 = static_cast<int>(glyphWidth[par1] >> 4);
+    const int var5 = glyphWidth[par1] & 15;
+    const float var6 = static_cast<float>(var4);
+    const float var7 = static_cast<float>(var5 + 1);
+    const float var8 = static_cast<float>(par1 % 16 * 16) + var6;
+    const float var9 = static_cast<float>((par1 & 255) / 16 * 16);
+    const float var10 = var7 - var6 - 0.02f;
+    const float var11 = par2 ? 1.0f : 0.0f;
     glBegin(5);
-    glTexCoord2f(f2 / 256.0f, f3 / 256.0f);
-    glVertex3f(field_46126_j, field_46127_k, 0.0f);
-    glTexCoord2f(f2 / 256.0f, (f3 + 15.98f) / 256.0f);
-    glVertex3f(field_46126_j, field_46127_k + 7.99f, 0.0f);
-    glTexCoord2f((f2 + f4) / 256.0f, f3 / 256.0f);
-    glVertex3f(field_46126_j + f4 / 2.0f, field_46127_k, 0.0f);
-    glTexCoord2f((f2 + f4) / 256.0f, (f3 + 15.98f) / 256.0f);
-    glVertex3f(field_46126_j + f4 / 2.0f, field_46127_k + 7.99f, 0.0f);
+    glTexCoord2f(var8 / 256.0f, var9 / 256.0f);
+    glVertex3f(posX + var11, posY, 0.0f);
+    glTexCoord2f(var8 / 256.0f, (var9 + 15.98f) / 256.0f);
+    glVertex3f(posX - var11, posY + 7.99f, 0.0f);
+    glTexCoord2f((var8 + var10) / 256.0f, var9 / 256.0f);
+    glVertex3f(posX + var10 / 2.0f + var11, posY, 0.0f);
+    glTexCoord2f((var8 + var10) / 256.0f, (var9 + 15.98f) / 256.0f);
+    glVertex3f(posX + var10 / 2.0f - var11, posY + 7.99f, 0.0f);
     glEnd();
-    field_46126_j += (f1 - f) / 2.0f + 1.0f;
+    return (var7 - var6) / 2.0f + 1.0f;
 }
 
-void FontRenderer::drawStringWithShadow(const std::string& s, int i, int j, int k)
+int FontRenderer::drawStringWithShadow(const std::string& par1Str, int par2, int par3, int par4)
 {
-    std::string s1 = field_46125_m ? func_46121_b(s) : s;
-    renderString(s1, i + 1, j + 1, k, true);
-    renderString(s1, i, j, k, false);
+    return drawString(par1Str, par2, par3, par4, true);
 }
 
-void FontRenderer::drawString(const std::string& s, int i, int j, int k)
+int FontRenderer::drawString(const std::string& par1Str, int par2, int par3, int par4)
 {
-    std::string s1 = field_46125_m ? func_46121_b(s) : s;
-    renderString(s1, i, j, k, false);
+    return drawString(par1Str, par2, par3, par4, false);
 }
 
-std::string FontRenderer::func_46121_b(const std::string& s)
+int FontRenderer::drawString(const std::string& par1Str, int par2, int par3, int par4, bool par5)
 {
-    // java.text.Bidi reordering is not part of the port; this returns the string unchanged.
-    return s;
-}
+    resetStyles();
 
-void FontRenderer::func_44029_a(const std::string& s, bool flag)
-{
-    bool flag1 = false;
-    for (std::size_t i = 0; i < s.size(); )
+    const std::string s = bidiFlag ? bidiReorder(par1Str) : par1Str;
+
+    if (par5)
     {
-        int advance = 1;
-        const int c = decodeUtf8(s, i, &advance);
-        if (c == 0xA7 && i + 1 < s.size())
+        const int var6 = renderString(s, par2 + 1, par3 + 1, par4, true);
+        const int var7 = renderString(s, par2, par3, par4, false);
+        return var6 > var7 ? var6 : var7;
+    }
+
+    return renderString(s, par2, par3, par4, false);
+}
+
+void FontRenderer::resetStyles()
+{
+    randomStyle = false;
+    boldStyle = false;
+    italicStyle = false;
+    underlineStyle = false;
+    strikethroughStyle = false;
+}
+
+std::string FontRenderer::bidiReorder(const std::string& par1Str)
+{
+    bool hasRtl = false;
+    for (std::size_t i = 0; i < par1Str.size();)
+    {
+        std::size_t adv = 1;
+        const int cp = decodeUtf8At(par1Str, i, &adv);
+        i += adv;
+        if ((cp >= 0x591 && cp <= 0x5EA) || (cp >= 0x5EF && cp <= 0x5F4) || (cp >= 0x600 && cp <= 0x77F) ||
+            (cp >= 0xFB1D && cp <= 0xFDFF) || (cp >= 0xFE70 && cp <= 0xFEFC) || cp == 0x200F)
         {
-            int j = static_cast<int>(std::string("0123456789abcdefk").find(static_cast<char>(std::tolower(static_cast<unsigned char>(s[i + 1])))));
-            if (j == 16)
+            hasRtl = true;
+            break;
+        }
+    }
+
+    if (!hasRtl)
+    {
+        return par1Str;
+    }
+
+    // Decode to code points.
+    std::vector<int> cps;
+    for (std::size_t i = 0; i < par1Str.size();)
+    {
+        std::size_t adv = 1;
+        cps.push_back(decodeUtf8At(par1Str, i, &adv));
+        i += adv;
+    }
+
+    auto isRtl = [](int cp)
+    {
+        return (cp >= 0x591 && cp <= 0x5EA) || (cp >= 0x5EF && cp <= 0x5F4) || (cp >= 0x600 && cp <= 0x77F) || (cp >= 0xFB1D && cp <= 0xFDFF) || (cp >= 0xFE70 && cp <= 0xFEFC) || cp == 0x200F;
+    };
+    auto isNeutral = [](int cp)
+    {
+        return cp == ' ' || cp == '\t' || cp == '\n' || (cp >= 33 && cp <= 47) || (cp >= 58 && cp <= 64) || (cp >= 91 && cp <= 96) || (cp >= 123 && cp <= 126);
+    };
+    auto isLtr = [&](int cp)
+    {
+        return !isRtl(cp) && !isNeutral(cp);
+    };
+
+    // Partition into runs; a run continues through neutrals until a strong
+    // LTR character breaks it.
+    std::string out;
+    out.reserve(par1Str.size());
+    std::size_t i = 0;
+    while (i < cps.size())
+    {
+        std::size_t j = i;
+        bool runHasRtl = false;
+        while (j < cps.size() && (isNeutral(cps[j]) || isRtl(cps[j])))
+        {
+            if (isRtl(cps[j]))
             {
-                flag1 = true;
+                runHasRtl = true;
             }
-            else
+            j++;
+        }
+
+        if (runHasRtl)
+        {
+            // Reverse the run, mirroring round brackets (Java's odd-level visual reorder).
+            for (std::size_t k = j; k > i;)
             {
-                flag1 = false;
-                if (j < 0 || j > 15)
+                k--;
+                int cp = cps[k];
+                if (cp == 40)
                 {
-                    j = 15;
+                    cp = 41;
                 }
-                if (flag)
+                else if (cp == 41)
                 {
-                    j += 16;
+                    cp = 40;
                 }
-                const int l = field_44035_g[j];
-                glColor3f(static_cast<float>(l >> 16) / 255.0f, static_cast<float>(l >> 8 & 0xff) / 255.0f, static_cast<float>(l & 0xff) / 255.0f);
+                if (cp < 0x80)
+                {
+                    out += static_cast<char>(cp);
+                }
+                else if (cp < 0x800)
+                {
+                    out += static_cast<char>(0xC0 | (cp >> 6));
+                    out += static_cast<char>(0x80 | (cp & 0x3F));
+                }
+                else
+                {
+                    out += static_cast<char>(0xE0 | (cp >> 12));
+                    out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+                    out += static_cast<char>(0x80 | (cp & 0x3F));
+                }
             }
-            i += 2;
-            continue;
-        }
-        int k = allowedCharIndex(c);
-        if (flag1 && k > 0)
-        {
-            int i1;
-            do
-            {
-                i1 = field_41064_c.nextInt(allowedCharCount());
-            } while (charWidth[k + 32] != charWidth[i1 + 32]);
-            k = i1;
-        }
-        if (c == ' ')
-        {
-            field_46126_j += 4.0f;
-            i += advance;
-            continue;
-        }
-        if (k > 0)
-        {
-            func_44031_a(k + 32);
+            i = j;
         }
         else
         {
-            func_44033_a(c);
+            // Strong LTR character (plus any neutrals that followed it are picked up by the next iteration).
+            int cp = cps[i];
+            if (cp < 0x80)
+            {
+                out += static_cast<char>(cp);
+            }
+            else if (cp < 0x800)
+            {
+                out += static_cast<char>(0xC0 | (cp >> 6));
+                out += static_cast<char>(0x80 | (cp & 0x3F));
+            }
+            else
+            {
+                out += static_cast<char>(0xE0 | (cp >> 12));
+                out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+                out += static_cast<char>(0x80 | (cp & 0x3F));
+            }
+            i++;
         }
-        i += advance;
+    }
+
+    return out;
+}
+
+void FontRenderer::renderStringAtPos(const std::string& par1Str, bool par2)
+{
+    // Java iterates UTF-16 chars; the port iterates Unicode code points and
+    // keeps the same formatting/style behavior.
+    std::size_t var3 = 0;
+    while (var3 < par1Str.size())
+    {
+        std::size_t charAdvance = 1;
+        const int var4 = decodeUtf8At(par1Str, var3, &charAdvance);
+
+        if (var4 == 167 && var3 + 1 < par1Str.size())
+        {
+            // Java consumes the whole format code char (UTF-16); decode the
+            // code point so multi-byte chars don't leak their continuation
+            // bytes into the stream.
+            std::size_t codeAdvance = 1;
+            const int codeChar = decodeUtf8At(par1Str, var3 + 1, &codeAdvance);
+            char lowered = (codeChar >= 0 && codeChar < 128) ? static_cast<char>(codeChar) : '\0';
+            if (lowered >= 'A' && lowered <= 'Z')
+            {
+                lowered = static_cast<char>(lowered - 'A' + 'a');
+            }
+            static const std::string formatChars = "0123456789abcdefklmnor";
+            int var5 = static_cast<int>(formatChars.find(lowered));
+
+            if (var5 < 16)
+            {
+                randomStyle = false;
+                boldStyle = false;
+                strikethroughStyle = false;
+                underlineStyle = false;
+                italicStyle = false;
+
+                if (var5 < 0 || var5 > 15)
+                {
+                    var5 = 15;
+                }
+
+                if (par2)
+                {
+                    var5 += 16;
+                }
+
+                const int var6 = colorCode[var5];
+                textColor = var6;
+                glColor4f(static_cast<float>(var6 >> 16) / 255.0f, static_cast<float>(var6 >> 8 & 255) / 255.0f, static_cast<float>(var6 & 255) / 255.0f, alpha);
+            }
+            else if (var5 == 16)
+            {
+                randomStyle = true;
+            }
+            else if (var5 == 17)
+            {
+                boldStyle = true;
+            }
+            else if (var5 == 18)
+            {
+                strikethroughStyle = true;
+            }
+            else if (var5 == 19)
+            {
+                underlineStyle = true;
+            }
+            else if (var5 == 20)
+            {
+                italicStyle = true;
+            }
+            else if (var5 == 21)
+            {
+                randomStyle = false;
+                boldStyle = false;
+                strikethroughStyle = false;
+                underlineStyle = false;
+                italicStyle = false;
+                glColor4f(red, blue, green, alpha);
+            }
+
+            var3 += 1 + codeAdvance;
+        }
+        else
+        {
+            int var5 = -1;
+            if (var4 > 0 && var4 <= 0xFF)
+            {
+                var5 = ChatAllowedCharacters::indexOfCodepoint(var4);
+            }
+
+            if (randomStyle && var5 > 0)
+            {
+                int var6;
+                do
+                {
+                    // Java: nextInt(allowedCharacters.length()) — character
+                    // count, not UTF-8 byte count.
+                    var6 = field_41064_c.nextInt(static_cast<int>(ChatAllowedCharacters::allowedCodepoints().size()));
+                }
+                while (var5 != -1 && charWidth[var5 + 32] != charWidth[var6 + 32]);
+
+                var5 = var6;
+            }
+
+            const float var11 = unicodeFlag ? 0.5f : 1.0f;
+            const bool var7 = (var5 <= 0 || unicodeFlag) && par2;
+
+            if (var7)
+            {
+                posX -= var11;
+                posY -= var11;
+            }
+
+            float var8 = renderCharAtPos(var5, var4, italicStyle);
+
+            if (var7)
+            {
+                posX += var11;
+                posY += var11;
+            }
+
+            if (boldStyle)
+            {
+                posX += var11;
+
+                if (var7)
+                {
+                    posX -= var11;
+                    posY -= var11;
+                }
+
+                renderCharAtPos(var5, var4, italicStyle);
+                posX -= var11;
+
+                if (var7)
+                {
+                    posX += var11;
+                    posY += var11;
+                }
+
+                ++var8;
+            }
+
+            Tessellator* var9 = &Tessellator::instance;
+
+            if (strikethroughStyle)
+            {
+                glDisable(3553);
+                var9->startDrawingQuads();
+                var9->addVertex(posX, posY + static_cast<float>(FONT_HEIGHT / 2), 0.0);
+                var9->addVertex(posX + var8, posY + static_cast<float>(FONT_HEIGHT / 2), 0.0);
+                var9->addVertex(posX + var8, posY + static_cast<float>(FONT_HEIGHT / 2) - 1.0f, 0.0);
+                var9->addVertex(posX, posY + static_cast<float>(FONT_HEIGHT / 2) - 1.0f, 0.0);
+                var9->draw();
+                glEnable(3553);
+            }
+
+            if (underlineStyle)
+            {
+                glDisable(3553);
+                var9->startDrawingQuads();
+                const int var10 = underlineStyle ? -1 : 0;
+                var9->addVertex(posX + static_cast<float>(var10), posY + static_cast<float>(FONT_HEIGHT), 0.0);
+                var9->addVertex(posX + var8, posY + static_cast<float>(FONT_HEIGHT), 0.0);
+                var9->addVertex(posX + var8, posY + static_cast<float>(FONT_HEIGHT) - 1.0f, 0.0);
+                var9->addVertex(posX + static_cast<float>(var10), posY + static_cast<float>(FONT_HEIGHT) - 1.0f, 0.0);
+                var9->draw();
+                glEnable(3553);
+            }
+
+            posX += static_cast<float>(static_cast<int>(var8));
+            var3 += charAdvance;
+        }
     }
 }
 
-void FontRenderer::renderString(const std::string& s, int i, int j, int k, bool flag)
+int FontRenderer::renderStringAligned(const std::string& par1Str, int par2, int par3, int par4, int par5, bool par6)
 {
-    field_44038_h = 0;
-    if ((k & 0xfc000000) == 0)
+    if (bidiFlag)
     {
-        k |= 0xff000000;
+        const std::string reordered = bidiReorder(par1Str);
+        const int var7 = getStringWidth(reordered);
+        return renderString(reordered, par2 + par4 - var7, par3, par5, par6);
     }
-    if (flag)
+
+    return renderString(par1Str, par2, par3, par5, par6);
+}
+
+int FontRenderer::renderString(const std::string& par1Str, int par2, int par3, int par4, bool par5)
+{
+    if (par1Str.empty())
     {
-        k = (k & 0xfcfcfc) >> 2 | k & 0xff000000;
+        return 0;
     }
-    glColor4f(static_cast<float>(k >> 16 & 0xff) / 255.0f, static_cast<float>(k >> 8 & 0xff) / 255.0f, static_cast<float>(k & 0xff) / 255.0f, static_cast<float>(k >> 24 & 0xff) / 255.0f);
-    field_46126_j = static_cast<float>(i);
-    field_46127_k = static_cast<float>(j);
-    func_44029_a(s, flag);
-}
 
-int FontRenderer::getStringWidth(const std::string& s)
-{
-    int i = 0;
-    for (std::size_t j = 0; j < s.size(); )
+    int color = par4;
+    if ((color & 0xfc000000) == 0)
     {
-        int advance = 1;
-        const int c = decodeUtf8(s, j, &advance);
-        if (c == 0xA7)
-        {
-            j += 2;
-            continue;
-        }
-        int k = allowedCharIndex(c);
-        if (k >= 0)
-        {
-            i += charWidth[k + 32];
-            j += advance;
-            continue;
-        }
-        if (field_44036_e[c] == 0)
-        {
-            j += advance;
-            continue;
-        }
-        int l = field_44036_e[c] >> 4;
-        int i1 = field_44036_e[c] & 0xf;
-        if (i1 > 7)
-        {
-            i1 = 15;
-            l = 0;
-        }
-        i1++;
-        i += (i1 - l) / 2 + 1;
-        j += advance;
+        color |= 0xff000000;
     }
-    return i;
-}
 
-void FontRenderer::drawSplitString(const std::string& s, int i, int j, int k, int l)
-{
-    std::string s1 = field_46125_m ? func_46121_b(s) : s;
-    func_46124_b(s1, i, j, k, l);
-}
-
-void FontRenderer::func_46124_b(const std::string& s, int i, int j, int k, int l)
-{
-    func_46122_b(s, i, j, k, l, false);
-}
-
-void FontRenderer::func_40609_a(const std::string& s, int i, int j, int k, int l, bool flag)
-{
-    std::string s1 = field_46125_m ? func_46121_b(s) : s;
-    func_46122_b(s1, i, j, k, l, flag);
-}
-
-void FontRenderer::func_46122_b(const std::string& s, int i, int j, int k, int l, bool flag)
-{
-    std::vector<std::string> as = javaSplit(s, '\n');
-    if (as.size() > 1)
+    if (par5)
     {
-        for (int i1 = 0; i1 < static_cast<int>(as.size()); i1++)
-        {
-            func_46124_b(as[i1], i, j, k, l);
-            j += splitStringWidth(as[i1], k);
-        }
-        return;
+        color = (color & 0xfcfcfc) >> 2 | color & 0xff000000;
     }
-    std::vector<std::string> as1 = javaSplit(s, ' ');
-    int j1 = 0;
-    std::string s1 = "";
-    do
+
+    red = static_cast<float>(color >> 16 & 255) / 255.0f;
+    blue = static_cast<float>(color >> 8 & 255) / 255.0f;
+    green = static_cast<float>(color & 255) / 255.0f;
+    alpha = static_cast<float>(color >> 24 & 255) / 255.0f;
+    glColor4f(red, blue, green, alpha);
+    posX = static_cast<float>(par2);
+    posY = static_cast<float>(par3);
+    renderStringAtPos(par1Str, par5);
+    return static_cast<int>(posX);
+}
+
+int FontRenderer::getStringWidth(const std::string& par1Str)
+{
+    int var2 = 0;
+    bool var3 = false;
+
+    std::size_t var4 = 0;
+    while (var4 < par1Str.size())
     {
-        if (j1 >= static_cast<int>(as1.size()))
+        std::size_t advance = 1;
+        const int cp = decodeUtf8At(par1Str, var4, &advance);
+        var4 += advance;
+        int var6 = getCharWidth(cp);
+
+        if (var6 < 0 && var4 < par1Str.size())
+        {
+            std::size_t nextAdvance = 1;
+            const int next = decodeUtf8At(par1Str, var4, &nextAdvance);
+            var4 += nextAdvance;
+
+            if (next != 108 && next != 76)
+            {
+                if (next == 114 || next == 82)
+                {
+                    var3 = false;
+                }
+            }
+            else
+            {
+                var3 = true;
+            }
+
+            var6 = 0;
+        }
+
+        var2 += var6;
+
+        if (var3)
+        {
+            ++var2;
+        }
+    }
+
+    return var2;
+}
+
+int FontRenderer::getCharWidth(int par1)
+{
+    if (par1 == 167)
+    {
+        return -1;
+    }
+
+    if (par1 == 32)
+    {
+        return 4;
+    }
+
+    int var2 = -1;
+    if (par1 > 0 && par1 <= 0xFF)
+    {
+        var2 = ChatAllowedCharacters::indexOfCodepoint(par1);
+    }
+
+    if (var2 >= 0 && !unicodeFlag)
+    {
+        return charWidth[var2 + 32];
+    }
+
+    if (par1 >= 0 && par1 < 0x10000 && glyphWidth[par1] != 0)
+    {
+        int var3 = static_cast<int>(glyphWidth[par1] >> 4);
+        int var4 = glyphWidth[par1] & 15;
+
+        if (var4 > 7)
+        {
+            var4 = 15;
+            var3 = 0;
+        }
+
+        ++var4;
+        return (var4 - var3) / 2 + 1;
+    }
+
+    return 0;
+}
+
+std::string FontRenderer::trimStringToWidth(const std::string& par1Str, int par2)
+{
+    return trimStringToWidth(par1Str, par2, false);
+}
+
+std::string FontRenderer::trimStringToWidth(const std::string& par1Str, int par2, bool par3)
+{
+    std::string var4;
+    int var5 = 0;
+    bool var8 = false;
+    bool var9 = false;
+
+    // Collect codepoint byte ranges so reverse mode can walk them backwards.
+    std::vector<std::pair<std::size_t, std::size_t>> cps;
+    for (std::size_t p = 0; p < par1Str.size();)
+    {
+        std::size_t advance = 1;
+        decodeUtf8At(par1Str, p, &advance);
+        cps.push_back(std::make_pair(p, advance));
+        p += advance;
+    }
+
+    for (int idx = par3 ? static_cast<int>(cps.size()) - 1 : 0; par3 ? idx >= 0 : idx < static_cast<int>(cps.size()); idx += par3 ? -1 : 1)
+    {
+        if (var5 >= par2)
         {
             break;
         }
-        std::string s2;
-        for (s2 = s1 + as1[j1++] + " "; j1 < static_cast<int>(as1.size()) && getStringWidth(s2 + as1[j1]) < k; s2 = s2 + as1[j1++] + " ")
+        const std::size_t start = cps[static_cast<std::size_t>(idx)].first;
+        std::size_t advance = cps[static_cast<std::size_t>(idx)].second;
+        const int var11 = decodeUtf8At(par1Str, start, &advance);
+        const int var12 = getCharWidth(var11);
+
+        if (var8)
         {
+            var8 = false;
+
+            if (var11 != 108 && var11 != 76)
+            {
+                if (var11 == 114 || var11 == 82)
+                {
+                    var9 = false;
+                }
+            }
+            else
+            {
+                var9 = true;
+            }
         }
-        int k1;
-        for (; getStringWidth(s2) > k; s2 = s1 + s2.substr(k1))
+        else if (var12 < 0)
         {
-            for (k1 = 0; getStringWidth(s2.substr(0, k1 + 1)) <= k; k1++)
+            var8 = true;
+        }
+        else
         {
-            }
-            if (javaTrim(s2.substr(0, k1)).length() <= 0)
+            var5 += var12;
+
+            if (var9)
             {
-                continue;
+                ++var5;
             }
-            const std::string s3 = s2.substr(0, k1);
-            const std::size_t lastA7 = s3.find_last_of(static_cast<char>(0xA7));
-            if (lastA7 != std::string::npos && lastA7 + 1 < s3.size())
-            {
-                std::string append;
-                append += static_cast<char>(0xA7);
-                append += s3[lastA7 + 1];
-                s1 = append;
-            }
-            renderString(s3, i, j, l, flag);
-            j += FONT_HEIGHT;
         }
 
-        if (getStringWidth(javaTrim(s2)) > 0)
-        {
-            const std::size_t lastA7 = s2.find_last_of(static_cast<char>(0xA7));
-            if (lastA7 != std::string::npos && lastA7 + 1 < s2.size())
-            {
-                std::string append;
-                append += static_cast<char>(0xA7);
-                append += s2[lastA7 + 1];
-                s1 = append;
-            }
-            renderString(s2, i, j, l, flag);
-            j += FONT_HEIGHT;
-        }
-    }
-    while (true);
-}
-
-int FontRenderer::splitStringWidth(const std::string& s, int i)
-{
-    std::vector<std::string> as = javaSplit(s, '\n');
-    if (as.size() > 1)
-    {
-        int j = 0;
-        for (int k = 0; k < static_cast<int>(as.size()); k++)
-        {
-            j += splitStringWidth(as[k], i);
-        }
-        return j;
-    }
-    std::vector<std::string> as1 = javaSplit(s, ' ');
-    int l = 0;
-    int i1 = 0;
-    do
-    {
-        if (l >= static_cast<int>(as1.size()))
+        if (var5 > par2)
         {
             break;
         }
-        std::string s1;
-        for (s1 = as1[l++] + " "; l < static_cast<int>(as1.size()) && getStringWidth(s1 + as1[l]) < i; s1 = s1 + as1[l++] + " ")
-        {
-        }
-        int j1;
-        for (; getStringWidth(s1) > i; s1 = s1.substr(j1))
-        {
-            for (j1 = 0; getStringWidth(s1.substr(0, j1 + 1)) <= i; j1++)
-        {
-            }
-            if (javaTrim(s1.substr(0, j1)).length() > 0)
-            {
-                i1 += FONT_HEIGHT;
-            }
-        }
 
-        if (javaTrim(s1).length() > 0)
+        if (par3)
         {
-            i1 += FONT_HEIGHT;
+            var4.insert(0, par1Str, start, advance);
+        }
+        else
+        {
+            var4.append(par1Str, start, advance);
         }
     }
-    while (true);
-    if (i1 < FONT_HEIGHT)
+
+    return var4;
+}
+
+std::string FontRenderer::trimStringNewline(const std::string& par1Str)
+{
+    std::string s = par1Str;
+    while (!s.empty() && s[s.size() - 1] == '\n')
     {
-        i1 += FONT_HEIGHT;
+        s.erase(s.size() - 1);
     }
-    return i1;
+    return s;
+}
+
+void FontRenderer::drawSplitString(const std::string& par1Str, int par2, int par3, int par4, int par5)
+{
+    resetStyles();
+    textColor = par5;
+    const std::string trimmed = trimStringNewline(par1Str);
+    renderSplitString(trimmed, par2, par3, par4, false);
+}
+
+void FontRenderer::renderSplitString(const std::string& par1Str, int par2, int par3, int par4, bool par5)
+{
+    const std::vector<std::string> var6 = listFormattedStringToWidth(par1Str, par4);
+
+    for (const std::string& var8 : var6)
+    {
+        renderStringAligned(var8, par2, par3, par4, textColor, par5);
+        par3 += FONT_HEIGHT;
+    }
+}
+
+int FontRenderer::splitStringWidth(const std::string& par1Str, int par2)
+{
+    return FONT_HEIGHT * static_cast<int>(listFormattedStringToWidth(par1Str, par2).size());
+}
+
+void FontRenderer::setUnicodeFlag(bool par1)
+{
+    unicodeFlag = par1;
+}
+
+bool FontRenderer::getUnicodeFlag() const
+{
+    return unicodeFlag;
+}
+
+void FontRenderer::setBidiFlag(bool par1)
+{
+    bidiFlag = par1;
+}
+
+bool FontRenderer::getBidiFlag() const
+{
+    return bidiFlag;
 }
 
 void FontRenderer::func_44032_a(bool flag)
 {
-    field_44037_j = flag;
+    setUnicodeFlag(flag);
 }
 
 void FontRenderer::func_46123_b(bool flag)
 {
-    field_46125_m = flag;
+    setBidiFlag(flag);
+}
+
+void FontRenderer::func_40609_a(const std::string& s, int i, int j, int k, int l, bool flag)
+{
+    // Java func_40612_i: shadowed split string.
+    resetStyles();
+    textColor = l;
+    const std::string trimmed = trimStringNewline(s);
+    renderSplitString(trimmed, i, j, k, flag);
+}
+
+std::vector<std::string> FontRenderer::listFormattedStringToWidth(const std::string& par1Str, int par2)
+{
+    const std::string wrapped = wrapFormattedStringToWidth(par1Str, par2);
+    std::vector<std::string> lines;
+    std::size_t start = 0;
+    for (std::size_t i = 0; i <= wrapped.size(); i++)
+    {
+        if (i == wrapped.size() || wrapped[i] == '\n')
+        {
+            lines.push_back(wrapped.substr(start, i - start));
+            start = i + 1;
+        }
+    }
+    // Java String.split drops trailing empty segments.
+    while (!lines.empty() && lines.back().empty())
+    {
+        lines.pop_back();
+    }
+    return lines;
+}
+
+std::string FontRenderer::wrapFormattedStringToWidth(const std::string& par1Str, int par2)
+{
+    const int var3 = sizeStringToWidth(par1Str, par2);
+
+    if (static_cast<int>(par1Str.size()) <= var3)
+    {
+        return par1Str;
+    }
+
+    const std::string var4 = par1Str.substr(0, static_cast<std::size_t>(var3));
+    const char var5 = par1Str[static_cast<std::size_t>(var3)];
+    const bool var6 = var5 == 32 || var5 == 10;
+    const std::string var7 = getFormatFromString(var4) + par1Str.substr(static_cast<std::size_t>(var3 + (var6 ? 1 : 0)));
+    return var4 + "\n" + wrapFormattedStringToWidth(var7, par2);
+}
+
+int FontRenderer::sizeStringToWidth(const std::string& par1Str, int par2)
+{
+    const int var3 = static_cast<int>(par1Str.size());
+    int var4 = 0;
+    int var5 = 0;
+    int var6 = -1;
+
+    bool var7 = false;
+    while (var5 < var3)
+    {
+        std::size_t advance = 1;
+        const int var8 = decodeUtf8At(par1Str, static_cast<std::size_t>(var5), &advance);
+        const int charLen = static_cast<int>(advance);
+
+        if (var8 == 10)
+        {
+            var6 = var5;
+            break;
+        }
+        else if (var8 == 167)
+        {
+            if (var5 < var3 - 1)
+            {
+                var5 += charLen;
+                std::size_t codeAdvance = 1;
+                const int var9 = decodeUtf8At(par1Str, static_cast<std::size_t>(var5), &codeAdvance);
+                const char codeChar = var9 >= 0 && var9 < 0x80 ? static_cast<char>(var9) : '\0';
+
+                if (var9 != 108 && var9 != 76)
+                {
+                    if (var9 == 114 || var9 == 82 || isFormatColor(codeChar))
+                    {
+                        var7 = false;
+                    }
+                }
+                else
+                {
+                    var7 = true;
+                }
+
+                var5 += static_cast<int>(codeAdvance);
+            }
+        }
+        else
+        {
+            if (var8 == 32)
+            {
+                var6 = var5;
+            }
+
+            var4 += getCharWidth(var8);
+
+            if (var7)
+            {
+                ++var4;
+            }
+
+            var5 += charLen;
+        }
+
+        if (var4 > par2)
+        {
+            break;
+        }
+    }
+
+    return var5 != var3 && var6 != -1 && var6 < var5 ? var6 : var5;
+}
+
+bool FontRenderer::isFormatColor(char par0)
+{
+    return par0 >= 48 && par0 <= 57 || par0 >= 97 && par0 <= 102 || par0 >= 65 && par0 <= 70;
+}
+
+bool FontRenderer::isFormatSpecial(char par0)
+{
+    return par0 >= 107 && par0 <= 111 || par0 >= 75 && par0 <= 79 || par0 == 114 || par0 == 82;
+}
+
+std::string FontRenderer::getFormatFromString(const std::string& par0Str)
+{
+    std::string var1;
+    const std::size_t var3 = par0Str.size();
+
+    for (std::size_t var2 = 0; var2 + 2 < var3; ++var2)
+    {
+        if (static_cast<unsigned char>(par0Str[var2]) != 0xC2 ||
+            static_cast<unsigned char>(par0Str[var2 + 1]) != 0xA7)
+        {
+            continue;
+        }
+
+        const char var4 = par0Str[var2 + 2];
+
+        if (isFormatColor(var4))
+        {
+            var1 = std::string("\xc2\xa7") + var4;
+        }
+        else if (isFormatSpecial(var4))
+        {
+            var1 = var1 + "\xc2\xa7" + var4;
+        }
+
+        var2 += 2;
+    }
+
+    return var1;
+}
+
+std::string FontRenderer::stripControlCodes(const std::string& s)
+{
+    std::string out;
+    out.reserve(s.size());
+    for (std::size_t i = 0; i < s.size();)
+    {
+        if (static_cast<unsigned char>(s[i]) == 0xC2 && i + 2 < s.size() &&
+            static_cast<unsigned char>(s[i + 1]) == 0xA7)
+        {
+            i += 3;
+            continue;
+        }
+        out.push_back(s[i]);
+        i++;
+    }
+    return out;
 }
 
 } // namespace RevisionEngine

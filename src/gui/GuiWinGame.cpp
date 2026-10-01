@@ -22,7 +22,7 @@ bool GuiWinGame::doesGuiPauseGame()
     return true;
 }
 
-void GuiWinGame::keyTyped(char, int key)
+void GuiWinGame::keyTyped(const std::string&, int key)
 {
     if (key == 1)
     {
@@ -176,7 +176,7 @@ void GuiWinGame::initGui()
 void GuiWinGame::func_41040_b(int, int, float partialTicks)
 {
     Tessellator* tessellator = &Tessellator::instance;
-    glBindTexture(3553, mc->renderEngine->getTexture("%blur%/gui/background.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("%blur%/gui/background.png"));
     tessellator->startDrawingQuads();
     tessellator->setColorRGBA_F(1.0f, 1.0f, 1.0f, 1.0f);
     float f1 = 0.0f - ((float)updateCounter + partialTicks) * 0.5f * field_41043_e;
@@ -214,7 +214,7 @@ void GuiWinGame::drawScreen(int mouseX, int mouseY, float partialTicks)
 
     glPushMatrix();
     glTranslatef(0.0f, f1, 0.0f);
-    glBindTexture(3553, mc->renderEngine->getTexture("/title/mclogo.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/title/mclogo.png"));
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     drawTexturedModalRect(k + 0, l + 0, 0, 0, 155, 44);
     drawTexturedModalRect(k + 155, l + 0, 0, 45, 155, 44);
@@ -253,7 +253,7 @@ void GuiWinGame::drawScreen(int mouseX, int mouseY, float partialTicks)
     fontRenderer->FONT_HEIGHT = 8;
     glPopMatrix();
 
-    glBindTexture(3553, mc->renderEngine->getTexture("%blur%/misc/vignette.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("%blur%/misc/vignette.png"));
     glEnable(3042);
     glBlendFunc(0, 769);
     tessellator->startDrawingQuads();

@@ -59,9 +59,12 @@ CraftingManager::CraftingManager()
     addRecipe(new ItemStack(Block::stairSingle, 3, 3), { RecipeObject("###"), RecipeObject('#', Block::cobblestone), });
     addRecipe(new ItemStack(Block::stairSingle, 3, 0), { RecipeObject("###"), RecipeObject('#', Block::stone), });
     addRecipe(new ItemStack(Block::stairSingle, 3, 1), { RecipeObject("###"), RecipeObject('#', Block::sandStone), });
-    addRecipe(new ItemStack(Block::stairSingle, 3, 2), { RecipeObject("###"), RecipeObject('#', Block::planks), });
     addRecipe(new ItemStack(Block::stairSingle, 3, 4), { RecipeObject("###"), RecipeObject('#', Block::brick), });
     addRecipe(new ItemStack(Block::stairSingle, 3, 5), { RecipeObject("###"), RecipeObject('#', Block::stoneBrick), });
+    addRecipe(new ItemStack(Block::woodSingleSlab, 6, 0), { RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 0)), });
+    addRecipe(new ItemStack(Block::woodSingleSlab, 6, 1), { RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 1)), });
+    addRecipe(new ItemStack(Block::woodSingleSlab, 6, 2), { RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 2)), });
+    addRecipe(new ItemStack(Block::woodenButton, 1), { RecipeObject("#"), RecipeObject('#', Block::planks), });
     addRecipe(new ItemStack(Block::ladder, 2), { RecipeObject("# #"), RecipeObject("###"), RecipeObject("# #"), RecipeObject('#', Item::stick), });
     addRecipe(new ItemStack(Item::doorWood, 1), { RecipeObject("##"), RecipeObject("##"), RecipeObject("##"), RecipeObject('#', Block::planks), });
     addRecipe(new ItemStack(Block::trapdoor, 2), { RecipeObject("###"), RecipeObject("###"), RecipeObject('#', Block::planks), });
@@ -69,7 +72,9 @@ CraftingManager::CraftingManager()
     addRecipe(new ItemStack(Item::sign, 1), { RecipeObject("###"), RecipeObject("###"), RecipeObject(" X "), RecipeObject('#', Block::planks), RecipeObject('X', Item::stick), });
     addRecipe(new ItemStack(Item::cake, 1), { RecipeObject("AAA"), RecipeObject("BEB"), RecipeObject("CCC"), RecipeObject('A', Item::bucketMilk), RecipeObject('B', Item::sugar), RecipeObject('C', Item::wheat), RecipeObject('E', Item::egg), });
     addRecipe(new ItemStack(Item::sugar, 1), { RecipeObject("#"), RecipeObject('#', Item::reed), });
-    addRecipe(new ItemStack(Block::planks, 4), { RecipeObject("#"), RecipeObject('#', Block::wood), });
+    addRecipe(new ItemStack(Block::planks, 4, 0), { RecipeObject("#"), RecipeObject('#', new ItemStack(Block::wood, 1, 0)), });
+    addRecipe(new ItemStack(Block::planks, 4, 1), { RecipeObject("#"), RecipeObject('#', new ItemStack(Block::wood, 1, 1)), });
+    addRecipe(new ItemStack(Block::planks, 4, 2), { RecipeObject("#"), RecipeObject('#', new ItemStack(Block::wood, 1, 2)), });
     addRecipe(new ItemStack(Item::stick, 4), { RecipeObject("#"), RecipeObject("#"), RecipeObject('#', Block::planks), });
     addRecipe(new ItemStack(Block::torchWood, 4), { RecipeObject("X"), RecipeObject("#"), RecipeObject('X', Item::coal), RecipeObject('#', Item::stick), });
     addRecipe(new ItemStack(Block::torchWood, 4), { RecipeObject("X"), RecipeObject("#"), RecipeObject('X', new ItemStack(Item::coal, 1, 1)), RecipeObject('#', Item::stick), });
@@ -88,7 +93,9 @@ CraftingManager::CraftingManager()
     addRecipe(new ItemStack(Item::bucketEmpty, 1), { RecipeObject("# #"), RecipeObject(" # "), RecipeObject('#', Item::ingotIron), });
     addRecipe(new ItemStack(Item::flintAndSteel, 1), { RecipeObject("A "), RecipeObject(" B"), RecipeObject('A', Item::ingotIron), RecipeObject('B', Item::flint), });
     addRecipe(new ItemStack(Item::bread, 1), { RecipeObject("###"), RecipeObject('#', Item::wheat), });
-    addRecipe(new ItemStack(Block::stairCompactPlanks, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', Block::planks), });
+    addRecipe(new ItemStack(Block::stairCompactPlanks, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 0)), });
+    addRecipe(new ItemStack(Block::stairsWoodSpruce, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 1)), });
+    addRecipe(new ItemStack(Block::stairsWoodBirch, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 2)), });
     addRecipe(new ItemStack(Item::fishingRod, 1), { RecipeObject("  #"), RecipeObject(" #X"), RecipeObject("# X"), RecipeObject('#', Item::stick), RecipeObject('X', Item::silk), });
     addRecipe(new ItemStack(Block::stairCompactCobblestone, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', Block::cobblestone), });
     addRecipe(new ItemStack(Block::stairsBrick, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', Block::brick), });

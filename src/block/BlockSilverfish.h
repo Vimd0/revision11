@@ -16,6 +16,7 @@ public:
 
     int getBlockTextureFromSideAndMetadata(int i, int j) override;
     int quantityDropped(RevisionEngine::util::Random& random) override;
+    void onBlockDestroyedByPlayer(World* world, int i, int j, int k, int l) override;
 
 protected:
     ItemStack* createStackedBlock(int i) override;

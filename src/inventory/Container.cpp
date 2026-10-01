@@ -62,7 +62,11 @@ bool Container::enchantItem(EntityPlayer* entityplayer, int i)
 
 Slot* Container::getSlot(int i)
 {
-    return inventorySlots[i];
+    if (i < 0 || i >= static_cast<int>(inventorySlots.size()))
+    {
+        return nullptr;
+    }
+    return inventorySlots[static_cast<std::size_t>(i)];
 }
 
 ItemStack* Container::transferStackInSlot(int i)
@@ -242,12 +246,19 @@ void Container::onCraftMatrixChanged(IInventory* iinventory)
 
 void Container::putStackInSlot(int i, ItemStack* itemstack)
 {
-    getSlot(i)->putStack(itemstack);
+    Slot* slot = getSlot(i);
+    if (slot != nullptr)
+    {
+        slot->putStack(itemstack);
+    }
 }
 
-void Container::putStacksInSlots(ItemStack* aitemstack[])
+void Container::putStacksInSlots(std::vector<ItemStack*>& aitemstack)
 {
-    for (size_t i = 0; i < inventorySlots.size(); i++)
+    // The count is a server-supplied short (Packet104WindowItems) and was never
+    // capped to the container size, so a chest could be told to fill 32767 slots.
+    const size_t count = aitemstack.size() < inventorySlots.size() ? aitemstack.size() : inventorySlots.size();
+    for (size_t i = 0; i < count; i++)
     {
         getSlot(static_cast<int>(i))->putStack(aitemstack[i]);
     }

@@ -33,6 +33,10 @@ public:
     bool attackEntityFrom(DamageSource* damagesource, int i) override;
     void onCollideWithPlayer(EntityPlayer* entityplayer) override;
 
+    bool combineItems(EntityItem* other);
+
+    void setAgeToCreativeDespawnTime();
+
 protected:
     bool canTriggerWalking() override;
     void dealFireDamage(int i) override;
@@ -41,8 +45,8 @@ protected:
     void writeEntityToNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound) override;
 
 private:
-    int field_803_e;
     int health;
+    void searchForOtherItemsNearby();
 };
 
 } // namespace RevisionEngine

@@ -2,6 +2,7 @@
 
 #include "GuiScreen.h"
 
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -11,6 +12,7 @@ namespace RevisionEngine
 
 class GuiButton;
 class GuiSlotServer;
+class LanServer;
 class ServerNBTStorage;
 
 class GuiMultiplayer : public GuiScreen
@@ -25,8 +27,18 @@ public:
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
     void deleteWorld(bool confirmed, int index) override;
 
+    static std::mutex& getLock();
+    static int getThreadsPending();
+    static void incrementThreadsPending();
+    static void decrementThreadsPending();
+    static void pollServer(ServerNBTStorage* servernbtstorage);
+    void joinServer(int index);
+    int getServerListSize() const;
+    int getLanServerCount() const;
+    std::string getLanAddress(int index) const;
+
 protected:
-    void keyTyped(char c, int keyCode) override;
+    void keyTyped(const std::string& c, int keyCode) override;
     void actionPerformed(GuiButton* button) override;
     void mouseClicked(int mouseX, int mouseY, int button) override;
 
@@ -34,15 +46,16 @@ private:
     void initGuiControls();
     void loadServerList();
     void saveServerList();
-    void joinServer(int index);
     void joinServer(ServerNBTStorage* server);
-    int parseIntWithDefault(const std::string& s, int defaultValue);
+    static int parseIntWithDefault(const std::string& s, int defaultValue);
     void drawTooltip(const std::string& text, int mouseX, int mouseY);
 
     GuiScreen* parentScreen;
     GuiSlotServer* serverSlotContainer;
-    std::vector<ServerNBTStorage*> serverList;
+    std::vector<std::shared_ptr<ServerNBTStorage>> serverList;
+    std::vector<std::shared_ptr<LanServer>> listofLanServers;
     int selectedServer;
+    int ticksOpened;
     GuiButton* buttonEdit;
     GuiButton* buttonSelect;
     GuiButton* buttonDelete;

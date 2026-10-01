@@ -1,5 +1,8 @@
 #include "stats/AchievementMap.h"
 
+#include "common/J_JdomParser.h"
+#include "common/J_JsonNode.h"
+#include "common/J_JsonRootNode.h"
 #include "common/StringTranslate.h"
 
 #include <cstdio>
@@ -51,45 +54,24 @@ int parseInt(const std::string& s)
     return static_cast<int>(v * sign);
 }
 
-std::vector<std::string> splitComma(const std::string& s)
-{
-    std::vector<std::string> parts;
-    std::size_t start = 0;
-    for (std::size_t k = 0; k <= s.size(); ++k)
-    {
-        if (k == s.size() || s[k] == ',')
-        {
-            parts.push_back(s.substr(start, k - start));
-            start = k + 1;
-        }
-    }
-    while (!parts.empty() && parts.back().empty())
-    {
-        parts.pop_back();
-    }
-    return parts;
-}
-
 } // namespace
 
 AchievementMap::AchievementMap()
 {
     try
     {
-        std::ifstream bufferedreader(StringTranslate::resourcePath("achievement/map.txt"), std::ios::binary);
-        std::string s;
-        while (std::getline(bufferedreader, s))
+        std::ifstream bufferedreader(StringTranslate::resourcePath("achievement/map.json"), std::ios::binary);
+        if (!bufferedreader)
         {
-            if (!s.empty() && s[s.size() - 1] == '\r')
-            {
-                s.erase(s.size() - 1);
-            }
-            const std::vector<std::string> as = splitComma(s);
-            if (as.size() < 2)
-            {
-                throw std::runtime_error("ArrayIndexOutOfBoundsException");
-            }
-            guidMap[parseInt(as[0])] = as[1];
+            throw std::runtime_error("FileNotFoundException");
+        }
+        std::string data((std::istreambuf_iterator<char>(bufferedreader)), std::istreambuf_iterator<char>());
+        J_JdomParser jdomparser;
+        J_JsonRootNode* j_jsonrootnode = jdomparser.parse(data);
+        const J_JsonObjectNodeList map = j_jsonrootnode->getFields();
+        for (const auto& entry : map)
+        {
+            guidMap[parseInt(entry.first)] = entry.second->getText();
         }
     }
     catch (const std::exception&)

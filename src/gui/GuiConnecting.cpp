@@ -1,37 +1,61 @@
 #include "GuiConnecting.h"
+
 #include "GuiButton.h"
+#include "GuiDisconnected.h"
 #include "GuiMainMenu.h"
 #include "renderer/FontRenderer.h"
 #include "common/StringTranslate.h"
 
 #include "client/Minecraft.h"
+#include "gui/ThreadConnectToServer.h"
+#include "network/NetClientHandler.h"
 
 #include <cstdio>
+#include <mutex>
 
 namespace RevisionEngine
 {
 
-GuiConnecting::GuiConnecting(client::Minecraft* minecraft, const std::string& host, int port)
-    : clientHandler(nullptr), cancelled(false), host(host), port(port)
+GuiConnecting::GuiConnecting(client::Minecraft* minecraft, const std::string& s, int i) : state(std::make_shared<GuiConnectingState>()), host(s), port(i)
 {
     this->mc = minecraft;
     std::fprintf(stdout, "Connecting to %s, %d\n", host.c_str(), port);
     minecraft->changeWorld1(nullptr);
 
-    // deferred: ThreadConnectToServer — networking not implemented yet.
-    // In Java, this starts: (new ThreadConnectToServer(this, minecraft, host, port)).start()
-    // which creates a NetClientHandler and transitions to GuiDownloadTerrain on success.
+    (new ThreadConnectToServer(minecraft, s, i, state))->start();
 }
 
 void GuiConnecting::updateScreen()
 {
-    if (clientHandler != nullptr)
+    NetClientHandler* handler = nullptr;
+    bool showError = false;
+    std::string error;
     {
-        // deferred: clientHandler->processReadPackets();
+        std::lock_guard<std::mutex> lock(state->mutex);
+        if (state->hasError)
+        {
+            state->hasError = false;
+            error = state->error;
+            state->error.clear();
+            showError = true;
+        }
+        else
+        {
+            handler = state->handler;
+        }
+    }
+    if (showError)
+    {
+        mc->displayGuiScreen(new GuiDisconnected(nullptr, "connect.failed", "disconnect.genericReason", { error }));
+        return;
+    }
+    if (handler != nullptr)
+    {
+        handler->processReadPackets();
     }
 }
 
-void GuiConnecting::keyTyped(char, int)
+void GuiConnecting::keyTyped(const std::string&, int)
 {
 }
 
@@ -47,10 +71,15 @@ void GuiConnecting::actionPerformed(GuiButton* guibutton)
 {
     if (guibutton->id == 0)
     {
-        cancelled = true;
-        if (clientHandler != nullptr)
+        NetClientHandler* handler = nullptr;
         {
-            // deferred: clientHandler->disconnect();
+            std::lock_guard<std::mutex> lock(state->mutex);
+            state->cancelled = true;
+            handler = state->handler;
+        }
+        if (handler != nullptr)
+        {
+            handler->disconnect();
         }
         mc->displayGuiScreen(new GuiMainMenu());
     }
@@ -60,7 +89,17 @@ void GuiConnecting::drawScreen(int mouseX, int mouseY, float partialTicks)
 {
     drawDefaultBackground();
     StringTranslate* stringtranslate = StringTranslate::getInstance();
-    if (clientHandler == nullptr)
+    NetClientHandler* handler = nullptr;
+    std::string authorization;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        handler = state->handler;
+        if (handler != nullptr)
+        {
+            authorization = handler->field_1209_a;
+        }
+    }
+    if (handler == nullptr)
     {
         drawCenteredString(fontRenderer, stringtranslate->translateKey("connect.connecting"),
             width / 2, height / 2 - 50, 0xffffff);
@@ -69,7 +108,7 @@ void GuiConnecting::drawScreen(int mouseX, int mouseY, float partialTicks)
     else
     {
         drawCenteredString(fontRenderer, stringtranslate->translateKey("connect.authorizing"), width / 2, height / 2 - 50, 0xffffff);
-        // deferred: drawCenteredString(fontRenderer, clientHandler->field_1209_a, ...);
+        drawCenteredString(fontRenderer, authorization, width / 2, height / 2 - 10, 0xffffff);
     }
     GuiScreen::drawScreen(mouseX, mouseY, partialTicks);
 }

@@ -18,6 +18,7 @@ namespace RevisionEngine
 class Block;
 class Enchantment;
 class Entity;
+class EntityItemFrame;
 class EntityLiving;
 class EntityPlayer;
 class Item;
@@ -63,6 +64,7 @@ public:
 
     static bool func_46154_a(ItemStack* itemstack, ItemStack* itemstack1);
     static bool areItemStacksEqual(ItemStack* itemstack, ItemStack* itemstack1);
+    static bool areItemStackTagsEqual(ItemStack* itemstack, ItemStack* itemstack1);
 
     bool isItemEqual(ItemStack* itemstack) const;
     static ItemStack* copyItemStack(ItemStack* itemstack);
@@ -85,6 +87,7 @@ public:
     void useItemOnEntity(EntityLiving* entityliving);
     void updateAnimation(World* world, Entity* entity, int i, bool flag);
     void onCrafting(World* world, EntityPlayer* entityplayer);
+    void onCrafting(World* world, EntityPlayer* entityplayer, int i);
     void onPlayerStoppedUsing(World* world, EntityPlayer* entityplayer, int i);
 
     bool hasTagCompound() const;
@@ -93,17 +96,24 @@ public:
     void setTagCompound(nbt::NBTTagCompound* nbttagcompound);
 
     bool func_40713_r() const;
+    bool hasDisplayName() const;
+    std::string getDisplayName() const;
     std::vector<std::string> getItemNameandInformation() const;
     EnumRarity func_40707_s() const;
     bool isItemEnchantable() const;
     void addEnchantment(Enchantment* enchantment, int i);
     bool isItemEnchanted() const;
 
+    EntityItemFrame* getItemFrame() const;
+    void setItemFrame(EntityItemFrame* frame);
+    bool isOnItemFrame() const;
+
 private:
     ItemStack();
     bool isItemStackEqual(ItemStack* itemstack) const;
 
     int itemDamage;
+    EntityItemFrame* itemFrame;
 };
 
 } // namespace RevisionEngine

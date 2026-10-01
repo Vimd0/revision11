@@ -21,4 +21,18 @@ const std::array<int, 4>& ItemArmor::getMaxDamageArray()
     return maxDamageArray;
 }
 
+int ItemArmor::func_94602_b(int armorType)
+{
+    switch (armorType)
+    {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            return 9 * 16 + armorType;
+        default:
+            return -1;
+    }
+}
+
 } // namespace RevisionEngine

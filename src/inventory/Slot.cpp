@@ -15,6 +15,30 @@ void Slot::onPickupFromSlot(ItemStack* itemstack)
     onSlotChanged();
 }
 
+void Slot::onSlotChange(ItemStack* itemstack, ItemStack* itemstack1)
+{
+    if (itemstack != nullptr && itemstack1 != nullptr && itemstack->itemID == itemstack1->itemID)
+    {
+        const int i = itemstack1->stackSize - itemstack->stackSize;
+
+        if (i > 0)
+        {
+            onCrafting(itemstack, i);
+        }
+    }
+}
+
+void Slot::onCrafting(ItemStack* itemstack, int i)
+{
+    (void)itemstack;
+    (void)i;
+}
+
+void Slot::onCrafting(ItemStack* itemstack)
+{
+    (void)itemstack;
+}
+
 bool Slot::isItemValid(ItemStack* itemstack)
 {
     (void)itemstack;

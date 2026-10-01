@@ -3,6 +3,7 @@
 #include "util/Random.h"
 
 #include <string>
+#include <vector>
 
 namespace RevisionEngine::util
 {
@@ -13,6 +14,7 @@ namespace RevisionEngine
 {
 
 class RenderEngine;
+class Tessellator;
 
 class FontRenderer
 {
@@ -23,35 +25,70 @@ public:
 
     FontRenderer(util::GameSettings* gamesettings, const std::string& s, RenderEngine* renderengine, bool flag);
 
-    void drawStringWithShadow(const std::string& s, int i, int j, int k);
-    void drawString(const std::string& s, int i, int j, int k);
+    int drawStringWithShadow(const std::string& s, int i, int j, int k);
+    int drawString(const std::string& s, int i, int j, int k);
+    int drawString(const std::string& s, int i, int j, int k, bool shadow);
     int getStringWidth(const std::string& s);
+    int getCharWidth(int c);
+    std::string trimStringToWidth(const std::string& s, int width);
+    std::string trimStringToWidth(const std::string& s, int width, bool reverse);
     void drawSplitString(const std::string& s, int i, int j, int k, int l);
-    void func_40609_a(const std::string& s, int i, int j, int k, int l, bool flag);
     int splitStringWidth(const std::string& s, int i);
+    std::vector<std::string> listFormattedStringToWidth(const std::string& s, int width);
+
+    static std::string stripControlCodes(const std::string& s);
+
+    void func_40609_a(const std::string& s, int i, int j, int k, int l, bool flag);
+
+    void setUnicodeFlag(bool flag);
+    bool getUnicodeFlag() const;
+    void setBidiFlag(bool flag);
+    bool getBidiFlag() const;
     void func_44032_a(bool flag);
     void func_46123_b(bool flag);
 
 private:
-    int charWidth[512];
-    signed char field_44036_e[0x10000] {};
-    int field_44034_f[256] {};
-    int field_44035_g[32] {};
-    int field_44038_h;
-    RenderEngine* field_44039_i;
-    float field_46126_j;
-    float field_46127_k;
-    bool field_44037_j;
-    bool field_46125_m;
+    int charWidth[256] {};
+    unsigned char glyphWidth[0x10000] {};
+    int colorCode[32] {};
+    std::string fontTexturePath;
+    int glyphTextureName[256] {};
+    RenderEngine* renderEngine;
+    float posX;
+    float posY;
+    bool unicodeFlag;
+    bool bidiFlag;
+    float red;
+    float green;
+    float blue;
+    float alpha;
+    int textColor;
+    bool randomStyle;
+    bool boldStyle;
+    bool italicStyle;
+    bool underlineStyle;
+    bool strikethroughStyle;
 
-    void func_44031_a(int i);
-    void func_44030_b(int i);
-    void func_44033_a(int c);
-    std::string func_46121_b(const std::string& s);
-    void func_44029_a(const std::string& s, bool flag);
-    void renderString(const std::string& s, int i, int j, int k, bool flag);
-    void func_46124_b(const std::string& s, int i, int j, int k, int l);
-    void func_46122_b(const std::string& s, int i, int j, int k, int l, bool flag);
+    void readFontData();
+    void readFontTexture(const std::string& s);
+    void readGlyphSizes();
+    float renderCharAtPos(int asciiIndex, int c, bool italic);
+    float renderDefaultChar(int index, bool italic);
+    void loadGlyphTexture(int page);
+    float renderUnicodeChar(int c, bool italic);
+    void resetStyles();
+    void renderStringAtPos(const std::string& s, bool shadow);
+    int renderStringAligned(const std::string& s, int x, int y, int width, int color, bool shadow);
+    int renderString(const std::string& s, int x, int y, int color, bool shadow);
+    std::string bidiReorder(const std::string& s);
+    std::string trimStringNewline(const std::string& s);
+    void renderSplitString(const std::string& s, int x, int y, int width, bool shadow);
+    std::string wrapFormattedStringToWidth(const std::string& s, int width);
+    int sizeStringToWidth(const std::string& s, int width);
+
+    static bool isFormatColor(char c);
+    static bool isFormatSpecial(char c);
+    static std::string getFormatFromString(const std::string& s);
 };
 
 } // namespace RevisionEngine

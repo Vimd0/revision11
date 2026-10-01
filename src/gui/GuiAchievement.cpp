@@ -94,7 +94,7 @@ void GuiAchievement::updateAchievementWindow()
     int k = theGame->renderEngine->getTexture("/achievement/bg.png");
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glEnable(3553);
-    glBindTexture(3553, k);
+    theGame->renderEngine->bindTexture(k);
     glDisable(2896);
     drawTexturedModalRect(i, j, 96, 202, 160, 32);
     if (haveAchiement)

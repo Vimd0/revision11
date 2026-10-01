@@ -17,6 +17,7 @@ class EntityEnderPearl : public EntityThrowable
 public:
     EntityEnderPearl(World* world);
     EntityEnderPearl(World* world, EntityLiving* entityliving);
+    EntityEnderPearl(World* world, double x, double y, double z);
 
     const std::string getEntityString() override;
     std::string getEntityTexture() override;

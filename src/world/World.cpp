@@ -31,9 +31,12 @@
 #include "tileentity/TileEntity.h"
 #include "common/WeightedRandom.h"
 #include "common/WeightedRandomChoice.h"
+#include "common/WeightedRandomChestContent.h"
 #include "world/WorldChunkManager.h"
+#include "world/ChunkProviderClient.h"
 #include "world/WorldInfo.h"
 #include "world/WorldProvider.h"
+#include "world/WorldGeneratorBonusChest.h"
 #include "world/WorldSavedData.h"
 #include "world/WorldSettings.h"
 #include "nbt/NBTTagCompound.h"
@@ -203,9 +206,43 @@ World::World(ISaveHandler* isavehandler, const std::string& s, WorldSettings* wo
     if (flag)
     {
         getInitialSpawnLocation();
+        // Bonus chest (1.5.2): only when creating a brand-new world with the
+        // flag set — loading an existing save never regenerates it.
+        if (worldsettings != nullptr && worldsettings->isBonusChestEnabled())
+        {
+            createBonusChest();
+        }
+        saveLevel();
     }
     calculateInitialSkylight();
     calculateInitialWeather();
+}
+
+void World::createBonusChest()
+{
+    static std::vector<WeightedRandomChestContent*> content = {
+        new WeightedRandomChestContent(280, 0, 1, 3, 10),
+        new WeightedRandomChestContent(5, 0, 1, 3, 10),
+        new WeightedRandomChestContent(17, 0, 1, 3, 10),
+        new WeightedRandomChestContent(275, 0, 1, 1, 3),
+        new WeightedRandomChestContent(271, 0, 1, 1, 5),
+        new WeightedRandomChestContent(274, 0, 1, 1, 3),
+        new WeightedRandomChestContent(270, 0, 1, 1, 5),
+        new WeightedRandomChestContent(260, 0, 2, 3, 5),
+        new WeightedRandomChestContent(297, 0, 2, 3, 3),
+    };
+
+    WorldGeneratorBonusChest generator(content, 10);
+    for (int attempt = 0; attempt < 10; attempt++)
+    {
+        const int x = worldInfo->getSpawnX() + rand->nextInt(6) - rand->nextInt(6);
+        const int z = worldInfo->getSpawnZ() + rand->nextInt(6) - rand->nextInt(6);
+        const int y = getTopSolidOrLiquidBlock(x, z) + 1;
+        if (generator.generate(this, *rand, x, y, z))
+        {
+            break;
+        }
+    }
 }
 
 World::~World()
@@ -404,6 +441,16 @@ int World::getBlockId(int i, int j, int k)
 bool World::isAirBlock(int i, int j, int k)
 {
     return getBlockId(i, j, k) == 0;
+}
+
+bool World::doesBlockHaveSolidTopSurface(int i, int j, int k)
+{
+    if (isBlockNormalCube(i, j, k))
+    {
+        return true;
+    }
+    const int id = getBlockId(i, j, k);
+    return id != 0 && Block::blocksList[id] != nullptr && Block::blocksList[id]->blockMaterial == Material::ground;
 }
 
 bool World::blockExists(int i, int j, int k)
@@ -693,7 +740,7 @@ int World::getBlockLightValue_do(int i, int j, int k, bool flag)
     if (flag)
     {
         int l = getBlockId(i, j, k);
-        if (l == Block::stairSingle->blockID || l == Block::tilledField->blockID || l == Block::stairCompactCobblestone->blockID || l == Block::stairCompactPlanks->blockID)
+        if (l == Block::stairSingle->blockID || l == Block::tilledField->blockID || l == Block::stairCompactCobblestone->blockID || l == Block::stairCompactPlanks->blockID || l == Block::stairsWoodSpruce->blockID || l == Block::stairsWoodBirch->blockID)
         {
             int i1 = getBlockLightValue_do(i, j + 1, k, false);
             int j1 = getBlockLightValue_do(i + 1, j, k, false);
@@ -1412,7 +1459,7 @@ int World::getTopSolidOrLiquidBlock(int i, int j)
 float World::getStarBrightness(float f)
 {
     float f1 = getCelestialAngle(f);
-    float f2 = 1.0f - (MathHelper::cos(f1 * 3.141593f * 2.0f) * 2.0f + 0.75f);
+    float f2 = 1.0f - (MathHelper::cos(f1 * 3.141593f * 2.0f) * 2.0f + 0.25f);
     if (f2 < 0.0f)
     {
         f2 = 0.0f;
@@ -2106,16 +2153,18 @@ void World::scheduleEntityDeletion(Entity* entity)
     {
         return;
     }
-    // Dedupe: a dead entity can be observed by several removal paths (dead
-    // near a chunk unload, chunk reload re-adding it). Only the first schedule owns the eventual delete.
+
+    if (dynamic_cast<EntityPlayer*>(entity) != nullptr)
+    {
+        return;
+    }
+
     if (!pendingDeleteSet.insert(entity).second)
     {
         return;
     }
     pendingEntityDeletions.push_back(PendingEntityDelete{entity, tickCounter});
-    // Detach from this chunk's entity bucket now, so a chunk unload/reload
-    // cycle can never re-add the pointer into loadedEntityList after the
-    // grace period frees it. chunkExists guards against spawning a chunk.
+
     if (chunkExists(entity->chunkCoordX, entity->chunkCoordZ))
     {
         Chunk* chunk = getChunkFromChunkCoords(entity->chunkCoordX, entity->chunkCoordZ);
@@ -2141,8 +2190,6 @@ void World::sweepPendingEntityDeletions()
             return false;
         }
         Entity* entity = pending.entity;
-        // Scrub every world-owned list before freeing (a late re-add from a
-        // chunk reload is harmless here but must not survive the delete).
         loadedEntityList.erase(std::remove(loadedEntityList.begin(), loadedEntityList.end(), entity), loadedEntityList.end());
         weatherEffects.erase(std::remove(weatherEffects.begin(), weatherEffects.end(), entity), weatherEffects.end());
         unloadedEntityList.erase(std::remove(unloadedEntityList.begin(), unloadedEntityList.end(), entity), unloadedEntityList.end());
@@ -2154,9 +2201,20 @@ void World::sweepPendingEntityDeletions()
                 chunk->removeEntity(entity);
             }
         }
-        // setEntityDead drops any riding links and removes the entity from
-        // playerEntities, so the freed pointer is never consulted again.
-        setEntityDead(entity);
+        if (entity->riddenByEntity != nullptr)
+        {
+            entity->riddenByEntity->mountEntity(nullptr);
+        }
+        if (entity->ridingEntity != nullptr)
+        {
+            entity->mountEntity(nullptr);
+        }
+        EntityPlayer* player = dynamic_cast<EntityPlayer*>(entity);
+        if (player != nullptr)
+        {
+            playerEntities.erase(std::remove(playerEntities.begin(), playerEntities.end(), player), playerEntities.end());
+            updateAllPlayersSleepingFlag();
+        }
         delete entity;
         pendingDeleteSet.erase(entity);
         return true;
@@ -2265,13 +2323,27 @@ void World::tick()
     {
         skylightSubtracted = i;
     }
-    std::int64_t l1 = worldInfo->getWorldTime() + 1L;
-    if (l1 % (std::int64_t)autosavePeriod == 0L)
+    // /gamerule doDaylightCycle=false freezes the day/night clock (1.5.2).
+    if (worldInfo->getGameRules()->getGameRuleBooleanValue("doDaylightCycle"))
     {
-        Profiler::endStartSection("save");
-        saveWorld(false, nullptr);
+        std::int64_t l1 = worldInfo->getWorldTime() + 1L;
+        if (l1 % (std::int64_t)autosavePeriod == 0L && !canNotSave)
+        {
+            Profiler::endStartSection("save");
+            saveWorld(false, nullptr);
+        }
+        worldInfo->setWorldTime(l1);
     }
-    worldInfo->setWorldTime(l1);
+    else
+    {
+        // Autosave still runs while the clock is frozen.
+        std::int64_t now = worldInfo->getWorldTime();
+        if (now % (std::int64_t)autosavePeriod == 0L && !canNotSave)
+        {
+            Profiler::endStartSection("save");
+            saveWorld(false, nullptr);
+        }
+    }
     Profiler::endStartSection("tickPending");
     tickUpdates(false);
     Profiler::endStartSection("tickTiles");
@@ -3526,6 +3598,32 @@ ChunkPosition* World::func_40477_b(const std::string& s, int i, int j, int k)
 double World::func_46068_G()
 {
     return worldInfo->func_46133_t() != EnumWorldType::FLAT ? 63.0 : 0.0;
+}
+
+WorldChunkManager* World::getWorldChunkManager() const
+{
+    return worldProvider != nullptr ? worldProvider->worldChunkMgr : nullptr;
+}
+
+void World::setBiomeIds(int chunkX, int chunkZ, const std::uint8_t* ids, int count)
+{
+    WorldChunkManager* mgr = getWorldChunkManager();
+    if (mgr != nullptr)
+    {
+        mgr->setBiomeIds(chunkX, chunkZ, ids, count);
+    }
+}
+
+int World::getLoadedChunkCount() const
+{
+    const ChunkProviderClient* clientProvider = dynamic_cast<const ChunkProviderClient*>(chunkProvider);
+    return clientProvider != nullptr ? clientProvider->loadedChunkCount() : -1;
+}
+
+BiomeGenBase* World::getBiomeCacheBiome(int x, int z) const
+{
+    WorldChunkManager* mgr = getWorldChunkManager();
+    return mgr != nullptr ? mgr->getBiomeGenAt(x, z) : nullptr;
 }
 
 } // namespace RevisionEngine

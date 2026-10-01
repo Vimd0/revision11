@@ -17,6 +17,8 @@ public:
 
     static const std::array<int, 4>& getMaxDamageArray();
 
+    static int func_94602_b(int armorType);
+
     const int armorType;
     const int damageReduceAmount;
     const int renderIndex;

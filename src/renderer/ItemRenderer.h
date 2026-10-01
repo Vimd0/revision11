@@ -10,15 +10,20 @@ class Minecraft;
 namespace RevisionEngine
 {
 
+class Block;
 class EntityLiving;
 class ItemStack;
 class MapItemRenderer;
+class RenderEngine;
 class Tessellator;
 
 class ItemRenderer
 {
 public:
     ItemRenderer(client::Minecraft* minecraft);
+
+    static void renderItemIn2D(Tessellator& tessellator, float u0, float v0, float u1, float v1, int sheetWidth, int sheetHeight, float thickness);
+    static void renderGlintBox(RenderEngine* renderengine, RenderBlocks* renderblocks, Block* block, int damage);
 
     void renderItem(EntityLiving* entityliving, ItemStack* itemstack, int i);
     void renderItemInFirstPerson(float f);
@@ -36,7 +41,6 @@ public:
     MapItemRenderer* mapItemRenderer;
 
 private:
-    void func_40686_a(Tessellator& tessellator, float f, float f1, float f2, float f3);
     void renderInsideOfBlock(float f, int i);
     void renderWarpedTextureOverlay(float f);
     void renderFireInFirstPerson(float f);

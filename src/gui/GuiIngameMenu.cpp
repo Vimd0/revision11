@@ -5,6 +5,7 @@
 #include "GuiButton.h"
 #include "GuiMainMenu.h"
 #include "GuiOptions.h"
+#include "GuiShareToLan.h"
 #include "GuiStats.h"
 #include "util/MathHelper.h"
 #include "common/StatCollector.h"
@@ -32,9 +33,11 @@ void GuiIngameMenu::initGui()
         controlList.back()->displayString = StatCollector::translateToLocal("menu.disconnect");
     }
     controlList.push_back(new GuiButton(4, width / 2 - 100, height / 4 + 24 + offset, StatCollector::translateToLocal("menu.returnToGame")));
-    controlList.push_back(new GuiButton(0, width / 2 - 100, height / 4 + 96 + offset, StatCollector::translateToLocal("menu.options")));
+    controlList.push_back(new GuiButton(0, width / 2 - 100, height / 4 + 96 + offset, 98, 20, StatCollector::translateToLocal("menu.options")));
     controlList.push_back(new GuiButton(5, width / 2 - 100, height / 4 + 48 + offset, 98, 20, StatCollector::translateToLocal("gui.achievements")));
     controlList.push_back(new GuiButton(6, width / 2 + 2, height / 4 + 48 + offset, 98, 20, StatCollector::translateToLocal("gui.stats")));
+    controlList.push_back(new GuiButton(7, width / 2 + 2, height / 4 + 96 + offset, 98, 20, StatCollector::translateToLocal("menu.shareToLan")));
+    controlList.back()->enabled = !mc->isMultiplayerWorld() && !mc->isIntegratedServerRunning();
 }
 
 void GuiIngameMenu::actionPerformed(GuiButton* guibutton)
@@ -65,6 +68,10 @@ void GuiIngameMenu::actionPerformed(GuiButton* guibutton)
     if (guibutton->id == 6)
     {
         mc->displayGuiScreen(new GuiStats(this, mc->statFileWriter));
+    }
+    if (guibutton->id == 7)
+    {
+        mc->displayGuiScreen(new GuiShareToLan(this));
     }
 }
 

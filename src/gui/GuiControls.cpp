@@ -70,7 +70,7 @@ void GuiControls::mouseClicked(int mouseX, int mouseY, int button)
     }
 }
 
-void GuiControls::keyTyped(char c, int keyCode)
+void GuiControls::keyTyped(const std::string& c, int keyCode)
 {
     if (buttonId >= 0)
     {

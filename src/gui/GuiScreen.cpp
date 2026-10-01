@@ -40,7 +40,7 @@ void GuiScreen::drawScreen(int mouseX, int mouseY, float)
     }
 }
 
-void GuiScreen::keyTyped(char, int keyCode)
+void GuiScreen::keyTyped(const std::string&, int keyCode)
 {
     if (keyCode == 1)
     {
@@ -57,6 +57,11 @@ std::string GuiScreen::getClipboardString()
         return "";
     }
     return std::string(text);
+}
+
+void GuiScreen::setClipboardString(const std::string& s)
+{
+    SDL_SetClipboardText(s.c_str());
 }
 
 void GuiScreen::mouseClicked(int mouseX, int mouseY, int button)
@@ -162,7 +167,7 @@ void GuiScreen::drawBackground(int tint)
     glDisable(2912);
 
     Tessellator& tessellator = Tessellator::instance;
-    glBindTexture(3553, mc->renderEngine->getTexture("/gui/background.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/background.png"));
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 
     float f = 32.0f;
@@ -181,6 +186,10 @@ bool GuiScreen::doesGuiPauseGame()
 }
 
 void GuiScreen::deleteWorld(bool, int)
+{
+}
+
+void GuiScreen::confirmClicked(bool, int)
 {
 }
 

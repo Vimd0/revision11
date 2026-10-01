@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -89,10 +89,11 @@
       <AdditionalIncludeDirectories>$(ProjectDir)..\..\src;$(ProjectDir)..\..\external\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
+      <ApplicationIcon>..\..\resource\icon\icon1.ico</ApplicationIcon>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\Win32;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -117,6 +118,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\soft_oal.dll" "$(OutDir)"</Co
       <AdditionalIncludeDirectories>$(ProjectDir)..\..\src;$(ProjectDir)..\..\external\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
+      <ApplicationIcon>..\..\resource\icon\icon1.ico</ApplicationIcon>
       <SubSystem>Windows</SubSystem>
       <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
@@ -124,7 +126,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\soft_oal.dll" "$(OutDir)"</Co
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\Win32;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -144,10 +146,11 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\soft_oal.dll" "$(OutDir)"</Co
       <AdditionalIncludeDirectories>$(ProjectDir)..\..\src;$(ProjectDir)..\..\external\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
+      <ApplicationIcon>..\..\resource\icon\icon1.ico</ApplicationIcon>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -172,6 +175,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
       <AdditionalIncludeDirectories>$(ProjectDir)..\..\src;$(ProjectDir)..\..\external\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
+      <ApplicationIcon>..\..\resource\icon\icon1.ico</ApplicationIcon>
       <SubSystem>Windows</SubSystem>
       <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
@@ -179,7 +183,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -202,10 +206,11 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
       <AdditionalOptions>/fsanitize=address %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
+      <ApplicationIcon>..\..\resource\icon\icon1.ico</ApplicationIcon>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 /fsanitize=address %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -215,22 +220,122 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-<ClCompile Include="..\..\src\item\ItemAxe.cpp" />
-<ClCompile Include="..\..\src\item\ItemBlock.cpp" />
-<ClCompile Include="..\..\src\item\ItemCloth.cpp" />
-<ClCompile Include="..\..\src\item\ItemColored.cpp" />
-<ClCompile Include="..\..\src\item\ItemLeaves.cpp" />
-<ClCompile Include="..\..\src\item\ItemLilyPad.cpp" />
-<ClCompile Include="..\..\src\item\ItemMetadata.cpp" />
-<ClCompile Include="..\..\src\item\ItemPickaxe.cpp" />
-<ClCompile Include="..\..\src\item\ItemPiston.cpp" />
-<ClCompile Include="..\..\src\item\ItemSapling.cpp" />
-<ClCompile Include="..\..\src\item\ItemSlab.cpp" />
-<ClCompile Include="..\..\src\item\ItemSpade.cpp" />
+  
+    <ClCompile Include="..\..\src\command\CommandBase.cpp" />
+    <ClCompile Include="..\..\src\command\PlayerSelector.cpp" />
+    <ClCompile Include="..\..\src\command\CommandGameMode.cpp" />
+    <ClCompile Include="..\..\src\command\CommandGameRule.cpp" />
+    <ClCompile Include="..\..\src\command\CommandGive.cpp" />
+    <ClCompile Include="..\..\src\command\CommandHandler.cpp" />
+    <ClCompile Include="..\..\src\command\CommandHelp.cpp" />
+    <ClCompile Include="..\..\src\command\CommandKill.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerEmote.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerList.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerKick.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerSay.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerStop.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerSave.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerTp.cpp" />
+    <ClCompile Include="..\..\src\command\CommandClearInventory.cpp" />
+    <ClCompile Include="..\..\src\command\CommandDifficulty.cpp" />
+    <ClCompile Include="..\..\src\command\CommandDebug.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerAdmin.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerTestFor.cpp" />
+    <ClCompile Include="..\..\src\command\CommandEffect.cpp" />
+    <ClCompile Include="..\..\src\command\CommandEnchant.cpp" />
+    <ClCompile Include="..\..\src\command\CommandSetSpawnpoint.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerMessage.cpp" />
+    <ClCompile Include="..\..\src\command\CommandServerPublishLocal.cpp" />
+    <ClCompile Include="..\..\src\command\CommandShowSeed.cpp" />
+    <ClCompile Include="..\..\src\command\CommandTime.cpp" />
+    <ClCompile Include="..\..\src\command\CommandWeather.cpp" />
+    <ClCompile Include="..\..\src\command\CommandXP.cpp" />
+    <ClCompile Include="..\..\src\command\GameRules.cpp" />
+    <ClCompile Include="..\..\src\command\ServerCommandManager.cpp" />
+    <ClCompile Include="..\..\src\common\WeightedRandomChestContent.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGeneratorBonusChest.cpp" />
     <ClCompile Include="..\..\src\main.cpp" />
     <ClCompile Include="..\..\src\client\Minecraft.cpp" />
     <ClCompile Include="..\..\src\platform\GL.cpp" />
     <ClCompile Include="..\..\src\platform\Window.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityClientPlayerMP.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityOtherPlayerMP.cpp" />
+    <ClCompile Include="..\..\src\entity\PlayerControllerMP.cpp" />
+    <ClCompile Include="..\..\src\gui\ThreadConnectToServer.cpp" />
+    <ClCompile Include="..\..\src\gui\ThreadPollServers.cpp" />
+    <ClCompile Include="..\..\src\network\DataStream.cpp" />
+    <ClCompile Include="..\..\src\network\NetClientHandler.cpp" />
+    <ClCompile Include="..\..\src\network\NetHandler.cpp" />
+    <ClCompile Include="..\..\src\network\NetworkManager.cpp" />
+    <ClCompile Include="..\..\src\network\Packet.cpp" />
+    <ClCompile Include="..\..\src\network\Packet0KeepAlive.cpp" />
+    <ClCompile Include="..\..\src\network\Packet100OpenWindow.cpp" />
+    <ClCompile Include="..\..\src\network\Packet101CloseWindow.cpp" />
+    <ClCompile Include="..\..\src\network\Packet102WindowClick.cpp" />
+    <ClCompile Include="..\..\src\network\Packet103SetSlot.cpp" />
+    <ClCompile Include="..\..\src\network\Packet104WindowItems.cpp" />
+    <ClCompile Include="..\..\src\network\Packet105UpdateProgressbar.cpp" />
+    <ClCompile Include="..\..\src\network\Packet106Transaction.cpp" />
+    <ClCompile Include="..\..\src\network\Packet107CreativeSetSlot.cpp" />
+    <ClCompile Include="..\..\src\network\Packet108EnchantItem.cpp" />
+    <ClCompile Include="..\..\src\network\Packet10Flying.cpp" />
+    <ClCompile Include="..\..\src\network\Packet11PlayerPosition.cpp" />
+    <ClCompile Include="..\..\src\network\Packet12PlayerLook.cpp" />
+    <ClCompile Include="..\..\src\network\Packet130UpdateSign.cpp" />
+    <ClCompile Include="..\..\src\network\Packet131MapData.cpp" />
+    <ClCompile Include="..\..\src\network\Packet13PlayerLookMove.cpp" />
+    <ClCompile Include="..\..\src\network\Packet14BlockDig.cpp" />
+    <ClCompile Include="..\..\src\network\Packet15Place.cpp" />
+    <ClCompile Include="..\..\src\network\Packet16BlockItemSwitch.cpp" />
+    <ClCompile Include="..\..\src\network\Packet17Sleep.cpp" />
+    <ClCompile Include="..\..\src\network\Packet18Animation.cpp" />
+    <ClCompile Include="..\..\src\network\Packet19EntityAction.cpp" />
+    <ClCompile Include="..\..\src\network\Packet1Login.cpp" />
+    <ClCompile Include="..\..\src\network\Packet200Statistic.cpp" />
+    <ClCompile Include="..\..\src\network\Packet201PlayerInfo.cpp" />
+    <ClCompile Include="..\..\src\network\Packet20NamedEntitySpawn.cpp" />
+    <ClCompile Include="..\..\src\network\Packet21PickupSpawn.cpp" />
+    <ClCompile Include="..\..\src\network\Packet22Collect.cpp" />
+    <ClCompile Include="..\..\src\network\Packet23VehicleSpawn.cpp" />
+    <ClCompile Include="..\..\src\network\Packet24MobSpawn.cpp" />
+    <ClCompile Include="..\..\src\network\Packet250CustomPayload.cpp" />
+    <ClCompile Include="..\..\src\network\Packet254ServerPing.cpp" />
+    <ClCompile Include="..\..\src\network\Packet255KickDisconnect.cpp" />
+    <ClCompile Include="..\..\src\network\Packet25EntityPainting.cpp" />
+    <ClCompile Include="..\..\src\network\Packet26EntityExpOrb.cpp" />
+    <ClCompile Include="..\..\src\network\Packet28EntityVelocity.cpp" />
+    <ClCompile Include="..\..\src\network\Packet29DestroyEntity.cpp" />
+    <ClCompile Include="..\..\src\network\Packet2Handshake.cpp" />
+    <ClCompile Include="..\..\src\network\Packet30Entity.cpp" />
+    <ClCompile Include="..\..\src\network\Packet31RelEntityMove.cpp" />
+    <ClCompile Include="..\..\src\network\Packet32EntityLook.cpp" />
+    <ClCompile Include="..\..\src\network\Packet33RelEntityMoveLook.cpp" />
+    <ClCompile Include="..\..\src\network\Packet34EntityTeleport.cpp" />
+    <ClCompile Include="..\..\src\network\Packet38EntityStatus.cpp" />
+    <ClCompile Include="..\..\src\network\Packet39AttachEntity.cpp" />
+    <ClCompile Include="..\..\src\network\Packet3Chat.cpp" />
+    <ClCompile Include="..\..\src\network\Packet40EntityMetadata.cpp" />
+    <ClCompile Include="..\..\src\network\Packet41EntityEffect.cpp" />
+    <ClCompile Include="..\..\src\network\Packet42RemoveEntityEffect.cpp" />
+    <ClCompile Include="..\..\src\network\Packet43Experience.cpp" />
+    <ClCompile Include="..\..\src\network\Packet4UpdateTime.cpp" />
+    <ClCompile Include="..\..\src\network\Packet50PreChunk.cpp" />
+    <ClCompile Include="..\..\src\network\Packet51MapChunk.cpp" />
+    <ClCompile Include="..\..\src\network\Packet52MultiBlockChange.cpp" />
+    <ClCompile Include="..\..\src\network\Packet53BlockChange.cpp" />
+    <ClCompile Include="..\..\src\network\Packet54PlayNoteBlock.cpp" />
+    <ClCompile Include="..\..\src\network\Packet5PlayerInventory.cpp" />
+    <ClCompile Include="..\..\src\network\Packet60Explosion.cpp" />
+    <ClCompile Include="..\..\src\network\Packet61DoorChange.cpp" />
+    <ClCompile Include="..\..\src\network\Packet6SpawnPosition.cpp" />
+    <ClCompile Include="..\..\src\network\Packet70Bed.cpp" />
+    <ClCompile Include="..\..\src\network\Packet71Weather.cpp" />
+    <ClCompile Include="..\..\src\network\Packet7UseEntity.cpp" />
+    <ClCompile Include="..\..\src\network\Packet8UpdateHealth.cpp" />
+    <ClCompile Include="..\..\src\network\Packet9Respawn.cpp" />
+    <ClCompile Include="..\..\src\network\Socket.cpp" />
+    <ClCompile Include="..\..\src\world\SaveHandlerMP.cpp" />
+    <ClCompile Include="..\..\src\world\WorldClient.cpp" />
     <ClCompile Include="..\..\src\util\AxisAlignedBB.cpp" />
     <ClCompile Include="..\..\src\util\ColorizerFoliage.cpp" />
     <ClCompile Include="..\..\src\util\ColorizerGrass.cpp" />
@@ -250,7 +355,17 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\util\Vec3D.cpp" />
     <ClCompile Include="..\..\src\nbt\CompressedStreamTools.cpp" />
     <ClCompile Include="..\..\src\nbt\NBTBase.cpp" />
+    <ClCompile Include="..\..\src\server\LanServer.cpp" />
+    <ClCompile Include="..\..\src\server\LanServerList.cpp" />
+    <ClCompile Include="..\..\src\server\LanServerManager.cpp" />
+    <ClCompile Include="..\..\src\server\BanEntry.cpp" />
+    <ClCompile Include="..\..\src\server\BanList.cpp" />
+    <ClCompile Include="..\..\src\server\ServerConfigurationManager.cpp" />
+    <ClCompile Include="..\..\src\server\ServerListenThread.cpp" />
+    <ClCompile Include="..\..\src\server\ThreadLanServerFind.cpp" />
+    <ClCompile Include="..\..\src\server\ThreadLanServerPing.cpp" />
     <ClCompile Include="..\..\src\nbt\NBTIO.cpp" />
+    <ClCompile Include="..\..\src\server\NetServerHandler.cpp" />
     <ClCompile Include="..\..\src\nbt\NBTTagByte.cpp" />
     <ClCompile Include="..\..\src\nbt\NBTTagByteArray.cpp" />
     <ClCompile Include="..\..\src\nbt\NBTTagCompound.cpp" />
@@ -290,6 +405,16 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\block\BlockBreakable.cpp" />
     <ClCompile Include="..\..\src\block\BlockBrewingStand.cpp" />
     <ClCompile Include="..\..\src\block\BlockButton.cpp" />
+    <ClCompile Include="..\..\src\block\BlockButtonWood.cpp" />
+    <ClCompile Include="..\..\src\block\BlockWood.cpp" />
+    <ClCompile Include="..\..\src\block\BlockWoodSlab.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityHanging.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityItemFrame.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityExpBottle.cpp" />
+    <ClCompile Include="..\..\src\item\ItemHangingEntity.cpp" />
+    <ClCompile Include="..\..\src\item\ItemExpBottle.cpp" />
+    <ClCompile Include="..\..\src\item\ItemFireball.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderItemFrame.cpp" />
     <ClCompile Include="..\..\src\block\BlockCactus.cpp" />
     <ClCompile Include="..\..\src\block\BlockCake.cpp" />
     <ClCompile Include="..\..\src\block\BlockCauldron.cpp" />
@@ -520,6 +645,8 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\entity\EntityPig.cpp" />
     <ClCompile Include="..\..\src\entity\EntityPigZombie.cpp" />
     <ClCompile Include="..\..\src\entity\EntityPotion.cpp" />
+    <ClCompile Include="..\..\src\entity\CombatEntry.cpp" />
+    <ClCompile Include="..\..\src\entity\CombatTracker.cpp" />
     <ClCompile Include="..\..\src\entity\EntityPlayer.cpp" />
     <ClCompile Include="..\..\src\entity\EntityPlayerSP.cpp" />
     <ClCompile Include="..\..\src\renderer\EntityRenderer.cpp" />
@@ -603,6 +730,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\gui\GuiButton.cpp" />
     <ClCompile Include="..\..\src\gui\GuiButtonLanguage.cpp" />
     <ClCompile Include="..\..\src\gui\GuiChat.cpp" />
+    <ClCompile Include="..\..\src\gui\ChatClickData.cpp" />
     <ClCompile Include="..\..\src\gui\GuiConflictWarning.cpp" />
     <ClCompile Include="..\..\src\gui\GuiConnecting.cpp" />
     <ClCompile Include="..\..\src\gui\GuiContainer.cpp" />
@@ -615,12 +743,15 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\gui\GuiGameOver.cpp" />
     <ClCompile Include="..\..\src\gui\GuiIngame.cpp" />
     <ClCompile Include="..\..\src\gui\GuiIngameMenu.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiConfirmOpenLink.cpp" />
     <ClCompile Include="..\..\src\gui\GuiInventory.cpp" />
     <ClCompile Include="..\..\src\gui\GuiLanguage.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiShareToLan.cpp" />
     <ClCompile Include="..\..\src\gui\GuiMainMenu.cpp" />
     <ClCompile Include="..\..\src\gui\GuiMultiplayer.cpp" />
     <ClCompile Include="..\..\src\gui\GuiOptions.cpp" />
     <ClCompile Include="..\..\src\gui\GuiParticle.cpp" />
+    <ClCompile Include="..\..\src\gui\ScreenChatOptions.cpp" />
     <ClCompile Include="..\..\src\gui\GuiScreen.cpp" />
     <ClCompile Include="..\..\src\gui\GuiScreenAddServer.cpp" />
     <ClCompile Include="..\..\src\gui\GuiScreenServerList.cpp" />
@@ -630,6 +761,8 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\gui\GuiSleepMP.cpp" />
     <ClCompile Include="..\..\src\gui\GuiTexturePackSlot.cpp" />
     <ClCompile Include="..\..\src\gui\GuiTexturePacks.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSnooper.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiSnooperList.cpp" />
     <ClCompile Include="..\..\src\gui\GuiSlider.cpp" />
     <ClCompile Include="..\..\src\gui\GuiSmallButton.cpp" />
     <ClCompile Include="..\..\src\gui\GuiTextField.cpp" />
@@ -642,6 +775,18 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\inventory\InventoryBasic.cpp" />
     <ClCompile Include="..\..\src\inventory\InventoryCraftResult.cpp" />
     <ClCompile Include="..\..\src\inventory\InventoryPlayer.cpp" />
+    <ClCompile Include="..\..\src\item\ItemAxe.cpp" />
+    <ClCompile Include="..\..\src\item\ItemBlock.cpp" />
+    <ClCompile Include="..\..\src\item\ItemCloth.cpp" />
+    <ClCompile Include="..\..\src\item\ItemColored.cpp" />
+    <ClCompile Include="..\..\src\item\ItemLeaves.cpp" />
+    <ClCompile Include="..\..\src\item\ItemLilyPad.cpp" />
+    <ClCompile Include="..\..\src\item\ItemMetadata.cpp" />
+    <ClCompile Include="..\..\src\item\ItemPickaxe.cpp" />
+    <ClCompile Include="..\..\src\item\ItemPiston.cpp" />
+    <ClCompile Include="..\..\src\item\ItemSapling.cpp" />
+    <ClCompile Include="..\..\src\item\ItemSlab.cpp" />
+    <ClCompile Include="..\..\src\item\ItemSpade.cpp" />
     <ClCompile Include="..\..\src\item\Item.cpp" />
     <ClCompile Include="..\..\src\item\ItemAppleGold.cpp" />
     <ClCompile Include="..\..\src\item\ItemArmor.cpp" />
@@ -992,7 +1137,48 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\renderer\RenderSheep.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\src\entity\CombatEntry.h" />
+    <ClInclude Include="..\..\src\entity\CombatTracker.h" />
     <ClInclude Include="..\..\src\inventory\ContainerBrewingStand.h" />
+    <ClInclude Include="..\..\src\command\CommandGameMode.h" />
+    <ClInclude Include="..\..\src\command\CommandGameRule.h" />
+    <ClInclude Include="..\..\src\command\CommandGive.h" />
+    <ClInclude Include="..\..\src\command\CommandHandler.h" />
+    <ClInclude Include="..\..\src\command\CommandHelp.h" />
+    <ClInclude Include="..\..\src\command\CommandKill.h" />
+    <ClInclude Include="..\..\src\command\CommandServerEmote.h" />
+    <ClInclude Include="..\..\src\command\CommandServerKick.h" />
+    <ClInclude Include="..\..\src\command\CommandServerList.h" />
+    <ClInclude Include="..\..\src\command\CommandServerSave.h" />
+    <ClInclude Include="..\..\src\command\CommandServerTp.h" />
+    <ClInclude Include="..\..\src\command\CommandClearInventory.h" />
+    <ClInclude Include="..\..\src\command\CommandDifficulty.h" />
+    <ClInclude Include="..\..\src\command\CommandDebug.h" />
+    <ClInclude Include="..\..\src\command\CommandServerAdmin.h" />
+    <ClInclude Include="..\..\src\command\CommandServerTestFor.h" />
+    <ClInclude Include="..\..\src\server\BanEntry.h" />
+    <ClInclude Include="..\..\src\server\BanList.h" />
+    <ClInclude Include="..\..\src\server\ServerConfigurationManager.h" />
+    <ClInclude Include="..\..\src\command\CommandEffect.h" />
+    <ClInclude Include="..\..\src\command\CommandEnchant.h" />
+    <ClInclude Include="..\..\src\command\CommandSetSpawnpoint.h" />
+    <ClInclude Include="..\..\src\command\CommandServerMessage.h" />
+    <ClInclude Include="..\..\src\command\CommandServerPublishLocal.h" />
+    <ClInclude Include="..\..\src\command\CommandShowSeed.h" />
+    <ClInclude Include="..\..\src\command\CommandTime.h" />
+    <ClInclude Include="..\..\src\command\CommandWeather.h" />
+    <ClInclude Include="..\..\src\command\CommandXP.h" />
+    <ClInclude Include="..\..\src\command\ICommand.h" />
+    <ClInclude Include="..\..\src\command\ICommandManager.h" />
+    <ClInclude Include="..\..\src\command\ICommandSender.h" />
+    <ClInclude Include="..\..\src\command\ServerCommand.h" />
+    <ClInclude Include="..\..\src\command\ServerCommandManager.h" />
+    <ClInclude Include="..\..\src\command\CommandBase.h" />
+    <ClInclude Include="..\..\src\command\CommandException.h" />
+    <ClInclude Include="..\..\src\command\GameRules.h" />
+    <ClInclude Include="..\..\src\command\PlayerSelector.h" />
+    <ClInclude Include="..\..\src\common\WeightedRandomChestContent.h" />
+    <ClInclude Include="..\..\src\world\WorldGeneratorBonusChest.h" />
     <ClInclude Include="..\..\src\world\Explosion.h" />
     <ClInclude Include="..\..\src\inventory\ContainerChest.h" />
     <ClInclude Include="..\..\src\inventory\ContainerDispenser.h" />
@@ -1000,6 +1186,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClInclude Include="..\..\src\inventory\ContainerFurnace.h" />
     <ClInclude Include="..\..\src\gui\GuiBrewingStand.h" />
     <ClInclude Include="..\..\src\gui\GuiChest.h" />
+    <ClInclude Include="..\..\src\gui\ScreenChatOptions.h" />
     <ClInclude Include="..\..\src\gui\GuiDispenser.h" />
     <ClInclude Include="..\..\src\gui\GuiEnchantment.h" />
     <ClInclude Include="..\..\src\gui\GuiFurnace.h" />
@@ -1011,6 +1198,10 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClInclude Include="..\..\src\inventory\SlotFurnace.h" />
     <ClInclude Include="..\..\src\tileentity\TileEntityBrewingStand.h" />
     <ClInclude Include="..\..\src\tileentity\TileEntityDispenser.h" />
+    <ClInclude Include="..\..\src\gui\ChatClickData.h" />
+    <ClInclude Include="..\..\src\gui\GuiConfirmOpenLink.h" />
+    <ClInclude Include="..\..\src\gui\GuiSnooper.h" />
+    <ClInclude Include="..\..\src\gui\GuiSnooperList.h" />
     <ClInclude Include="..\..\src\gui\GuiAchievement.h" />
     <ClInclude Include="..\..\src\gui\GuiAchievements.h" />
     <ClInclude Include="..\..\src\gui\GuiSlotStats.h" />

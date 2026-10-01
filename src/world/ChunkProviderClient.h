@@ -12,7 +12,6 @@ class Chunk;
 class EmptyChunk;
 class World;
 
-// Holds only server-sent chunks keyed in a LongHashMap; never saves.
 class ChunkProviderClient : public IChunkProvider
 {
 public:
@@ -35,6 +34,11 @@ public:
     ChunkPosition* func_40376_a(World* world, const std::string& s, int i, int j, int k) override;
 
     void func_539_c(int i, int j);
+
+    int loadedChunkCount() const
+    {
+        return const_cast<LongHashMap<Chunk*>&>(chunkMapping).getNumHashElements();
+    }
 
 private:
     EmptyChunk* blankChunk;

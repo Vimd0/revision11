@@ -22,7 +22,13 @@ protected:
     void drawSlot(int index, int x, int y, int slotWidth, Tessellator* tessellator) override;
 
 private:
+    void drawInternetSlot(int index, int x, int y, Tessellator* tessellator);
+    void drawLanSlot(int index, int x, int y, Tessellator* tessellator);
+    void drawScanningSlot(int x, int y, Tessellator* tessellator);
+
     GuiMultiplayer* owner;
+
+    friend class GuiMultiplayer;
 };
 
 } // namespace RevisionEngine

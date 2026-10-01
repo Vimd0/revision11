@@ -2,6 +2,11 @@
 
 #include "entity/EntitySnowmanBase.h"
 
+namespace RevisionEngine::nbt
+{
+class NBTTagCompound;
+}
+
 namespace RevisionEngine
 {
 
@@ -16,12 +21,20 @@ public:
     int getMaxHealth() override;
     void onLivingUpdate() override;
     std::string getEntityTexture() override;
+    bool interact(EntityPlayer* entityplayer) override;
+    bool getSheared();
+    void setSheared(bool flag);
 
 protected:
     void entityInit() override;
     void attackEntity(Entity* entity, float f) override;
     int getDropItemId() override;
     void dropFewItems(bool flag, int i) override;
+    void writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound) override;
+    void readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound) override;
+
+private:
+    bool sheared;
 };
 
 } // namespace RevisionEngine

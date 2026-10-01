@@ -376,11 +376,11 @@ void EntityRenderer::orientCamera(float f)
         }
         else
         {
-            float f3 = entityliving->rotationYaw;
-            float f5 = entityliving->rotationPitch;
+            float f3 = entityliving->prevRotationYaw + (entityliving->rotationYaw - entityliving->prevRotationYaw) * f;
+            float f5 = entityliving->prevRotationPitch + (entityliving->rotationPitch - entityliving->prevRotationPitch) * f;
             if (mc->gameSettings->thirdPersonView == 2)
             {
-                f5 += 180.0f;
+                f3 += 180.0f;
             }
             double d4 = static_cast<double>(-RevisionEngine::util::MathHelper::sin((f3 / 180.0f) * 3.141593f) * RevisionEngine::util::MathHelper::cos((f5 / 180.0f) * 3.141593f)) * d3;
             double d5 = static_cast<double>(RevisionEngine::util::MathHelper::cos((f3 / 180.0f) * 3.141593f) * RevisionEngine::util::MathHelper::cos((f5 / 180.0f) * 3.141593f)) * d3;
@@ -405,15 +405,7 @@ void EntityRenderer::orientCamera(float f)
                 }
             }
 
-            if (mc->gameSettings->thirdPersonView == 2)
-            {
-                glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
-            }
-            glRotatef(entityliving->rotationPitch - f5, 1.0f, 0.0f, 0.0f);
-            glRotatef(entityliving->rotationYaw - f3, 0.0f, 1.0f, 0.0f);
             glTranslatef(0.0f, 0.0f, static_cast<float>(-d3));
-            glRotatef(f3 - entityliving->rotationYaw, 0.0f, 1.0f, 0.0f);
-            glRotatef(f5 - entityliving->rotationPitch, 1.0f, 0.0f, 0.0f);
         }
     }
     else
@@ -423,7 +415,14 @@ void EntityRenderer::orientCamera(float f)
     if (!mc->gameSettings->debugCamEnable)
     {
         glRotatef(entityliving->prevRotationPitch + (entityliving->rotationPitch - entityliving->prevRotationPitch) * f, 1.0f, 0.0f, 0.0f);
-        glRotatef(entityliving->prevRotationYaw + (entityliving->rotationYaw - entityliving->prevRotationYaw) * f + 180.0f, 0.0f, 1.0f, 0.0f);
+        if (mc->gameSettings->thirdPersonView == 2)
+        {
+            glRotatef(entityliving->prevRotationYaw + (entityliving->rotationYaw - entityliving->prevRotationYaw) * f, 0.0f, 1.0f, 0.0f);
+        }
+        else
+        {
+            glRotatef(entityliving->prevRotationYaw + (entityliving->rotationYaw - entityliving->prevRotationYaw) * f + 180.0f, 0.0f, 1.0f, 0.0f);
+        }
     }
     glTranslatef(0.0f, f1, 0.0f);
     d = entityliving->prevPosX + (entityliving->posX - entityliving->prevPosX) * static_cast<double>(f);
@@ -586,7 +585,8 @@ void EntityRenderer::enableLightmap(double)
     glScalef(f, f, f);
     glTranslatef(8.0f, 8.0f, 8.0f);
     glMatrixMode(5888);
-    mc->renderEngine->bindTexture(emptyTexture);
+    glBindTexture(3553, emptyTexture);
+    mc->renderEngine->resetBoundTexture();
     glTexParameteri(3553, 10241, 9729);
     glTexParameteri(3553, 10240, 9729);
     glTexParameteri(3553, 10241, 9729);
@@ -908,7 +908,7 @@ void EntityRenderer::renderWorld(float f, long long l)
         }
         glEnable(2912);
         setupFog(1, f);
-        if (mc->gameSettings->ambientOcclusion)
+        if (mc->gameSettings->ambientOcclusion != 0)
         {
             glShadeModel(7425);
         }
@@ -932,7 +932,7 @@ void EntityRenderer::renderWorld(float f, long long l)
         }
         setupFog(0, f);
         glEnable(2912);
-        glBindTexture(3553, mc->renderEngine->getTexture("/terrain.png"));
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/terrain.png"));
         RevisionEngine::RenderHelper::disableStandardItemLighting();
         RevisionEngine::util::Profiler::endStartSection("terrain");
         renderglobal->sortAndRender(entityliving, 0, f);
@@ -974,11 +974,11 @@ void EntityRenderer::renderWorld(float f, long long l)
         setupFog(0, f);
         glEnable(3042);
         glDisable(2884);
-        glBindTexture(3553, mc->renderEngine->getTexture("/terrain.png"));
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/terrain.png"));
         if (mc->gameSettings->fancyGraphics)
         {
             RevisionEngine::util::Profiler::endStartSection("water");
-            if (mc->gameSettings->ambientOcclusion)
+            if (mc->gameSettings->ambientOcclusion != 0)
             {
                 glShadeModel(7425);
             }
@@ -1172,7 +1172,7 @@ void EntityRenderer::renderRainSnow(float f)
     glEnable(3042);
     glBlendFunc(770, 771);
     glAlphaFunc(516, 0.01f);
-    glBindTexture(3553, mc->renderEngine->getTexture("/environment/snow.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/environment/snow.png"));
     double d = entityliving->lastTickPosX + (entityliving->posX - entityliving->lastTickPosX) * static_cast<double>(f);
     double d1 = entityliving->lastTickPosY + (entityliving->posY - entityliving->lastTickPosY) * static_cast<double>(f);
     double d2 = entityliving->lastTickPosZ + (entityliving->posZ - entityliving->lastTickPosZ) * static_cast<double>(f);
@@ -1239,7 +1239,7 @@ void EntityRenderer::renderRainSnow(float f)
                         tessellator.draw();
                     }
                     byte0 = 0;
-                    glBindTexture(3553, mc->renderEngine->getTexture("/environment/rain.png"));
+                    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/environment/rain.png"));
                     tessellator.startDrawingQuads();
                 }
                 // The `& 0x1f` in the Java source binds the whole additive
@@ -1267,7 +1267,7 @@ void EntityRenderer::renderRainSnow(float f)
                     tessellator.draw();
                 }
                 byte0 = 1;
-                glBindTexture(3553, mc->renderEngine->getTexture("/environment/snow.png"));
+                mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/environment/snow.png"));
                 tessellator.startDrawingQuads();
             }
             float f11 = (static_cast<float>(rendererUpdateCount & 0x1ff) + f) / 512.0f;

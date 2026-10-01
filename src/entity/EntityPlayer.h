@@ -1,5 +1,6 @@
 #pragma once
 
+#include "command/ICommandSender.h"
 #include "entity/EntityLiving.h"
 #include "entity/EnumStatus.h"
 
@@ -28,7 +29,7 @@ class PlayerCapabilities;
 class StatBase;
 class TileEntitySign;
 class World;
-class EntityPlayer : public EntityLiving
+class EntityPlayer : public EntityLiving, public ICommandSender
 {
 public:
     InventoryPlayer* inventory;
@@ -99,7 +100,7 @@ public:
     virtual void displayGUIBrewingStand(IInventory* iinventory);
     virtual void displayWorkbenchGUI(int i, int j, int k);
     virtual void onItemPickup(Entity* entity, int i);
-    void dropCurrentItem();
+    virtual void dropCurrentItem();
     void dropPlayerItem(ItemStack* itemstack);
     void dropPlayerItemWithRandomChoice(ItemStack* itemstack, bool flag);
     float getEyeHeight() override;
@@ -109,7 +110,7 @@ public:
     ItemStack* getCurrentEquippedItem();
     void destroyCurrentEquippedItem();
     double getYOffset() override;
-    void swingItem();
+    virtual void swingItem();
     void attackTargetEntityWithCurrentItem(Entity* entity);
     virtual void onCriticalHit(Entity* entity);
     virtual void func_40183_c(Entity* entity);
@@ -126,6 +127,16 @@ public:
     bool isPlayerFullyAsleep();
     int getSleepTimer();
     virtual void addChatMessage(const std::string& s);
+    virtual void sendPlayerAbilities();
+    virtual void setHealth(int i);
+
+    std::string getCommandSenderName() const override;
+    std::string getTranslatedEntityName() override;
+    void sendChatToPlayer(const std::string& s) override;
+    bool canCommandSenderUseCommand(int level, const std::string& commandName) override;
+    ChunkCoordinates getPlayerCoordinates() const override;
+    World* getEntityWorld() const override;
+    virtual void setXPStats(float f, int i, int j);
     ChunkCoordinates* getPlayerSpawnCoordinate();
     void setPlayerSpawnCoordinate(ChunkCoordinates* chunkcoordinates);
     void triggerAchievement(StatBase* statbase);
@@ -150,13 +161,13 @@ public:
 protected:
     void entityInit() override;
     bool isMovementBlocked() override;
-    void joinEntityItemWithWorld(EntityItem* entityitem);
+    virtual void joinEntityItemWithWorld(EntityItem* entityitem);
     void updateEntityActionState() override;
     void onLivingUpdate() override;
     int decreaseAirSupply(int i) override;
     void readEntityFromNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound) override;
     void writeEntityToNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound) override;
-    void resetHeight();
+    virtual void resetHeight();
     int applyPotionDamageCalculations(DamageSource* damagesource, int i) override;
     bool isPVPEnabled();
     void func_40125_g(int i) override;

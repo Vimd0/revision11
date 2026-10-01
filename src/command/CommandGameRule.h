@@ -1,0 +1,26 @@
+#pragma once
+
+#include "command/CommandBase.h"
+
+namespace RevisionEngine
+{
+
+class CommandGameRule : public CommandBase
+{
+public:
+    std::string getCommandName() const override
+    {
+        return "gamerule";
+    }
+
+    int getRequiredPermissionLevel() const override
+    {
+        return 2;
+    }
+
+    std::string getCommandUsage(ICommandSender* isender) const override;
+    int processCommand(ICommandSender* isender, const std::vector<std::string>& args) override;
+    std::vector<std::string> addTabCompletionOptions(ICommandSender* isender, const std::vector<std::string>& args) override;
+};
+
+} // namespace RevisionEngine

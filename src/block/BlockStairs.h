@@ -10,6 +10,7 @@ class BlockStairs : public Block
     friend class Block;
 public:
     BlockStairs(int i, Block* block);
+    BlockStairs(int i, Block* block, int metadata);
 
     bool isOpaqueCube() override;
     bool renderAsNormalBlock() override;
@@ -43,6 +44,7 @@ public:
 
 private:
     Block* modelBlock;
+    int modelBlockMetadata;
 };
 
 } // namespace RevisionEngine

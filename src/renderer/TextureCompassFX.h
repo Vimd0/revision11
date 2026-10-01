@@ -10,18 +10,28 @@ class Minecraft;
 namespace RevisionEngine
 {
 
+class World;
+
 class TextureCompassFX : public TextureFX
 {
 public:
+    static TextureCompassFX* compassTexture;
+
     explicit TextureCompassFX(client::Minecraft* minecraft);
 
     void onTick() override;
 
+    void updateAnimation();
+    void updateCompass(World* world, double posX, double posZ, double yaw, bool randomize, bool interpolate);
+
+    double currentAngle;
+    double angleDelta;
+
 private:
+    void render();
+
     client::Minecraft* mc;
     int compassIconImageData[256];
-    double field_4229_i;
-    double field_4228_j;
 };
 
 } // namespace RevisionEngine

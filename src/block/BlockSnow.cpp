@@ -4,9 +4,12 @@
 #include "block/BlockLeaves.h"
 #include "world/IBlockAccess.h"
 #include "item/Item.h"
+#include "item/ItemStack.h"
 #include "block/Material.h"
 #include "world/World.h"
 #include "util/AxisAlignedBB.h"
+#include "entity/EntityPlayer.h"
+#include "stats/StatList.h"
 
 namespace RevisionEngine
 {
@@ -25,6 +28,15 @@ bool BlockSnow::isOpaqueCube()
 bool BlockSnow::renderAsNormalBlock()
 {
     return false;
+}
+
+void BlockSnow::harvestBlock(World* world, EntityPlayer* entityplayer, int i, int j, int k, int l)
+{
+    int i1 = Item::snowball->shiftedIndex;
+    int j1 = l & 7;
+    dropBlockAsItem_do(world, i, j, k, new ItemStack(i1, j1 + 1, 0));
+    world->setBlockWithNotify(i, j, k, 0);
+    entityplayer->addStat(StatList::mineBlockStatArray[static_cast<std::size_t>(blockID)], 1);
 }
 
 int BlockSnow::idDropped(int i, RevisionEngine::util::Random& random, int j)

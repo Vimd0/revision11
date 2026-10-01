@@ -67,7 +67,14 @@ int BlockPumpkin::getBlockTextureFromSide(int i)
     }
     if (i == 3)
     {
-        return blockIndexInTexture + 1 + 16;
+        // Java 1.5.2 renders items through getIcon(side, 0), so the front face
+        // must honour blockType and show pumpkin for a lit pumpkin.
+        int k = blockIndexInTexture + 1 + 16;
+        if (blockType)
+        {
+            k++;
+        }
+        return k;
     }
     else
     {

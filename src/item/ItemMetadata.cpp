@@ -1,6 +1,7 @@
 #include "item/ItemMetadata.h"
 
 #include "block/Block.h"
+#include "item/ItemStack.h"
 
 namespace RevisionEngine
 {
@@ -20,6 +21,26 @@ int ItemMetadata::getIconFromDamage(int i)
 int ItemMetadata::getMetadata(int i)
 {
     return i;
+}
+
+ItemMetadata* ItemMetadata::setBlockNames(const std::vector<std::string>& as)
+{
+    blockNames = as;
+    return this;
+}
+
+std::string ItemMetadata::getItemNameIS(ItemStack* itemstack)
+{
+    if (blockNames.empty())
+    {
+        return ItemBlock::getItemNameIS(itemstack);
+    }
+    int i = itemstack->getItemDamage();
+    if (i >= 0 && i < static_cast<int>(blockNames.size()))
+    {
+        return ItemBlock::getItemNameIS(itemstack) + "." + blockNames[static_cast<std::size_t>(i)];
+    }
+    return ItemBlock::getItemNameIS(itemstack);
 }
 
 } // namespace RevisionEngine

@@ -11,7 +11,9 @@ class BlockSandStone : public Block
 public:
     BlockSandStone(int i);
 
+    int getBlockTextureFromSideAndMetadata(int i, int j) override;
     int getBlockTextureFromSide(int i) override;
+    int damageDropped(int i) override;
 };
 
 } // namespace RevisionEngine

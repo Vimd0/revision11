@@ -20,13 +20,6 @@ namespace RevisionEngine
 class TextureFX;
 class TexturePackList;
 
-// java RenderEngine: owns the GL texture name cache, the terrain/items
-// spritesheet uploads and the dynamic (animated) tile FX list. BufferedImage
-// is replaced by ImageData and ImageIO by stb_image.
-// Deferred from the Java source (documented, not stubbed): the
-// download-texture path (getTextureForDownloadableImage/obtainImageData/
-// releaseImageData and urlToImageDataMap) depends on ThreadDownloadImageData
-// only for player skins / cape URLs.
 class RenderEngine
 {
 public:
@@ -34,6 +27,7 @@ public:
 
     bool clampTexture;
     bool blurTexture;
+    int boundTexture; // Java: tracks the texture currently on unit 0
 
     RenderEngine(TexturePackList* texturepacklist, util::GameSettings* gamesettings);
 
@@ -52,6 +46,7 @@ public:
     void updateDynamicTextures();
     void refreshTextures();
     void bindTexture(int i);
+    void resetBoundTexture();
 
 private:
     RenderEngine(const RenderEngine&) = delete;

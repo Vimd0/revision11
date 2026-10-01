@@ -6,6 +6,7 @@
 #include "GuiButton.h"
 #include "renderer/TileEntityRenderer.h"
 #include "tileentity/TileEntitySign.h"
+#include "util/Utf8.h"
 
 #include "platform/GL.h"
 
@@ -50,7 +51,7 @@ void GuiEditSign::actionPerformed(GuiButton* guibutton)
     }
 }
 
-void GuiEditSign::keyTyped(char c, int i)
+void GuiEditSign::keyTyped(const std::string& c, int i)
 {
     if (i == 200)
     {
@@ -60,15 +61,19 @@ void GuiEditSign::keyTyped(char c, int i)
     {
         editLine = editLine + 1 & 3;
     }
-    if (i == 14 && entitySign->signText[editLine].length() > 0)
+    std::string& line = entitySign->signText[editLine];
+    if (i == 14 && !line.empty())
     {
-        entitySign->signText[editLine] =
-            entitySign->signText[editLine].substr(0, entitySign->signText[editLine].length() - 1);
+        // Java drops the last char; pop one whole UTF-8 code point
+        // (the old manual byte chop split multi-byte sequences in half).
+        line.erase(utf8::prevBoundary(line, line.size()));
     }
-    if (ChatAllowedCharacters::allowedCharacters.find(c) != std::string::npos &&
-        entitySign->signText[editLine].length() < 15)
+    if (!c.empty() && ChatAllowedCharacters::isAllowedCharacter(utf8::codePointAt(c, 0)) &&
+        utf8::length(line) < 15)
     {
-        entitySign->signText[editLine] += c;
+        // Java: signText[editLine].length() < 15 counts chars; count code
+        // points, and append the whole typed code point (c carries one).
+        line += c;
     }
 }
 

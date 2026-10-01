@@ -1,0 +1,22 @@
+#include "block/BlockButtonWood.h"
+
+#include "block/Block.h"
+
+namespace RevisionEngine
+{
+
+BlockButtonWood::BlockButtonWood(int i) : BlockButton(i, Block::planks->blockIndexInTexture, true)
+{
+}
+
+int BlockButtonWood::getBlockTextureFromSide(int)
+{
+    return Block::planks->getBlockTextureFromSide(1);
+}
+
+int BlockButtonWood::tickRate()
+{
+    return 20;
+}
+
+} // namespace RevisionEngine

@@ -115,7 +115,7 @@ void EffectRenderer::renderParticles(Entity* entity, float f)
         {
             j = renderer->getTexture("/gui/items.png");
         }
-        glBindTexture(3553, static_cast<GLBuint>(j));
+        renderer->bindTexture(j);
         Tessellator* tessellator = &Tessellator::instance;
         glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         tessellator->startDrawingQuads();

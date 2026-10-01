@@ -1,0 +1,31 @@
+#pragma once
+
+#include "network/Packet.h"
+
+namespace RevisionEngine
+{
+
+class ItemStack;
+class NetHandler;
+
+class Packet107CreativeSetSlot : public Packet
+{
+public:
+    Packet107CreativeSetSlot() = default;
+    Packet107CreativeSetSlot(int i, ItemStack* itemstack);
+
+    int getPacketId() const override
+    {
+        return 107;
+    }
+
+    void readPacketData(DataInputBuffer& datainputstream) override;
+    void writePacketData(DataOutputBuffer& dataoutputstream) override;
+    void processPacket(NetHandler* nethandler) override;
+    int getPacketSize() override;
+
+    int slot;
+    ItemStack* itemStack;
+};
+
+} // namespace RevisionEngine

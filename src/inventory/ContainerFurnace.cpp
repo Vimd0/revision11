@@ -75,6 +75,7 @@ ItemStack* ContainerFurnace::transferStackInSlot(int i)
         if (i == 2)
         {
             if (!mergeItemStack(itemstack1, 3, 39, true)) return nullptr;
+            slot->onSlotChange(itemstack1, itemstack);
         }
         else if (i >= 3 && i < 30)
         {

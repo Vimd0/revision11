@@ -20,6 +20,10 @@ void RecipesCrafting::addRecipes(CraftingManager& craftingmanager)
     craftingmanager.addRecipe(new ItemStack(Block::stoneBrick, 4), { RecipeObject("##"), RecipeObject("##"), RecipeObject('#', Block::stone), });
     craftingmanager.addRecipe(new ItemStack(Block::fenceIron, 16), { RecipeObject("###"), RecipeObject("###"), RecipeObject('#', Item::ingotIron), });
     craftingmanager.addRecipe(new ItemStack(Block::thinGlass, 16), { RecipeObject("###"), RecipeObject("###"), RecipeObject('#', Block::glass), });
+    craftingmanager.addRecipe(new ItemStack(Block::netherBrick, 1), { RecipeObject("NN"), RecipeObject("NN"), RecipeObject('N', Item::netherrackBrick), });
+    craftingmanager.addRecipe(new ItemStack(Item::itemFrame, 1), { RecipeObject("###"), RecipeObject("#X#"), RecipeObject("###"), RecipeObject('#', Item::stick), RecipeObject('X', Item::leather), });
+    craftingmanager.addShapelessRecipe(new ItemStack(Item::fireballCharge, 3), { RecipeObject(Item::gunpowder), RecipeObject(Item::blazePowder), RecipeObject(Item::coal), });
+    craftingmanager.addShapelessRecipe(new ItemStack(Item::fireballCharge, 3), { RecipeObject(Item::gunpowder), RecipeObject(Item::blazePowder), RecipeObject(new ItemStack(Item::coal, 1, 1)), });
 }
 
 } // namespace RevisionEngine

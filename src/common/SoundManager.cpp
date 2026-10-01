@@ -18,7 +18,7 @@
 // noise it emits (unused/hiding locals and intentional narrowing casts).
 #ifdef _MSC_VER
 #pragma warning(push)
-#pragma warning(disable: 4456 4457 4244 4245)
+#pragma warning(disable: 4456 4457 4244 4245 4701)
 #endif
 #define STB_VORBIS_IMPLEMENTATION
 #include <stb/stb_vorbis.c>
@@ -27,7 +27,7 @@
 #endif
 
 // The bundled AL header is an OpenAL 1.0-era header that omits the 1.1
-// distance-model constants.  The runtime DLL is OpenAL Soft, which implements
+// distance-model constants. The runtime DLL is OpenAL Soft, which implements
 // them (linear clamped matches paulscode's ATTENUATION_LINEAR).
 // Define the missing constant if the header does not provide it.
 #ifndef AL_LINEAR_DISTANCE_CLAMPED

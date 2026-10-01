@@ -50,7 +50,7 @@ public:
 
     // Accessed by GuiWorldSlot
     std::vector<SaveFormatComparator*> saveList;
-    std::string localizedGameModeText[3];
+    std::string localizedGameModeText[2];
     std::string localizedMustConvertText;
     std::string localizedWorldText;
 
@@ -66,6 +66,7 @@ private:
     GuiButton* buttonRename;
     GuiButton* buttonSelect;
     GuiButton* buttonDelete;
+    GuiButton* buttonRecreate;
 };
 
 } // namespace RevisionEngine

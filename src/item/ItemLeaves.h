@@ -2,6 +2,8 @@
 
 #include "item/ItemBlock.h"
 
+#include <string>
+
 namespace RevisionEngine
 {
 
@@ -13,6 +15,8 @@ public:
     int getMetadata(int i) override;
     int getIconFromDamage(int i) override;
     int getColorFromDamage(int i, int j) override;
+
+    std::string getItemNameIS(ItemStack* itemstack) override;
 };
 
 } // namespace RevisionEngine

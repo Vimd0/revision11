@@ -1,9 +1,10 @@
 #include "block/BlockButton.h"
 
+#include "entity/EntityArrow.h"
 #include "world/IBlockAccess.h"
 #include "block/Material.h"
-#include "world/World.h"
 #include "util/AxisAlignedBB.h"
+#include "world/World.h"
 #include "util/Random.h"
 
 namespace RevisionEngine
@@ -14,14 +15,19 @@ RevisionEngine::util::AxisAlignedBB* BlockButton::getCollisionBoundingBoxFromPoo
     return nullptr;
 }
 
-BlockButton::BlockButton(int i, int j) : Block(i, j, Material::circuits)
+BlockButton::BlockButton(int i, int j) : Block(i, j, Material::circuits), sensible(false)
+{
+    setTickOnLoad(true);
+}
+
+BlockButton::BlockButton(int i, int j, bool arrowSensitive) : Block(i, j, Material::circuits), sensible(arrowSensitive)
 {
     setTickOnLoad(true);
 }
 
 int BlockButton::tickRate()
 {
-    return 20;
+    return sensible ? 30 : 20;
 }
 
 bool BlockButton::isOpaqueCube()
@@ -317,6 +323,13 @@ void BlockButton::updateTick(World* world, int i, int j, int k, RevisionEngine::
     {
         return;
     }
+    if (sensible)
+    {
+        // Java 1.5.2: wooden buttons are released by func_82535_o, which
+        // keeps them pressed while arrows remain inside the button bounds.
+        func_82535_o(world, i, j, k);
+        return;
+    }
     world->setBlockMetadataWithNotify(i, j, k, l & 7);
     world->notifyBlocksOfNeighborChange(i, j, k, blockID);
     int i1 = l & 7;
@@ -342,6 +355,74 @@ void BlockButton::updateTick(World* world, int i, int j, int k, RevisionEngine::
     }
     world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, "random.click", 0.3f, 0.5f);
     world->markBlocksDirty(i, j, k, i, j, k);
+}
+
+void BlockButton::onEntityCollidedWithBlock(World* world, int i, int j, int k, Entity* entity)
+{
+    (void)entity;
+    if (!world->multiplayerWorld && sensible)
+    {
+        if ((world->getBlockMetadata(i, j, k) & 8) == 0)
+        {
+            func_82535_o(world, i, j, k);
+        }
+    }
+}
+
+void BlockButton::func_82535_o(World* world, int i, int j, int k)
+{
+    int l = world->getBlockMetadata(i, j, k);
+    int i1 = l & 7;
+    bool flag = (l & 8) != 0;
+    setBlockBoundsBasedOnState(world, i, j, k);
+    std::vector<Entity*>& list = world->getEntitiesWithinAABB<EntityArrow>(util::AxisAlignedBB::getBoundingBoxFromPool((double)i + minX, (double)j + minY, (double)k + minZ, (double)i + maxX, (double)j + maxY, (double)k + maxZ));
+    bool flag1 = !list.empty();
+
+    if (flag1 && !flag)
+    {
+        world->setBlockMetadataWithNotify(i, j, k, i1 | 8);
+        func_82536_d(world, i, j, k, i1);
+        world->markBlocksDirty(i, j, k, i, j, k);
+        world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, "random.click", 0.3f, 0.6f);
+    }
+
+    if (!flag1 && flag)
+    {
+        world->setBlockMetadataWithNotify(i, j, k, i1);
+        func_82536_d(world, i, j, k, i1);
+        world->markBlocksDirty(i, j, k, i, j, k);
+        world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, "random.click", 0.3f, 0.5f);
+    }
+
+    if (flag1)
+    {
+        world->scheduleBlockUpdate(i, j, k, blockID, tickRate());
+    }
+}
+
+void BlockButton::func_82536_d(World* world, int i, int j, int k, int l)
+{
+    world->notifyBlocksOfNeighborChange(i, j, k, blockID);
+    if (l == 1)
+    {
+        world->notifyBlocksOfNeighborChange(i - 1, j, k, blockID);
+    }
+    else if (l == 2)
+    {
+        world->notifyBlocksOfNeighborChange(i + 1, j, k, blockID);
+    }
+    else if (l == 3)
+    {
+        world->notifyBlocksOfNeighborChange(i, j, k - 1, blockID);
+    }
+    else if (l == 4)
+    {
+        world->notifyBlocksOfNeighborChange(i, j, k + 1, blockID);
+    }
+    else
+    {
+        world->notifyBlocksOfNeighborChange(i, j - 1, k, blockID);
+    }
 }
 
 } // namespace RevisionEngine

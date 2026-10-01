@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace RevisionEngine::platform
 {
@@ -15,6 +16,9 @@ class Window;
 
 namespace RevisionEngine
 {
+class ICommandSender;
+class ServerCommandManager;
+class LanServerManager;
 class EffectRenderer;
 class EntityLiving;
 class EntityPlayer;
@@ -33,10 +37,12 @@ class ISaveFormat;
 class ISaveHandler;
 class LoadingScreenRenderer;
 class MouseHelper;
+class OpenGlCapsChecker;
 class PlayerController;
 class RenderEngine;
 class RenderGlobal;
 class Session;
+class ServerConfigurationManager;
 class SoundManager;
 class StatFileWriter;
 class TexturePackList;
@@ -89,7 +95,12 @@ public:
     std::string dataDir;
 
     bool isMultiplayerWorld();
+    std::string shareToLAN(const std::string& gameMode, bool allowCommands);
+    bool isIntegratedServerRunning() const;
     void toggleFullscreen();
+    bool isFullScreen() const;
+
+    void setVsyncEnabled(bool enabled);
     void resize(int w, int h);
 
     void shutdown();
@@ -97,6 +108,37 @@ public:
     void changeWorld1(RevisionEngine::World* world);
 
     bool lineIsCommand(const std::string& s);
+    void runCommand(const std::string& line, RevisionEngine::ICommandSender* sender = nullptr);
+    void broadcastChatMessage(const std::string& message);
+
+    void requestClientDisconnect(const std::string& screenTitleKey, const std::string& detailKey, const std::vector<std::string>& detailArgs);
+    void processPendingDisconnects();
+
+    // Java 1.5.2 GuiScreen.isCtrlKeyDown / isShiftKeyDown equivalents.
+    bool isCtrlKeyDown();
+    bool isShiftKeyDown();
+
+
+    RevisionEngine::EntityPlayer* findPlayerByName(const std::string& username);
+
+    RevisionEngine::LanServerManager* getLanServer() const
+    {
+        return mcLanServer.get();
+    }
+
+    RevisionEngine::ServerConfigurationManager* getConfigurationManager() const
+    {
+        return serverConfigManager.get();
+    }
+
+    void setEnableProfiling(bool enable);
+    bool isProfilingEnabled() const { return enableProfiling; }
+    int getTickCounter() const { return ticksRan; }
+
+    RevisionEngine::ServerCommandManager* getCommandManager() const
+    {
+        return commandManager.get();
+    }
 
     std::string debugInfoRenders();
     std::string func_6262_n();
@@ -140,6 +182,7 @@ public:
     RevisionEngine::GuiScreen* currentScreen;
     RevisionEngine::GuiParticle* guiParticles;
     RevisionEngine::LoadingScreenRenderer* loadingScreen;
+    RevisionEngine::OpenGlCapsChecker* glCapabilities;
     RevisionEngine::GuiIngame* ingameGUI;
     RevisionEngine::GuiAchievement* guiAchievement;
     RevisionEngine::SoundManager* sndManager;
@@ -153,17 +196,21 @@ public:
     void setIngameFocus();
 
 private:
+    void loadScreen();
+    void scaledTessellator(int i, int j, int k, int l, int i1, int j1);
+    void checkGLError(const char* label);
     void runTick();
     void setIngameNotInFocus();
     void clickMouse(int i);
     void sendClickBlockToController(int i, bool flag);
     void clickMiddleMouseButton();
     void pollMouseAndKeyboard();
-    void handleKeyboardInput(int lwjglKeyCode, char typedChar);
+    void handleKeyboardInput(int lwjglKeyCode, const std::string& typedText);
     void forceReload();
     void screenshotListener();
     void updateDebugProfilerName(int i);
     void displayDebugInfo(std::int64_t l);
+    void updateApplicationIcon();
 
     util::Timer timer{20.0f};
     bool isTakingScreenshot;
@@ -178,20 +225,31 @@ private:
     std::int64_t prevFrameTime;
     std::int64_t lastTickNanos;
     std::string debugProfilerName;
+    bool enableProfiling;
     int fpsCounter;
     std::int64_t debugUpdateTime;
     std::array<bool, 512> prevKeys;
     std::array<bool, 8> prevMouseButtons;
     std::array<std::int64_t, 256> keyRepeatPressMs{};
     std::array<std::int64_t, 256> keyRepeatLastEmitMs{};
-    std::array<char, 256> keyRepeatChar{};
+    std::array<std::string, 256> keyRepeatChar{};
 
     bool running_;
     int width;
     int height;
     std::unique_ptr<platform::Window> window;
+    std::unique_ptr<RevisionEngine::ServerCommandManager> commandManager;
+    std::unique_ptr<RevisionEngine::ServerConfigurationManager> serverConfigManager;
     RevisionEngine::ISaveFormat* saveLoader;
     RevisionEngine::ISaveHandler* saveHandler;
+    std::unique_ptr<RevisionEngine::LanServerManager> mcLanServer;
+
+    bool pendingDisconnect = false;
+    std::string pendingScreenTitleKey;
+    std::string pendingDetailKey;
+    std::vector<std::string> pendingDetailArgs;
+
+    int applicationIconIsDay = -1;
 };
 
 } // namespace RevisionEngine::client

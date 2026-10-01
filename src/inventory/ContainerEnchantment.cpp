@@ -3,6 +3,7 @@
 #include "enchantment/EnchantmentData.h"
 #include "enchantment/EnchantmentHelper.h"
 #include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
 #include "inventory/ICrafting.h"
 #include "inventory/InventoryBasic.h"
 #include "inventory/InventoryPlayer.h"
@@ -144,7 +145,7 @@ bool ContainerEnchantment::enchantItem(EntityPlayer* entityplayer, int i)
 {
     ItemStack* itemstack = tableInventory->getStackInSlot(0);
     if (enchantLevels[i] > 0 && itemstack != nullptr &&
-        entityplayer->playerLevel >= enchantLevels[i])
+        (entityplayer->playerLevel >= enchantLevels[i] || entityplayer->capabilities->depleteBuckets))
     {
         if (!worldPointer->multiplayerWorld)
         {
@@ -152,7 +153,10 @@ bool ContainerEnchantment::enchantItem(EntityPlayer* entityplayer, int i)
                 EnchantmentHelper::buildEnchantmentList(*field_40237_l, itemstack, enchantLevels[i]);
             if (!list.empty())
             {
-                entityplayer->decreaseLevel(enchantLevels[i]);
+                if (!entityplayer->capabilities->depleteBuckets)
+                {
+                    entityplayer->decreaseLevel(enchantLevels[i]);
+                }
                 for (int j = 0; j < static_cast<int>(list.size()); j++)
                 {
                     EnchantmentData* enchantmentdata = list[j];

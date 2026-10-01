@@ -1,7 +1,10 @@
 #include "entity/EntityLiving.h"
 
 #include "block/Block.h"
+#include "entity/CombatEntry.h"
+#include "entity/CombatTracker.h"
 #include "entity/DamageSource.h"
+#include "common/StatCollector.h"
 #include "entity/DataWatcher.h"
 #include "enchantment/EnchantmentHelper.h"
 #include "entity/Entity.h"
@@ -88,6 +91,9 @@ EntityLiving::EntityLiving(World* world) : Entity(world)
     field_703_S = 0.0f;
     attackingPlayer = nullptr;
     recentlyHit = 0;
+    combatTracker = new CombatTracker(this);
+    entityLivingToAttack = nullptr;
+    revengeTargetTime = 0;
     field_46020_bQ = nullptr;
     arrowHitTempCounter = 0;
     arrowHitTimer = 0;
@@ -134,6 +140,7 @@ EntityLiving::~EntityLiving()
     delete field_46018_e;
     delete field_46017_d;
     delete field_46021_am;
+    delete combatTracker;
 }
 
 RevisionEngine::util::Random* EntityLiving::func_46004_aK()
@@ -367,6 +374,16 @@ void EntityLiving::setPositionAndRotation2(double d, double d1, double d2, float
 void EntityLiving::onUpdate()
 {
     Entity::onUpdate();
+    // Java 1.5.2: refresh the tracker's fall location every tick.
+    combatTracker->updateFallLocation();
+    if (entityLivingToAttack != nullptr)
+    {
+        entityLivingToAttack = nullptr;
+    }
+    else if (revengeTargetTime > 0)
+    {
+        revengeTargetTime--;
+    }
     if (arrowHitTempCounter > 0)
     {
         if (arrowHitTimer <= 0)
@@ -638,7 +655,10 @@ void EntityLiving::damageEntity(DamageSource* damagesource, int i)
 {
     i = applyArmorCalculations(damagesource, i);
     i = applyPotionDamageCalculations(damagesource, i);
+    int j = health;
     health -= i;
+    // Java 1.5.2: every applied hit is recorded in the combat tracker.
+    combatTracker->recordDamage(damagesource, j, i);
 }
 
 float EntityLiving::getSoundVolume()
@@ -680,12 +700,39 @@ void EntityLiving::knockBack(Entity* entity, int i, double d, double d1)
     }
 }
 
+std::string EntityLiving::getTranslatedEntityName()
+{
+    const std::string& entityString = getEntityString();
+    if (entityString.empty())
+    {
+        return "generic";
+    }
+    std::string key = "entity." + entityString + ".name";
+    std::string translated = StatCollector::translateToLocal(key);
+    // Java StatCollector.translateToLocal returns the key itself when missing.
+    return translated == key ? entityString : translated;
+}
+
+EntityLiving* EntityLiving::getAttackingEntity()
+{
+    if (combatTracker->getBestAttacker() != nullptr)
+    {
+        return combatTracker->getBestAttacker();
+    }
+    if (attackingPlayer != nullptr)
+    {
+        return attackingPlayer;
+    }
+    return entityLivingToAttack;
+}
+
 void EntityLiving::onDeath(DamageSource* damagesource)
 {
     Entity* entity = damagesource->getEntity();
-    if (scoreValue >= 0 && entity != nullptr)
+    EntityLiving* entityliving = getAttackingEntity();
+    if (scoreValue >= 0 && entityliving != nullptr)
     {
-        entity->addToPlayerScore(this, scoreValue);
+        entityliving->addToPlayerScore(this, scoreValue);
     }
     if (entity != nullptr)
     {
@@ -733,6 +780,8 @@ int EntityLiving::getDropItemId()
 void EntityLiving::fall(float f)
 {
     Entity::fall(f);
+    // Java 1.5.2: refresh the fall location before fall damage is recorded.
+    combatTracker->updateFallLocation();
     int i = static_cast<int>(std::ceil(f - 3.0f));
     if (i > 0)
     {
@@ -865,7 +914,8 @@ bool EntityLiving::isOnLadder()
     int i = RevisionEngine::util::MathHelper::floor_double(posX);
     int j = RevisionEngine::util::MathHelper::floor_double(boundingBox->minY);
     int k = RevisionEngine::util::MathHelper::floor_double(posZ);
-    return worldObj->getBlockId(i, j, k) == Block::ladder->blockID;
+    int l = worldObj->getBlockId(i, j, k);
+    return l == Block::ladder->blockID || l == Block::vine->blockID;
 }
 
 void EntityLiving::writeEntityToNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound)

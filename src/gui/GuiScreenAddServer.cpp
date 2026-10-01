@@ -56,11 +56,11 @@ void GuiScreenAddServer::actionPerformed(GuiButton* guibutton)
     }
 }
 
-void GuiScreenAddServer::keyTyped(char c, int keyCode)
+void GuiScreenAddServer::keyTyped(const std::string& c, int keyCode)
 {
     serverName->textboxKeyTyped(c, keyCode);
     serverAddress->textboxKeyTyped(c, keyCode);
-    if (c == '\t')
+    if (c == "\t")
     {
         if (serverName->isFocused)
         {
@@ -73,7 +73,7 @@ void GuiScreenAddServer::keyTyped(char c, int keyCode)
             serverAddress->isFocused = false;
         }
     }
-    if (c == '\r')
+    if (c == "\r")
     {
         actionPerformed(controlList[0]);
     }

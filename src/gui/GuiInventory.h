@@ -19,6 +19,8 @@ public:
     void drawGuiContainerForegroundLayer(int mouseX, int mouseY) override;
 
 private:
+    void func_40218_g();
+
     EntityPlayer* player;
     float mouseX_f;
     float mouseY_f;

@@ -7,6 +7,7 @@
 #include "client/Minecraft.h"
 #include "platform/GL.h"
 #include "renderer/RenderEngine.h"
+#include "util/GameSettings.h"
 
 #include <chrono>
 
@@ -15,6 +16,11 @@ namespace RevisionEngine
 
 GuiSlot::GuiSlot(client::Minecraft* minecraft, int width, int height, int top, int bottom, int slotHeight) : mc(minecraft), width(width), height(height), top(top), bottom(bottom), slotHeight(slotHeight), field_35409_k(0), field_35408_l(0), left(0), right(width), scrollUpButtonID(-1), scrollDownButtonID(-1), initialClickY(-2.0f), scrollMultiplier(0.0f), amountScrolled(0.0f), selectedElement(-1), lastClicked(0LL), enableSelectionHighlight(true), hasHeader(false), headerHeight(0)
 {
+}
+
+int GuiSlot::getScrollBarX() const
+{
+    return width / 2 + 124;
 }
 
 void GuiSlot::setAllowSelectionHighlight(bool flag)
@@ -111,7 +117,7 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
     field_35408_l = mouseY;
     drawBackground();
     int k = getSize();
-    int scrollBarLeft = width / 2 + 124;
+    int scrollBarLeft = getScrollBarX();
     int scrollBarRight = scrollBarLeft + 6;
 
     // LWJGL Mouse.isButtonDown(0) = left button.
@@ -185,7 +191,8 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
     {
         // LWJGL Mouse.next()/getEventDWheel() drains the event queue.
         // Our SDL port accumulates the delta per frame via getMouseDWheel().
-        int j1 = mc->getMouseDWheel();
+        // Java: while (!touchscreen && Mouse.next()) — touchscreen mode has no scroll-wheel handling.
+        int j1 = mc->gameSettings->touchscreen ? 0 : mc->getMouseDWheel();
         if (j1 != 0)
         {
             if (j1 > 0)
@@ -206,7 +213,7 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
     glDisable(2896);
     glDisable(2912);
     Tessellator& tessellator = Tessellator::instance;
-    glBindTexture(3553, mc->renderEngine->getTexture("/gui/background.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/background.png"));
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     float f1 = 32.0f;
     tessellator.startDrawingQuads();
@@ -335,8 +342,7 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
 void GuiSlot::overlayBackground(int yTop, int yBottom, int alphaTop, int alphaBottom)
 {
     Tessellator& tessellator = Tessellator::instance;
-    glBindTexture(3553,
-        mc->renderEngine->getTexture("/gui/background.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/background.png"));
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     float f = 32.0f;
     tessellator.startDrawingQuads();

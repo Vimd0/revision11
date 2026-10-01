@@ -12,6 +12,8 @@
 #include "renderer/RenderHelper.h"
 #include "renderer/RenderManager.h"
 #include "common/StatCollector.h"
+#include "potion/Potion.h"
+#include "potion/PotionEffect.h"
 #include "util/GameSettings.h"
 #include "platform/GL.h"
 
@@ -35,6 +37,11 @@ void GuiInventory::initGui()
         return;
     }
     GuiContainer::initGui();
+    // shift the whole container right to make room for the potion effect panel on the left.
+    if (!player->func_40118_aO().empty())
+    {
+        guiLeft = 160 + (width - xSize - 200) / 2;
+    }
 }
 
 void GuiInventory::updateScreen()
@@ -60,8 +67,11 @@ void GuiInventory::drawGuiContainerBackgroundLayer(float, int, int)
     int l = guiLeft;
     int i1 = guiTop;
     drawTexturedModalRect(l, i1, 0, 0, xSize, ySize);
+    func_40218_g();
 
-    // func_40218_g() — potion icon display (deferred)
+    // Bug in original Java 1.1. The player model rendered at half
+    // brightness whenever a potion effect was active. This fixes it.
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 
     glEnable(32826);
     glEnable(2903);
@@ -107,6 +117,53 @@ void GuiInventory::drawGuiContainerBackgroundLayer(float, int, int)
 void GuiInventory::drawGuiContainerForegroundLayer(int, int)
 {
     fontRenderer->drawString("Crafting", 86, 16, 0x404040);
+}
+
+void GuiInventory::func_40218_g()
+{
+    // Draw the potion effect panel to the left of the container.
+    int i = guiLeft - 124;
+    int j = guiTop;
+    int k = mc->renderEngine->getTexture("/gui/inventory.png");
+    std::vector<PotionEffect*> collection = player->func_40118_aO();
+    if (collection.empty())
+    {
+        return;
+    }
+    int l = 33;
+    if (collection.size() > 5)
+    {
+        l = 132 / (static_cast<int>(collection.size()) - 1);
+    }
+    for (PotionEffect* effect : collection)
+    {
+        Potion* potion = Potion::potionTypes[effect->getPotionID()];
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        mc->renderEngine->bindTexture(k);
+        drawTexturedModalRect(i, j, 0, ySize, 140, 32);
+        if (potion->hasStatusIcon())
+        {
+            int i1 = potion->getStatusIconIndex();
+            drawTexturedModalRect(i + 6, j + 7, (i1 % 8) * 18, ySize + 32 + (i1 / 8) * 18, 18, 18);
+        }
+        std::string s = StatCollector::translateToLocal(potion->getName());
+        if (effect->getAmplifier() == 1)
+        {
+            s = s + " II";
+        }
+        else if (effect->getAmplifier() == 2)
+        {
+            s = s + " III";
+        }
+        else if (effect->getAmplifier() == 3)
+        {
+            s = s + " IV";
+        }
+        fontRenderer->drawStringWithShadow(s, i + 10 + 18, j + 6, 0xffffff);
+        std::string s1 = Potion::func_40620_a(*effect);
+        fontRenderer->drawStringWithShadow(s1, i + 10 + 18, j + 6 + 10, 0x7f7f7f);
+        j += l;
+    }
 }
 
 } // namespace RevisionEngine

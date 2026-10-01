@@ -1,7 +1,10 @@
 #include "GuiSlotServer.h"
 #include "GuiMultiplayer.h"
 #include "GuiButton.h"
+#include "ThreadPollServers.h"
 #include "world/ServerNBTStorage.h"
+#include "server/LanServer.h"
+#include "common/StatCollector.h"
 #include "renderer/FontRenderer.h"
 #include "renderer/RenderEngine.h"
 #include "renderer/Tessellator.h"
@@ -10,6 +13,8 @@
 #include "platform/GL.h"
 
 #include <chrono>
+#include <memory>
+#include <mutex>
 #include <string>
 
 namespace RevisionEngine
@@ -21,17 +26,24 @@ GuiSlotServer::GuiSlotServer(GuiMultiplayer* guiMultiplayer) : GuiSlot(guiMultip
 
 int GuiSlotServer::getSize()
 {
-    return static_cast<int>(owner->serverList.size());
+    return static_cast<int>(owner->serverList.size()) + static_cast<int>(owner->listofLanServers.size()) + 1;
 }
 
 void GuiSlotServer::elementClicked(int index, bool doubleClick)
 {
+    const int internetCount = static_cast<int>(owner->serverList.size());
+    const int total = internetCount + static_cast<int>(owner->listofLanServers.size());
+    if (index >= total)
+    {
+        return;
+    }
     owner->selectedServer = index;
-    bool valid = owner->selectedServer >= 0 && owner->selectedServer < getSize();
-    owner->buttonSelect->enabled = valid;
-    owner->buttonEdit->enabled = valid;
-    owner->buttonDelete->enabled = valid;
-    if (doubleClick && valid)
+    const bool canSelect = owner->selectedServer >= 0 && owner->selectedServer < getSize();
+    const bool isInternet = owner->selectedServer < internetCount;
+    owner->buttonSelect->enabled = canSelect;
+    owner->buttonEdit->enabled = isInternet;
+    owner->buttonDelete->enabled = isInternet;
+    if (doubleClick && canSelect)
     {
         owner->joinServer(index);
     }
@@ -44,7 +56,7 @@ bool GuiSlotServer::isSelected(int index)
 
 int GuiSlotServer::getContentHeight()
 {
-    return static_cast<int>(owner->serverList.size()) * 36;
+    return getSize() * 36;
 }
 
 void GuiSlotServer::drawBackground()
@@ -54,7 +66,69 @@ void GuiSlotServer::drawBackground()
 
 void GuiSlotServer::drawSlot(int i, int j, int k, int, Tessellator* tessellator)
 {
-    ServerNBTStorage* server = owner->serverList[i];
+    const int internetCount = static_cast<int>(owner->serverList.size());
+    if (i < internetCount)
+    {
+        drawInternetSlot(i, j, k, tessellator);
+    }
+    else if (i < internetCount + static_cast<int>(owner->listofLanServers.size()))
+    {
+        drawLanSlot(i, j, k, tessellator);
+    }
+    else
+    {
+        drawScanningSlot(j, k, tessellator);
+    }
+}
+
+void GuiSlotServer::drawLanSlot(int index, int j, int k, Tessellator* /*tessellator*/)
+{
+    const std::shared_ptr<LanServer> lan = owner->listofLanServers[index - static_cast<int>(owner->serverList.size())];
+    mc->fontRenderer->drawStringWithShadow(StatCollector::translateToLocal("lanServer.title"), j + 2, k + 1, 0xffffff);
+    mc->fontRenderer->drawStringWithShadow(lan->getServerMotd(), j + 2, k + 12, 0x808080);
+    mc->fontRenderer->drawStringWithShadow(lan->getServerIpPort(), j + 2, k + 12 + 11, 0x303030);
+}
+
+void GuiSlotServer::drawScanningSlot(int /*j*/, int k, Tessellator* /*tessellator*/)
+{
+    const std::string text = StatCollector::translateToLocal("lanServer.scanning");
+    mc->fontRenderer->drawStringWithShadow(text, owner->width / 2 - mc->fontRenderer->getStringWidth(text) / 2, k + 1, 0xffffff);
+
+    std::string spinner;
+    switch (owner->ticksOpened / 3 % 4)
+    {
+    case 0:
+    default:
+        spinner = "O o o";
+        break;
+    case 1:
+    case 3:
+        spinner = "o O o";
+        break;
+    case 2:
+        spinner = "o o O";
+        break;
+    }
+    mc->fontRenderer->drawStringWithShadow(spinner, owner->width / 2 - mc->fontRenderer->getStringWidth(spinner) / 2, k + 12, 0x808080);
+}
+
+void GuiSlotServer::drawInternetSlot(int i, int j, int k, Tessellator* tessellator)
+{
+    std::shared_ptr<ServerNBTStorage> server = owner->serverList[i];
+
+    // Start a background poll if this slot has not been polled yet
+    {
+        std::lock_guard<std::mutex> lock(GuiMultiplayer::getLock());
+        if (GuiMultiplayer::getThreadsPending() < 5 && !server->polled)
+        {
+            server->polled = true;
+            server->lag = -2;
+            server->motd = "";
+            server->playerCount = "";
+            GuiMultiplayer::incrementThreadsPending();
+            (new ThreadPollServers(server))->start();
+        }
+    }
 
     // Use mc->fontRenderer->drawStringWithShadow (public) instead of
     // owner->drawString (protected on Gui, inaccessible from GuiSlot subclass).
@@ -68,8 +142,7 @@ void GuiSlotServer::drawSlot(int i, int j, int k, int, Tessellator* tessellator)
 
     // Connection status icon — draw from /gui/icons.png atlas.
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    glBindTexture(3553,
-        mc->renderEngine->getTexture("/gui/icons.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
 
     int iconU = 0;
     int iconV = 0;
@@ -113,8 +186,7 @@ void GuiSlotServer::drawSlot(int i, int j, int k, int, Tessellator* tessellator)
     }
     else
     {
-        // Not yet polled — animated polling indicator.
-        // deferred: ThreadPollServers — server polling not implemented yet.
+        // Poll in-flight — animated polling indicator.
         iconU = 1;
         auto now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
         int animFrame = static_cast<int>((now / 100 + static_cast<long long>(i * 2)) & 7LL);

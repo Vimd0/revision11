@@ -10,13 +10,22 @@
 #include "renderer/FontRenderer.h"
 #include "common/StringTranslate.h"
 #include "common/StatCollector.h"
+#include "gui/ChatAllowedCharacters.h"
 #include "nbt/CompressedStreamTools.h"
 #include "nbt/NBTTagCompound.h"
 #include "nbt/NBTTagList.h"
+#include "network/DataStream.h"
+#include "network/Packet.h"
+#include "network/Socket.h"
+#include "server/LanServer.h"
+#include "server/LanServerList.h"
+#include "server/ThreadLanServerFind.h"
 #include "client/Minecraft.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
+#include <memory>
 #include <sstream>
 
 namespace RevisionEngine
@@ -25,22 +34,151 @@ namespace RevisionEngine
 std::mutex GuiMultiplayer::lock;
 int GuiMultiplayer::threadsPending = 0;
 
-GuiMultiplayer::GuiMultiplayer(GuiScreen* parent) : parentScreen(parent), serverSlotContainer(nullptr), selectedServer(-1), buttonEdit(nullptr), buttonSelect(nullptr), buttonDelete(nullptr), deleteClicked(false), addClicked(false), editClicked(false), directClicked(false), tempServer(nullptr)
+std::mutex& GuiMultiplayer::getLock()
+{
+    return lock;
+}
+
+int GuiMultiplayer::getThreadsPending()
+{
+    return threadsPending;
+}
+
+void GuiMultiplayer::incrementThreadsPending()
+{
+    threadsPending++;
+}
+
+void GuiMultiplayer::decrementThreadsPending()
+{
+    threadsPending--;
+}
+
+void GuiMultiplayer::pollServer(ServerNBTStorage* servernbtstorage)
+{
+    const std::string& s = servernbtstorage->host;
+
+    // Parse IPv4/IPv6 host:port (same rules as joinServer).
+    std::string host;
+    int port = 25565;
+
+    if (!s.empty() && s[0] == '[')
+    {
+        const std::size_t closeBracket = s.find(']');
+        if (closeBracket != std::string::npos)
+        {
+            host = s.substr(1, closeBracket - 1);
+            const std::string remainder = s.substr(closeBracket + 1);
+            const std::size_t start = remainder.find_first_not_of(" \t");
+            if (start != std::string::npos && remainder[start] == ':')
+            {
+                port = parseIntWithDefault(remainder.substr(start + 1), 25565);
+            }
+        }
+        else
+        {
+            host = s;
+        }
+    }
+    else
+    {
+        const std::size_t lastColon = s.rfind(':');
+        if (lastColon != std::string::npos)
+        {
+            host = s.substr(0, lastColon);
+            port = parseIntWithDefault(s.substr(lastColon + 1), 25565);
+        }
+        else
+        {
+            host = s;
+        }
+    }
+
+    Socket socket;
+    socket.connect(host, static_cast<unsigned short>(port));
+    socket.setTrafficClass(18);
+    socket.setTimeout(3000);
+
+    const std::uint8_t request = 254;
+    socket.write(&request, 1);
+
+    std::uint8_t response = 0;
+    if (socket.read(&response, 1) != 1)
+    {
+        throw std::runtime_error("Connection timed out");
+    }
+    if (response != 255)
+    {
+        throw std::runtime_error("Bad message");
+    }
+
+    DataInputBuffer reader([&socket](std::uint8_t* buffer, std::size_t length) {
+        return socket.read(buffer, length);
+    });
+    std::string s4 = Packet::readString(reader, 256);
+
+    for (std::size_t k = 0; k < s4.size(); ++k)
+    {
+        if (s4[k] != static_cast<char>(0xA7) && ChatAllowedCharacters::getAllowedCharacters().find(s4[k]) == std::string::npos)
+        {
+            s4[k] = '?';
+        }
+    }
+
+    // String.split("\247") — split on the section-sign character.
+    std::vector<std::string> as1;
+    std::string current;
+    for (std::size_t k = 0; k < s4.size(); ++k)
+    {
+        if (s4[k] == static_cast<char>(0xA7))
+        {
+            as1.push_back(current);
+            current.clear();
+        }
+        else
+        {
+            current.push_back(s4[k]);
+        }
+    }
+    as1.push_back(current);
+
+    std::string greeting = as1.empty() ? "" : as1[0];
+    int playersOnline = -1;
+    int playersMax = -1;
+    if (as1.size() > 1)
+    {
+        playersOnline = parseIntWithDefault(as1[1], -1);
+    }
+    if (as1.size() > 2)
+    {
+        playersMax = parseIntWithDefault(as1[2], -1);
+    }
+    servernbtstorage->motd = "\247" "7" + greeting;
+    if (playersOnline >= 0 && playersMax > 0)
+    {
+        servernbtstorage->playerCount = "\247" "7" + std::to_string(playersOnline) + "\247" "8/\247" "7" + std::to_string(playersMax);
+    }
+    else
+    {
+        servernbtstorage->playerCount = "\247" "8???";
+    }
+    socket.close();
+}
+
+GuiMultiplayer::GuiMultiplayer(GuiScreen* parent) : parentScreen(parent), serverSlotContainer(nullptr), selectedServer(-1), ticksOpened(0), buttonEdit(nullptr), buttonSelect(nullptr), buttonDelete(nullptr), deleteClicked(false), addClicked(false), editClicked(false), directClicked(false), tempServer(nullptr)
 {
 }
 
 GuiMultiplayer::~GuiMultiplayer()
 {
-    for (auto* s : serverList)
-    {
-        delete s;
-    }
     serverList.clear();
 }
 
 void GuiMultiplayer::initGui()
 {
     loadServerList();
+    LanServerList::getInstance().clear();
+    ThreadLanServerFind::start();
     controlList.clear();
     serverSlotContainer = new GuiSlotServer(this);
     initGuiControls();
@@ -56,10 +194,11 @@ void GuiMultiplayer::initGuiControls()
     controlList.push_back(new GuiButton(3, width / 2 + 4 + 50, height - 52, 100, 20, stringtranslate->translateKey("selectServer.add")));
     controlList.push_back(new GuiButton(8, width / 2 + 4, height - 28, 70, 20, stringtranslate->translateKey("selectServer.refresh")));
     controlList.push_back(new GuiButton(0, width / 2 + 4 + 76, height - 28, 75, 20, stringtranslate->translateKey("gui.cancel")));
-    bool flag = selectedServer >= 0 && selectedServer < static_cast<int>(serverList.size());
+    bool flag = selectedServer >= 0 && selectedServer < serverSlotContainer->getSize();
     buttonSelect->enabled = flag;
-    buttonEdit->enabled = flag;
-    buttonDelete->enabled = flag;
+    bool flagInternet = selectedServer >= 0 && selectedServer < static_cast<int>(serverList.size());
+    buttonEdit->enabled = flagInternet;
+    buttonDelete->enabled = flagInternet;
 }
 
 void GuiMultiplayer::loadServerList()
@@ -80,7 +219,7 @@ void GuiMultiplayer::loadServerList()
                 dynamic_cast<nbt::NBTTagCompound*>(nbttaglist->tagAt(i));
             if (entry != nullptr)
             {
-                serverList.push_back(ServerNBTStorage::createServerNBTStorage(entry));
+                serverList.push_back(std::shared_ptr<ServerNBTStorage>(ServerNBTStorage::createServerNBTStorage(entry)));
             }
         }
         delete nbt;
@@ -113,11 +252,17 @@ void GuiMultiplayer::saveServerList()
 
 void GuiMultiplayer::onGuiClosed()
 {
-    // Java: Keyboard.enableRepeatEvents(false) — no-op.
+    ThreadLanServerFind::stop();
 }
 
 void GuiMultiplayer::updateScreen()
 {
+    ticksOpened++;
+    if (LanServerList::getInstance().getWasUpdated())
+    {
+        listofLanServers = LanServerList::getInstance().getLanServers();
+        LanServerList::getInstance().setWasNotUpdated();
+    }
 }
 
 void GuiMultiplayer::actionPerformed(GuiButton* guibutton)
@@ -165,7 +310,7 @@ void GuiMultiplayer::actionPerformed(GuiButton* guibutton)
     {
         // Edit server
         editClicked = true;
-        ServerNBTStorage* servernbtstorage = serverList[selectedServer];
+        ServerNBTStorage* servernbtstorage = serverList[selectedServer].get();
         mc->displayGuiScreen(new GuiScreenAddServer(this, tempServer = new ServerNBTStorage(servernbtstorage->name, servernbtstorage->host)));
     }
     else if (guibutton->id == 0)
@@ -190,7 +335,6 @@ void GuiMultiplayer::deleteWorld(bool confirmed, int index)
         deleteClicked = false;
         if (confirmed && index >= 0 && index < static_cast<int>(serverList.size()))
         {
-            delete serverList[index];
             serverList.erase(serverList.begin() + index);
             saveServerList();
         }
@@ -213,7 +357,7 @@ void GuiMultiplayer::deleteWorld(bool confirmed, int index)
         addClicked = false;
         if (confirmed)
         {
-            serverList.push_back(tempServer);
+            serverList.push_back(std::shared_ptr<ServerNBTStorage>(tempServer));
             saveServerList();
         }
         else
@@ -229,7 +373,7 @@ void GuiMultiplayer::deleteWorld(bool confirmed, int index)
         if (confirmed && selectedServer >= 0
             && selectedServer < static_cast<int>(serverList.size()))
         {
-            ServerNBTStorage* servernbtstorage = serverList[selectedServer];
+ServerNBTStorage* servernbtstorage = serverList[selectedServer].get();
             servernbtstorage->name = tempServer->name;
             servernbtstorage->host = tempServer->host;
             saveServerList();
@@ -252,9 +396,9 @@ int GuiMultiplayer::parseIntWithDefault(const std::string& s, int defaultValue)
     }
 }
 
-void GuiMultiplayer::keyTyped(char c, int)
+void GuiMultiplayer::keyTyped(const std::string& c, int)
 {
-    if (c == '\r')
+    if (c == "\r")
     {
         actionPerformed(controlList[2]);
     }
@@ -296,8 +440,36 @@ void GuiMultiplayer::joinServer(int index)
 {
     if (index >= 0 && index < static_cast<int>(serverList.size()))
     {
-        joinServer(serverList[index]);
+        joinServer(serverList[index].get());
+        return;
     }
+    const int lanIndex = index - static_cast<int>(serverList.size());
+    if (lanIndex >= 0 && lanIndex < static_cast<int>(listofLanServers.size()))
+    {
+        const std::shared_ptr<LanServer> lan = listofLanServers[lanIndex];
+        ServerNBTStorage* storage = new ServerNBTStorage(lan->getServerMotd(), lan->getServerIpPort());
+        joinServer(storage);
+        delete storage;
+    }
+}
+
+int GuiMultiplayer::getServerListSize() const
+{
+    return static_cast<int>(serverList.size());
+}
+
+int GuiMultiplayer::getLanServerCount() const
+{
+    return static_cast<int>(listofLanServers.size());
+}
+
+std::string GuiMultiplayer::getLanAddress(int index) const
+{
+    if (index < 0 || index >= static_cast<int>(listofLanServers.size()))
+    {
+        return "";
+    }
+    return listofLanServers[index]->getServerIpPort();
 }
 
 void GuiMultiplayer::joinServer(ServerNBTStorage* servernbtstorage)

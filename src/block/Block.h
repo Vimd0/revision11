@@ -107,6 +107,9 @@ public:
     static Block* blockSteel;
     static Block* stairDouble;
     static Block* stairSingle;
+    static Block* woodDoubleSlab;
+    static Block* woodSingleSlab;
+    static Block* woodenButton;
     static Block* brick;
     static Block* tnt;
     static Block* bookShelf;
@@ -172,6 +175,8 @@ public:
     static Block* fenceGate;
     static Block* stairsBrick;
     static Block* stairsStoneBrickSmooth;
+    static Block* stairsWoodSpruce;
+    static Block* stairsWoodBirch;
     static BlockMycelium* mycelium;
     static Block* waterlily;
     static Block* netherBrick;
@@ -286,6 +291,7 @@ protected:
     Block* disableStats();
     virtual ItemStack* createStackedBlock(int i);
     void dropBlockAsItem_do(World* world, int i, int j, int k, ItemStack* itemstack);
+    void dropXpOnBlockBreak(World* world, int i, int j, int k, int l);
 
 private:
     bool isVecInsideYZBounds(RevisionEngine::util::Vec3D* vec3d) const;

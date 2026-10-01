@@ -1,0 +1,32 @@
+#pragma once
+
+#include "network/Packet.h"
+
+namespace RevisionEngine
+{
+
+class NetHandler;
+
+class Packet26EntityExpOrb : public Packet
+{
+public:
+    Packet26EntityExpOrb() = default;
+
+    int getPacketId() const override
+    {
+        return 26;
+    }
+
+    void readPacketData(DataInputBuffer& datainputstream) override;
+    void writePacketData(DataOutputBuffer& dataoutputstream) override;
+    void processPacket(NetHandler* nethandler) override;
+    int getPacketSize() override;
+
+    int entityId;
+    int posX;
+    int posY;
+    int posZ;
+    int count;
+};
+
+} // namespace RevisionEngine

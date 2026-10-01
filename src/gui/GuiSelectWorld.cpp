@@ -6,6 +6,8 @@
 #include "GuiRenameWorld.h"
 #include "GuiYesNo.h"
 #include "world/ISaveFormat.h"
+#include "world/ISaveHandler.h"
+#include "world/WorldInfo.h"
 #include "entity/PlayerControllerCreative.h"
 #include "entity/PlayerControllerSP.h"
 #include "world/SaveFormatComparator.h"
@@ -44,6 +46,7 @@ void GuiWorldSlot::elementClicked(int index, bool doubleClick)
     selectWorld->buttonSelect->enabled = valid;
     selectWorld->buttonDelete->enabled = valid;
     selectWorld->buttonRename->enabled = valid;
+    selectWorld->buttonRecreate->enabled = valid;
 
     if (doubleClick && valid)
     {
@@ -80,11 +83,6 @@ void GuiWorldSlot::drawSlot(int index, int x, int y, int slotWidth, Tessellator*
         worldName = selectWorld->localizedWorldText + " " + std::to_string(index + 1);
     }
 
-    if (comp->requiresConversion())
-    {
-        worldName += " - " + selectWorld->localizedMustConvertText;
-    }
-
     // Line 2: Filename + formatted date
     char dateBuf[64];
     std::time_t timestamp = static_cast<std::time_t>(comp->getLastTimePlayed() / 1000);
@@ -99,16 +97,31 @@ void GuiWorldSlot::drawSlot(int index, int x, int y, int slotWidth, Tessellator*
     }
     std::string fileNameAndDate = comp->getFileName() + " (" + dateBuf + ")";
 
-    // Line 3: Game mode
-    int gameType = comp->getGameType();
     std::string gameMode;
-    if (comp->isHardcoreModeEnabled())
+    if (comp->requiresConversion())
     {
-        gameMode = "\247" "4" + StringTranslate::getInstance()->translateKey("gameMode.hardcore") + "\247" "8";
+        gameMode = selectWorld->localizedMustConvertText;
     }
-    else if (gameType >= 0 && gameType < 3)
+    else
     {
-        gameMode = selectWorld->localizedGameModeText[gameType];
+        int gameType = comp->getGameType();
+        if (comp->isHardcoreModeEnabled())
+        {
+            gameMode = "\247" "4" + StringTranslate::getInstance()->translateKey("gameMode.hardcore") + "\247" "r";
+        }
+        else if (gameType >= 0 && gameType < 2)
+        {
+            gameMode = selectWorld->localizedGameModeText[gameType];
+        }
+        else if (gameType >= 2)
+        {
+            gameMode = selectWorld->localizedGameModeText[0];
+        }
+
+        if (comp->getCheatsEnabled())
+        {
+            gameMode += ", " + StringTranslate::getInstance()->translateKey("selectWorld.cheats");
+        }
     }
 
     selectWorld->fontRenderer->drawStringWithShadow(worldName, x + 2, y + 1, 0xffffff);
@@ -116,7 +129,7 @@ void GuiWorldSlot::drawSlot(int index, int x, int y, int slotWidth, Tessellator*
     selectWorld->fontRenderer->drawStringWithShadow(gameMode, x + 2, y + 22, 0x808080);
 }
 
-GuiSelectWorld::GuiSelectWorld(GuiScreen* parent) : parentScreen(parent), selected(false), selectedWorld(-1), worldSlotContainer(nullptr), buttonRename(nullptr), buttonSelect(nullptr), buttonDelete(nullptr)
+GuiSelectWorld::GuiSelectWorld(GuiScreen* parent) : parentScreen(parent), selected(false), selectedWorld(-1), worldSlotContainer(nullptr), buttonRename(nullptr), buttonSelect(nullptr), buttonDelete(nullptr), buttonRecreate(nullptr)
 {
 }
 
@@ -161,7 +174,6 @@ void GuiSelectWorld::initGui()
     localizedWorldText = st->translateKey("selectWorld.world");
     localizedGameModeText[0] = st->translateKey("gameMode.survival");
     localizedGameModeText[1] = st->translateKey("gameMode.creative");
-    localizedGameModeText[2] = st->translateKey("gameMode.adventure");
 
     loadSaves();
 
@@ -170,14 +182,16 @@ void GuiSelectWorld::initGui()
 
     controlList.push_back(buttonSelect = new GuiButton(1, width / 2 - 154, height - 52, 150, 20, st->translateKey("selectWorld.select")));
     controlList.push_back(new GuiButton(3, width / 2 + 4, height - 52, 150, 20,  st->translateKey("selectWorld.create")));
-    controlList.push_back(buttonRename = new GuiButton(6, width / 2 - 154, height - 28, 70, 20, st->translateKey("selectWorld.rename")));
-    controlList.push_back(buttonDelete = new GuiButton(2, width / 2 - 74, height - 28, 70, 20, st->translateKey("selectWorld.delete")));
-    controlList.push_back(new GuiButton(0, width / 2 + 4, height - 28, 150, 20, st->translateKey("gui.cancel")));
+    controlList.push_back(buttonRename = new GuiButton(6, width / 2 - 154, height - 28, 72, 20, st->translateKey("selectWorld.rename")));
+    controlList.push_back(buttonDelete = new GuiButton(2, width / 2 - 76, height - 28, 72, 20, st->translateKey("selectWorld.delete")));
+    controlList.push_back(buttonRecreate = new GuiButton(7, width / 2 + 4, height - 28, 72, 20, st->translateKey("selectWorld.recreate")));
+    controlList.push_back(new GuiButton(0, width / 2 + 82, height - 28, 72, 20, st->translateKey("gui.cancel")));
 
     selectedWorld = -1;
     buttonSelect->enabled = false;
     buttonRename->enabled = false;
     buttonDelete->enabled = false;
+    buttonRecreate->enabled = false;
 }
 
 void GuiSelectWorld::drawScreen(int mouseX, int mouseY, float partialTicks)
@@ -213,6 +227,23 @@ void GuiSelectWorld::actionPerformed(GuiButton* button)
             SaveFormatComparator* comp = saveList[selectedWorld];
             std::string filename = comp->getFileName();
             mc->displayGuiScreen(new GuiRenameWorld(this, filename));
+        }
+    }
+    else if (button->id == 7)
+    {
+        // Java: Re-Create — prefill GuiCreateWorld from the selected world's
+        // WorldInfo (func_82286_a) and show it.
+        if (selectedWorld >= 0 &&
+            selectedWorld < static_cast<int>(saveList.size()))
+        {
+            SaveFormatComparator* comp = saveList[selectedWorld];
+            GuiCreateWorld* guiCreateWorld = new GuiCreateWorld(this);
+            ISaveFormat* isaveformat = mc->getSaveLoader();
+            ISaveHandler* isavehandler = isaveformat->getSaveLoader(comp->getFileName(), false);
+            WorldInfo* worldinfo = isavehandler->loadWorldInfo();
+            guiCreateWorld->func_82286_a(worldinfo);
+            delete worldinfo;
+            mc->displayGuiScreen(guiCreateWorld);
         }
     }
     else if (button->id == 2)
@@ -293,13 +324,17 @@ void GuiSelectWorld::selectWorld(int i)
 
     int gameType = comp->getGameType();
 
-    if (gameType == 0) // Survival
+    if (mc->playerController != nullptr)
     {
-        mc->playerController = new PlayerControllerSP(mc);
+        delete mc->playerController;
     }
-    else if (gameType == 1) // Creative
+    if (gameType == 1) // Creative
     {
         mc->playerController = new PlayerControllerCreative(mc);
+    }
+    else // Survival
+    {
+        mc->playerController = new PlayerControllerSP(mc);
     }
 
     mc->startWorld(filename, displayName, nullptr);

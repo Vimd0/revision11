@@ -1,6 +1,7 @@
 #include "renderer/ItemRenderer.h"
 
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 
 #include "platform/GL.h"
@@ -42,6 +43,138 @@ std::int64_t currentTimeMillis()
 
 } // namespace
 
+void ItemRenderer::renderItemIn2D(Tessellator& tessellator, float u0, float v0, float u1, float v1, int sheetWidth, int sheetHeight, float thickness)
+{
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(0.0f, 0.0f, 1.0f);
+    tessellator.addVertexWithUV(0.0, 0.0, 0.0, u0, v1);
+    tessellator.addVertexWithUV(1.0, 0.0, 0.0, u1, v1);
+    tessellator.addVertexWithUV(1.0, 1.0, 0.0, u1, v0);
+    tessellator.addVertexWithUV(0.0, 1.0, 0.0, u0, v0);
+    tessellator.draw();
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(0.0f, 0.0f, -1.0f);
+    tessellator.addVertexWithUV(0.0, 1.0, -thickness, u0, v0);
+    tessellator.addVertexWithUV(1.0, 1.0, -thickness, u1, v0);
+    tessellator.addVertexWithUV(1.0, 0.0, -thickness, u1, v1);
+    tessellator.addVertexWithUV(0.0, 0.0, -thickness, u0, v1);
+    tessellator.draw();
+    const float f4 = 1.0f;
+    const float f5 = 0.0625f;
+    const float kUvInset = 0.001953125f;
+    const int kSegments = 16;
+    int i;
+    float f2;
+    float f3;
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(-1.0f, 0.0f, 0.0f);
+    for (i = 0; i < kSegments; i++)
+    {
+        f2 = static_cast<float>(i) / 16.0f;
+        f3 = (u0 + (u1 - u0) * f2) - kUvInset;
+        float f10 = f4 * f2;
+        tessellator.addVertexWithUV(f10, 0.0, -f5, f3, v1);
+        tessellator.addVertexWithUV(f10, 0.0, 0.0, f3, v1);
+        tessellator.addVertexWithUV(f10, 1.0, 0.0, f3, v0);
+        tessellator.addVertexWithUV(f10, 1.0, -f5, f3, v0);
+    }
+    tessellator.draw();
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(1.0f, 0.0f, 0.0f);
+    float f4b;
+    for (i = 0; i < kSegments; i++)
+    {
+        f2 = static_cast<float>(i) / 16.0f;
+        f3 = (u0 + (u1 - u0) * f2) - kUvInset;
+        f4b = f4 * f2 + 0.0625f;
+        tessellator.addVertexWithUV(f4b, 1.0, -f5, f3, v0);
+        tessellator.addVertexWithUV(f4b, 1.0, 0.0, f3, v0);
+        tessellator.addVertexWithUV(f4b, 0.0, 0.0, f3, v1);
+        tessellator.addVertexWithUV(f4b, 0.0, -f5, f3, v1);
+    }
+    tessellator.draw();
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(0.0f, 1.0f, 0.0f);
+    for (i = 0; i < kSegments; i++)
+    {
+        f2 = static_cast<float>(i) / 16.0f;
+        f3 = (v1 + (v0 - v1) * f2) - kUvInset;
+        f4b = f4 * f2 + 0.0625f;
+        tessellator.addVertexWithUV(0.0, f4b, 0.0, u0, f3);
+        tessellator.addVertexWithUV(1.0, f4b, 0.0, u1, f3);
+        tessellator.addVertexWithUV(1.0, f4b, -f5, u1, f3);
+        tessellator.addVertexWithUV(0.0, f4b, -f5, u0, f3);
+    }
+    tessellator.draw();
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(0.0f, -1.0f, 0.0f);
+    for (i = 0; i < kSegments; i++)
+    {
+        f2 = static_cast<float>(i) / 16.0f;
+        f3 = (v1 + (v0 - v1) * f2) - kUvInset;
+        f4b = f4 * f2;
+        tessellator.addVertexWithUV(1.0, f4b, 0.0, u1, f3);
+        tessellator.addVertexWithUV(0.0, f4b, 0.0, u0, f3);
+        tessellator.addVertexWithUV(0.0, f4b, -f5, u0, f3);
+        tessellator.addVertexWithUV(1.0, f4b, -f5, u1, f3);
+    }
+    tessellator.draw();
+    (void)sheetWidth;
+    (void)sheetHeight;
+}
+
+void ItemRenderer::renderGlintBox(RenderEngine* renderengine, RenderBlocks* renderblocks, Block* block, int damage)
+{
+    if (renderengine == nullptr || renderblocks == nullptr || block == nullptr)
+    {
+        return;
+    }
+
+    int k = block->getRenderType();
+    if (k != 0 && k != 10 && k != 11 && k != 13 && k != 16 && k != 26 && k != 27 && k != 31 && k != 39)
+    {
+        return;
+    }
+
+    glDepthFunc(515);
+    glDisable(2896);
+    renderengine->bindTexture(renderengine->getTexture("%blur%/misc/glint.png"));
+    glEnable(3042);
+    glBlendFunc(768, 1);
+    float f = 0.76f;
+    glColor4f(0.5f * f, 0.25f * f, 0.8f * f, 1.0f);
+    glMatrixMode(5890);
+
+    for (int pass = 0; pass < 2; pass++)
+    {
+        glPushMatrix();
+        glScalef(0.125f, 0.125f, 0.125f);
+
+        if (pass == 0)
+        {
+            float f1 = (static_cast<float>(currentTimeMillis() % 3000LL) / 3000.0f) * 8.0f;
+            glTranslatef(f1, 0.0f, 0.0f);
+            glRotatef(-50.0f, 0.0f, 0.0f, 1.0f);
+        }
+        else
+        {
+            float f1 = (static_cast<float>(currentTimeMillis() % 4873LL) / 4873.0f) * 8.0f;
+            glTranslatef(-f1, 0.0f, 0.0f);
+            glRotatef(10.0f, 0.0f, 0.0f, 1.0f);
+        }
+
+        renderblocks->glintOverride = true;
+        renderblocks->renderBlockAsItem(block, damage, 1.0f);
+        renderblocks->glintOverride = false;
+        glPopMatrix();
+    }
+
+    glMatrixMode(5888);
+    glDisable(3042);
+    glEnable(2896);
+    glDepthFunc(515);
+}
+
 ItemRenderer::ItemRenderer(client::Minecraft* minecraft)
 {
     itemToRender = nullptr;
@@ -57,18 +190,24 @@ void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, 
     glPushMatrix();
     if (itemstack->itemID < 256 && Block::blocksList[itemstack->itemID] != nullptr && RenderBlocks::renderItemIn3d(Block::blocksList[itemstack->itemID]->getRenderType()))
     {
-        glBindTexture(3553, mc->renderEngine->getTexture("/terrain.png"));
-        renderBlocksInstance.renderBlockAsItem(Block::blocksList[itemstack->itemID], itemstack->getItemDamage(), 1.0f);
+        Block* block = Block::blocksList[itemstack->itemID];
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/terrain.png"));
+        renderBlocksInstance.renderBlockAsItem(block, itemstack->getItemDamage(), 1.0f);
+
+        if (itemstack->func_40713_r())
+        {
+            renderGlintBox(mc->renderEngine, &renderBlocksInstance, block, itemstack->getItemDamage());
+        }
     }
     else
     {
         if (itemstack->itemID < 256)
         {
-            glBindTexture(3553, mc->renderEngine->getTexture("/terrain.png"));
+            mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/terrain.png"));
         }
         else
         {
-            glBindTexture(3553, mc->renderEngine->getTexture("/gui/items.png"));
+            mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/items.png"));
         }
         Tessellator& tessellator = Tessellator::instance;
         int j = entityliving->getItemIcon(itemstack, i);
@@ -85,7 +224,7 @@ void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, 
         glRotatef(50.0f, 0.0f, 1.0f, 0.0f);
         glRotatef(335.0f, 0.0f, 0.0f, 1.0f);
         glTranslatef(-0.9375f, -0.0625f, 0.0f);
-        func_40686_a(tessellator, f1, f2, f, f3);
+        renderItemIn2D(tessellator, f1, f2, f, f3, 256, 256, 0.0625f);
         if (itemstack != nullptr && itemstack->func_40713_r() && i == 0)
         {
             glDepthFunc(514);
@@ -102,14 +241,14 @@ void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, 
             float f9 = (static_cast<float>(currentTimeMillis() % 3000LL) / 3000.0f) * 8.0f;
             glTranslatef(f9, 0.0f, 0.0f);
             glRotatef(-50.0f, 0.0f, 0.0f, 1.0f);
-            func_40686_a(tessellator, 0.0f, 0.0f, 1.0f, 1.0f);
+            renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, 0.0625f);
             glPopMatrix();
             glPushMatrix();
             glScalef(f8, f8, f8);
             f9 = (static_cast<float>(currentTimeMillis() % 4873LL) / 4873.0f) * 8.0f;
             glTranslatef(-f9, 0.0f, 0.0f);
             glRotatef(10.0f, 0.0f, 0.0f, 1.0f);
-            func_40686_a(tessellator, 0.0f, 0.0f, 1.0f, 1.0f);
+            renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, 0.0625f);
             glPopMatrix();
             glMatrixMode(5888);
             glDisable(3042);
@@ -119,78 +258,6 @@ void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, 
         glDisable(32826);
     }
     glPopMatrix();
-}
-
-void ItemRenderer::func_40686_a(Tessellator& tessellator, float f, float f1, float f2, float f3)
-{
-    float f4 = 1.0f;
-    float f5 = 0.0625f;
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(0.0f, 0.0f, 1.0f);
-    tessellator.addVertexWithUV(0.0, 0.0, 0.0, f, f3);
-    tessellator.addVertexWithUV(f4, 0.0, 0.0, f2, f3);
-    tessellator.addVertexWithUV(f4, 1.0, 0.0, f2, f1);
-    tessellator.addVertexWithUV(0.0, 1.0, 0.0, f, f1);
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(0.0f, 0.0f, -1.0f);
-    tessellator.addVertexWithUV(0.0, 1.0, 0.0f - f5, f, f1);
-    tessellator.addVertexWithUV(f4, 1.0, 0.0f - f5, f2, f1);
-    tessellator.addVertexWithUV(f4, 0.0, 0.0f - f5, f2, f3);
-    tessellator.addVertexWithUV(0.0, 0.0, 0.0f - f5, f, f3);
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(-1.0f, 0.0f, 0.0f);
-    for (int i = 0; i < 16; i++)
-    {
-        float f6 = static_cast<float>(i) / 16.0f;
-        float f10 = (f + (f2 - f) * f6) - 0.001953125f;
-        float f14 = f4 * f6;
-        tessellator.addVertexWithUV(f14, 0.0, 0.0f - f5, f10, f3);
-        tessellator.addVertexWithUV(f14, 0.0, 0.0, f10, f3);
-        tessellator.addVertexWithUV(f14, 1.0, 0.0, f10, f1);
-        tessellator.addVertexWithUV(f14, 1.0, 0.0f - f5, f10, f1);
-    }
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(1.0f, 0.0f, 0.0f);
-    for (int j = 0; j < 16; j++)
-    {
-        float f7 = static_cast<float>(j) / 16.0f;
-        float f11 = (f + (f2 - f) * f7) - 0.001953125f;
-        float f15 = f4 * f7 + 0.0625f;
-        tessellator.addVertexWithUV(f15, 1.0, 0.0f - f5, f11, f1);
-        tessellator.addVertexWithUV(f15, 1.0, 0.0, f11, f1);
-        tessellator.addVertexWithUV(f15, 0.0, 0.0, f11, f3);
-        tessellator.addVertexWithUV(f15, 0.0, 0.0f - f5, f11, f3);
-    }
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(0.0f, 1.0f, 0.0f);
-    for (int k = 0; k < 16; k++)
-    {
-        float f8 = static_cast<float>(k) / 16.0f;
-        float f12 = (f3 + (f1 - f3) * f8) - 0.001953125f;
-        float f16 = f4 * f8 + 0.0625f;
-        tessellator.addVertexWithUV(0.0, f16, 0.0, f, f12);
-        tessellator.addVertexWithUV(f4, f16, 0.0, f2, f12);
-        tessellator.addVertexWithUV(f4, f16, 0.0f - f5, f2, f12);
-        tessellator.addVertexWithUV(0.0, f16, 0.0f - f5, f, f12);
-    }
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(0.0f, -1.0f, 0.0f);
-    for (int l = 0; l < 16; l++)
-    {
-        float f9 = static_cast<float>(l) / 16.0f;
-        float f13 = (f3 + (f1 - f3) * f9) - 0.001953125f;
-        float f17 = f4 * f9;
-        tessellator.addVertexWithUV(f4, f17, 0.0, f2, f13);
-        tessellator.addVertexWithUV(0.0, f17, 0.0, f, f13);
-        tessellator.addVertexWithUV(0.0, f17, 0.0f - f5, f, f13);
-        tessellator.addVertexWithUV(f4, f17, 0.0f - f5, f2, f13);
-    }
-    tessellator.draw();
 }
 
 void ItemRenderer::renderItemInFirstPerson(float f)
@@ -203,10 +270,6 @@ void ItemRenderer::renderItemInFirstPerson(float f)
     glRotatef(entityplayer->prevRotationYaw + (entityplayer->rotationYaw - entityplayer->prevRotationYaw) * f, 0.0f, 1.0f, 0.0f);
     RenderHelper::enableStandardItemLighting();
     glPopMatrix();
-    // branch interpolates prevRenderArmPitch / renderArmPitch and
-    // prevRenderArmYaw / renderArmYaw (updated each tick in
-    // EntityPlayerSP::updateEntityActionState) so the held item lags behind
-    // the view before catching up.
     EntityPlayerSP* entityplayersp = dynamic_cast<EntityPlayerSP*>(entityplayer);
     if (entityplayersp != nullptr)
     {
@@ -258,10 +321,9 @@ void ItemRenderer::renderItemInFirstPerson(float f)
         glRotatef(f10 * -85.0f, 0.0f, 0.0f, 1.0f);
         glEnable(32826);
         // Java binds RenderEngine::getTextureForDownloadableImage(skinUrl,
-        // getEntityTexture()) here; that method is not ported and the ported
-        // Render/loadDownloadableImageTexture behavior always resolves to the
-        // fallback entity texture, so it is bound directly.
-        glBindTexture(3553, mc->renderEngine->getTexture(mc->thePlayer->getEntityTexture()));
+        // getEntityTexture()) here; the downloadable-image path is not ported,
+        // so the default mob texture is always used.
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture(mc->thePlayer->getEntityTexture()));
         for (f15 = 0; f15 < 2; f15++)
         {
             f21 = f15 * 2 - 1;
@@ -274,7 +336,10 @@ void ItemRenderer::renderItemInFirstPerson(float f)
             RenderPlayer* renderplayer = static_cast<RenderPlayer*>(RenderManager::getInstance()->getEntityRenderObject(mc->thePlayer));
             float f35 = 1.0f;
             glScalef(f35, f35, f35);
-            renderplayer->drawFirstPersonHand();
+            if (renderplayer != nullptr)
+            {
+                renderplayer->drawFirstPersonHand();
+            }
             glPopMatrix();
         }
         f15 = entityplayer->getSwingProgress(f);
@@ -421,10 +486,9 @@ void ItemRenderer::renderItemInFirstPerson(float f)
         glRotatef(f27 * 70.0f, 0.0f, 1.0f, 0.0f);
         glRotatef(-f19 * 20.0f, 0.0f, 0.0f, 1.0f);
         // Java binds RenderEngine::getTextureForDownloadableImage(skinUrl,
-        // getEntityTexture()) here; that method is not ported and the ported
-        // Render/loadDownloadableImageTexture behavior always resolves to the
-        // fallback entity texture, so it is bound directly.
-        glBindTexture(3553, mc->renderEngine->getTexture(mc->thePlayer->getEntityTexture()));
+        // getEntityTexture()) here; the downloadable-image path is not ported,
+        // so the default mob texture is always used.
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture(mc->thePlayer->getEntityTexture()));
         glTranslatef(-1.0f, 3.6f, 3.5f);
         glRotatef(120.0f, 0.0f, 0.0f, 1.0f);
         glRotatef(200.0f, 1.0f, 0.0f, 0.0f);
@@ -434,7 +498,10 @@ void ItemRenderer::renderItemInFirstPerson(float f)
         RenderPlayer* renderplayer = static_cast<RenderPlayer*>(RenderManager::getInstance()->getEntityRenderObject(mc->thePlayer));
         f27 = 1.0f;
         glScalef(f27, f27, f27);
-        renderplayer->drawFirstPersonHand();
+        if (renderplayer != nullptr)
+        {
+            renderplayer->drawFirstPersonHand();
+        }
         glPopMatrix();
     }
     glDisable(32826);
@@ -447,7 +514,7 @@ void ItemRenderer::renderOverlays(float f)
     if (mc->thePlayer->isBurning())
     {
         int i = mc->renderEngine->getTexture("/terrain.png");
-        glBindTexture(3553, i);
+        mc->renderEngine->bindTexture(i);
         renderFireInFirstPerson(f);
     }
     if (mc->thePlayer->isEntityInsideOpaqueBlock())
@@ -456,7 +523,7 @@ void ItemRenderer::renderOverlays(float f)
         int l = RevisionEngine::util::MathHelper::floor_double(mc->thePlayer->posY);
         int i1 = RevisionEngine::util::MathHelper::floor_double(mc->thePlayer->posZ);
         int j1 = mc->renderEngine->getTexture("/terrain.png");
-        glBindTexture(3553, j1);
+        mc->renderEngine->bindTexture(j1);
         int k1 = mc->theWorld->getBlockId(j, l, i1);
         if (mc->theWorld->isBlockNormalCube(j, l, i1))
         {
@@ -486,7 +553,7 @@ void ItemRenderer::renderOverlays(float f)
     if (mc->thePlayer->isInsideOfMaterial(Material::water))
     {
         int k = mc->renderEngine->getTexture("/misc/water.png");
-        glBindTexture(3553, k);
+        mc->renderEngine->bindTexture(k);
         renderWarpedTextureOverlay(f);
     }
     glEnable(3008);

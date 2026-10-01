@@ -18,8 +18,10 @@ class Minecraft;
 namespace RevisionEngine
 {
 
+class ChatClickData;
 class ChatLine;
 class FontRenderer;
+class ItemStack;
 class RenderItem;
 
 class GuiIngame : public Gui
@@ -35,6 +37,24 @@ public:
     void addChatMessageTranslate(const std::string& s);
     void setRecordPlayingMessage(const std::string& s);
 
+    // GuiNewChat surface
+    void drawChat(int updateCounter);
+    void refreshChat();
+    void resetScroll();
+    void scroll(int amount);
+    void addToSentMessages(const std::string& s);
+    std::vector<std::string>& getSentMessages();
+    int getSentHistorySize() const;
+    ChatClickData* func_73766_a(int mouseX, int mouseY);
+
+    int getChatWidth();
+    int getChatHeight();
+    float getChatScale() const;
+    int getVisibleLineCount();
+    static int chatWidthFromSetting(float width);
+    static int chatHeightFromSetting(float height);
+    int getUpdateCounter() const;
+
     std::string field_933_a;
     float damageGuiPartialTime;
 
@@ -45,6 +65,7 @@ private:
     void renderVignette(float playerBrightness, int width, int height);
     void renderPortalOverlay(float f, int width, int height);
     void renderInventorySlot(int slot, int x, int y, float partialTicks);
+    bool getChatOpen() const;
 
     static RenderItem itemRenderer;
     RevisionEngine::util::Random* rand;
@@ -55,8 +76,16 @@ private:
     int recordPlayingUpFor;
     bool recordIsPlaying;
     float prevVignetteBrightness;
-    int heldItemHighlight;
+
+    // Java 1.5.2 GuiIngame: remaining ticks the held item name stays visible and the stack that name belongs to.
+    int remainingHighlightTicks;
+    ItemStack* highlightingItemStack;
+
+    // GuiNewChat state
+    std::vector<std::string> sentMessages;
+    std::vector<ChatLine*> chatLines;
+    int scrollOffset = 0;   // Java field_73768_d
+    bool isScrolled = false; // Java field_73769_e
 };
 
 } // namespace RevisionEngine
-

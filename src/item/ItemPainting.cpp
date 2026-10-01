@@ -40,7 +40,7 @@ bool ItemPainting::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, W
         return false;
     }
     EntityPainting* entitypainting = new EntityPainting(world, i, j, k, byte0);
-    if (entitypainting->canStay())
+    if (entitypainting->onValidSurface())
     {
         if (!world->multiplayerWorld)
         {

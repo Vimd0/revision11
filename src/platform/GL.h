@@ -64,6 +64,7 @@ void __stdcall glCallList(GLBuint list);
 void __stdcall glViewport(int x, int y, int width, int height);
 void __stdcall glClearColor(GLBfloat red, GLBfloat green, GLBfloat blue, GLBfloat alpha);
 void __stdcall glClear(GLBuint mask);
+GLBuint __stdcall glGetError();
 void __stdcall glMatrixMode(GLBuint mode);
 void __stdcall glLoadIdentity();
 void __stdcall glOrtho(double left, double right, double bottom, double top, double zNear, double zFar);

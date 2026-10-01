@@ -19,6 +19,7 @@ public:
 
     int getDelay();
     void setDelay(int i);
+    int getInLove();
     void onLivingUpdate() override;
     bool attackEntityFrom(DamageSource* damagesource, int i) override;
     float getBlockPathWeight(int i, int j, int k) override;
@@ -36,7 +37,7 @@ protected:
     Entity* findPlayerToAttack() override;
     bool canDespawn() override;
     int getExperiencePoints(EntityPlayer* entityplayer) override;
-    bool isWheat(ItemStack* itemstack);
+    virtual bool isWheat(ItemStack* itemstack);
     virtual EntityAnimal* spawnBabyAnimal(EntityAnimal* entityanimal) = 0;
 
 private:

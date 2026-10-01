@@ -6,6 +6,7 @@
 #include "common/StringTranslate.h"
 #include "renderer/TexturePackList.h"
 #include "client/Minecraft.h"
+#include "util/GameSettings.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -17,6 +18,10 @@ namespace RevisionEngine
 {
 
 GuiTexturePacks::GuiTexturePacks(GuiScreen* parent) : guiScreen(parent), refreshTimer(-1), fileLocation(""), guiTexturePackSlot(nullptr)
+{
+}
+
+GuiTexturePacks::GuiTexturePacks(GuiScreen* parent, util::GameSettings*) : guiScreen(parent), refreshTimer(-1), fileLocation(""), guiTexturePackSlot(nullptr)
 {
 }
 

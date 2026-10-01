@@ -1,5 +1,6 @@
 #include "entity/DamageSource.h"
 
+#include "common/StatCollector.h"
 #include "entity/EntityDamageSource.h"
 #include "entity/EntityDamageSourceIndirect.h"
 #include "entity/EntityArrow.h"
@@ -114,6 +115,21 @@ Entity* DamageSource::getSourceOfDamage()
 Entity* DamageSource::getEntity()
 {
     return nullptr;
+}
+
+std::string DamageSource::getDeathMessage(EntityLiving* entityLiving)
+{
+    // Java 1.5.2 DamageSource.getDeathMessage: use the ".player" variant
+    // when a revenge target exists and is translated.
+    EntityLiving* revengeTarget = entityLiving->getAttackingEntity();
+    std::string baseKey = "death.attack." + damageType;
+    std::string playerKey = baseKey + ".player";
+
+    if (revengeTarget != nullptr && StatCollector::canTranslate(playerKey))
+    {
+        return StatCollector::translateToLocalFormatted(playerKey, {entityLiving->getTranslatedEntityName(), revengeTarget->getTranslatedEntityName()});
+    }
+    return StatCollector::translateToLocalFormatted(baseKey, {entityLiving->getTranslatedEntityName()});
 }
 
 } // namespace RevisionEngine

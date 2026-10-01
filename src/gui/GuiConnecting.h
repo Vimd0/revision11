@@ -1,7 +1,9 @@
 #pragma once
 
 #include "GuiScreen.h"
+#include "gui/ThreadConnectToServer.h"
 
+#include <memory>
 #include <string>
 
 namespace RevisionEngine::client
@@ -15,28 +17,26 @@ namespace RevisionEngine
 class NetClientHandler;
 
 // connecting to a multiplayer server. Shows a "Connecting..." or "Authorizing..."
-// message. Networking (ThreadConnectToServer, NetClientHandler) is not implemented yet.
-// Is drawable, but will immediately show a cancel button.
+// message while ThreadConnectToServer establishes a NetClientHandler on a worker thread.
+// Pumps incoming packets each update.
 class GuiConnecting : public GuiScreen
 {
 public:
     GuiConnecting(client::Minecraft* minecraft, const std::string& host, int port);
-    ~GuiConnecting() = default;
+    ~GuiConnecting() override = default;
 
     void initGui() override;
     void updateScreen() override;
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
 
 protected:
-    void keyTyped(char c, int keyCode) override;
+    void keyTyped(const std::string& c, int keyCode) override;
     void actionPerformed(GuiButton* button) override;
 
 private:
-    NetClientHandler* clientHandler;
-    bool cancelled;
+    std::shared_ptr<GuiConnectingState> state;
     std::string host;
     int port;
 };
 
 } // namespace RevisionEngine
-

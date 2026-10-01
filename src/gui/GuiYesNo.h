@@ -18,11 +18,11 @@ public:
 
     void initGui() override;
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+    void confirmClicked(bool flag, int id) override;
 
 protected:
     void actionPerformed(GuiButton* button) override;
 
-private:
     GuiScreen* parentScreen;
     std::string message1;
     std::string message2;

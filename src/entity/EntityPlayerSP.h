@@ -49,16 +49,17 @@ public:
     void onCriticalHit(Entity* entity) override;
     void func_40183_c(Entity* entity) override;
     void onItemPickup(Entity* entity, int i) override;
-    void sendChatMessage(const std::string& s);
+    virtual void sendChatMessage(const std::string& s);
     bool isSneaking() override;
-    void setHealth(int i);
+    virtual void setHealth(int i) override;
     void respawnPlayer() override;
     void func_6420_o() override;
     void addChatMessage(const std::string& s) override;
+    void sendPlayerAbilities() override;
     void addStat(StatBase* statbase, int i) override;
     bool pushOutOfBlocks(double d, double d1, double d2) override;
     void setSprinting(bool flag) override;
-    void setXPStats(float f, int i, int j);
+    void setXPStats(float f, int i, int j) override;
 
 private:
     bool isBlockTranslucent(int i, int j, int k);

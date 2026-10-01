@@ -84,26 +84,7 @@ std::int64_t currentTimeMillis()
 
 } // namespace
 
-RenderGlobal::RenderGlobal(client::Minecraft* minecraft, RevisionEngine::RenderEngine* renderengine)
-    : mc(minecraft),
-      renderEngine(renderengine),
-      worldObj(nullptr),
-      globalRenderBlocks(nullptr),
-      occlusionEnabled(false),
-      cloudOffsetX(0),
-      renderDistance(-1),
-      renderEntitiesStartupCounter(2),
-      renderersLoaded(0),
-      renderersBeingClipped(0),
-      renderersBeingOccluded(0),
-      renderersBeingRendered(0),
-      renderersSkippingRenderPass(0),
-      dummyRenderInt(0),
-      worldRenderersCheckIndex(0),
-      prevSortX(-9999.0),
-      prevSortY(-9999.0),
-      prevSortZ(-9999.0),
-      frustrumCheckOffset(0)
+RenderGlobal::RenderGlobal(client::Minecraft* minecraft, RevisionEngine::RenderEngine* renderengine) : mc(minecraft), renderEngine(renderengine), worldObj(nullptr), globalRenderBlocks(nullptr), occlusionEnabled(false), cloudOffsetX(0), renderDistance(-1), renderEntitiesStartupCounter(2), renderersLoaded(0), renderersBeingClipped(0), renderersBeingOccluded(0), renderersBeingRendered(0), renderersSkippingRenderPass(0), dummyRenderInt(0), worldRenderersCheckIndex(0), prevSortX(-9999.0), prevSortY(-9999.0), prevSortZ(-9999.0), frustrumCheckOffset(0)
 {
     // Java: dummyBuf50k = new int[50000];  (std::array member, zero-init
     // would be done by the compiler here but Java's fresh int[] is zeroed
@@ -176,7 +157,7 @@ void RenderGlobal::renderStars()
         double d = random.nextFloat() * 2.0f - 1.0f;
         double d1 = random.nextFloat() * 2.0f - 1.0f;
         double d2 = random.nextFloat() * 2.0f - 1.0f;
-        double d3 = 0.25f + random.nextFloat() * 0.25f;
+        double d3 = 0.15f + random.nextFloat() * 0.1f;
         double d4 = d * d + d1 * d1 + d2 * d2;
         if (d4 >= 1.0 || d4 <= 0.01)
         {
@@ -800,7 +781,7 @@ void RenderGlobal::renderSky(float f)
     glRotatef(-90.0f, 0.0f, 1.0f, 0.0f);
     glRotatef(worldObj->getCelestialAngle(f) * 360.0f, 1.0f, 0.0f, 0.0f);
     float f16 = 30.0f;
-    glBindTexture(3553, static_cast<GLBuint>(renderEngine->getTexture("/terrain/sun.png")));
+    renderEngine->bindTexture(renderEngine->getTexture("/terrain/sun.png"));
     tessellator1.startDrawingQuads();
     tessellator1.addVertexWithUV(-f16, 100.0, -f16, 0.0, 0.0);
     tessellator1.addVertexWithUV(f16, 100.0, -f16, 1.0, 0.0);
@@ -808,7 +789,7 @@ void RenderGlobal::renderSky(float f)
     tessellator1.addVertexWithUV(-f16, 100.0, f16, 0.0, 1.0);
     tessellator1.draw();
     f16 = 20.0f;
-    glBindTexture(3553, static_cast<GLBuint>(renderEngine->getTexture("/terrain/moon_phases.png")));
+    renderEngine->bindTexture(renderEngine->getTexture("/terrain/moon_phases.png"));
     int f19a = worldObj->func_40475_d(f);
     int l = f19a % 4;
     int i1 = (f19a / 4) % 2;
@@ -903,7 +884,7 @@ void RenderGlobal::renderClouds(float f)
     int byte0 = 32;
     int i = 256 / byte0;
     Tessellator& tessellator = Tessellator::instance;
-    glBindTexture(3553, static_cast<GLBuint>(renderEngine->getTexture("/environment/clouds.png")));
+    renderEngine->bindTexture(renderEngine->getTexture("/environment/clouds.png"));
     glEnable(3042);
     glBlendFunc(770, 771);
     RevisionEngine::util::Vec3D* vec3d = worldObj->drawClouds(f);
@@ -973,7 +954,7 @@ void RenderGlobal::renderCloudsFancy(float f)
     int j = RevisionEngine::util::MathHelper::floor_double(d2 / 2048.0);
     d1 -= i * 2048;
     d2 -= j * 2048;
-    glBindTexture(3553, static_cast<GLBuint>(renderEngine->getTexture("/environment/clouds.png")));
+    renderEngine->bindTexture(renderEngine->getTexture("/environment/clouds.png"));
     glEnable(3042);
     glBlendFunc(770, 771);
     RevisionEngine::util::Vec3D* vec3d = worldObj->drawClouds(f);
@@ -1256,7 +1237,7 @@ void RenderGlobal::drawBlockBreaking(EntityPlayer* entityplayer, RevisionEngine:
         {
             glBlendFunc(774, 768);
             int j = renderEngine->getTexture("/terrain.png");
-            glBindTexture(3553, static_cast<GLBuint>(j));
+            renderEngine->bindTexture(j);
             glColor4f(1.0f, 1.0f, 1.0f, 0.5f);
             glPushMatrix();
             int k = worldObj->getBlockId(movingobjectposition->blockX, movingobjectposition->blockY, movingobjectposition->blockZ);
@@ -1292,7 +1273,7 @@ void RenderGlobal::drawBlockBreaking(EntityPlayer* entityplayer, RevisionEngine:
         float f1 = RevisionEngine::util::MathHelper::sin(static_cast<float>(currentTimeMillis()) / 100.0f) * 0.2f + 0.8f;
         glColor4f(f1, f1, f1, RevisionEngine::util::MathHelper::sin(static_cast<float>(currentTimeMillis()) / 200.0f) * 0.2f + 0.5f);
         int l = renderEngine->getTexture("/terrain.png");
-        glBindTexture(3553, static_cast<GLBuint>(l));
+        renderEngine->bindTexture(l);
         int i1 = movingobjectposition->blockX;
         int j1 = movingobjectposition->blockY;
         int k1 = movingobjectposition->blockZ;

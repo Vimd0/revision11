@@ -33,6 +33,7 @@ public:
     static Entity* createEntityFromNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound, World* world);
     static Entity* createEntity(int i, World* world);
     static std::string func_44040_a(int i);
+    static int getEntityID(Entity* entity);
 };
 
 } // namespace RevisionEngine

@@ -16,9 +16,15 @@ public:
 
     bool isItemValid(ItemStack* itemstack) override;
     void onPickupFromSlot(ItemStack* itemstack) override;
+    ItemStack* decrStackSize(int i) override;
+
+protected:
+    void onCrafting(ItemStack* itemstack, int i) override;
+    void onCrafting(ItemStack* itemstack) override;
 
 private:
     EntityPlayer* thePlayer;
+    int field_75228_b;
 };
 
 } // namespace RevisionEngine

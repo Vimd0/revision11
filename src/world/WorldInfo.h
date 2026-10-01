@@ -1,5 +1,6 @@
 #pragma once
 
+#include "command/GameRules.h"
 #include "nbt/NBTTagCompound.h"
 #include "world/EnumWorldType.h"
 #include "world/WorldSettings.h"
@@ -59,9 +60,18 @@ public:
     void setRainTime(int i);
 
     int getGameType() const;
+    void setGameType(int i);
     bool isMapFeaturesEnabled() const;
     bool isHardcoreModeEnabled() const;
     EnumWorldType func_46133_t() const;
+    bool areCommandsAllowed() const;
+    void setCommandsAllowed(bool flag);
+
+    // Game rules (1.5.2): persisted as the "GameRules" compound in level.dat.
+    GameRules* getGameRules()
+    {
+        return &theGameRules;
+    }
 
 private:
     void updateTagCompound(RevisionEngine::nbt::NBTTagCompound* nbttagcompound, RevisionEngine::nbt::NBTTagCompound* nbttagcompound1);
@@ -85,6 +95,8 @@ private:
     int gameType = 0;
     bool mapFeaturesEnabled = false;
     bool hardcore = false;
+    bool allowCommands = false;
+    GameRules theGameRules;
 };
 
 } // namespace RevisionEngine

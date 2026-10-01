@@ -15,6 +15,7 @@ public:
     int quantityDropped(RevisionEngine::util::Random& random) override;
     int quantityDroppedWithBonus(int i, RevisionEngine::util::Random& random) override;
     int damageDropped(int i) override;
+    void dropBlockAsItemWithChance(World* world, int i, int j, int k, int l, float f, int i1) override;
 };
 
 } // namespace RevisionEngine

@@ -12,7 +12,15 @@
 namespace RevisionEngine
 {
 
-BlockStairs::BlockStairs(int i, Block* block) : Block(i, block->blockIndexInTexture, block->blockMaterial), modelBlock(block)
+BlockStairs::BlockStairs(int i, Block* block) : Block(i, block->blockIndexInTexture, block->blockMaterial), modelBlock(block), modelBlockMetadata(0)
+{
+    setHardness(block->blockHardness);
+    setResistance(block->blockResistance / 3.0f);
+    setStepSound(block->stepSound);
+    setLightOpacity(255);
+}
+
+BlockStairs::BlockStairs(int i, Block* block, int metadata) : Block(i, block->blockIndexInTexture, block->blockMaterial), modelBlock(block), modelBlockMetadata(metadata)
 {
     setHardness(block->blockHardness);
     setResistance(block->blockResistance / 3.0f);
@@ -43,12 +51,12 @@ int BlockStairs::getRenderBlockPass()
 int BlockStairs::getBlockTextureFromSideAndMetadata(int i, int j)
 {
     (void)j;
-    return modelBlock->getBlockTextureFromSideAndMetadata(i, 0);
+    return modelBlock->getBlockTextureFromSideAndMetadata(i, modelBlockMetadata);
 }
 
 int BlockStairs::getBlockTextureFromSide(int i)
 {
-    return modelBlock->getBlockTextureFromSideAndMetadata(i, 0);
+    return modelBlock->getBlockTextureFromSideAndMetadata(i, modelBlockMetadata);
 }
 
 int BlockStairs::tickRate()

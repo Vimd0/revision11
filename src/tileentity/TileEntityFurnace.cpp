@@ -213,9 +213,17 @@ int TileEntityFurnace::getItemBurnTime(ItemStack* itemstack)
 
     int i = itemstack->getItem()->shiftedIndex;
 
-    if (i < 256 && Block::blocksList[i]->blockMaterial == Material::wood)
+    if (i < 256 && Block::blocksList[i] != nullptr)
     {
-        return 300;
+        // Java 1.5.2: wood slabs burn for half the usual wood value.
+        if (i == Block::woodSingleSlab->blockID || i == Block::woodDoubleSlab->blockID)
+        {
+            return 150;
+        }
+        if (Block::blocksList[i]->blockMaterial == Material::wood)
+        {
+            return 300;
+        }
     }
     if (i == Item::stick->shiftedIndex)
     {

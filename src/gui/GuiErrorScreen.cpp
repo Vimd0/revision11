@@ -22,7 +22,7 @@ void GuiErrorScreen::actionPerformed(GuiButton*)
 {
 }
 
-void GuiErrorScreen::keyTyped(char, int)
+void GuiErrorScreen::keyTyped(const std::string&, int)
 {
 }
 

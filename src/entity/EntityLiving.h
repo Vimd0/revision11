@@ -22,6 +22,7 @@ class MovingObjectPosition;
 namespace RevisionEngine
 {
 
+class CombatTracker;
 class Entity;
 class EntityAITasks;
 class EntityJumpHelper;
@@ -106,7 +107,7 @@ public:
     void setPositionAndRotation2(double d, double d1, double d2, float f, float f1, int i) override;
     void onUpdate() override;
 
-    void heal(int i);
+    virtual void heal(int i);
     virtual int getMaxHealth() = 0;
     int getEntityHealth();
     void setEntityHealth(int i);
@@ -146,6 +147,9 @@ public:
     virtual int getItemIcon(ItemStack* itemstack, int i);
     void func_40112_aN();
     std::vector<PotionEffect*> func_40118_aO();
+    virtual std::string getTranslatedEntityName();
+    EntityLiving* getAttackingEntity();
+    CombatTracker* getCombatTracker() const { return combatTracker; }
     bool isPotionActive(Potion* potion);
     PotionEffect* getActivePotionEffect(Potion* potion);
     void addPotionEffect(PotionEffect* potioneffect);
@@ -196,6 +200,9 @@ protected:
     int experienceValue;
     EntityPlayer* attackingPlayer;
     int recentlyHit;
+    CombatTracker* combatTracker;
+    EntityLiving* entityLivingToAttack;
+    int revengeTargetTime;
     EntityLiving* field_46020_bQ;
     EntityAITasks* field_46019_bU;
     std::map<int, PotionEffect*> activePotionsMap;

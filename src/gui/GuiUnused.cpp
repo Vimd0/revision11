@@ -16,7 +16,7 @@ void GuiUnused::drawScreen(int mouseX, int mouseY, float partialTicks)
     GuiScreen::drawScreen(mouseX, mouseY, partialTicks);
 }
 
-void GuiUnused::keyTyped(char, int)
+void GuiUnused::keyTyped(const std::string&, int)
 {
 }
 

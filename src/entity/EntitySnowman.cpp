@@ -4,10 +4,15 @@
 #include "block/Block.h"
 #include "entity/DamageSource.h"
 #include "entity/Entity.h"
+#include "entity/EntityItem.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityMob.h"
+#include "entity/EntityPlayer.h"
 #include "entity/EntitySnowball.h"
+#include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
+#include "item/ItemShears.h"
+#include "item/ItemStack.h"
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
 #include "util/AxisAlignedBB.h"
@@ -16,7 +21,7 @@
 namespace RevisionEngine
 {
 
-EntitySnowman::EntitySnowman(World* world) : EntitySnowmanBase(world)
+EntitySnowman::EntitySnowman(World* world) : EntitySnowmanBase(world), sheared(false)
 {
     entityInit();
     texture = "/mob/snowman.png";
@@ -110,6 +115,50 @@ void EntitySnowman::dropFewItems(bool flag, int i)
 std::string EntitySnowman::getEntityTexture()
 {
     return "/mob/snowman.png";
+}
+
+bool EntitySnowman::getSheared()
+{
+    return sheared;
+}
+
+void EntitySnowman::setSheared(bool flag)
+{
+    sheared = flag;
+}
+
+bool EntitySnowman::interact(EntityPlayer* entityplayer)
+{
+    // A harmless feature that was never included in our target versions.
+    // Except for the fact that it drops a pumpkin, its shear behavior is identical to that of a mushroom.
+    ItemStack* itemstack = entityplayer->inventory->getCurrentItem();
+    if (itemstack != nullptr && itemstack->itemID == Item::shears->shiftedIndex && !getSheared())
+    {
+        if (!worldObj->multiplayerWorld)
+        {
+            setSheared(true);
+            worldObj->spawnParticle("largeexplode", posX, posY + static_cast<double>(height / 2.0f), posZ, 0.0, 0.0, 0.0);
+            EntityItem* entityitem = entityDropItem(new ItemStack(Block::pumpkin, 1), 1.0f);
+            entityitem->motionY += rand->nextFloat() * 0.05f;
+            entityitem->motionX += (rand->nextFloat() - rand->nextFloat()) * 0.1f;
+            entityitem->motionZ += (rand->nextFloat() - rand->nextFloat()) * 0.1f;
+        }
+        itemstack->damageItem(1, entityplayer);
+        return true;
+    }
+    return EntitySnowmanBase::interact(entityplayer);
+}
+
+void EntitySnowman::writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound)
+{
+    EntitySnowmanBase::writeEntityToNBT(nbttagcompound);
+    nbttagcompound->setBoolean("Sheared", getSheared());
+}
+
+void EntitySnowman::readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound)
+{
+    EntitySnowmanBase::readEntityFromNBT(nbttagcompound);
+    setSheared(nbttagcompound->getBoolean("Sheared"));
 }
 
 } // namespace RevisionEngine

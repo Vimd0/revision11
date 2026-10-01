@@ -1,0 +1,21 @@
+#pragma once
+
+#include <memory>
+
+namespace RevisionEngine
+{
+
+class ServerNBTStorage;
+
+class ThreadPollServers
+{
+public:
+    explicit ThreadPollServers(std::shared_ptr<ServerNBTStorage> server);
+
+    void start();
+
+private:
+    std::shared_ptr<ServerNBTStorage> server;
+};
+
+} // namespace RevisionEngine

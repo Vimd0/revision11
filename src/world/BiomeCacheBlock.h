@@ -26,6 +26,7 @@ public:
     BiomeGenBase* getBiomeGenAt(int i, int j);
     float getTemperature(int i, int j);
     float getRainfall(int i, int j);
+    void setBiomeIds(const std::uint8_t* ids, int count);
 };
 
 } // namespace RevisionEngine

@@ -3,6 +3,7 @@
 #include "util/ColorizerFoliage.h"
 #include "block/Block.h"
 #include "block/BlockLeaves.h"
+#include "item/ItemStack.h"
 
 namespace RevisionEngine
 {
@@ -35,6 +36,13 @@ int ItemLeaves::getColorFromDamage(int i, int j)
         return RevisionEngine::util::ColorizerFoliage::getFoliageColorBirch();
     }
     return RevisionEngine::util::ColorizerFoliage::getFoliageColorBasic();
+}
+
+std::string ItemLeaves::getItemNameIS(ItemStack* itemstack)
+{
+    static const char* const woodNames[] = {"oak", "spruce", "birch", "jungle"};
+    int i = itemstack->getItemDamage() & 3;
+    return ItemBlock::getItemNameIS(itemstack) + "." + woodNames[i];
 }
 
 } // namespace RevisionEngine

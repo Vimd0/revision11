@@ -16,6 +16,7 @@
 #include "util/MathHelper.h"
 #include "util/Random.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace RevisionEngine
@@ -35,7 +36,6 @@ EntityItem::EntityItem(World* world, double d, double d1, double d2, ItemStack* 
     motionY = 0.20000000298023224;
     motionZ = (float)(rand->nextDouble() * 0.20000000298023224 - 0.10000000149011612);
     delayBeforeCanPickup = 0;
-    field_803_e = 0;
 }
 
 EntityItem::EntityItem(World* world) : Entity(world)
@@ -46,12 +46,16 @@ EntityItem::EntityItem(World* world) : Entity(world)
     setSize(0.25f, 0.25f);
     yOffset = height / 2.0f;
     delayBeforeCanPickup = 0;
-    field_803_e = 0;
 }
 
 const std::string EntityItem::getEntityString()
 {
     return "Item";
+}
+
+void EntityItem::setAgeToCreativeDespawnTime()
+{
+    age = 4800;
 }
 
 void EntityItem::onUpdate()
@@ -65,15 +69,26 @@ void EntityItem::onUpdate()
     prevPosY = posY;
     prevPosZ = posZ;
     motionY -= 0.039999999105930328;
-    if (worldObj->getBlockMaterial(RevisionEngine::util::MathHelper::floor_double(posX), RevisionEngine::util::MathHelper::floor_double(posY), RevisionEngine::util::MathHelper::floor_double(posZ)) == Material::lava)
-    {
-        motionY = 0.20000000298023224;
-        motionX = (rand->nextFloat() - rand->nextFloat()) * 0.2f;
-        motionZ = (rand->nextFloat() - rand->nextFloat()) * 0.2f;
-        worldObj->playSoundAtEntity(this, "random.fizz", 0.4f, 2.0f + rand->nextFloat() * 0.4f);
-    }
-    pushOutOfBlocks(posX, (boundingBox->minY + boundingBox->maxY) / 2.0, posZ);
+    noClip = pushOutOfBlocks(posX, (boundingBox->minY + boundingBox->maxY) / 2.0, posZ);
     moveEntity(motionX, motionY, motionZ);
+    bool flag = static_cast<int>(prevPosX) != static_cast<int>(posX) || static_cast<int>(prevPosY) != static_cast<int>(posY) || static_cast<int>(prevPosZ) != static_cast<int>(posZ);
+
+    // Java 1.5.2: the lava bob and the nearby-stack merge both run when the
+    // item crosses a block boundary (and every 25 ticks as a fallback).
+    if (flag || ticksExisted % 25 == 0)
+    {
+        if (worldObj->getBlockMaterial(RevisionEngine::util::MathHelper::floor_double(posX), RevisionEngine::util::MathHelper::floor_double(posY), RevisionEngine::util::MathHelper::floor_double(posZ)) == Material::lava)
+        {
+            motionY = 0.20000000298023224;
+            motionX = (rand->nextFloat() - rand->nextFloat()) * 0.2f;
+            motionZ = (rand->nextFloat() - rand->nextFloat()) * 0.2f;
+            worldObj->playSoundAtEntity(this, "random.fizz", 0.4f, 2.0f + rand->nextFloat() * 0.4f);
+        }
+        if (!worldObj->multiplayerWorld)
+        {
+            searchForOtherItemsNearby();
+        }
+    }
     float f = 0.98f;
     if (onGround)
     {
@@ -91,12 +106,64 @@ void EntityItem::onUpdate()
     {
         motionY *= -0.5;
     }
-    field_803_e++;
     age++;
-    if (age >= 6000)
+    if (!worldObj->multiplayerWorld && age >= 6000)
     {
         setEntityDead();
     }
+}
+
+void EntityItem::searchForOtherItemsNearby()
+{
+    std::vector<Entity*>& list = worldObj->getEntitiesWithinAABB<EntityItem>(boundingBox->expand(0.5, 0.0, 0.5));
+    for (std::size_t i = 0; i < list.size(); i++)
+    {
+        combineItems(static_cast<EntityItem*>(list[i]));
+    }
+}
+
+bool EntityItem::combineItems(EntityItem* other)
+{
+    if (other == this)
+    {
+        return false;
+    }
+    if (other->isEntityAlive() && isEntityAlive())
+    {
+        ItemStack* itemstack = item;
+        ItemStack* itemstack1 = other->item;
+        if (itemstack1->getItem() != itemstack->getItem())
+        {
+            return false;
+        }
+        if ((itemstack1->stackTagCompound == nullptr) ^ (itemstack->stackTagCompound == nullptr))
+        {
+            return false;
+        }
+        if (itemstack1->stackTagCompound != nullptr && (itemstack->stackTagCompound == nullptr || !itemstack1->stackTagCompound->equals(*itemstack->stackTagCompound)))
+        {
+            return false;
+        }
+        if (itemstack1->getHasSubtypes() && itemstack1->getItemDamage() != itemstack->getItemDamage())
+        {
+            return false;
+        }
+        if (itemstack1->stackSize < itemstack->stackSize)
+        {
+            return other->combineItems(this);
+        }
+        if (itemstack1->stackSize + itemstack->stackSize > itemstack1->getMaxStackSize())
+        {
+            return false;
+        }
+        itemstack1->stackSize += itemstack->stackSize;
+        other->delayBeforeCanPickup = std::max(other->delayBeforeCanPickup, delayBeforeCanPickup);
+        other->age = std::min(other->age, age);
+        other->item = itemstack1;
+        setEntityDead();
+        return true;
+    }
+    return false;
 }
 
 bool EntityItem::handleWaterMovement()
@@ -125,7 +192,10 @@ void EntityItem::writeEntityToNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcom
 {
     nbttagcompound->setShort("Health", static_cast<std::int16_t>(static_cast<std::int8_t>(health)));
     nbttagcompound->setShort("Age", static_cast<std::int16_t>(age));
-    nbttagcompound->setCompoundTag("Item", item->writeToNBT(new RevisionEngine::nbt::NBTTagCompound()));
+    if (item != nullptr)
+    {
+        nbttagcompound->setCompoundTag("Item", item->writeToNBT(new RevisionEngine::nbt::NBTTagCompound()));
+    }
 }
 
 void EntityItem::readEntityFromNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound)

@@ -1,0 +1,31 @@
+#pragma once
+
+#include "command/CommandBase.h"
+
+namespace RevisionEngine
+{
+
+class CommandXP : public CommandBase
+{
+public:
+    std::string getCommandName() const override
+    {
+        return "xp";
+    }
+
+    int getRequiredPermissionLevel() const override
+    {
+        return 2;
+    }
+
+    std::string getCommandUsage(ICommandSender* isender) const override;
+    int processCommand(ICommandSender* isender, const std::vector<std::string>& args) override;
+
+    int isUsernameIndex(const std::vector<std::string>& args, int i) const override
+    {
+        (void)args;
+        return i == 1 ? 0 : -1;
+    }
+};
+
+} // namespace RevisionEngine

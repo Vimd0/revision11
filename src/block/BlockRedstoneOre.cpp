@@ -47,6 +47,17 @@ ItemStack* BlockRedstoneOre::createStackedBlock(int i)
     return new ItemStack(Block::oreRedstone);
 }
 
+void BlockRedstoneOre::dropBlockAsItemWithChance(World* world, int i, int j, int k, int l, float f, int i1)
+{
+    Block::dropBlockAsItemWithChance(world, i, j, k, l, f, i1);
+
+    if (idDropped(l, *world->rand, i1) != blockID)
+    {
+        const int j1 = 1 + world->rand->nextInt(5);
+        dropXpOnBlockBreak(world, i, j, k, j1);
+    }
+}
+
 void BlockRedstoneOre::onBlockClicked(World* world, int i, int j, int k, EntityPlayer* entityplayer)
 {
     glow(world, i, j, k);

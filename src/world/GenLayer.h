@@ -3,13 +3,15 @@
 #include <array>
 #include <cstdint>
 
+#include "world/EnumWorldType.h"
+
 namespace RevisionEngine
 {
 
 class GenLayer
 {
 public:
-    static std::array<GenLayer*, 5> func_35497_a(std::int64_t l);
+    static std::array<GenLayer*, 5> func_35497_a(std::int64_t l, EnumWorldType worldType);
 
     explicit GenLayer(std::int64_t l);
     virtual ~GenLayer() = default;

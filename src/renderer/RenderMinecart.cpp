@@ -14,9 +14,15 @@
 namespace RevisionEngine
 {
 
-RenderMinecart::RenderMinecart() : modelMinecart(new ModelMinecart())
+RenderMinecart::RenderMinecart() : modelMinecart(new ModelMinecart()), renderBlocksInstance(new RenderBlocks())
 {
     shadowSize = 0.5f;
+}
+
+RenderMinecart::~RenderMinecart()
+{
+    delete modelMinecart;
+    delete renderBlocksInstance;
 }
 
 void RenderMinecart::func_152_a(EntityMinecart* entityminecart, double d, double d1, double d2, float f, float f1)
@@ -70,34 +76,41 @@ void RenderMinecart::func_152_a(EntityMinecart* entityminecart, double d, double
     {
         glRotatef(((util::MathHelper::sin(f6) * f6 * f7) / 10.0f) * (float)entityminecart->func_41030_m(), 1.0f, 0.0f, 0.0f);
     }
-    if (entityminecart->minecartType != 0)
+    Block* block = nullptr;
+    int i = 0;
+    float f8 = 6.0f;
+    if (entityminecart->minecartType == 1)
     {
+        block = Block::chest;
+        f8 = 8.0f;
+    }
+    else if (entityminecart->minecartType == 2)
+    {
+        block = Block::stoneOvenActive;
+        i = 2;
+    }
+    if (block != nullptr)
+    {
+        glPushMatrix();
         loadTexture("/terrain.png");
-        float f8 = 0.75f;
-        glScalef(f8, f8, f8);
-        if (entityminecart->minecartType == 1)
-        {
-            glTranslatef(-0.5f, 0.0f, 0.5f);
-            glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
-            (new RenderBlocks())->renderBlockAsItem(Block::chest, 0, entityminecart->getEntityBrightness(f1));
-            glRotatef(-90.0f, 0.0f, 1.0f, 0.0f);
-            glTranslatef(0.5f, 0.0f, -0.5f);
-            glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-        }
-        else if (entityminecart->minecartType == 2)
-        {
-            glTranslatef(0.0f, 0.3125f, 0.0f);
-            glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
-            (new RenderBlocks())->renderBlockAsItem(Block::stoneOvenIdle, 0, entityminecart->getEntityBrightness(f1));
-            glRotatef(-90.0f, 0.0f, 1.0f, 0.0f);
-            glTranslatef(0.0f, -0.3125f, 0.0f);
-            glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-        }
-        glScalef(1.0f / f8, 1.0f / f8, 1.0f / f8);
+        float f9 = 0.75f;
+        glScalef(f9, f9, f9);
+        glTranslatef(0.0f, f8 / 16.0f, 0.0f);
+        renderBlockInMinecart(entityminecart, f1, block, i);
+        glPopMatrix();
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     }
     loadTexture("/item/cart.png");
     glScalef(-1.0f, -1.0f, 1.0f);
     modelMinecart->render(entityminecart, 0.0f, 0.0f, -0.1f, 0.0f, 0.0f, 0.0625f);
+    glPopMatrix();
+}
+
+void RenderMinecart::renderBlockInMinecart(EntityMinecart* entityminecart, float f, Block* block, int i)
+{
+    float f1 = entityminecart->getEntityBrightness(f);
+    glPushMatrix();
+    renderBlocksInstance->renderBlockAsItem(block, i, f1);
     glPopMatrix();
 }
 

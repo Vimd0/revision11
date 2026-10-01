@@ -24,7 +24,7 @@
 namespace RevisionEngine
 {
 
-std::array<GenLayer*, 5> GenLayer::func_35497_a(std::int64_t l)
+std::array<GenLayer*, 5> GenLayer::func_35497_a(std::int64_t l, EnumWorldType worldType)
 {
     GenLayer* obj = new LayerIsland(1L);
     obj = new GenLayerZoomFuzzy(2000L, obj);
@@ -37,7 +37,12 @@ std::array<GenLayer*, 5> GenLayer::func_35497_a(std::int64_t l)
     obj = new GenLayerZoom(2003L, obj);
     obj = new GenLayerIsland(4L, obj);
     obj = new GenLayerMushroomIsland(5L, obj);
-    const int byte0 = 4;
+    // Java: byte var4 = 4; if (par2WorldType == WorldType.LARGE_BIOMES) var4 = 6;
+    int byte0 = 4;
+    if (worldType == EnumWorldType::LARGE_BIOMES)
+    {
+        byte0 = 6;
+    }
     GenLayer* obj1 = obj;
     obj1 = GenLayerZoom::func_35515_a(1000L, obj1, 0);
     obj1 = new GenLayerRiverInit(100L, obj1);

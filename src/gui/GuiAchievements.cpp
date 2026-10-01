@@ -62,7 +62,7 @@ void GuiAchievements::actionPerformed(GuiButton* guibutton)
     GuiScreen::actionPerformed(guibutton);
 }
 
-void GuiAchievements::keyTyped(char c, int i)
+void GuiAchievements::keyTyped(const std::string& c, int i)
 {
     if (i == mc->gameSettings->keyBindInventory->keyCode)
     {

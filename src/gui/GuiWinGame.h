@@ -24,7 +24,7 @@ public:
     bool doesGuiPauseGame() override;
 
 protected:
-    void keyTyped(char c, int key) override;
+    void keyTyped(const std::string& c, int key) override;
     void actionPerformed(GuiButton* button) override;
 
 private:

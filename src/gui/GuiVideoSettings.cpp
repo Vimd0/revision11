@@ -25,7 +25,10 @@ static util::EnumOptions videoOptions[] = {
     util::EnumOptions::AdvancedOpengl,
     util::EnumOptions::Gamma,
     util::EnumOptions::RenderClouds,
-    util::EnumOptions::Particles
+    util::EnumOptions::Particles,
+    util::EnumOptions::ServerTextures,
+    util::EnumOptions::FullScreen,
+    util::EnumOptions::Vsync
 };
 
 GuiVideoSettings::GuiVideoSettings(GuiScreen* parent, util::GameSettings* gamesettings) : parentGuiScreen(parent), screenTitle("Video Settings"), guiGameSettings(gamesettings), field_40231_d(false)
@@ -36,7 +39,19 @@ void GuiVideoSettings::initGui()
 {
     StringTranslate* stringtranslate = StringTranslate::getInstance();
     screenTitle = stringtranslate->translateKey("options.videoTitle");
+    // Java checks the JVM bitness first; the row anchor shifts by -15 on 32-bit.
+    // In C++ the compiled architecture decides — 64-bit builds always use 64-bit pointers.
+    if constexpr (sizeof(void*) == 8)
+    {
+        field_40231_d = true;
+    }
+    else
+    {
+        field_40231_d = false;
+    }
     int i = 0;
+    // Java: int var4 = this.is64bit ? 0 : -15; applied to the row anchor
+    int var4 = field_40231_d ? 0 : -15;
     constexpr int numOptions = sizeof(videoOptions) / sizeof(videoOptions[0]);
     for (int k = 0; k < numOptions; k++)
     {
@@ -46,7 +61,7 @@ void GuiVideoSettings::initGui()
             controlList.push_back(new GuiSmallButton(
                 static_cast<int>(enumoptions),
                 (width / 2 - 155) + (i % 2) * 160,
-                height / 6 + 24 * (i >> 1),
+                height / 7 + var4 + 24 * (i >> 1),
                 &videoOptions[k],
                 guiGameSettings->getKeyBinding(enumoptions)));
         }
@@ -55,7 +70,7 @@ void GuiVideoSettings::initGui()
             controlList.push_back(new GuiSlider(
                 static_cast<int>(enumoptions),
                 (width / 2 - 155) + (i % 2) * 160,
-                height / 6 + 24 * (i >> 1),
+                height / 7 + var4 + 24 * (i >> 1),
                 &videoOptions[k],
                 guiGameSettings->getKeyBinding(enumoptions),
                 guiGameSettings->getOptionFloatValue(enumoptions)));
@@ -64,13 +79,6 @@ void GuiVideoSettings::initGui()
     }
 
     controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + 168, stringtranslate->translateKey("gui.done")));
-    field_40231_d = false;
-    // Java GuiVideoSettings: check if JVM is 64-bit. In C++ we check the
-    // compiled architecture — 64-bit builds always use 64-bit pointers.
-    if constexpr (sizeof(void*) == 8)
-    {
-        field_40231_d = true;
-    }
 }
 
 void GuiVideoSettings::actionPerformed(GuiButton* guibutton)
@@ -101,13 +109,13 @@ void GuiVideoSettings::actionPerformed(GuiButton* guibutton)
 void GuiVideoSettings::drawScreen(int mouseX, int mouseY, float f)
 {
     drawDefaultBackground();
-    drawCenteredString(fontRenderer, screenTitle, width / 2, 20, 0xffffff);
+    drawCenteredString(fontRenderer, screenTitle, width / 2, field_40231_d ? 20 : 5, 0xffffff);
     // Java GuiVideoSettings: warn when far render distance is selected on
     // a 32-bit JVM (insufficient memory). Matches the original quirk.
     if (!field_40231_d && guiGameSettings->renderDistance == 0)
     {
-        drawCenteredString(fontRenderer, StatCollector::translateToLocal("options.farWarning1"), width / 2, height / 6 + 144, 0xaf0000);
-        drawCenteredString(fontRenderer, StatCollector::translateToLocal("options.farWarning2"), width / 2, height / 6 + 144 + 12, 0xaf0000);
+        drawCenteredString(fontRenderer, StatCollector::translateToLocal("options.farWarning1"), width / 2, height / 6 + 145, 0xaf0000);
+        drawCenteredString(fontRenderer, StatCollector::translateToLocal("options.farWarning2"), width / 2, height / 6 + 157, 0xaf0000);
     }
     GuiScreen::drawScreen(mouseX, mouseY, f);
 }

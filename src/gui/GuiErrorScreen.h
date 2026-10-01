@@ -19,7 +19,7 @@ public:
 
 protected:
     void actionPerformed(GuiButton* button) override;
-    void keyTyped(char c, int key) override;
+    void keyTyped(const std::string& c, int key) override;
 
 private:
     int field_28098_a;

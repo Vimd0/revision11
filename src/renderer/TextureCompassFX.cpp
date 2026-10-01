@@ -7,6 +7,7 @@
 #include "renderer/RenderEngine.h"
 #include "world/World.h"
 #include "world/WorldProvider.h"
+#include "util/MathHelper.h"
 #include "util/Random.h"
 
 #include <cmath>
@@ -21,7 +22,9 @@ namespace
 RevisionEngine::util::Random textureCompassRandom(0LL);
 }
 
-TextureCompassFX::TextureCompassFX(client::Minecraft* minecraft) : TextureFX(Item::compass->getIconFromDamage(0)), mc(minecraft), compassIconImageData{}, field_4229_i(0.0), field_4228_j(0.0)
+TextureCompassFX* TextureCompassFX::compassTexture = nullptr;
+
+TextureCompassFX::TextureCompassFX(client::Minecraft* minecraft) : TextureFX(Item::compass->getIconFromDamage(0)), mc(minecraft), compassIconImageData{}, currentAngle(0.0), angleDelta(0.0)
 {
     tileImage = 1;
     const std::vector<int>& items = mc->renderEngine->getTextureContents("/gui/items.png");
@@ -33,9 +36,72 @@ TextureCompassFX::TextureCompassFX(client::Minecraft* minecraft) : TextureFX(Ite
         const int col = i % 16;
         compassIconImageData[i] = items[static_cast<std::size_t>((y0 + row) * 256 + (x0 + col))];
     }
+    compassTexture = this;
 }
 
 void TextureCompassFX::onTick()
+{
+    updateAnimation();
+}
+
+void TextureCompassFX::updateAnimation()
+{
+    if (mc->theWorld != nullptr && mc->thePlayer != nullptr)
+    {
+        updateCompass(mc->theWorld, mc->thePlayer->posX, mc->thePlayer->posZ, static_cast<double>(mc->thePlayer->rotationYaw), false, false);
+    }
+    else
+    {
+        updateCompass(nullptr, 0.0, 0.0, 0.0, true, false);
+    }
+}
+
+void TextureCompassFX::updateCompass(World* world, double posX, double posZ, double yaw, bool randomize, bool interpolate)
+{
+    double targetAngle = 0.0;
+    if (world != nullptr && !randomize)
+    {
+        ChunkCoordinates chunkcoordinates = world->getSpawnPoint();
+        const double spawnDeltaX = static_cast<double>(chunkcoordinates.posX) - posX;
+        const double spawnDeltaZ = static_cast<double>(chunkcoordinates.posZ) - posZ;
+        yaw = std::fmod(yaw, 360.0);
+        targetAngle = -((yaw - 90.0) * 3.1415926535897931 / 180.0 - std::atan2(spawnDeltaZ, spawnDeltaX));
+        if (world->worldProvider->isAlternateDimension)
+        {
+            targetAngle = textureCompassRandom.nextDouble() * 3.1415927410125732 * 2.0;
+        }
+    }
+
+    if (interpolate)
+    {
+        currentAngle = targetAngle;
+    }
+    else
+    {
+        double diff;
+        for (diff = targetAngle - currentAngle; diff < -3.1415926535897931; diff += 6.2831853071795862)
+        {
+        }
+        for (; diff >= 3.1415926535897931; diff -= 6.2831853071795862)
+        {
+        }
+        if (diff < -1.0)
+        {
+            diff = -1.0;
+        }
+        if (diff > 1.0)
+        {
+            diff = 1.0;
+        }
+        angleDelta += diff * 0.10000000000000001;
+        angleDelta *= 0.80000000000000004;
+        currentAngle += angleDelta;
+    }
+
+    render();
+}
+
+void TextureCompassFX::render()
 {
     for (int i = 0; i < 256; i++)
     {
@@ -58,38 +124,8 @@ void TextureCompassFX::onTick()
         imageData[static_cast<std::size_t>(i) * 4 + 3] = static_cast<unsigned char>(j);
     }
 
-    double d = 0.0;
-    if (mc->theWorld != nullptr && mc->thePlayer != nullptr)
-    {
-        ChunkCoordinates chunkcoordinates = mc->theWorld->getSpawnPoint();
-        double d2 = static_cast<double>(chunkcoordinates.posX) - mc->thePlayer->posX;
-        double d4 = static_cast<double>(chunkcoordinates.posZ) - mc->thePlayer->posZ;
-        d = (static_cast<double>(mc->thePlayer->rotationYaw - 90.0f) * 3.1415926535897931) / 180.0 - std::atan2(d4, d2);
-        if (mc->theWorld->worldProvider->isAlternateDimension)
-        {
-            d = textureCompassRandom.nextDouble() * 3.1415927410125732 * 2.0;
-        }
-    }
-    double d1;
-    for (d1 = d - field_4229_i; d1 < -3.1415926535897931; d1 += 6.2831853071795862)
-    {
-    }
-    for (; d1 >= 3.1415926535897931; d1 -= 6.2831853071795862)
-    {
-    }
-    if (d1 < -1.0)
-    {
-        d1 = -1.0;
-    }
-    if (d1 > 1.0)
-    {
-        d1 = 1.0;
-    }
-    field_4228_j += d1 * 0.10000000000000001;
-    field_4228_j *= 0.80000000000000004;
-    field_4229_i += field_4228_j;
-    double d3 = std::sin(field_4229_i);
-    double d5 = std::cos(field_4229_i);
+    const double d3 = std::sin(currentAngle);
+    const double d5 = std::cos(currentAngle);
     for (int i2 = -4; i2 <= 4; i2++)
     {
         int k2 = static_cast<int>(8.5 + d5 * static_cast<double>(i2) * 0.29999999999999999);
@@ -102,11 +138,11 @@ void TextureCompassFX::onTick()
         if (anaglyphEnabled)
         {
             int k5 = (i4 * 30 + k4 * 59 + i5 * 11) / 100;
-            int i6 = (i4 * 30 + k4 * 70) / 100;
-            int k6 = (i4 * 30 + i5 * 70) / 100;
+            int k6 = (i4 * 30 + k4 * 70) / 100;
+            int l6 = (i4 * 30 + i5 * 70) / 100;
             i4 = k5;
-            k4 = i6;
-            i5 = k6;
+            k4 = k6;
+            i5 = l6;
         }
         imageData[static_cast<std::size_t>(k3) * 4 + 0] = static_cast<unsigned char>(i4);
         imageData[static_cast<std::size_t>(k3) * 4 + 1] = static_cast<unsigned char>(k4);
@@ -121,20 +157,20 @@ void TextureCompassFX::onTick()
         int l3 = j3 * 16 + l2;
         int j4 = j2 < 0 ? 100 : 255;
         int l4 = j2 < 0 ? 100 : 20;
-        int j5 = j2 < 0 ? 100 : 20;
+        int l5 = j2 < 0 ? 100 : 20;
         int c1 = 0xff;
         if (anaglyphEnabled)
         {
-            int l5 = (j4 * 30 + l4 * 59 + j5 * 11) / 100;
-            int j6 = (j4 * 30 + l4 * 70) / 100;
-            int l6 = (j4 * 30 + j5 * 70) / 100;
-            j4 = l5;
-            l4 = j6;
-            j5 = l6;
+            int l6 = (j4 * 30 + l4 * 59 + l5 * 11) / 100;
+            int m4 = (j4 * 30 + l4 * 70) / 100;
+            int m5 = (j4 * 30 + l5 * 70) / 100;
+            j4 = l6;
+            l4 = m4;
+            l5 = m5;
         }
         imageData[static_cast<std::size_t>(l3) * 4 + 0] = static_cast<unsigned char>(j4);
         imageData[static_cast<std::size_t>(l3) * 4 + 1] = static_cast<unsigned char>(l4);
-        imageData[static_cast<std::size_t>(l3) * 4 + 2] = static_cast<unsigned char>(j5);
+        imageData[static_cast<std::size_t>(l3) * 4 + 2] = static_cast<unsigned char>(l5);
         imageData[static_cast<std::size_t>(l3) * 4 + 3] = static_cast<unsigned char>(c1);
     }
 }

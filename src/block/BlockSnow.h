@@ -19,6 +19,7 @@ public:
     bool shouldSideBeRendered(IBlockAccess* iblockaccess, int i, int j, int k, int l) override;
     int idDropped(int i, RevisionEngine::util::Random& random, int j) override;
     int quantityDropped(RevisionEngine::util::Random& random) override;
+    void harvestBlock(World* world, EntityPlayer* entityplayer, int i, int j, int k, int l) override;
 
 protected:
     BlockSnow(int i, int j);

@@ -22,7 +22,7 @@ public:
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
     void actionPerformed(GuiButton* button) override;
     void mouseClicked(int mouseX, int mouseY, int button) override;
-    void keyTyped(char c, int keyCode) override;
+    void keyTyped(const std::string& c, int keyCode) override;
 
 private:
     GuiScreen* parentScreen;

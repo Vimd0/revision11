@@ -7,15 +7,20 @@
 
 #include "platform/GL.h"
 #include "util/GameSettings.h"
-
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <system_error>
+#include <vector>
+
 
 namespace RevisionEngine
 {
 
 bool RenderEngine::useMipmaps = false;
 
-RenderEngine::RenderEngine(TexturePackList* texturepacklist, util::GameSettings* gamesettings) : clampTexture(false), blurTexture(false), textureMap(), textureContentsMap(), textureNameToImageMap(), singleIntBuffer(), imageData(), textureList(), options(gamesettings), texturePack(texturepacklist), missingTextureImage()
+RenderEngine::RenderEngine(TexturePackList* texturepacklist, util::GameSettings* gamesettings) : clampTexture(false), blurTexture(false), boundTexture(-1), textureMap(), textureContentsMap(), textureNameToImageMap(), singleIntBuffer(), imageData(), textureList(), options(gamesettings), texturePack(texturepacklist), missingTextureImage()
 {
     singleIntBuffer = GLAllocation::createDirectIntBuffer(1);
     imageData = GLAllocation::createDirectByteBuffer(0x1000000);
@@ -218,7 +223,7 @@ int RenderEngine::allocateAndSetupTexture(const std::shared_ptr<ImageData>& buff
 
 void RenderEngine::setupTexture(const std::shared_ptr<ImageData>& bufferedimage, int i)
 {
-    glBindTexture(3553, i);
+    bindTexture(i);
     if (useMipmaps)
     {
         glTexParameteri(3553, 10241, 9986);
@@ -301,7 +306,7 @@ void RenderEngine::setupTexture(const std::shared_ptr<ImageData>& bufferedimage,
 
 void RenderEngine::createTextureFromBytes(int ai[], int i, int j, int k)
 {
-    glBindTexture(3553, k);
+    bindTexture(k);
     if (useMipmaps)
     {
         glTexParameteri(3553, 10241, 9986);
@@ -358,6 +363,12 @@ void RenderEngine::createTextureFromBytes(int ai[], int i, int j, int k)
 
 void RenderEngine::deleteTexture(int i)
 {
+    // A deleted texture name can be reallocated by the driver; drop the
+    // stale cache entry so the next bindTexture issues a real GL bind.
+    if (i == boundTexture)
+    {
+        boundTexture = -1;
+    }
     textureNameToImageMap.removeObject(i);
     singleIntBuffer.clear();
     singleIntBuffer.put(static_cast<unsigned int>(i));
@@ -534,7 +545,18 @@ void RenderEngine::bindTexture(int i)
     {
         return;
     }
-    glBindTexture(3553, i);
+    if (i != boundTexture)
+    {
+        glBindTexture(3553, i);
+        boundTexture = i;
+    }
+}
+
+void RenderEngine::resetBoundTexture()
+{
+    // Java: invalidates the cache after a raw glBindTexture of a texture the
+    // engine does not own (lightmap, framebuffers, skins, maps).
+    boundTexture = -1;
 }
 
 } // namespace RevisionEngine

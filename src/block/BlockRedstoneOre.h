@@ -19,6 +19,7 @@ public:
     int quantityDropped(RevisionEngine::util::Random& random) override;
     void randomDisplayTick(World* world, int i, int j, int k, RevisionEngine::util::Random& random) override;
     ItemStack* createStackedBlock(int i) override;
+    void dropBlockAsItemWithChance(World* world, int i, int j, int k, int l, float f, int i1) override;
 
 protected:
     BlockRedstoneOre(int i, int j, bool flag);

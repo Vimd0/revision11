@@ -164,6 +164,10 @@ public:
     static Item* eyeOfEnder;
     static Item* speckledMelon;
     static Item* field_44019_bC;
+    static Item* expBottle;
+    static Item* fireballCharge;
+    static Item* itemFrame;
+    static Item* netherrackBrick;
     static Item* record13;
     static Item* recordCat;
     static Item* recordBlocks;

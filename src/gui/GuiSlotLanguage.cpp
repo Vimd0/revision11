@@ -34,6 +34,7 @@ void GuiSlotLanguage::elementClicked(int index, bool)
     owner->getGameSettings()->language = languageKeys[index];
     owner->mc->fontRenderer->func_46123_b(StringTranslate::func_46109_d(owner->getGameSettings()->language));
     owner->getDoneButton()->displayString = StringTranslate::getInstance()->translateKey("gui.done");
+    owner->getGameSettings()->saveOptions();
 }
 
 bool GuiSlotLanguage::isSelected(int index)

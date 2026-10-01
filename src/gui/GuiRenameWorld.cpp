@@ -75,14 +75,14 @@ void GuiRenameWorld::actionPerformed(GuiButton* guibutton)
     }
 }
 
-void GuiRenameWorld::keyTyped(char c, int i)
+void GuiRenameWorld::keyTyped(const std::string& c, int i)
 {
     theGuiTextField->textboxKeyTyped(c, i);
     // Enable Rename button only when text field is non-empty (after trim).
     std::string s = theGuiTextField->getText();
     auto start = s.find_first_not_of(" \t\r\n");
     controlList[0]->enabled = (start != std::string::npos);
-    if (c == '\r')
+    if (c == "\r")
     {
         actionPerformed(controlList[0]);
     }

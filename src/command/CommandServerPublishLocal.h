@@ -1,0 +1,24 @@
+#pragma once
+
+#include "command/CommandBase.h"
+
+namespace RevisionEngine
+{
+
+class CommandServerPublishLocal : public CommandBase
+{
+public:
+    std::string getCommandName() const override
+    {
+        return "publish";
+    }
+
+    int getRequiredPermissionLevel() const override
+    {
+        return 4;
+    }
+
+    int processCommand(ICommandSender* isender, const std::vector<std::string>& args) override;
+};
+
+} // namespace RevisionEngine

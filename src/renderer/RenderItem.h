@@ -21,6 +21,7 @@ class RenderItem : public Render
 {
 public:
     RenderItem();
+    static bool renderInFrame;
 
     void doRender(Entity* entity, double d, double d1, double d2, float f, float f1) override;
     void doRenderItem(EntityItem* entityitem, double d, double d1, double d2, float f, float f1);
@@ -34,6 +35,7 @@ public:
     float zLevel;
 
 private:
+    void renderDroppedItem(EntityItem* entityitem, int iconIndex, int copyCount, float partialTicks, float r, float g, float b);
     void renderTexturedQuad(int i, int j, int k, int l, int i1, int j1);
     void renderQuad(Tessellator& tessellator, int i, int j, int k, int l, int i1);
     void func_40266_a(int seed, int x, int y, int w, int h);

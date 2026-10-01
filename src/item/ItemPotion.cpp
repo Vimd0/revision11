@@ -2,6 +2,7 @@
 
 #include "common/StatCollector.h"
 #include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
 #include "entity/EntityPotion.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
@@ -199,7 +200,10 @@ ItemStack* ItemPotion::onItemRightClick(ItemStack* itemstack, World* world, Enti
 {
     if (isSplash(itemstack->getItemDamage()))
     {
-        itemstack->stackSize--;
+        if (!entityplayer->capabilities->depleteBuckets)
+        {
+            itemstack->stackSize--;
+        }
         world->playSoundAtEntity(entityplayer, "random.bow", 0.5f, 0.4f / (Item::itemRand.nextFloat() * 0.4f + 0.8f));
         if (!world->multiplayerWorld)
         {
@@ -216,7 +220,10 @@ ItemStack* ItemPotion::onItemRightClick(ItemStack* itemstack, World* world, Enti
 
 ItemStack* ItemPotion::onFoodEaten(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
 {
-    itemstack->stackSize--;
+    if (!entityplayer->capabilities->depleteBuckets)
+    {
+        itemstack->stackSize--;
+    }
     if (!world->multiplayerWorld)
     {
         std::vector<PotionEffect> list = getEffectNames(itemstack);
@@ -225,15 +232,15 @@ ItemStack* ItemPotion::onFoodEaten(ItemStack* itemstack, World* world, EntityPla
             entityplayer->addPotionEffect(new PotionEffect(list[i]));
         }
     }
-    if (itemstack->stackSize <= 0)
+    if (!entityplayer->capabilities->depleteBuckets)
     {
-        return new ItemStack(Item::glassBottle);
-    }
-    else
-    {
+        if (itemstack->stackSize <= 0)
+        {
+            return new ItemStack(Item::glassBottle);
+        }
         entityplayer->inventory->addItemStackToInventory(new ItemStack(Item::glassBottle));
-        return itemstack;
     }
+    return itemstack;
 }
 
 bool ItemPotion::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)

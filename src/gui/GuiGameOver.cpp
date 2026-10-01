@@ -39,7 +39,7 @@ void GuiGameOver::initGui()
     }
 }
 
-void GuiGameOver::keyTyped(char, int)
+void GuiGameOver::keyTyped(const std::string&, int)
 {
     // Java: empty override (disables keyboard input on death screen)
 }

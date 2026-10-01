@@ -14,6 +14,8 @@ public:
 
     int getBlockID();
 
+    int getIconFromDamage(int i) override;
+
     bool onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l) override;
 
     std::string getItemNameIS(ItemStack* itemstack) override;

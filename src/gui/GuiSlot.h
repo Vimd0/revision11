@@ -35,6 +35,7 @@ protected:
     virtual void elementClicked(int index, bool doubleClick) = 0;
     virtual bool isSelected(int index) = 0;
     virtual int getContentHeight();
+    virtual int getScrollBarX() const;
     virtual void drawBackground() = 0;
     virtual void drawSlot(int index, int x, int y, int slotWidth, Tessellator* tessellator) = 0;
 

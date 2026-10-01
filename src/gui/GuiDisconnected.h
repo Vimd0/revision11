@@ -11,7 +11,7 @@ namespace RevisionEngine
 class GuiDisconnected : public GuiScreen
 {
 public:
-    GuiDisconnected(const std::string& errorMessage, const std::string& errorDetail);
+    GuiDisconnected(GuiScreen* parentScreen, const std::string& errorMessageKey, const std::string& errorDetailKey, const std::vector<std::string>& formatArgs);
     ~GuiDisconnected() = default;
 
     void initGui() override;
@@ -19,13 +19,15 @@ public:
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
 
 protected:
-    void keyTyped(char c, int keyCode) override;
+    void keyTyped(const std::string& c, int keyCode) override;
     void actionPerformed(GuiButton* button) override;
 
 private:
+    GuiScreen* parentIn;
     std::string errorMessage;
     std::string errorDetail;
+    std::vector<std::string> formatArgs;
+    std::vector<std::string> detailLines;
 };
 
 } // namespace RevisionEngine
-

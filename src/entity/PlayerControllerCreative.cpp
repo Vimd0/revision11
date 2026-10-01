@@ -25,6 +25,7 @@ void PlayerControllerCreative::enableAbilities(EntityPlayer* entityplayer)
     entityplayer->capabilities->allowFlying = true;
     entityplayer->capabilities->depleteBuckets = true;
     entityplayer->capabilities->disableDamage = true;
+    entityplayer->capabilities->allowEdit = true;
 }
 
 void PlayerControllerCreative::disableAbilities(EntityPlayer* entityplayer)
@@ -33,6 +34,8 @@ void PlayerControllerCreative::disableAbilities(EntityPlayer* entityplayer)
     entityplayer->capabilities->isFlying = false;
     entityplayer->capabilities->depleteBuckets = false;
     entityplayer->capabilities->disableDamage = false;
+    // Java 1.5.2 ItemInWorldManager.notSetCreativeMode leaves allowEdit alone;
+    // only adventure mode would ever clear it.
 }
 
 void PlayerControllerCreative::func_6473_b(EntityPlayer* entityplayer)

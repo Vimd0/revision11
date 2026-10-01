@@ -17,11 +17,14 @@ ItemEnderPearl::ItemEnderPearl(int i) : Item(i)
 
 ItemStack* ItemEnderPearl::onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
 {
-    if (entityplayer->capabilities->depleteBuckets)
+    if (!entityplayer->capabilities->depleteBuckets && entityplayer->ridingEntity != nullptr)
     {
         return itemstack;
     }
-    itemstack->stackSize--;
+    if (!entityplayer->capabilities->depleteBuckets)
+    {
+        itemstack->stackSize--;
+    }
     world->playSoundAtEntity(entityplayer, "random.bow", 0.5f, 0.4f / (Item::itemRand.nextFloat() * 0.4f + 0.8f));
     if (!world->multiplayerWorld)
     {

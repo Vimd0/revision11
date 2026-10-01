@@ -8,6 +8,7 @@ namespace RevisionEngine
 {
 
 class Entity;
+class EntityLiving;
 class EntityDamageSourceIndirect : public EntityDamageSource
 {
 public:
@@ -15,6 +16,7 @@ public:
 
     Entity* getSourceOfDamage() override;
     Entity* getEntity() override;
+    std::string getDeathMessage(EntityLiving* entityLiving) override; // Java: the projectile's thrower is named, not the projectile itself.
 
 private:
     Entity* damageSourceProjectile;

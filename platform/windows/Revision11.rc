@@ -6,7 +6,11 @@
 
 #define REV11_VERSION_STRING "1.0"
 
-IDI_ICON1 ICON "..\\..\\resource\\icon.ico"
+#define IDI_ICON_DAY 101
+#define IDI_ICON_NIGHT 102
+
+IDI_ICON_DAY ICON "..\\..\\resource\\icon\\icon1.ico"
+IDI_ICON_NIGHT ICON "..\\..\\resource\\icon\\icon2.ico"
 
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION    REV11_VERSION_MAJOR,REV11_VERSION_MINOR,REV11_VERSION_PATCH,0

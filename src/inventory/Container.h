@@ -34,7 +34,7 @@ public:
     virtual void onCraftGuiClosed(EntityPlayer* entityplayer);
     virtual void onCraftMatrixChanged(IInventory* iinventory);
     void putStackInSlot(int i, ItemStack* itemstack);
-    void putStacksInSlots(ItemStack* aitemstack[]);
+    void putStacksInSlots(std::vector<ItemStack*>& aitemstack);
     virtual void updateProgressBar(int i, int j);
     short func_20111_a(InventoryPlayer* inventoryplayer);
     virtual void func_20113_a(short word0);

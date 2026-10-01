@@ -3,6 +3,7 @@
 #include "block/Block.h"
 #include "entity/DataWatcher.h"
 #include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
 #include "item/ItemStack.h"
@@ -38,6 +39,11 @@ int EntityAnimal::getDelay()
 void EntityAnimal::setDelay(int i)
 {
     dataWatcher->updateObject(12, static_cast<std::int32_t>(i));
+}
+
+int EntityAnimal::getInLove()
+{
+    return inLove;
 }
 
 void EntityAnimal::onLivingUpdate()
@@ -274,10 +280,15 @@ bool EntityAnimal::interact(EntityPlayer* entityplayer)
     ItemStack* itemstack = entityplayer->inventory->getCurrentItem();
     if (itemstack != nullptr && isWheat(itemstack) && getDelay() == 0)
     {
-        itemstack->stackSize--;
-        if (itemstack->stackSize <= 0)
+        // Java 1.5.2 EntityAnimal.java:329 -- the wheat is only consumed
+        // outside creative mode, but the animal still enters love mode.
+        if (!entityplayer->capabilities->depleteBuckets)
         {
-            entityplayer->inventory->setInventorySlotContents(entityplayer->inventory->currentItem, nullptr);
+            itemstack->stackSize--;
+            if (itemstack->stackSize <= 0)
+            {
+                entityplayer->inventory->setInventorySlotContents(entityplayer->inventory->currentItem, nullptr);
+            }
         }
         inLove = 600;
         entityToAttack = nullptr;

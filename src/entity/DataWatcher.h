@@ -1,6 +1,7 @@
 #pragma once
 
 #include "entity/WatchableObject.h"
+#include "network/DataStream.h"
 
 #include <cstdint>
 #include <map>
@@ -30,6 +31,7 @@ public:
     std::int16_t getWatchableObjectShort(int i);
     std::int32_t getWatchableObjectInt(int i);
     std::string getWatchableObjectString(int i);
+    ItemStack* getWatchableObjectItemStack(int i);
 
     void updateObject(int i, std::int8_t obj);
     void updateObject(int i, std::int16_t obj);
@@ -38,10 +40,16 @@ public:
     void updateObject(int i, const std::string& obj);
     void updateObject(int i, ItemStack* obj);
     void updateObject(int i, const ChunkCoordinates& obj);
+    void setObjectWatched(int i);
 
     void updateWatchedObjectsFromList(const std::vector<WatchableObject>& list);
 
+    void writeWatchableObjects(DataOutputBuffer& dataoutputstream) const;
+    static void writeObjectsInListToStream(const std::vector<WatchableObject>& list, DataOutputBuffer& dataoutputstream);
+    static std::vector<WatchableObject> readWatchableObjects(DataInputBuffer& datainputstream);
+
 private:
+    static void writeWatchableObject(DataOutputBuffer& dataoutputstream, const WatchableObject& watchableobject);
     void addObjectTyped(int objectType, int i, const WatchableValue& obj);
     void updateObjectTyped(int i, const WatchableValue& obj);
 

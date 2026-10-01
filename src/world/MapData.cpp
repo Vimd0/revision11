@@ -2,6 +2,7 @@
 
 #include "nbt/NBTTagCompound.h"
 #include "entity/Entity.h"
+#include "entity/EntityItemFrame.h"
 #include "entity/EntityPlayer.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/ItemStack.h"
@@ -94,7 +95,7 @@ void MapData::func_28169_a(EntityPlayer* entityplayer, ItemStack* itemstack)
     for (std::size_t i = 0; i < field_28174_h.size(); i++)
     {
         MapInfo* mapinfo1 = field_28174_h[i];
-        if (mapinfo1->entityplayerObj->isDead || !mapinfo1->entityplayerObj->inventory->hasItemStack(itemstack))
+        if (mapinfo1->entityplayerObj->isDead || (!mapinfo1->entityplayerObj->inventory->hasItemStack(itemstack) && !itemstack->isOnItemFrame()))
         {
             field_28172_j.erase(mapinfo1->entityplayerObj);
             field_28174_h.erase(field_28174_h.begin() + static_cast<std::ptrdiff_t>(i));
@@ -117,9 +118,21 @@ void MapData::func_28169_a(EntityPlayer* entityplayer, ItemStack* itemstack)
             int l = field_28175_g / 10;
             byte3 = static_cast<std::int8_t>(((l * l * 0x209a771 + l * 121) >> 15) & 0xf);
         }
-        if (mapinfo1->entityplayerObj->dimension == dimension)
+        if (mapinfo1->entityplayerObj->dimension == dimension && !itemstack->isOnItemFrame())
         {
             playersVisibleOnMap.push_back(new MapCoord(this, byte0, byte1, byte2, byte3));
+        }
+    }
+    EntityItemFrame* entityitemframe = itemstack->getItemFrame();
+    if (entityitemframe != nullptr)
+    {
+        float f2 = (float)(entityitemframe->posX - (double)xCenter) / (float)(1 << scale);
+        float f3 = (float)(entityitemframe->posZ - (double)zCenter) / (float)(1 << scale);
+        if (f2 >= -63.0f && f3 >= -63.0f && f2 <= 63.0f && f3 <= 63.0f)
+        {
+            double d1 = static_cast<double>(entityitemframe->getDirection() * 90);
+            d1 += d1 < 0.0 ? -8.0 : 8.0;
+            playersVisibleOnMap.push_back(new MapCoord(this, 1, static_cast<std::int8_t>((int)(f2 * 2.0f + 0.5)), static_cast<std::int8_t>((int)(f3 * 2.0f + 0.5)), static_cast<std::int8_t>((int)(d1 * 16.0 / 360.0))));
         }
     }
 }
@@ -143,25 +156,44 @@ void MapData::func_28170_a(int i, int j, int k)
 
 void MapData::func_28171_a(std::int8_t abyte0[], std::size_t length)
 {
+    if (length == 0)
+    {
+        return;
+    }
     if (abyte0[0] == 0)
     {
-        int i = abyte0[1] & 0xff;
-        int k = abyte0[2] & 0xff;
-        for (std::size_t l = 0; l < length - 3; l++)
+        if (length < 3)
         {
-            colors[static_cast<std::size_t>(l + k) * 128 + static_cast<std::size_t>(i)] = abyte0[l + 3];
+            return;
+        }
+        const std::size_t i = static_cast<std::size_t>(abyte0[1] & 0xff);
+        const std::size_t k = static_cast<std::size_t>(abyte0[2] & 0xff);
+        const std::size_t payload = length - 3;
+        for (std::size_t l = 0; l < payload; l++)
+        {
+            const std::size_t index = (l + k) * 128 + i;
+            if (index < colors.size())
+            {
+                colors[index] = abyte0[l + 3];
+            }
         }
         markDirty();
     }
     else if (abyte0[0] == 1)
     {
         playersVisibleOnMap.clear();
-        for (std::size_t j = 0; j < (length - 1) / 3; j++)
+        const std::size_t count = (length - 1) / 3;
+        for (std::size_t j = 0; j < count; j++)
         {
-            std::int8_t byte0 = static_cast<std::int8_t>(abyte0[j * 3 + 1] % 16);
-            std::int8_t byte1 = abyte0[j * 3 + 2];
-            std::int8_t byte2 = abyte0[j * 3 + 3];
-            std::int8_t byte3 = static_cast<std::int8_t>(abyte0[j * 3 + 1] / 16);
+            const std::size_t base = j * 3 + 1;
+            if (base + 2 >= length)
+            {
+                break;
+            }
+            std::int8_t byte0 = static_cast<std::int8_t>(abyte0[base] % 16);
+            std::int8_t byte1 = abyte0[base + 1];
+            std::int8_t byte2 = abyte0[base + 2];
+            std::int8_t byte3 = static_cast<std::int8_t>(abyte0[base] / 16);
             playersVisibleOnMap.push_back(new MapCoord(this, byte0, byte1, byte2, byte3));
         }
     }

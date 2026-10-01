@@ -1,5 +1,8 @@
 #include "entity/EntityPlayer.h"
+#include "client/Minecraft.h"
+#include "common/StatCollector.h"
 
+#include "entity/CombatTracker.h"
 #include "nbt/NBTTagCompound.h"
 #include "nbt/NBTTagList.h"
 #include "stats/Achievement.h"
@@ -38,6 +41,7 @@
 #include "stats/StatBase.h"
 #include "stats/StatList.h"
 #include "world/World.h"
+#include "world/WorldInfo.h"
 #include "world/WorldProvider.h"
 #include "util/AxisAlignedBB.h"
 #include "util/MathHelper.h"
@@ -466,6 +470,12 @@ int EntityPlayer::getScore()
 
 void EntityPlayer::onDeath(DamageSource* damagesource)
 {
+    // Java 1.5.2 EntityPlayerMP.onDeath: broadcast the combat-tracker death
+    // message before anything else.
+    if (!worldObj->multiplayerWorld && combatTracker != nullptr)
+    {
+        client::Minecraft::theMinecraft->broadcastChatMessage(combatTracker->getDeathMessage());
+    }
     EntityLiving::onDeath(damagesource);
     setSize(0.2f, 0.2f);
     setPosition(posX, posY, posZ);
@@ -474,7 +484,10 @@ void EntityPlayer::onDeath(DamageSource* damagesource)
     {
         dropPlayerItemWithRandomChoice(new ItemStack(Item::appleRed, 1), true);
     }
-    inventory->dropAllItems();
+    if (worldObj == nullptr || worldObj->getWorldInfo() == nullptr || !worldObj->getWorldInfo()->getGameRules()->getGameRuleBooleanValue("keepInventory"))
+    {
+        inventory->dropAllItems();
+    }
     if (damagesource != nullptr)
     {
         motionX = -RevisionEngine::util::MathHelper::cos(((attackedAtYaw + rotationYaw) * 3.141593f) / 180.0f) * 0.1f;
@@ -655,6 +668,10 @@ void EntityPlayer::dropPlayerItemWithRandomChoice(ItemStack* itemstack, bool fla
     }
     EntityItem* entityitem = new EntityItem(worldObj, posX, (posY - 0.30000001192092896) + getEyeHeight(), posZ, itemstack);
     entityitem->delayBeforeCanPickup = 40;
+    if (capabilities->disableDamage)
+    {
+        entityitem->setAgeToCreativeDespawnTime();
+    }
     float f = 0.1f;
     (void)f;
     if (flag)
@@ -837,7 +854,10 @@ void EntityPlayer::damageEntity(DamageSource* damagesource, int i)
     i = applyArmorCalculations(damagesource, i);
     i = applyPotionDamageCalculations(damagesource, i);
     addExhaustion(damagesource->getHungerDamage());
+    int j = health;
     health -= i;
+    // Java 1.5.2: every applied hit is recorded in the combat tracker.
+    combatTracker->recordDamage(damagesource, j, i);
 }
 
 void EntityPlayer::useCurrentItemOnEntity(Entity* entity)
@@ -884,6 +904,14 @@ void EntityPlayer::swingItem()
 
 void EntityPlayer::attackTargetEntityWithCurrentItem(Entity* entity)
 {
+    // Java 1.5.2 EntityPlayer.java:1133 wraps this body in
+    // if (entity.canAttackWithItem()) { if (!entity.func_85031_j(this)) { ... } }.
+    // func_85031_j lets hanging entities (item frames) destroy themselves here,
+    // so the tool is not charged and no hit particles are spawned.
+    if (!entity->canAttackWithItem() || entity->func_85031_j(this))
+    {
+        return;
+    }
     int i = inventory->getDamageVsEntity(entity);
     if (isPotionActive(Potion::damageBoost))
     {
@@ -1178,6 +1206,22 @@ int EntityPlayer::getSleepTimer()
 void EntityPlayer::addChatMessage(const std::string& s)
 {
     (void)s;
+}
+
+void EntityPlayer::sendPlayerAbilities()
+{
+    // Base player has no network handler; the SP subclass pushes capabilities
+    // into the local player, and a future MP subclass would packet them out
+    // (EntityPlayerMP.sendPlayerAbilities → Packet202PlayerAbilities).
+}
+
+void EntityPlayer::setHealth(int i)
+{
+    setEntityHealth(i);
+}
+
+void EntityPlayer::setXPStats(float, int, int)
+{
 }
 
 ChunkCoordinates* EntityPlayer::getPlayerSpawnCoordinate()
@@ -1481,7 +1525,8 @@ bool EntityPlayer::canPlayerEdit(int i, int j, int k)
     (void)i;
     (void)j;
     (void)k;
-    return true;
+    // Java 1.5.2 EntityPlayer.java:1990 returns capabilities.allowEdit.
+    return capabilities != nullptr && capabilities->allowEdit;
 }
 
 int EntityPlayer::getExperiencePoints(EntityPlayer* entityplayer)
@@ -1517,6 +1562,38 @@ void EntityPlayer::copyPlayer(EntityPlayer* entityplayer)
     totalXP = entityplayer->totalXP;
     currentXP = entityplayer->currentXP;
     score = entityplayer->score;
+}
+
+std::string EntityPlayer::getCommandSenderName() const
+{
+    return username;
+}
+
+std::string EntityPlayer::getTranslatedEntityName()
+{
+    return username.empty() ? "generic" : username;
+}
+
+void EntityPlayer::sendChatToPlayer(const std::string& s)
+{
+    // EntityPlayerMP.addChatMessage (1.5.2) translates the key before sending.
+    addChatMessage(StatCollector::translateToLocal(s));
+}
+
+bool EntityPlayer::canCommandSenderUseCommand(int, const std::string&)
+{
+    // Host cheats are gated by the per-world "Allow Commands" flag.
+    return worldObj != nullptr && worldObj->getWorldInfo() != nullptr && worldObj->getWorldInfo()->areCommandsAllowed();
+}
+
+ChunkCoordinates EntityPlayer::getPlayerCoordinates() const
+{
+    return ChunkCoordinates(static_cast<int>(posX), static_cast<int>(posY), static_cast<int>(posZ));
+}
+
+World* EntityPlayer::getEntityWorld() const
+{
+    return worldObj;
 }
 
 } // namespace RevisionEngine

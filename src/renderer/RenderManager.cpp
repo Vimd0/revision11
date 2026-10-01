@@ -15,6 +15,7 @@
 #include "entity/EntityEnderCrystal.h"
 #include "entity/EntityEnderEye.h"
 #include "entity/EntityEnderPearl.h"
+#include "entity/EntityExpBottle.h"
 #include "entity/EntityEnderman.h"
 #include "entity/EntityFallingSand.h"
 #include "entity/EntityFireball.h"
@@ -22,6 +23,7 @@
 #include "entity/EntityGhast.h"
 #include "entity/EntityGiantZombie.h"
 #include "entity/EntityItem.h"
+#include "entity/EntityItemFrame.h"
 #include "entity/EntityLightningBolt.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityMagmaCube.h"
@@ -75,6 +77,7 @@
 #include "renderer/RenderMagmaCube.h"
 #include "renderer/RenderMinecart.h"
 #include "renderer/RenderMooshroom.h"
+#include "renderer/RenderItemFrame.h"
 #include "renderer/RenderPainting.h"
 #include "renderer/RenderPig.h"
 #include "renderer/RenderPigZombie.h"
@@ -141,11 +144,12 @@ RenderManager::RenderManager()
     entityRenderMap[std::type_index(typeid(EntitySquid))] = new RenderSquid();
     entityRenderMap[std::type_index(typeid(EntityVillager))] = new RenderVillager();
     entityRenderMap[std::type_index(typeid(EntityDragon))] = new RenderDragon();
-    entityRenderMap[std::type_index(typeid(EntitySnowball))] = new RenderSnowball(14);   // snowball: iconCoord(14, 0) = 14
+    entityRenderMap[std::type_index(typeid(EntitySnowball))] = new RenderSnowball(14);    // snowball: iconCoord(14, 0) = 14
     entityRenderMap[std::type_index(typeid(EntityEgg))] = new RenderSnowball(12);         // egg: iconCoord(12, 0) = 12
     entityRenderMap[std::type_index(typeid(EntityEnderPearl))] = new RenderSnowball(107); // enderPearl: iconCoord(11, 6) = 107
     entityRenderMap[std::type_index(typeid(EntityEnderEye))] = new RenderSnowball(155);   // eyeOfEnder: iconCoord(11, 9) = 155
     entityRenderMap[std::type_index(typeid(EntityPotion))] = new RenderSnowball(154);     // potion splash icon
+    entityRenderMap[std::type_index(typeid(EntityExpBottle))] = new RenderSnowball(171);  // expBottle: iconCoord(11, 10) = 171
     entityRenderMap[std::type_index(typeid(EntityArrow))] = new RenderArrow();
     entityRenderMap[std::type_index(typeid(EntityFireball))] = new RenderFireball(2.0f);
     entityRenderMap[std::type_index(typeid(EntitySmallFireball))] = new RenderFireball(0.5f);
@@ -157,6 +161,7 @@ RenderManager::RenderManager()
     entityRenderMap[std::type_index(typeid(EntityFishHook))] = new RenderFish();
     entityRenderMap[std::type_index(typeid(EntityLightningBolt))] = new RenderLightningBolt();
     entityRenderMap[std::type_index(typeid(EntityPainting))] = new RenderPainting();
+    entityRenderMap[std::type_index(typeid(EntityItemFrame))] = new RenderItemFrame();
     entityRenderMap[std::type_index(typeid(EntityEnderCrystal))] = new RenderEnderCrystal();
     for (auto& pair : entityRenderMap)
     {
@@ -178,14 +183,42 @@ Render* RenderManager::getEntityClassRenderObject(const std::type_index& class1)
         {
             render = getEntityClassRenderObject(std::type_index(typeid(EntityPlayer)));
         }
-        entityRenderMap[class1] = render;
+        if (render != nullptr)
+        {
+            // Never memoize a miss: a null entry would make this type
+            // unrenderable for the rest of the session.
+            entityRenderMap[class1] = render;
+        }
     }
     return render;
 }
 
 Render* RenderManager::getEntityRenderObject(Entity* entity)
 {
-    return getEntityClassRenderObject(std::type_index(typeid(*entity)));
+    if (entity == nullptr)
+    {
+        return nullptr;
+    }
+    Render* render = getEntityClassRenderObject(std::type_index(typeid(*entity)));
+    if (render != nullptr)
+    {
+        return render;
+    }
+    if (dynamic_cast<EntityPlayer*>(entity) != nullptr)
+    {
+        render = getEntityClassRenderObject(std::type_index(typeid(EntityPlayer)));
+    }
+    else if (dynamic_cast<EntityLiving*>(entity) != nullptr)
+    {
+        render = getEntityClassRenderObject(std::type_index(typeid(EntityLiving)));
+    }
+    if (render != nullptr)
+    {
+        // Only memoize real results. Caching a null here would make the miss
+        // permanent for the rest of the session.
+        entityRenderMap[std::type_index(typeid(*entity))] = render;
+    }
+    return render;
 }
 
 void RenderManager::cacheActiveRenderInfo(World* world, RenderEngine* renderengine, FontRenderer* fontrenderer, EntityLiving* entityliving, RevisionEngine::util::GameSettings* gamesettings, float f)

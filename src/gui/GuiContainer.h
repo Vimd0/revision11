@@ -37,7 +37,7 @@ public:
     void drawDefaultBackground() override;
     virtual void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) = 0;
     virtual void drawGuiContainerForegroundLayer(int mouseX, int mouseY);
-    void keyTyped(char c, int keyCode) override;
+    void keyTyped(const std::string& c, int keyCode) override;
     void updateScreen() override;
     void mouseClicked(int mouseX, int mouseY, int button) override;
     void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
@@ -82,6 +82,8 @@ private:
     int lastClickButton;
     bool doubleClick;
     ItemStack* shiftClickedSlot;
+    Slot* field_92033_y;
+    long field_92032_z;
 };
 
 } // namespace RevisionEngine

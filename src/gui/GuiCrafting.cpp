@@ -20,7 +20,7 @@ GuiCrafting::GuiCrafting(InventoryPlayer* inventoryplayer, World* world, int i, 
 void GuiCrafting::drawGuiContainerBackgroundLayer(float, int, int)
 {
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    glBindTexture(3553, mc->renderEngine->getTexture("/gui/crafting.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/crafting.png"));
     int i = (width - xSize) / 2;
     int j = (height - ySize) / 2;
     drawTexturedModalRect(i, j, 0, 0, xSize, ySize);

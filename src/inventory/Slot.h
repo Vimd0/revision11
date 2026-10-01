@@ -25,10 +25,15 @@ public:
     bool getHasStack();
     void putStack(ItemStack* itemstack);
     void onSlotChanged();
+    void onSlotChange(ItemStack* itemstack, ItemStack* itemstack1);
     virtual int getSlotStackLimit();
     virtual int getBackgroundIconIndex();
     virtual bool isEnabled();
-    ItemStack* decrStackSize(int i);
+    virtual ItemStack* decrStackSize(int i);
+
+protected:
+    virtual void onCrafting(ItemStack* itemstack, int i);
+    virtual void onCrafting(ItemStack* itemstack);
 
 private:
     int slotIndex;

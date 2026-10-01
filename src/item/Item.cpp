@@ -18,7 +18,10 @@
 #include "item/ItemEgg.h"
 #include "item/ItemEnderEye.h"
 #include "item/ItemEnderPearl.h"
+#include "item/ItemExpBottle.h"
+#include "item/ItemFireball.h"
 #include "item/ItemFishingRod.h"
+#include "item/ItemHangingEntity.h"
 #include "item/ItemFlintAndSteel.h"
 #include "item/ItemFood.h"
 #include "item/ItemGlassBottle.h"
@@ -188,6 +191,10 @@ Item* Item::cauldron = nullptr;
 Item* Item::eyeOfEnder = nullptr;
 Item* Item::speckledMelon = nullptr;
 Item* Item::field_44019_bC = nullptr;
+Item* Item::expBottle = nullptr;
+Item* Item::fireballCharge = nullptr;
+Item* Item::itemFrame = nullptr;
+Item* Item::netherrackBrick = nullptr;
 Item* Item::record13 = nullptr;
 Item* Item::recordCat = nullptr;
 Item* Item::recordBlocks = nullptr;
@@ -575,6 +582,10 @@ void Item::initializeItems()
     glassBottle = (new ItemGlassBottle(118))->setIconCoord(12, 8)->setItemName("glassBottle");
     eyeOfEnder = (new ItemEnderEye(125))->setIconCoord(11, 9)->setItemName("eyeOfEnder");
     field_44019_bC = (new ItemMonsterPlacer(127))->setIconCoord(9, 9)->setItemName("monsterPlacer");
+    expBottle = (new ItemExpBottle(128))->setIconCoord(11, 10)->setItemName("expBottle");
+    fireballCharge = (new ItemFireball(129))->setIconCoord(14, 2)->setItemName("fireball");
+    itemFrame = (new ItemHangingEntity(133, 1))->setIconCoord(14, 12)->setItemName("frame");
+    netherrackBrick = (new Item(149))->setIconCoord(5, 10)->setItemName("netherbrick");
     record13 = (new ItemRecord(2000, "13"))->setIconCoord(0, 15)->setItemName("record");
     recordCat = (new ItemRecord(2001, "cat"))->setIconCoord(1, 15)->setItemName("record");
     recordBlocks = (new ItemRecord(2002, "blocks"))->setIconCoord(2, 15)->setItemName("record");

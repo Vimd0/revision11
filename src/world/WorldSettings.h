@@ -39,12 +39,34 @@ public:
         return field_46108_e;
     }
 
+    void enableBonusChest()
+    {
+        bonusChestEnabled = true;
+    }
+
+    bool isBonusChestEnabled() const
+    {
+        return bonusChestEnabled;
+    }
+
+    void enableCommands()
+    {
+        commandsAllowed = true;
+    }
+
+    bool areCommandsEnabled() const
+    {
+        return commandsAllowed;
+    }
+
 private:
     const std::int64_t seed;
     const int gameType;
     const bool mapFeaturesEnabled;
     const bool hardcoreEnabled;
     const EnumWorldType field_46108_e;
+    bool bonusChestEnabled = false;
+    bool commandsAllowed = false;
 };
 
 } // namespace RevisionEngine

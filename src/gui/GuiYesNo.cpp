@@ -21,6 +21,11 @@ void GuiYesNo::actionPerformed(GuiButton* guibutton)
     parentScreen->deleteWorld(guibutton->id == 0, worldNumber);
 }
 
+void GuiYesNo::confirmClicked(bool flag, int id)
+{
+    parentScreen->deleteWorld(flag, id);
+}
+
 void GuiYesNo::drawScreen(int mouseX, int mouseY, float partialTicks)
 {
     drawDefaultBackground();

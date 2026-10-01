@@ -140,6 +140,7 @@ WorldInfo* SaveHandler::loadWorldInfo()
 
 void SaveHandler::saveWorldInfoAndPlayer(WorldInfo* worldinfo, const std::vector<EntityPlayer*>& list)
 {
+    worldinfo->setSaveVersion(19133);
     RevisionEngine::nbt::NBTTagCompound* tag = worldinfo->getNBTTagCompoundWithPlayer(list);
     RevisionEngine::nbt::NBTTagCompound* root = new RevisionEngine::nbt::NBTTagCompound();
     root->setCompoundTag("Data", tag);
@@ -184,6 +185,8 @@ void SaveHandler::saveWorldInfoAndPlayer(WorldInfo* worldinfo, const std::vector
 
 void SaveHandler::saveWorldInfo(WorldInfo* worldinfo)
 {
+    // Same stamp as saveWorldInfoAndPlayer (Java AnvilSaveHandler parity).
+    worldinfo->setSaveVersion(19133);
     RevisionEngine::nbt::NBTTagCompound* tag = worldinfo->getNBTTagCompound();
     RevisionEngine::nbt::NBTTagCompound* root = new RevisionEngine::nbt::NBTTagCompound();
     root->setCompoundTag("Data", tag);

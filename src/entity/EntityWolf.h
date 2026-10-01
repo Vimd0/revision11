@@ -49,6 +49,7 @@ public:
 
 protected:
     void entityInit() override;
+    bool isWheat(ItemStack* itemstack) override;
     bool canTriggerWalking() override;
     void writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound) override;
     void readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound) override;

@@ -2,6 +2,8 @@
 
 #include "item/Item.h"
 #include "block/Material.h"
+#include "util/MathHelper.h"
+#include "world/World.h"
 
 namespace RevisionEngine
 {
@@ -66,6 +68,31 @@ int BlockOre::damageDropped(int i)
 {
     (void)i;
     return blockID != Block::oreLapis->blockID ? 0 : 4;
+}
+
+void BlockOre::dropBlockAsItemWithChance(World* world, int i, int j, int k, int l, float f, int i1)
+{
+    Block::dropBlockAsItemWithChance(world, i, j, k, l, f, i1);
+
+    if (idDropped(l, *world->rand, i1) != blockID)
+    {
+        int j1 = 0;
+
+        if (blockID == Block::oreCoal->blockID)
+        {
+            j1 = util::MathHelper::getRandomIntegerInRange(*world->rand, 0, 2);
+        }
+        else if (blockID == Block::oreDiamond->blockID)
+        {
+            j1 = util::MathHelper::getRandomIntegerInRange(*world->rand, 3, 7);
+        }
+        else if (blockID == Block::oreLapis->blockID)
+        {
+            j1 = util::MathHelper::getRandomIntegerInRange(*world->rand, 2, 5);
+        }
+
+        dropXpOnBlockBreak(world, i, j, k, j1);
+    }
 }
 
 } // namespace RevisionEngine

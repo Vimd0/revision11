@@ -31,7 +31,7 @@ namespace RevisionEngine
 static RenderItem itemRender;
 static ItemStack* const zStack = new ItemStack(0, 0, 0);
 
-GuiContainer::GuiContainer(Container* container) : xSize(176), ySize(166), inventorySlots(container), guiLeft(0), guiTop(0), theSlot(nullptr), dragSplitting(false), ignoreMouseUp(true), dragSplittingLimit(0), clickedSlot(nullptr), isRightMouseClick(false), draggedStack(nullptr), returningStack(nullptr), returningStackDestSlot(nullptr), returningStackTime(0), returningStackSpeed(0), dragSplittingButton(0), dragSplittingRemnant(0), lastClickTime(0), lastClickSlot(nullptr), lastClickButton(0), doubleClick(false), shiftClickedSlot(nullptr), ownsContainer(true)
+GuiContainer::GuiContainer(Container* container) : xSize(176), ySize(166), inventorySlots(container), guiLeft(0), guiTop(0), theSlot(nullptr), dragSplitting(false), ignoreMouseUp(true), dragSplittingLimit(0), clickedSlot(nullptr), isRightMouseClick(false), draggedStack(nullptr), returningStack(nullptr), returningStackDestSlot(nullptr), returningStackTime(0), returningStackSpeed(0), dragSplittingButton(0), dragSplittingRemnant(0), lastClickTime(0), lastClickSlot(nullptr), lastClickButton(0), doubleClick(false), shiftClickedSlot(nullptr), field_92033_y(nullptr), field_92032_z(0), ownsContainer(true)
 {
 }
 
@@ -196,7 +196,7 @@ void GuiContainer::drawSlot(Slot* slot)
         {
             // empty slot — just toggle GL_LIGHTING, no GL_BLEND/DEPTH changes
             glDisable(2896);
-            glBindTexture(3553, mc->renderEngine->getTexture("/gui/items.png"));
+            mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/items.png"));
             drawTexturedModalRect(i, j, k % 16 * 16, k / 16 * 16, 16, 16);
             glEnable(2896);
         }
@@ -234,8 +234,7 @@ void GuiContainer::drawItemStack(ItemStack* itemstack, int x, int y, const std::
 
 void GuiContainer::mouseClicked(int mouseX, int mouseY, int mouseButton)
 {
-    // compute shift, call handleMouseClick. All inventory manipulation
-    // happens inside Container::slotClick via handleMouseClick→windowClick.
+    GuiScreen::mouseClicked(mouseX, mouseY, mouseButton);
     if (mouseButton == 0 || mouseButton == 1)
     {
         Slot* slot = getSlotAtPosition(mouseX, mouseY);
@@ -251,16 +250,90 @@ void GuiContainer::mouseClicked(int mouseX, int mouseY, int mouseButton)
         {
             j1 = -999;
         }
+
+        // Java: touchscreen + outside click with an empty cursor closes the GUI.
+        if (mc->gameSettings->touchscreen && flag && mc->thePlayer->inventory->getItemStack() == nullptr)
+        {
+            mc->displayGuiScreen(nullptr);
+            return;
+        }
+
         if (j1 != -1)
         {
-            bool flag1 = j1 != -999 && (getModifiers() & 1);
-            handleMouseClick(slot, j1, mouseButton, flag1);
+            if (mc->gameSettings->touchscreen)
+            {
+                // Java: a touchscreen tap only records the picked slot; the
+                // slotClick runs on the release at the target position.
+                if (slot != nullptr && slot->getHasStack())
+                {
+                    clickedSlot = slot;
+                    draggedStack = nullptr;
+                    isRightMouseClick = mouseButton == 1;
+                }
+                else
+                {
+                    clickedSlot = nullptr;
+                }
+            }
+            else
+            {
+                bool flag1 = j1 != -999 && (getModifiers() & 1);
+                handleMouseClick(slot, j1, mouseButton, flag1);
+            }
         }
     }
 }
 
+static bool touchscreenSlotCanAccept(Slot* slot, ItemStack* stack)
+{
+    bool flag = slot == nullptr || !slot->getHasStack();
+    if (slot != nullptr && slot->getHasStack() && stack != nullptr &&
+        slot->getStack()->isItemEqual(stack))
+    {
+        flag |= slot->getStack()->stackSize + stack->stackSize <= stack->getMaxStackSize();
+    }
+    return flag;
+}
+
 void GuiContainer::mouseMovedOrUp(int mouseX, int mouseY, int button)
 {
+    Slot* slot = getSlotAtPosition(mouseX, mouseY);
+    int l = guiLeft;
+    int i1 = guiTop;
+    bool flag = mouseX < l || mouseY < i1 || mouseX >= l + xSize || mouseY >= i1 + ySize;
+    int j1 = -1;
+    if (slot != nullptr)
+    {
+        j1 = slot->slotNumber;
+    }
+    if (flag)
+    {
+        j1 = -999;
+    }
+
+    if (mc->gameSettings->touchscreen && clickedSlot != nullptr && (button == 0 || button == 1))
+    {
+        // Java touchscreen release: moving to another slot merges/collects,
+        // releasing on the same slot places the stack back.
+        if (draggedStack == nullptr && slot != clickedSlot)
+        {
+            draggedStack = clickedSlot->getHasStack() ? clickedSlot->getStack() : nullptr;
+        }
+        const bool flag1 = touchscreenSlotCanAccept(slot, draggedStack);
+        if (j1 != -1 && draggedStack != nullptr && flag1)
+        {
+            handleMouseClick(clickedSlot, clickedSlot->slotNumber, button, false);
+            handleMouseClick(slot, j1, 0, false);
+            if (mc->thePlayer->inventory->getItemStack() != nullptr)
+            {
+                handleMouseClick(clickedSlot, clickedSlot->slotNumber, button, false);
+            }
+        }
+        draggedStack = nullptr;
+        clickedSlot = nullptr;
+        return;
+    }
+
     (void)mouseX;
     (void)mouseY;
     if (button != -1 && (button == 0 || button == 1))
@@ -292,10 +365,47 @@ void GuiContainer::mouseMovedOrUp(int mouseX, int mouseY, int button)
     }
 }
 
-void GuiContainer::mouseClickMove(int mouseX, int mouseY, int clickedButton, long /*timeSinceLastClick*/)
+void GuiContainer::mouseClickMove(int mouseX, int mouseY, int clickedButton, long)
 {
     Slot* slot = getSlotAtPosition(mouseX, mouseY);
     ItemStack* itemstack = mc->thePlayer->inventory->getItemStack();
+
+    if (clickedSlot != nullptr && mc->gameSettings->touchscreen)
+    {
+        // Java func_85041_a touchscreen path: throttled drag-splitting
+        // (one item every 500ms after a 750ms head start).
+        if (clickedButton == 0 || clickedButton == 1)
+        {
+            if (draggedStack == nullptr)
+            {
+                if (slot != clickedSlot)
+                {
+                    draggedStack = clickedSlot->getHasStack() ? clickedSlot->getStack()->copy() : nullptr;
+                }
+            }
+            else if (draggedStack->stackSize > 1 && slot != nullptr && touchscreenSlotCanAccept(slot, draggedStack))
+            {
+                const long l = SDL_GetTicks();
+                if (field_92033_y == slot)
+                {
+                    if (l - field_92032_z > 500)
+                    {
+                        handleMouseClick(clickedSlot, clickedSlot->slotNumber, 0, false);
+                        handleMouseClick(slot, slot->slotNumber, 1, false);
+                        handleMouseClick(clickedSlot, clickedSlot->slotNumber, 0, false);
+                        field_92032_z = l + 750;
+                        --draggedStack->stackSize;
+                    }
+                }
+                else
+                {
+                    field_92033_y = slot;
+                    field_92032_z = l;
+                }
+            }
+        }
+        return;
+    }
 
     if (dragSplitting && slot != nullptr && itemstack != nullptr && clickedButton == 0)
     {
@@ -339,7 +449,7 @@ void GuiContainer::mouseClickMove(int mouseX, int mouseY, int clickedButton, lon
     }
 }
 
-void GuiContainer::keyTyped(char, int keyCode)
+void GuiContainer::keyTyped(const std::string&, int keyCode)
 {
     if (keyCode == 1 || keyCode == mc->gameSettings->keyBindInventory->keyCode)
     {
@@ -404,6 +514,7 @@ void GuiContainer::onGuiClosed()
     returningStack = nullptr;
     shiftClickedSlot = nullptr;
     dragSplittingSlots.clear();
+    field_92033_y = nullptr;
 }
 
 bool GuiContainer::doesGuiPauseGame()
@@ -515,6 +626,17 @@ void GuiContainer::drawHoveringText(const std::vector<std::string>& textLines, i
     if (textLines.size() > 1)
     {
         i1 += 2 + (static_cast<int>(textLines.size()) - 1) * 10;
+    }
+
+    // Java func_102021_a: flip to the left of the cursor when the box would
+    // cross the right screen edge, and clamp against the bottom edge.
+    if (k + i > width)
+    {
+        k -= 28 + i;
+    }
+    if (l + i1 + 6 > height)
+    {
+        l = height - i1 - 6;
     }
 
     float f = zLevel;

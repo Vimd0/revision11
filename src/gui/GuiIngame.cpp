@@ -2,6 +2,7 @@
 
 #include "block/Block.h"
 #include "block/BlockPortal.h"
+#include "ChatClickData.h"
 #include "ChatLine.h"
 #include "entity/EntityDragon.h"
 #include "entity/EntityPlayer.h"
@@ -44,6 +45,27 @@ namespace RevisionEngine
 
 namespace
 {
+
+int ceilingFloatInt(float f)
+{
+    const int i = static_cast<int>(f);
+    return f > static_cast<float>(i) ? i + 1 : i;
+}
+
+std::string trimString(const std::string& s)
+{
+    std::size_t start = 0;
+    while (start < s.size() && static_cast<unsigned char>(s[start]) <= 0x20)
+    {
+        start++;
+    }
+    std::size_t end = s.size();
+    while (end > start && static_cast<unsigned char>(s[end - 1]) <= 0x20)
+    {
+        end--;
+    }
+    return s.substr(start, end - start);
+}
 
 // Replicates java.awt.Color.HSBtoRGB (bit-identical float math, same op
 int hsbToRgb(float hue, float saturation, float brightness)
@@ -132,7 +154,7 @@ void getProcessMemory(std::uint64_t& maxMemory, std::uint64_t& totalMemory, std:
 
 RenderItem GuiIngame::itemRenderer;
 
-GuiIngame::GuiIngame(client::Minecraft* minecraft) : chatMessageList(), mc(minecraft), updateCounter(0), recordPlaying(""), recordPlayingUpFor(0), recordIsPlaying(false), prevVignetteBrightness(1.0f), heldItemHighlight(0), damageGuiPartialTime(0.0f), field_933_a("")
+GuiIngame::GuiIngame(client::Minecraft* minecraft) : chatMessageList(), mc(minecraft), updateCounter(0), recordPlaying(""), recordPlayingUpFor(0), recordIsPlaying(false), prevVignetteBrightness(1.0f), remainingHighlightTicks(0), highlightingItemStack(nullptr), damageGuiPartialTime(0.0f), field_933_a(""), sentMessages(), chatLines(), scrollOffset(0), isScrolled(false)
 {
     rand = new RevisionEngine::util::Random();
 }
@@ -145,6 +167,11 @@ GuiIngame::~GuiIngame()
         delete line;
     }
     chatMessageList.clear();
+    for (ChatLine* line : chatLines)
+    {
+        delete line;
+    }
+    chatLines.clear();
 }
 
 void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
@@ -192,7 +219,7 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
     if (mc->thePlayer != nullptr && !mc->playerController->func_35643_e())
     {
         glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-        glBindTexture(3553, mc->renderEngine->getTexture("/gui/gui.png"));
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/gui.png"));
         InventoryPlayer* inventoryplayer = mc->thePlayer->inventory;
         zLevel = -90.0f;
         // Hotbar background
@@ -201,7 +228,7 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
         drawTexturedModalRect((k / 2 - 91 - 1) + inventoryplayer->currentItem * 20, l - 22 - 1, 0, 22, 24, 22);
 
         // Crosshair from /gui/icons.png
-        glBindTexture(3553, mc->renderEngine->getTexture("/gui/icons.png"));
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
         glEnable(3042);
         glBlendFunc(775, 769);
         drawTexturedModalRect(k / 2 - 7, l / 2 - 7, 0, 0, 16, 16);
@@ -378,7 +405,7 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
             }
 
             // XP bar
-            glBindTexture(3553, mc->renderEngine->getTexture("/gui/icons.png"));
+            mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
             int xpBarCap = mc->thePlayer->xpBarCap();
             if (xpBarCap > 0)
             {
@@ -392,7 +419,7 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
             }
 
             // Restore icons.png for crosshair area
-            glBindTexture(3553, mc->renderEngine->getTexture("/gui/icons.png"));
+            mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
         }
 
         // Hotbar items
@@ -426,8 +453,9 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
         glEnable(2929);
     }
 
-    // XP level number
-    if (mc->playerController->func_35642_f() && mc->thePlayer != nullptr && mc->thePlayer->playerLevel > 0)
+    // XP level number (1.5.2: func_78763_f() gate is true for the MP/SP host
+    // controller, so the level renders in every game mode — creative included).
+    if (mc->thePlayer != nullptr && mc->thePlayer->playerLevel > 0)
     {
         int j1 = 0x80ff20;
         std::string s = std::to_string(mc->thePlayer->playerLevel);
@@ -472,77 +500,46 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
     }
 
     // Held item tooltip
-    if (mc->thePlayer != nullptr && mc->thePlayer->inventory != nullptr &&
-        !mc->playerController->func_35643_e())
+    if (mc->gameSettings->heldItemTooltips)
     {
-        ItemStack* heldItem = mc->thePlayer->inventory->getCurrentItem();
-        if (heldItem != nullptr && heldItemHighlight > 0)
+        if (remainingHighlightTicks > 0 && highlightingItemStack != nullptr)
         {
-            int highlightTicks = heldItemHighlight;
-            float f4 = static_cast<float>(highlightTicks) - f;
-            if (f4 < 0.0f) f4 = 0.0f;
-            if (f4 > 20.0f) f4 = 20.0f;
-            float tooltipAlpha = f4 / 20.0f;
-            int alphaI = static_cast<int>(tooltipAlpha * 255.0f);
-            std::string itemName;
-            if (heldItem->getItem() != nullptr)
-            {
-                itemName = heldItem->getItem()->getItemDisplayName(heldItem);
-            }
-            if (itemName.empty())
-            {
-                itemName = "???";
-            }
+            std::string itemName = highlightingItemStack->getDisplayName();
             int tx = (k - fontrenderer->getStringWidth(itemName)) / 2;
             int ty = l - 59;
-            glDisable(2929);
-            glPushMatrix();
-            glTranslatef(0.0f, 0.0f, zLevel);
-            fontrenderer->drawStringWithShadow(itemName, tx, ty, 0xFFFFFF + (alphaI << 24));
-            glPopMatrix();
-            glEnable(2929);
+
+            // Java 1.5.2 GuiIngame: the held-item name only shifts up when the
+            // HUD (hotbar) is not drawn, i.e. in creative.
+            if (!mc->playerController->shouldDrawHUD())
+            {
+                ty += 14;
+            }
+
+            int alphaI = static_cast<int>(static_cast<float>(remainingHighlightTicks) * 256.0f / 10.0f);
+
+            if (alphaI > 255)
+            {
+                alphaI = 255;
+            }
+
+            if (alphaI > 0)
+            {
+                glPushMatrix();
+                glEnable(3042);
+                glBlendFunc(770, 771);
+                fontrenderer->drawStringWithShadow(itemName, tx, ty, 0xFFFFFF + (alphaI << 24));
+                glDisable(3042);
+                glPopMatrix();
+            }
         }
     }
 
-    // Chat messages
-    int maxMessages = 10;
-    bool chatOpen = false;
-    if (mc->currentScreen != nullptr && dynamic_cast<GuiChat*>(mc->currentScreen) != nullptr)
-    {
-        maxMessages = 20;
-        chatOpen = true;
-    }
     glEnable(3042);
     glBlendFunc(770, 771);
     glDisable(3008);
     glPushMatrix();
     glTranslatef(0.0f, static_cast<float>(l - 48), 0.0f);
-    for (int i3 = 0; i3 < static_cast<int>(chatMessageList.size()) && i3 < maxMessages; i3++)
-    {
-        ChatLine* chatline = chatMessageList[i3];
-        if (chatline->updateCounter >= 200 && !chatOpen)
-        {
-            continue;
-        }
-        double d = static_cast<double>(chatline->updateCounter) / 200.0;
-        d = 1.0 - d;
-        d *= 10.0;
-        if (d < 0.0) d = 0.0;
-        if (d > 1.0) d = 1.0;
-        d *= d;
-        int j4 = static_cast<int>(255.0 * d);
-        if (chatOpen)
-        {
-            j4 = 255;
-        }
-        if (j4 > 0)
-        {
-            int i6 = -i3 * 9;
-            drawRect(2, i6 - 1, 2 + 320, i6 + 8, j4 / 2 << 24);
-            glEnable(3042);
-            fontrenderer->drawStringWithShadow(chatline->message, 2, i6, 0xffffff + (j4 << 24));
-        }
-    }
+    drawChat(updateCounter);
     glPopMatrix();
 
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
@@ -573,10 +570,10 @@ void GuiIngame::renderBossHealth()
     {
         drawTexturedModalRect(j, byte0, 0, 79, k, 5);
     }
-    const std::string s = "Boss health";
+    const std::string s = "Ender Dragon"; // Boss health
     fontrenderer->drawStringWithShadow(s, i / 2 - fontrenderer->getStringWidth(s) / 2, byte0 - 10, 0xff00ff);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    glBindTexture(3553, mc->renderEngine->getTexture("/gui/icons.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
 }
 
 void GuiIngame::renderDebugInfo(int k, int l)
@@ -586,7 +583,7 @@ void GuiIngame::renderDebugInfo(int k, int l)
     // Java translates by (0, 32) only when Minecraft.hasPaidCheckTime > 0;
     // the hasPaidCheck thread is not ported (always 0), so no translate.
     FontRenderer* fontrenderer = mc->fontRenderer;
-    fontrenderer->drawStringWithShadow("Minecraft 1.1 (" + mc->debug + ")", 2, 2, 0xffffff);
+    fontrenderer->drawStringWithShadow("Revision11 v1.0.0 (" + mc->debug + ")", 2, 2, 0xffffff); // Minecraft 1.1
     fontrenderer->drawStringWithShadow(mc->debugInfoRenders(), 2, 12, 0xffffff);
     fontrenderer->drawStringWithShadow(mc->func_6262_n(), 2, 22, 0xffffff);
     fontrenderer->drawStringWithShadow(mc->debugInfoEntities(), 2, 32, 0xffffff);
@@ -632,14 +629,36 @@ void GuiIngame::updateTick()
         recordPlayingUpFor--;
     }
     updateCounter++;
-    if (heldItemHighlight > 0)
+
+    if (mc->thePlayer != nullptr)
     {
-        heldItemHighlight--;
+        ItemStack* var1 = mc->thePlayer->inventory->getCurrentItem();
+
+        if (var1 == nullptr)
+        {
+            remainingHighlightTicks = 0;
+        }
+        else if (highlightingItemStack != nullptr && var1->itemID == highlightingItemStack->itemID
+            && ItemStack::areItemStackTagsEqual(var1, highlightingItemStack)
+            && (var1->isItemStackDamageable() || var1->getItemDamage() == highlightingItemStack->getItemDamage()))
+        {
+            if (remainingHighlightTicks > 0)
+            {
+                remainingHighlightTicks--;
+            }
+        }
+        else
+        {
+            remainingHighlightTicks = 40;
+        }
+
+        highlightingItemStack = var1;
     }
-    for (size_t i = 0; i < chatMessageList.size(); i++)
-    {
-        chatMessageList[i]->updateCounter++;
-    }
+
+    // Java does NOT age chat lines here: ChatLine.updateCounterCreated is the
+    // GuiIngame tick stamp captured once at creation, and drawChat fades on
+    // (now - created). Incrementing per-line counters kept that delta
+    // constant, so messages never faded until refreshChat re-stamped them.
 }
 
 void GuiIngame::clearChatMessages()
@@ -649,25 +668,54 @@ void GuiIngame::clearChatMessages()
         delete line;
     }
     chatMessageList.clear();
+    // Java GuiNewChat.clearChatMessages clears the wrapped list, the
+    // un-wrapped chatLines history AND sentMessages; leaving chatLines
+    // populated made old messages resurrect on the next refreshChat().
+    for (ChatLine* line : chatLines)
+    {
+        delete line;
+    }
+    chatLines.clear();
+    sentMessages.clear();
 }
 
 void GuiIngame::addChatMessage(const std::string& s)
 {
-    std::string remaining = s;
-    while (mc->fontRenderer->getStringWidth(remaining) > 320)
+    // Java GuiNewChat.func_96129_a: wrap to the chat width, insert each line
+    // at the front of the display list, trim to 100, and keep the un-wrapped
+    // original in chatLines so refreshChat can re-wrap after settings change.
+    const bool chatOpen = getChatOpen();
+    const int width = getChatWidth();
+    bool first = true;
+
+    std::vector<std::string> lines = mc->fontRenderer->listFormattedStringToWidth(s, width);
+    for (const std::string& line : lines)
     {
-        int i;
-        for (i = 1; i < static_cast<int>(remaining.size()) && mc->fontRenderer->getStringWidth(remaining.substr(0, i + 1)) <= 320; i++)
+        std::string text = line;
+        if (chatOpen && scrollOffset > 0)
         {
+            isScrolled = true;
+            scroll(1);
         }
-        addChatMessage(remaining.substr(0, i));
-        remaining = remaining.substr(i);
+        if (!first)
+        {
+            text = " " + text;
+        }
+        first = false;
+        chatMessageList.insert(chatMessageList.begin(), new ChatLine(getUpdateCounter(), text, 0));
     }
-    chatMessageList.insert(chatMessageList.begin(), new ChatLine(remaining));
-    while (chatMessageList.size() > 50)
+
+    while (chatMessageList.size() > 100)
     {
         delete chatMessageList.back();
         chatMessageList.pop_back();
+    }
+
+    chatLines.insert(chatLines.begin(), new ChatLine(getUpdateCounter(), trimString(s), 0));
+    while (chatLines.size() > 100)
+    {
+        delete chatLines.back();
+        chatLines.pop_back();
     }
 }
 
@@ -707,6 +755,263 @@ void GuiIngame::setRecordPlayingMessage(const std::string& s)
     recordIsPlaying = true;
 }
 
+ChatClickData* GuiIngame::func_73766_a(int par1, int par2)
+{
+    if (!getChatOpen())
+    {
+        return nullptr;
+    }
+
+    ScaledResolution scaledresolution(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
+    const int l = scaledresolution.getScaledHeight();
+    const float var5 = getChatScale();
+    int var6 = par1 - 3;
+    int var7 = par2 - (l - 40);
+    var6 = util::MathHelper::floor_float(static_cast<float>(var6) / var5);
+    var7 = util::MathHelper::floor_float(static_cast<float>(var7) / var5);
+
+    if (var6 >= 0 && var7 >= 0)
+    {
+        const int var8 = (std::min)(getVisibleLineCount(), static_cast<int>(chatMessageList.size()));
+
+        if (var6 <= util::MathHelper::floor_float(static_cast<float>(getChatWidth()) / var5) && var7 < mc->fontRenderer->FONT_HEIGHT * var8 + var8)
+        {
+            const int var9 = var7 / (mc->fontRenderer->FONT_HEIGHT + 1) + scrollOffset;
+            if (var9 < 0 || var9 >= static_cast<int>(chatMessageList.size()))
+            {
+                return nullptr;
+            }
+            return new ChatClickData(mc->fontRenderer, chatMessageList[static_cast<std::size_t>(var9)], var6,
+                var7 - (var9 - scrollOffset) * mc->fontRenderer->FONT_HEIGHT + var9);
+        }
+    }
+
+    return nullptr;
+}
+
+void GuiIngame::drawChat(int par1)
+{
+    if (mc->gameSettings->chatVisibility == 2)
+    {
+        return;
+    }
+
+    const int var2 = getVisibleLineCount();
+    const std::size_t var5 = chatMessageList.size();
+    if (var5 == 0)
+    {
+        return;
+    }
+
+    bool var3 = false;
+    int var4 = 0;
+    int var14 = 0;
+    const float var6 = mc->gameSettings->chatOpacity * 0.9f + 0.1f;
+
+    if (getChatOpen())
+    {
+        var3 = true;
+    }
+
+    const float var7 = getChatScale();
+    const int var8 = ceilingFloatInt(static_cast<float>(getChatWidth()) / var7);
+
+    glPushMatrix();
+    // Anchor Minecraft 1.1
+    glTranslatef(2.0f, 8.0f, 0.0f);
+    glScalef(var7, var7, 1.0f);
+
+    for (int var9 = 0; var9 + scrollOffset < static_cast<int>(var5) && var9 < var2; ++var9)
+    {
+        ChatLine* var10 = chatMessageList[static_cast<std::size_t>(var9 + scrollOffset)];
+        if (var10 == nullptr)
+        {
+            continue;
+        }
+
+        const int var11 = par1 - var10->updateCounter;
+        if (var11 < 200 || var3)
+        {
+            double var12 = static_cast<double>(var11) / 200.0;
+            var12 = 1.0 - var12;
+            var12 *= 10.0;
+            if (var12 < 0.0)
+            {
+                var12 = 0.0;
+            }
+            if (var12 > 1.0)
+            {
+                var12 = 1.0;
+            }
+            var12 *= var12;
+            var14 = static_cast<int>(255.0 * var12);
+
+            if (var3)
+            {
+                var14 = 255;
+            }
+            var14 = static_cast<int>(static_cast<float>(var14) * var6);
+            ++var4;
+
+            if (var14 > 3)
+            {
+                const int var15 = 0;
+                const int var16 = -var9 * 9;
+                drawRect(var15, var16 - 9, var15 + var8 + 4, var16, var14 / 2 << 24);
+                glEnable(3042);
+                std::string var17 = var10->message;
+                if (!mc->gameSettings->chatColours)
+                {
+                    var17 = FontRenderer::stripControlCodes(var17);
+                }
+                mc->fontRenderer->drawStringWithShadow(var17, var15, var16 - 8, 16777215 + (var14 << 24));
+            }
+        }
+    }
+
+    if (var3)
+    {
+        const int var9 = mc->fontRenderer->FONT_HEIGHT;
+        glTranslatef(-3.0f, 0.0f, 0.0f);
+        const int var18 = static_cast<int>(var5) * var9 + static_cast<int>(var5);
+        const int var11 = var4 * var9 + var4;
+        const int var19 = scrollOffset * var11 / static_cast<int>(var5);
+        const int var13 = var11 * var11 / var18;
+
+        if (var18 != var11)
+        {
+            var14 = var19 > 0 ? 170 : 96;
+            const int var20 = isScrolled ? 13382451 : 3355562;
+            drawRect(0, -var19, 2, -var19 - var13, var20 + (var14 << 24));
+            drawRect(2, -var19, 1, -var19 - var13, 13421772 + (var14 << 24));
+        }
+    }
+
+    glPopMatrix();
+}
+
+void GuiIngame::refreshChat()
+{
+    // Java func_96132_b: re-wrap every stored message with the current
+    // settings, preserving original timestamps.
+    for (ChatLine* line : chatMessageList)
+    {
+        delete line;
+    }
+    chatMessageList.clear();
+    resetScroll();
+
+    for (std::size_t var1 = chatLines.size(); var1-- > 0;)
+    {
+        ChatLine* var2 = chatLines[var1];
+        const bool chatOpen = getChatOpen();
+        bool first = true;
+        std::vector<std::string> lines = mc->fontRenderer->listFormattedStringToWidth(var2->message, getChatWidth());
+        for (const std::string& line : lines)
+        {
+            std::string text = line;
+            if (chatOpen && scrollOffset > 0)
+            {
+                isScrolled = true;
+                scroll(1);
+            }
+            if (!first)
+            {
+                text = " " + text;
+            }
+            first = false;
+            chatMessageList.insert(chatMessageList.begin(), new ChatLine(var2->updateCounter, text, var2->chatLineID));
+        }
+    }
+
+    // Java caps the wrapped list at 100 inside func_96129_a during the
+    // re-wrap; do the same so a long history cannot overflow the display cap.
+    while (chatMessageList.size() > 100)
+    {
+        delete chatMessageList.back();
+        chatMessageList.pop_back();
+    }
+}
+
+void GuiIngame::resetScroll()
+{
+    scrollOffset = 0;
+    isScrolled = false;
+}
+
+void GuiIngame::scroll(int par1)
+{
+    scrollOffset += par1;
+    const int var2 = static_cast<int>(chatMessageList.size());
+    if (scrollOffset > var2 - getVisibleLineCount())
+    {
+        scrollOffset = var2 - getVisibleLineCount();
+    }
+    if (scrollOffset <= 0)
+    {
+        scrollOffset = 0;
+        isScrolled = false;
+    }
+}
+
+void GuiIngame::addToSentMessages(const std::string& par1Str)
+{
+    if (sentMessages.empty() || sentMessages.back() != par1Str)
+    {
+        sentMessages.push_back(par1Str);
+    }
+}
+
+std::vector<std::string>& GuiIngame::getSentMessages()
+{
+    return sentMessages;
+}
+
+int GuiIngame::getSentHistorySize() const
+{
+    return static_cast<int>(sentMessages.size());
+}
+
+int GuiIngame::getUpdateCounter() const
+{
+    return updateCounter;
+}
+
+bool GuiIngame::getChatOpen() const
+{
+    return mc->currentScreen != nullptr && dynamic_cast<GuiChat*>(mc->currentScreen) != nullptr;
+}
+
+int GuiIngame::getChatWidth()
+{
+    return chatWidthFromSetting(mc->gameSettings->chatWidth);
+}
+
+int GuiIngame::getChatHeight()
+{
+    return chatHeightFromSetting(getChatOpen() ? mc->gameSettings->chatHeightFocused : mc->gameSettings->chatHeightUnfocused);
+}
+
+float GuiIngame::getChatScale() const
+{
+    return mc->gameSettings->chatScale;
+}
+
+int GuiIngame::getVisibleLineCount()
+{
+    return getChatHeight() / 9;
+}
+
+int GuiIngame::chatWidthFromSetting(float par0)
+{
+    return util::MathHelper::floor_float(par0 * (320.0f - 40.0f) + 40.0f);
+}
+
+int GuiIngame::chatHeightFromSetting(float par0)
+{
+    return util::MathHelper::floor_float(par0 * (180.0f - 20.0f) + 20.0f);
+}
+
 void GuiIngame::renderVignette(float playerBrightness, int width, int height)
 {
     float f = 1.0f - playerBrightness;
@@ -717,7 +1022,7 @@ void GuiIngame::renderVignette(float playerBrightness, int width, int height)
     glDepthMask(false);
     glBlendFunc(0, 769);
     glColor4f(prevVignetteBrightness, prevVignetteBrightness, prevVignetteBrightness, 1.0f);
-    glBindTexture(3553, mc->renderEngine->getTexture("%blur%/misc/vignette.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("%blur%/misc/vignette.png"));
     Tessellator& tessellator = Tessellator::instance;
     tessellator.startDrawingQuads();
     tessellator.addVertexWithUV(0.0, static_cast<double>(height), -90.0, 0.0, 1.0);
@@ -738,7 +1043,7 @@ void GuiIngame::renderPumpkinBlur(int width, int height)
     glBlendFunc(770, 771);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glDisable(3008);
-    glBindTexture(3553, mc->renderEngine->getTexture("%blur%/misc/pumpkinblur.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("%blur%/misc/pumpkinblur.png"));
     Tessellator::instance.startDrawingQuads();
     Tessellator::instance.addVertexWithUV(0.0, static_cast<double>(height), -90.0, 0.0, 1.0);
     Tessellator::instance.addVertexWithUV(static_cast<double>(width), static_cast<double>(height), -90.0, 1.0, 1.0);
@@ -764,7 +1069,7 @@ void GuiIngame::renderPortalOverlay(float f, int width, int height)
     glDepthMask(false);
     glBlendFunc(770, 771);
     glColor4f(1.0f, 1.0f, 1.0f, f);
-    glBindTexture(3553, mc->renderEngine->getTexture("/terrain.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/terrain.png"));
     int blockTex = Block::portal->blockIndexInTexture;
     float u1 = static_cast<float>(blockTex % 16) / 16.0f;
     float v1 = static_cast<float>(blockTex / 16) / 16.0f;

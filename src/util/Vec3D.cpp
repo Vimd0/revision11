@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <memory>
 #include <vector>
+using RevisionEngine::util::MathHelper;
 
 namespace RevisionEngine::util
 {

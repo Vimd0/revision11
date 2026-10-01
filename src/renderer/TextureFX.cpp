@@ -19,11 +19,11 @@ void TextureFX::bindImage(RenderEngine* renderengine)
 {
     if (tileImage == 0)
     {
-        glBindTexture(3553, renderengine->getTexture("/terrain.png"));
+        renderengine->bindTexture(renderengine->getTexture("/terrain.png"));
     }
     else if (tileImage == 1)
     {
-        glBindTexture(3553, renderengine->getTexture("/gui/items.png"));
+        renderengine->bindTexture(renderengine->getTexture("/gui/items.png"));
     }
 }
 

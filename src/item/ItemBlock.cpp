@@ -21,6 +21,12 @@ int ItemBlock::getBlockID()
     return blockID;
 }
 
+int ItemBlock::getIconFromDamage(int i)
+{
+    (void)i;
+    return Block::blocksList[static_cast<std::size_t>(blockID)]->getBlockTextureFromSide(1);
+}
+
 bool ItemBlock::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)
 {
     int i1 = world->getBlockId(i, j, k);

@@ -53,12 +53,21 @@ EntityArrow::EntityArrow(World* world, double d, double d1, double d2, double d3
     texture = "";
     yOffset = 0.0f;
     setPosition(d, d1, d2);
-    // setArrowHeading(d3, d4, d5, 1.5F, 1.0F)
     setArrowHeading(d3, d4, d5, 1.5f, 1.0f);
 }
 
 EntityArrow::EntityArrow(World* world) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(false), arrowShake(0), shootingEntity(nullptr), arrowCritical(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
 {
+    setSize(0.5f, 0.5f);
+    texture = "";
+    yOffset = 0.0f;
+}
+
+EntityArrow::EntityArrow(World* world, double d, double d1, double d2) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(false), arrowShake(0), shootingEntity(nullptr), arrowCritical(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
+{
+    (void)d;
+    (void)d1;
+    (void)d2;
     setSize(0.5f, 0.5f);
     texture = "";
     yOffset = 0.0f;

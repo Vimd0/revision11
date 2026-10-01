@@ -2,6 +2,7 @@
 
 #include "platform/GL.h"
 #include "client/Minecraft.h"
+#include "util/GameSettings.h"
 #include "block/Block.h"
 #include "block/BlockBed.h"
 #include "block/BlockBrewingStand.h"
@@ -45,6 +46,7 @@ RenderBlocks::RenderBlocks(IBlockAccess* iblockaccess)
     flipTexture = false;
     renderAllFaces = false;
     useInventoryTint = true;
+    glintOverride = false;
     uvRotateEast = 0;
     uvRotateWest = 0;
     uvRotateSouth = 0;
@@ -54,6 +56,15 @@ RenderBlocks::RenderBlocks(IBlockAccess* iblockaccess)
     enableAO = false;
     aoType = 1;
     blockAccess = iblockaccess;
+    renderBlock = nullptr;
+    renderMinX = 0.0;
+    renderMaxX = 1.0;
+    renderMinY = 0.0;
+    renderMaxY = 1.0;
+    renderMinZ = 0.0;
+    renderMaxZ = 1.0;
+    lockBlockBounds = false;
+    partialRenderBounds = false;
     for (int i = 0; i < 256; i++)
     {
         Block* block = Block::blocksList[static_cast<std::size_t>(i)];
@@ -78,6 +89,7 @@ RenderBlocks::RenderBlocks()
     flipTexture = false;
     renderAllFaces = false;
     useInventoryTint = true;
+    glintOverride = false;
     uvRotateEast = 0;
     uvRotateWest = 0;
     uvRotateSouth = 0;
@@ -87,6 +99,103 @@ RenderBlocks::RenderBlocks()
     enableAO = false;
     aoType = 1;
     blockAccess = nullptr;
+    renderBlock = nullptr;
+    renderMinX = 0.0;
+    renderMaxX = 1.0;
+    renderMinY = 0.0;
+    renderMaxY = 1.0;
+    renderMinZ = 0.0;
+    renderMaxZ = 1.0;
+    lockBlockBounds = false;
+    partialRenderBounds = false;
+}
+
+void RenderBlocks::setOverrideBlockTexture(int i)
+{
+    overrideBlockTexture = i;
+}
+
+void RenderBlocks::setRenderBounds(double d, double d1, double d2, double d3, double d4, double d5)
+{
+    if (lockBlockBounds)
+    {
+        return;
+    }
+    renderMinX = d;
+    renderMaxX = d3;
+    renderMinY = d1;
+    renderMaxY = d4;
+    renderMinZ = d2;
+    renderMaxZ = d5;
+    partialRenderBounds = updatePartialRenderBounds();
+}
+
+void RenderBlocks::setRenderBoundsFromBlock(Block* blockIn)
+{
+    if (lockBlockBounds)
+    {
+        return;
+    }
+    renderBlock = blockIn;
+    renderMinX = blockIn->minX;
+    renderMaxX = blockIn->maxX;
+    renderMinY = blockIn->minY;
+    renderMaxY = blockIn->maxY;
+    renderMinZ = blockIn->minZ;
+    renderMaxZ = blockIn->maxZ;
+    partialRenderBounds = updatePartialRenderBounds();
+}
+
+bool RenderBlocks::updatePartialRenderBounds()
+{
+    return RevisionEngine::client::Minecraft::isAmbientOcclusionEnabled() && RevisionEngine::client::Minecraft::theMinecraft != nullptr && RevisionEngine::client::Minecraft::theMinecraft->gameSettings->ambientOcclusion >= 2 && (renderMinX > 0.0 || renderMaxX < 1.0 || renderMinY > 0.0 || renderMaxY < 1.0 || renderMinZ > 0.0 || renderMaxZ < 1.0);
+}
+
+void RenderBlocks::overrideBlockBounds(double d, double d1, double d2, double d3, double d4, double d5)
+{
+    renderMinX = d;
+    renderMaxX = d3;
+    renderMinY = d1;
+    renderMaxY = d4;
+    renderMinZ = d2;
+    renderMaxZ = d5;
+    lockBlockBounds = true;
+    partialRenderBounds = updatePartialRenderBounds();
+}
+
+void RenderBlocks::unlockBlockBounds()
+{
+    lockBlockBounds = false;
+}
+
+double RenderBlocks::effMinX() const
+{
+    return renderMinX;
+}
+
+double RenderBlocks::effMaxX() const
+{
+    return renderMaxX;
+}
+
+double RenderBlocks::effMinY() const
+{
+    return renderMinY;
+}
+
+double RenderBlocks::effMaxY() const
+{
+    return renderMaxY;
+}
+
+double RenderBlocks::effMinZ() const
+{
+    return renderMinZ;
+}
+
+double RenderBlocks::effMaxZ() const
+{
+    return renderMaxZ;
 }
 
 void RenderBlocks::clearOverrideBlockTexture()
@@ -136,17 +245,17 @@ bool RenderBlocks::renderPistonBase(Block* block, int i, int j, int k, bool flag
                 uvRotateWest = 3;
                 uvRotateSouth = 3;
                 uvRotateNorth = 3;
-                block->setBlockBounds(0.0f, 0.25f, 0.0f, 1.0f, 1.0f, 1.0f);
+                setRenderBounds(0.0, 0.25, 0.0, 1.0, 1.0, 1.0);
                 break;
 
             case 1:
-                block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 0.75f, 1.0f);
+                setRenderBounds(0.0, 0.0, 0.0, 1.0, 0.75, 1.0);
                 break;
 
             case 2:
                 uvRotateSouth = 1;
                 uvRotateNorth = 2;
-                block->setBlockBounds(0.0f, 0.0f, 0.25f, 1.0f, 1.0f, 1.0f);
+                setRenderBounds(0.0, 0.0, 0.25, 1.0, 1.0, 1.0);
                 break;
 
             case 3:
@@ -154,7 +263,7 @@ bool RenderBlocks::renderPistonBase(Block* block, int i, int j, int k, bool flag
                 uvRotateNorth = 1;
                 uvRotateTop = 3;
                 uvRotateBottom = 3;
-                block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.75f);
+                setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 0.75);
                 break;
 
             case 4:
@@ -162,7 +271,7 @@ bool RenderBlocks::renderPistonBase(Block* block, int i, int j, int k, bool flag
                 uvRotateWest = 2;
                 uvRotateTop = 2;
                 uvRotateBottom = 1;
-                block->setBlockBounds(0.25f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+                setRenderBounds(0.25, 0.0, 0.0, 1.0, 1.0, 1.0);
                 break;
 
             case 5:
@@ -170,7 +279,7 @@ bool RenderBlocks::renderPistonBase(Block* block, int i, int j, int k, bool flag
                 uvRotateWest = 1;
                 uvRotateTop = 1;
                 uvRotateBottom = 2;
-                block->setBlockBounds(0.0f, 0.0f, 0.0f, 0.75f, 1.0f, 1.0f);
+                setRenderBounds(0.0, 0.0, 0.0, 0.75, 1.0, 1.0);
                 break;
         }
         renderStandardBlock(block, i, j, k);
@@ -180,7 +289,7 @@ bool RenderBlocks::renderPistonBase(Block* block, int i, int j, int k, bool flag
         uvRotateNorth = 0;
         uvRotateTop = 0;
         uvRotateBottom = 0;
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     }
     else
     {
@@ -307,7 +416,7 @@ bool RenderBlocks::renderPistonExtension(Block* block, int i, int j, int k, bool
             uvRotateWest = 3;
             uvRotateSouth = 3;
             uvRotateNorth = 3;
-            block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 0.25f, 1.0f);
+            setRenderBounds(0.0, 0.0, 0.0, 1.0, 0.25, 1.0);
             renderStandardBlock(block, i, j, k);
             renderPistonRodUD(static_cast<float>(i) + 0.375f, static_cast<float>(i) + 0.625f, static_cast<float>(j) + 0.25f, static_cast<float>(j) + 0.25f + f1, static_cast<float>(k) + 0.625f, static_cast<float>(k) + 0.625f, f * 0.8f, d);
             renderPistonRodUD(static_cast<float>(i) + 0.625f, static_cast<float>(i) + 0.375f, static_cast<float>(j) + 0.25f, static_cast<float>(j) + 0.25f + f1, static_cast<float>(k) + 0.375f, static_cast<float>(k) + 0.375f, f * 0.8f, d);
@@ -316,7 +425,7 @@ bool RenderBlocks::renderPistonExtension(Block* block, int i, int j, int k, bool
             break;
 
         case 1:
-            block->setBlockBounds(0.0f, 0.75f, 0.0f, 1.0f, 1.0f, 1.0f);
+            setRenderBounds(0.0, 0.75, 0.0, 1.0, 1.0, 1.0);
             renderStandardBlock(block, i, j, k);
             renderPistonRodUD(static_cast<float>(i) + 0.375f, static_cast<float>(i) + 0.625f, (static_cast<float>(j) - 0.25f + 1.0f) - f1, static_cast<float>(j) - 0.25f + 1.0f, static_cast<float>(k) + 0.625f, static_cast<float>(k) + 0.625f, f * 0.8f, d);
             renderPistonRodUD(static_cast<float>(i) + 0.625f, static_cast<float>(i) + 0.375f, (static_cast<float>(j) - 0.25f + 1.0f) - f1, static_cast<float>(j) - 0.25f + 1.0f, static_cast<float>(k) + 0.375f, static_cast<float>(k) + 0.375f, f * 0.8f, d);
@@ -327,7 +436,7 @@ bool RenderBlocks::renderPistonExtension(Block* block, int i, int j, int k, bool
         case 2:
             uvRotateSouth = 1;
             uvRotateNorth = 2;
-            block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.25f);
+            setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 0.25);
             renderStandardBlock(block, i, j, k);
             renderPistonRodSN(static_cast<float>(i) + 0.375f, static_cast<float>(i) + 0.375f, static_cast<float>(j) + 0.625f, static_cast<float>(j) + 0.375f, static_cast<float>(k) + 0.25f, static_cast<float>(k) + 0.25f + f1, f * 0.6f, d);
             renderPistonRodSN(static_cast<float>(i) + 0.625f, static_cast<float>(i) + 0.625f, static_cast<float>(j) + 0.375f, static_cast<float>(j) + 0.625f, static_cast<float>(k) + 0.25f, static_cast<float>(k) + 0.25f + f1, f * 0.6f, d);
@@ -340,7 +449,7 @@ bool RenderBlocks::renderPistonExtension(Block* block, int i, int j, int k, bool
             uvRotateNorth = 1;
             uvRotateTop = 3;
             uvRotateBottom = 3;
-            block->setBlockBounds(0.0f, 0.0f, 0.75f, 1.0f, 1.0f, 1.0f);
+            setRenderBounds(0.0, 0.0, 0.75, 1.0, 1.0, 1.0);
             renderStandardBlock(block, i, j, k);
             renderPistonRodSN(static_cast<float>(i) + 0.375f, static_cast<float>(i) + 0.375f, static_cast<float>(j) + 0.625f, static_cast<float>(j) + 0.375f, (static_cast<float>(k) - 0.25f + 1.0f) - f1, static_cast<float>(k) - 0.25f + 1.0f, f * 0.6f, d);
             renderPistonRodSN(static_cast<float>(i) + 0.625f, static_cast<float>(i) + 0.625f, static_cast<float>(j) + 0.375f, static_cast<float>(j) + 0.625f, (static_cast<float>(k) - 0.25f + 1.0f) - f1, static_cast<float>(k) - 0.25f + 1.0f, f * 0.6f, d);
@@ -353,7 +462,7 @@ bool RenderBlocks::renderPistonExtension(Block* block, int i, int j, int k, bool
             uvRotateWest = 2;
             uvRotateTop = 2;
             uvRotateBottom = 1;
-            block->setBlockBounds(0.0f, 0.0f, 0.0f, 0.25f, 1.0f, 1.0f);
+            setRenderBounds(0.0, 0.0, 0.0, 0.25, 1.0, 1.0);
             renderStandardBlock(block, i, j, k);
             renderPistonRodEW(static_cast<float>(i) + 0.25f, static_cast<float>(i) + 0.25f + f1, static_cast<float>(j) + 0.375f, static_cast<float>(j) + 0.375f, static_cast<float>(k) + 0.625f, static_cast<float>(k) + 0.375f, f * 0.5f, d);
             renderPistonRodEW(static_cast<float>(i) + 0.25f, static_cast<float>(i) + 0.25f + f1, static_cast<float>(j) + 0.625f, static_cast<float>(j) + 0.625f, static_cast<float>(k) + 0.375f, static_cast<float>(k) + 0.625f, f, d);
@@ -366,7 +475,7 @@ bool RenderBlocks::renderPistonExtension(Block* block, int i, int j, int k, bool
             uvRotateWest = 1;
             uvRotateTop = 1;
             uvRotateBottom = 2;
-            block->setBlockBounds(0.75f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+            setRenderBounds(0.75, 0.0, 0.0, 1.0, 1.0, 1.0);
             renderStandardBlock(block, i, j, k);
             renderPistonRodEW((static_cast<float>(i) - 0.25f + 1.0f) - f1, static_cast<float>(i) - 0.25f + 1.0f, static_cast<float>(j) + 0.375f, static_cast<float>(j) + 0.375f, static_cast<float>(k) + 0.625f, static_cast<float>(k) + 0.375f, f * 0.5f, d);
             renderPistonRodEW((static_cast<float>(i) - 0.25f + 1.0f) - f1, static_cast<float>(i) - 0.25f + 1.0f, static_cast<float>(j) + 0.625f, static_cast<float>(j) + 0.625f, static_cast<float>(k) + 0.375f, static_cast<float>(k) + 0.625f, f, d);
@@ -380,7 +489,7 @@ bool RenderBlocks::renderPistonExtension(Block* block, int i, int j, int k, bool
     uvRotateNorth = 0;
     uvRotateTop = 0;
     uvRotateBottom = 0;
-    block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+    setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     return true;
 }
 
@@ -397,6 +506,7 @@ bool RenderBlocks::renderBlockByRenderType(Block* block, int i, int j, int k)
 {
     int l = block->getRenderType();
     block->setBlockBoundsBasedOnState(blockAccess, i, j, k);
+    setRenderBoundsFromBlock(block);
     if (l == 0)
     {
         return renderStandardBlock(block, i, j, k);
@@ -584,37 +694,37 @@ bool RenderBlocks::renderBlockStairs(Block* block, int i, int j, int k)
     int l = blockAccess->getBlockMetadata(i, j, k);
     if (l == 0)
     {
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 1.0f);
+        setRenderBounds(0.0, 0.0, 0.0, 0.5, 0.5, 1.0);
         renderStandardBlock(block, i, j, k);
-        block->setBlockBounds(0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+        setRenderBounds(0.5, 0.0, 0.0, 1.0, 1.0, 1.0);
         renderStandardBlock(block, i, j, k);
         flag = true;
     }
     else if (l == 1)
     {
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 0.5f, 1.0f, 1.0f);
+        setRenderBounds(0.0, 0.0, 0.0, 0.5, 1.0, 1.0);
         renderStandardBlock(block, i, j, k);
-        block->setBlockBounds(0.5f, 0.0f, 0.0f, 1.0f, 0.5f, 1.0f);
+        setRenderBounds(0.5, 0.0, 0.0, 1.0, 0.5, 1.0);
         renderStandardBlock(block, i, j, k);
         flag = true;
     }
     else if (l == 2)
     {
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f);
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 0.5, 0.5);
         renderStandardBlock(block, i, j, k);
-        block->setBlockBounds(0.0f, 0.0f, 0.5f, 1.0f, 1.0f, 1.0f);
+        setRenderBounds(0.0, 0.0, 0.5, 1.0, 1.0, 1.0);
         renderStandardBlock(block, i, j, k);
         flag = true;
     }
     else if (l == 3)
     {
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.5f);
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 0.5);
         renderStandardBlock(block, i, j, k);
-        block->setBlockBounds(0.0f, 0.0f, 0.5f, 1.0f, 0.5f, 1.0f);
+        setRenderBounds(0.0, 0.0, 0.5, 1.0, 0.5, 1.0);
         renderStandardBlock(block, i, j, k);
         flag = true;
     }
-    block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+    setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     return flag;
 }
 
@@ -845,6 +955,10 @@ bool RenderBlocks::renderStandardBlock(Block* block, int i, int j, int k)
     }
     if (RevisionEngine::client::Minecraft::isAmbientOcclusionEnabled() && Block::lightValue[static_cast<std::size_t>(block->blockID)] == 0)
     {
+        if (partialRenderBounds)
+        {
+            return renderBlockMaximumAmbientOcclusion(block, i, j, k, f, f1, f2);
+        }
         return renderStandardBlockWithAmbientOcclusion(block, i, j, k, f, f1, f2);
     }
     else
@@ -885,27 +999,27 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
     int l1 = l;
     int i2 = l;
     int j2 = l;
-    if (block->minY <= 0.0)
+    if (effMinY() <= 0.0)
     {
         j1 = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k);
     }
-    if (block->maxY >= 1.0)
+    if (effMaxY() >= 1.0)
     {
         i2 = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k);
     }
-    if (block->minX <= 0.0)
+    if (effMinX() <= 0.0)
     {
         i1 = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k);
     }
-    if (block->maxX >= 1.0)
+    if (effMaxX() >= 1.0)
     {
         l1 = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k);
     }
-    if (block->minZ <= 0.0)
+    if (effMinZ() <= 0.0)
     {
         k1 = block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1);
     }
-    if (block->maxZ >= 1.0)
+    if (effMaxZ() >= 1.0)
     {
         j2 = block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1);
     }
@@ -939,7 +1053,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
         float f25;
         if (aoType > 0)
         {
-            if (block->minY <= 0.0)
+            if (effMinY() <= 0.0)
             {
                 j--;
             }
@@ -991,7 +1105,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
                 aoLightValueScratchXYZPNP = aoLightValueScratchXYPN;
                 aoBrightnessXYZPNP = aoBrightnessXYPN;
             }
-            if (block->minY <= 0.0)
+            if (effMinY() <= 0.0)
             {
                 j++;
             }
@@ -1035,7 +1149,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
         float f26;
         if (aoType > 0)
         {
-            if (block->maxY >= 1.0)
+            if (effMaxY() >= 1.0)
             {
                 j++;
             }
@@ -1087,7 +1201,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
                 aoLightValueScratchXYZPPP = aoLightValueScratchXYPP;
                 aoBrightnessXYZPPP = aoBrightnessXYPP;
             }
-            if (block->maxY >= 1.0)
+            if (effMaxY() >= 1.0)
             {
                 j--;
             }
@@ -1131,7 +1245,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
         float f27;
         if (aoType > 0)
         {
-            if (block->minZ <= 0.0)
+            if (effMinZ() <= 0.0)
             {
                 k--;
             }
@@ -1183,7 +1297,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
                 aoLightValueScratchXYZPPN = aoLightValueScratchXZPN;
                 aoBrightnessXYZPPN = aoBrightnessXZPN;
             }
-            if (block->minZ <= 0.0)
+            if (effMinZ() <= 0.0)
             {
                 k++;
             }
@@ -1244,7 +1358,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
         float f28;
         if (aoType > 0)
         {
-            if (block->maxZ >= 1.0)
+            if (effMaxZ() >= 1.0)
             {
                 k++;
             }
@@ -1296,7 +1410,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
                 aoLightValueScratchXYZPPP = aoLightValueScratchXZPP;
                 aoBrightnessXYZPPP = aoBrightnessXZPP;
             }
-            if (block->maxZ >= 1.0)
+            if (effMaxZ() >= 1.0)
             {
                 k--;
             }
@@ -1357,7 +1471,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
         float f29;
         if (aoType > 0)
         {
-            if (block->minX <= 0.0)
+            if (effMinX() <= 0.0)
             {
                 i--;
             }
@@ -1409,7 +1523,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
                 aoLightValueScratchXYZNPP = aoLightValueScratchXZNP;
                 aoBrightnessXYZNPP = aoBrightnessXZNP;
             }
-            if (block->minX <= 0.0)
+            if (effMinX() <= 0.0)
             {
                 i++;
             }
@@ -1470,7 +1584,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
         float f30;
         if (aoType > 0)
         {
-            if (block->maxX >= 1.0)
+            if (effMaxX() >= 1.0)
             {
                 i++;
             }
@@ -1522,7 +1636,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
                 aoLightValueScratchXYZPPP = aoLightValueScratchXZPP;
                 aoBrightnessXYZPPP = aoBrightnessXZPP;
             }
-            if (block->maxX >= 1.0)
+            if (effMaxX() >= 1.0)
             {
                 i--;
             }
@@ -1596,6 +1710,803 @@ int RenderBlocks::getAoBrightness(int i, int j, int k, int l)
     return ((i + j + k + l) >> 2) & 0xff00ff;
 }
 
+int RenderBlocks::mixAoBrightness(int i, int j, int k, int l, double d, double d1, double d2, double d3)
+{
+    const int i1 = static_cast<int>((i >> 16 & 255) * d + static_cast<double>(j >> 16 & 255) * d1 + static_cast<double>(k >> 16 & 255) * d2 + static_cast<double>(l >> 16 & 255) * d3) & 255;
+    const int j1 = static_cast<int>((i & 255) * d + static_cast<double>(j & 255) * d1 + static_cast<double>(k & 255) * d2 + static_cast<double>(l & 255) * d3) & 255;
+    return i1 << 16 | j1;
+}
+
+bool RenderBlocks::renderBlockMaximumAmbientOcclusion(Block* block, int i, int j, int k, float f, float f1, float f2)
+{
+    enableAO = true;
+    bool flag = false;
+    float f3 = 0.0f;
+    float f4 = 0.0f;
+    float f5 = 0.0f;
+    float f6 = 0.0f;
+    bool flag1 = true;
+    bool flag2;
+    bool flag3;
+    bool flag4;
+    bool flag5;
+    int l = block->getMixedBrightnessForBlock(blockAccess, i, j, k);
+    Tessellator& tessellator = Tessellator::instance;
+    tessellator.setBrightness(0xf000f);
+
+    if (block->blockIndexInTexture == 3)
+    {
+        flag1 = false;
+    }
+    else if (overrideBlockTexture >= 0)
+    {
+        flag1 = false;
+    }
+
+    int i1;
+    float f7;
+    float f8;
+    float f9;
+    float f10;
+    float f11;
+    int i2;
+    int i3;
+    int i4;
+    int i5;
+    int i6;
+
+    if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j - 1, k, 0))
+    {
+        if (effMinY() <= 0.0)
+        {
+            j--;
+        }
+        aoBrightnessXYNN = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k);
+        aoBrightnessYZNN = block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1);
+        aoBrightnessYZNP = block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1);
+        aoBrightnessXYPN = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k);
+        aoLightValueScratchXYNN = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j, k);
+        aoLightValueScratchYZNN = block->getAmbientOcclusionLightValue(blockAccess, i, j, k - 1);
+        aoLightValueScratchYZNP = block->getAmbientOcclusionLightValue(blockAccess, i, j, k + 1);
+        aoLightValueScratchXYPN = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j, k);
+        flag2 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j - 1, k))];
+        flag3 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i - 1, j - 1, k))];
+        flag4 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j - 1, k + 1))];
+        flag5 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j - 1, k - 1))];
+
+        if (!flag5 && !flag3)
+        {
+            aoLightValueScratchXYZNNN = aoLightValueScratchXYNN;
+            aoBrightnessXYZNNN = aoBrightnessXYNN;
+        }
+        else
+        {
+            aoLightValueScratchXYZNNN = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j, k - 1);
+            aoBrightnessXYZNNN = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k - 1);
+        }
+
+        if (!flag4 && !flag3)
+        {
+            aoLightValueScratchXYZNNP = aoLightValueScratchXYNN;
+            aoBrightnessXYZNNP = aoBrightnessXYNN;
+        }
+        else
+        {
+            aoLightValueScratchXYZNNP = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j, k + 1);
+            aoBrightnessXYZNNP = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k + 1);
+        }
+
+        if (!flag5 && !flag2)
+        {
+            aoLightValueScratchXYZPNN = aoLightValueScratchXYPN;
+            aoBrightnessXYZPNN = aoBrightnessXYPN;
+        }
+        else
+        {
+            aoLightValueScratchXYZPNN = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j, k - 1);
+            aoBrightnessXYZPNN = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k - 1);
+        }
+
+        if (!flag4 && !flag2)
+        {
+            aoLightValueScratchXYZPNP = aoLightValueScratchXYPN;
+            aoBrightnessXYZPNP = aoBrightnessXYPN;
+        }
+        else
+        {
+            aoLightValueScratchXYZPNP = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j, k + 1);
+            aoBrightnessXYZPNP = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k + 1);
+        }
+
+        if (effMinY() <= 0.0)
+        {
+            j++;
+        }
+        i1 = l;
+
+        if (effMinY() <= 0.0 || !blockAccess->isBlockOpaqueCube(i, j - 1, k))
+        {
+            i1 = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k);
+        }
+        f7 = block->getAmbientOcclusionLightValue(blockAccess, i, j - 1, k);
+        f3 = (aoLightValueScratchXYZNNP + aoLightValueScratchXYNN + aoLightValueScratchYZNP + f7) / 4.0f;
+        f6 = (aoLightValueScratchYZNP + f7 + aoLightValueScratchXYZPNP + aoLightValueScratchXYPN) / 4.0f;
+        f5 = (f7 + aoLightValueScratchYZNN + aoLightValueScratchXYPN + aoLightValueScratchXYZPNN) / 4.0f;
+        f4 = (aoLightValueScratchXYNN + aoLightValueScratchXYZNNN + f7 + aoLightValueScratchYZNN) / 4.0f;
+        brightnessTopLeft = getAoBrightness(aoBrightnessXYZNNP, aoBrightnessXYNN, aoBrightnessYZNP, i1);
+        brightnessTopRight = getAoBrightness(aoBrightnessYZNP, aoBrightnessXYZPNP, aoBrightnessXYPN, i1);
+        brightnessBottomRight = getAoBrightness(aoBrightnessYZNN, aoBrightnessXYPN, aoBrightnessXYZPNN, i1);
+        brightnessBottomLeft = getAoBrightness(aoBrightnessXYNN, aoBrightnessXYZNNN, aoBrightnessYZNN, i1);
+
+        if (flag1)
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = f * 0.5f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = f1 * 0.5f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = f2 * 0.5f;
+        }
+        else
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = 0.5f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = 0.5f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = 0.5f;
+        }
+        colorRedTopLeft *= f3;
+        colorGreenTopLeft *= f3;
+        colorBlueTopLeft *= f3;
+        colorRedBottomLeft *= f4;
+        colorGreenBottomLeft *= f4;
+        colorBlueBottomLeft *= f4;
+        colorRedBottomRight *= f5;
+        colorGreenBottomRight *= f5;
+        colorBlueBottomRight *= f5;
+        colorRedTopRight *= f6;
+        colorGreenTopRight *= f6;
+        colorBlueTopRight *= f6;
+        renderBottomFace(block, i, j, k, block->getBlockTexture(blockAccess, i, j, k, 0));
+        flag = true;
+    }
+
+    if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j + 1, k, 1))
+    {
+        if (effMaxY() >= 1.0)
+        {
+            j++;
+        }
+        aoBrightnessXYNP = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k);
+        aoBrightnessXYPP = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k);
+        aoBrightnessYZPN = block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1);
+        aoBrightnessYZPP = block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1);
+        aoLightValueScratchXYNP = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j, k);
+        aoLightValueScratchXYPP = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j, k);
+        aoLightValueScratchYZPN = block->getAmbientOcclusionLightValue(blockAccess, i, j, k - 1);
+        aoLightValueScratchYZPP = block->getAmbientOcclusionLightValue(blockAccess, i, j, k + 1);
+        flag2 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j + 1, k))];
+        flag3 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i - 1, j + 1, k))];
+        flag4 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j + 1, k + 1))];
+        flag5 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j + 1, k - 1))];
+
+        if (!flag5 && !flag2)
+        {
+            aoLightValueScratchXYZPPN = aoLightValueScratchXYPP;
+            aoBrightnessXYZPPN = aoBrightnessXYPP;
+        }
+        else
+        {
+            aoLightValueScratchXYZPPN = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j, k - 1);
+            aoBrightnessXYZPPN = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k - 1);
+        }
+
+        if (!flag4 && !flag3)
+        {
+            aoLightValueScratchXYZNPP = aoLightValueScratchXYNP;
+            aoBrightnessXYZNPP = aoBrightnessXYNP;
+        }
+        else
+        {
+            aoLightValueScratchXYZNPP = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j, k + 1);
+            aoBrightnessXYZNPP = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k + 1);
+        }
+
+        if (!flag4 && !flag2)
+        {
+            aoLightValueScratchXYZPPP = aoLightValueScratchXYPP;
+            aoBrightnessXYZPPP = aoBrightnessXYPP;
+        }
+        else
+        {
+            aoLightValueScratchXYZPPP = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j, k + 1);
+            aoBrightnessXYZPPP = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k + 1);
+        }
+
+        if (effMaxY() >= 1.0)
+        {
+            j--;
+        }
+        i1 = l;
+
+        if (effMaxY() >= 1.0 || !blockAccess->isBlockOpaqueCube(i, j + 1, k))
+        {
+            i1 = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k);
+        }
+        f7 = block->getAmbientOcclusionLightValue(blockAccess, i, j + 1, k);
+        f6 = (aoLightValueScratchXYZNPP + aoLightValueScratchXYNP + aoLightValueScratchYZPP + f7) / 4.0f;
+        f3 = (aoLightValueScratchYZPP + f7 + aoLightValueScratchXYZPPP + aoLightValueScratchXYPP) / 4.0f;
+        f4 = (f7 + aoLightValueScratchYZPN + aoLightValueScratchXYPP + aoLightValueScratchXYZPPN) / 4.0f;
+        f5 = (aoLightValueScratchXYNP + aoLightValueScratchXYZNPN + f7 + aoLightValueScratchYZPN) / 4.0f;
+        brightnessTopRight = getAoBrightness(aoBrightnessXYZNPP, aoBrightnessXYNP, aoBrightnessYZPP, i1);
+        brightnessTopLeft = getAoBrightness(aoBrightnessYZPP, aoBrightnessXYZPPP, aoBrightnessXYPP, i1);
+        brightnessBottomLeft = getAoBrightness(aoBrightnessYZPN, aoBrightnessXYPP, aoBrightnessXYZPPN, i1);
+        brightnessBottomRight = getAoBrightness(aoBrightnessXYNP, aoBrightnessXYZNPN, aoBrightnessYZPN, i1);
+        colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = f;
+        colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = f1;
+        colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = f2;
+        colorRedTopLeft *= f3;
+        colorGreenTopLeft *= f3;
+        colorBlueTopLeft *= f3;
+        colorRedBottomLeft *= f4;
+        colorGreenBottomLeft *= f4;
+        colorBlueBottomLeft *= f4;
+        colorRedBottomRight *= f5;
+        colorGreenBottomRight *= f5;
+        colorBlueBottomRight *= f5;
+        colorRedTopRight *= f6;
+        colorGreenTopRight *= f6;
+        colorBlueTopRight *= f6;
+        renderTopFace(block, i, j, k, block->getBlockTexture(blockAccess, i, j, k, 1));
+        flag = true;
+    }
+
+    if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j, k - 1, 2))
+    {
+        if (effMinZ() <= 0.0)
+        {
+            k--;
+        }
+        aoLightValueScratchXZNN = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j, k);
+        aoLightValueScratchYZNN = block->getAmbientOcclusionLightValue(blockAccess, i, j - 1, k);
+        aoLightValueScratchYZPN = block->getAmbientOcclusionLightValue(blockAccess, i, j + 1, k);
+        aoLightValueScratchXZPN = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j, k);
+        aoBrightnessXZNN = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k);
+        aoBrightnessYZNN = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k);
+        aoBrightnessYZPN = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k);
+        aoBrightnessXZPN = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k);
+        flag2 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j, k - 1))];
+        flag3 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i - 1, j, k - 1))];
+        flag4 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j + 1, k - 1))];
+        flag5 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j - 1, k - 1))];
+
+        if (!flag3 && !flag5)
+        {
+            aoLightValueScratchXYZNNN = aoLightValueScratchXZNN;
+            aoBrightnessXYZNNN = aoBrightnessXZNN;
+        }
+        else
+        {
+            aoLightValueScratchXYZNNN = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j - 1, k);
+            aoBrightnessXYZNNN = block->getMixedBrightnessForBlock(blockAccess, i - 1, j - 1, k);
+        }
+
+        if (!flag3 && !flag4)
+        {
+            aoLightValueScratchXYZNPN = aoLightValueScratchXZNN;
+            aoBrightnessXYZNPN = aoBrightnessXZNN;
+        }
+        else
+        {
+            aoLightValueScratchXYZNPN = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j + 1, k);
+            aoBrightnessXYZNPN = block->getMixedBrightnessForBlock(blockAccess, i - 1, j + 1, k);
+        }
+
+        if (!flag2 && !flag5)
+        {
+            aoLightValueScratchXYZPNN = aoLightValueScratchXZPN;
+            aoBrightnessXYZPNN = aoBrightnessXZPN;
+        }
+        else
+        {
+            aoLightValueScratchXYZPNN = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j - 1, k);
+            aoBrightnessXYZPNN = block->getMixedBrightnessForBlock(blockAccess, i + 1, j - 1, k);
+        }
+
+        if (!flag2 && !flag4)
+        {
+            aoLightValueScratchXYZPPN = aoLightValueScratchXZPN;
+            aoBrightnessXYZPPN = aoBrightnessXZPN;
+        }
+        else
+        {
+            aoLightValueScratchXYZPPN = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j + 1, k);
+            aoBrightnessXYZPPN = block->getMixedBrightnessForBlock(blockAccess, i + 1, j + 1, k);
+        }
+
+        if (effMinZ() <= 0.0)
+        {
+            k++;
+        }
+        i1 = l;
+
+        if (effMinZ() <= 0.0 || !blockAccess->isBlockOpaqueCube(i, j, k - 1))
+        {
+            i1 = block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1);
+        }
+        f7 = block->getAmbientOcclusionLightValue(blockAccess, i, j, k - 1);
+        f8 = (aoLightValueScratchXZNN + aoLightValueScratchXYZNPN + f7 + aoLightValueScratchYZPN) / 4.0f;
+        f9 = (f7 + aoLightValueScratchYZPN + aoLightValueScratchXZPN + aoLightValueScratchXYZPPN) / 4.0f;
+        f10 = (aoLightValueScratchYZNN + f7 + aoLightValueScratchXYZPNN + aoLightValueScratchXZPN) / 4.0f;
+        f11 = (aoLightValueScratchXYZNNN + aoLightValueScratchXZNN + aoLightValueScratchYZNN + f7) / 4.0f;
+        f3 = static_cast<float>(f8 * effMaxY() * (1.0 - effMinX()) + f9 * effMinY() * effMinX() + f10 * (1.0 - effMaxY()) * effMinX() + f11 * (1.0 - effMaxY()) * (1.0 - effMinX()));
+        f4 = static_cast<float>(f8 * effMaxY() * (1.0 - effMaxX()) + f9 * effMaxY() * effMaxX() + f10 * (1.0 - effMaxY()) * effMaxX() + f11 * (1.0 - effMaxY()) * (1.0 - effMaxX()));
+        f5 = static_cast<float>(f8 * effMinY() * (1.0 - effMaxX()) + f9 * effMinY() * effMaxX() + f10 * (1.0 - effMinY()) * effMaxX() + f11 * (1.0 - effMinY()) * (1.0 - effMaxX()));
+        f6 = static_cast<float>(f8 * effMinY() * (1.0 - effMinX()) + f9 * effMinY() * effMinX() + f10 * (1.0 - effMinY()) * effMinX() + f11 * (1.0 - effMinY()) * (1.0 - effMinX()));
+        i2 = getAoBrightness(aoBrightnessXZNN, aoBrightnessXYZNPN, aoBrightnessYZPN, i1);
+        i3 = getAoBrightness(aoBrightnessYZPN, aoBrightnessXZPN, aoBrightnessXYZPPN, i1);
+        i4 = getAoBrightness(aoBrightnessYZNN, aoBrightnessXYZPNN, aoBrightnessXZPN, i1);
+        i5 = getAoBrightness(aoBrightnessXYZNNN, aoBrightnessXZNN, aoBrightnessYZNN, i1);
+        brightnessTopLeft = mixAoBrightness(i2, i3, i4, i5, effMaxY() * (1.0 - effMinX()), effMaxY() * effMinX(), (1.0 - effMaxY()) * effMinX(), (1.0 - effMaxY()) * (1.0 - effMinX()));
+        brightnessBottomLeft = mixAoBrightness(i2, i3, i4, i5, effMaxY() * (1.0 - effMaxX()), effMaxY() * effMaxX(), (1.0 - effMaxY()) * effMaxX(), (1.0 - effMaxY()) * (1.0 - effMaxX()));
+        brightnessBottomRight = mixAoBrightness(i2, i3, i4, i5, effMinY() * (1.0 - effMaxX()), effMinY() * effMaxX(), (1.0 - effMinY()) * effMaxX(), (1.0 - effMinY()) * (1.0 - effMaxX()));
+        brightnessTopRight = mixAoBrightness(i2, i3, i4, i5, effMinY() * (1.0 - effMinX()), effMinY() * effMinX(), (1.0 - effMinY()) * effMinX(), (1.0 - effMinY()) * (1.0 - effMinX()));
+
+        if (flag1)
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = f * 0.8f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = f1 * 0.8f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = f2 * 0.8f;
+        }
+        else
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = 0.8f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = 0.8f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = 0.8f;
+        }
+        colorRedTopLeft *= f3;
+        colorGreenTopLeft *= f3;
+        colorBlueTopLeft *= f3;
+        colorRedBottomLeft *= f4;
+        colorGreenBottomLeft *= f4;
+        colorBlueBottomLeft *= f4;
+        colorRedBottomRight *= f5;
+        colorGreenBottomRight *= f5;
+        colorBlueBottomRight *= f5;
+        colorRedTopRight *= f6;
+        colorGreenTopRight *= f6;
+        colorBlueTopRight *= f6;
+        i6 = block->getBlockTexture(blockAccess, i, j, k, 2);
+        renderEastFace(block, i, j, k, i6);
+
+        if (fancyGrass && i6 == 3 && overrideBlockTexture < 0)
+        {
+            colorRedTopLeft *= f;
+            colorRedBottomLeft *= f;
+            colorRedBottomRight *= f;
+            colorRedTopRight *= f;
+            colorGreenTopLeft *= f1;
+            colorGreenBottomLeft *= f1;
+            colorGreenBottomRight *= f1;
+            colorGreenTopRight *= f1;
+            colorBlueTopLeft *= f2;
+            colorBlueBottomLeft *= f2;
+            colorBlueBottomRight *= f2;
+            colorBlueTopRight *= f2;
+            renderEastFace(block, i, j, k, 38);
+        }
+        flag = true;
+    }
+
+    if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j, k + 1, 3))
+    {
+        if (effMaxZ() >= 1.0)
+        {
+            k++;
+        }
+        aoLightValueScratchXZNP = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j, k);
+        aoLightValueScratchXZPP = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j, k);
+        aoLightValueScratchYZNP = block->getAmbientOcclusionLightValue(blockAccess, i, j - 1, k);
+        aoLightValueScratchYZPP = block->getAmbientOcclusionLightValue(blockAccess, i, j + 1, k);
+        aoBrightnessXZNP = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k);
+        aoBrightnessXZPP = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k);
+        aoBrightnessYZNP = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k);
+        aoBrightnessYZPP = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k);
+        flag2 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j, k + 1))];
+        flag3 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i - 1, j, k + 1))];
+        flag4 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j + 1, k + 1))];
+        flag5 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j - 1, k + 1))];
+
+        if (!flag3 && !flag5)
+        {
+            aoLightValueScratchXYZNNP = aoLightValueScratchXZNP;
+            aoBrightnessXYZNNP = aoBrightnessXZNP;
+        }
+        else
+        {
+            aoLightValueScratchXYZNNP = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j - 1, k);
+            aoBrightnessXYZNNP = block->getMixedBrightnessForBlock(blockAccess, i - 1, j - 1, k);
+        }
+
+        if (!flag3 && !flag4)
+        {
+            aoLightValueScratchXYZNPP = aoLightValueScratchXZNP;
+            aoBrightnessXYZNPP = aoBrightnessXZNP;
+        }
+        else
+        {
+            aoLightValueScratchXYZNPP = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j + 1, k);
+            aoBrightnessXYZNPP = block->getMixedBrightnessForBlock(blockAccess, i - 1, j + 1, k);
+        }
+
+        if (!flag2 && !flag5)
+        {
+            aoLightValueScratchXYZPNP = aoLightValueScratchXZPP;
+            aoBrightnessXYZPNP = aoBrightnessXZPP;
+        }
+        else
+        {
+            aoLightValueScratchXYZPNP = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j - 1, k);
+            aoBrightnessXYZPNP = block->getMixedBrightnessForBlock(blockAccess, i + 1, j - 1, k);
+        }
+
+        if (!flag2 && !flag4)
+        {
+            aoLightValueScratchXYZPPP = aoLightValueScratchXZPP;
+            aoBrightnessXYZPPP = aoBrightnessXZPP;
+        }
+        else
+        {
+            aoLightValueScratchXYZPPP = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j + 1, k);
+            aoBrightnessXYZPPP = block->getMixedBrightnessForBlock(blockAccess, i + 1, j + 1, k);
+        }
+
+        if (effMaxZ() >= 1.0)
+        {
+            k--;
+        }
+        i1 = l;
+
+        if (effMaxZ() >= 1.0 || !blockAccess->isBlockOpaqueCube(i, j, k + 1))
+        {
+            i1 = block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1);
+        }
+        f7 = block->getAmbientOcclusionLightValue(blockAccess, i, j, k + 1);
+        f8 = (aoLightValueScratchXZNP + aoLightValueScratchXYZNPP + f7 + aoLightValueScratchYZPP) / 4.0f;
+        f9 = (f7 + aoLightValueScratchYZPP + aoLightValueScratchXZPP + aoLightValueScratchXYZPPP) / 4.0f;
+        f10 = (aoLightValueScratchYZNP + f7 + aoLightValueScratchXYZPNP + aoLightValueScratchXZPP) / 4.0f;
+        f11 = (aoLightValueScratchXYZNNP + aoLightValueScratchXZNP + aoLightValueScratchYZNP + f7) / 4.0f;
+        f3 = static_cast<float>(f8 * effMaxY() * (1.0 - effMinX()) + f9 * effMaxY() * effMinX() + f10 * (1.0 - effMaxY()) * effMinX() + f11 * (1.0 - effMaxY()) * (1.0 - effMinX()));
+        f4 = static_cast<float>(f8 * effMinY() * (1.0 - effMinX()) + f9 * effMinY() * effMinX() + f10 * (1.0 - effMinY()) * effMinX() + f11 * (1.0 - effMinY()) * (1.0 - effMinX()));
+        f5 = static_cast<float>(f8 * effMinY() * (1.0 - effMaxX()) + f9 * effMinY() * effMaxX() + f10 * (1.0 - effMinY()) * effMaxX() + f11 * (1.0 - effMinY()) * (1.0 - effMaxX()));
+        f6 = static_cast<float>(f8 * effMaxY() * (1.0 - effMaxX()) + f9 * effMaxY() * effMaxX() + f10 * (1.0 - effMaxY()) * effMaxX() + f11 * (1.0 - effMaxY()) * (1.0 - effMaxX()));
+        i2 = getAoBrightness(aoBrightnessXZNP, aoBrightnessXYZNPP, aoBrightnessYZPP, i1);
+        i3 = getAoBrightness(aoBrightnessYZPP, aoBrightnessXZPP, aoBrightnessXYZPPP, i1);
+        i4 = getAoBrightness(aoBrightnessYZNP, aoBrightnessXYZPNP, aoBrightnessXZPP, i1);
+        i5 = getAoBrightness(aoBrightnessXYZNNP, aoBrightnessXZNP, aoBrightnessYZNP, i1);
+        brightnessTopLeft = mixAoBrightness(i2, i5, i4, i3, effMaxY() * (1.0 - effMinX()), (1.0 - effMaxY()) * (1.0 - effMinX()), (1.0 - effMaxY()) * effMinX(), effMaxY() * effMinX());
+        brightnessBottomLeft = mixAoBrightness(i2, i5, i4, i3, effMinY() * (1.0 - effMinX()), (1.0 - effMinY()) * (1.0 - effMinX()), (1.0 - effMinY()) * effMinX(), effMinY() * effMinX());
+        brightnessBottomRight = mixAoBrightness(i2, i5, i4, i3, effMinY() * (1.0 - effMaxX()), (1.0 - effMinY()) * (1.0 - effMaxX()), (1.0 - effMinY()) * effMaxX(), effMinY() * effMaxX());
+        brightnessTopRight = mixAoBrightness(i2, i5, i4, i3, effMaxY() * (1.0 - effMaxX()), (1.0 - effMaxY()) * (1.0 - effMaxX()), (1.0 - effMaxY()) * effMaxX(), effMaxY() * effMaxX());
+
+        if (flag1)
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = f * 0.8f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = f1 * 0.8f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = f2 * 0.8f;
+        }
+        else
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = 0.8f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = 0.8f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = 0.8f;
+        }
+        colorRedTopLeft *= f3;
+        colorGreenTopLeft *= f3;
+        colorBlueTopLeft *= f3;
+        colorRedBottomLeft *= f4;
+        colorGreenBottomLeft *= f4;
+        colorBlueBottomLeft *= f4;
+        colorRedBottomRight *= f5;
+        colorGreenBottomRight *= f5;
+        colorBlueBottomRight *= f5;
+        colorRedTopRight *= f6;
+        colorGreenTopRight *= f6;
+        colorBlueTopRight *= f6;
+        i6 = block->getBlockTexture(blockAccess, i, j, k, 3);
+        renderWestFace(block, i, j, k, i6);
+
+        if (fancyGrass && i6 == 3 && overrideBlockTexture < 0)
+        {
+            colorRedTopLeft *= f;
+            colorRedBottomLeft *= f;
+            colorRedBottomRight *= f;
+            colorRedTopRight *= f;
+            colorGreenTopLeft *= f1;
+            colorGreenBottomLeft *= f1;
+            colorGreenBottomRight *= f1;
+            colorGreenTopRight *= f1;
+            colorBlueTopLeft *= f2;
+            colorBlueBottomLeft *= f2;
+            colorBlueBottomRight *= f2;
+            colorBlueTopRight *= f2;
+            renderWestFace(block, i, j, k, 38);
+        }
+        flag = true;
+    }
+
+    if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i - 1, j, k, 4))
+    {
+        if (effMinX() <= 0.0)
+        {
+            i--;
+        }
+        aoLightValueScratchXYNN = block->getAmbientOcclusionLightValue(blockAccess, i, j - 1, k);
+        aoLightValueScratchXZNN = block->getAmbientOcclusionLightValue(blockAccess, i, j, k - 1);
+        aoLightValueScratchXZNP = block->getAmbientOcclusionLightValue(blockAccess, i, j, k + 1);
+        aoLightValueScratchXYNP = block->getAmbientOcclusionLightValue(blockAccess, i, j + 1, k);
+        aoBrightnessXYNN = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k);
+        aoBrightnessXZNN = block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1);
+        aoBrightnessXZNP = block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1);
+        aoBrightnessXYNP = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k);
+        flag2 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i - 1, j + 1, k))];
+        flag3 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i - 1, j - 1, k))];
+        flag4 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i - 1, j, k - 1))];
+        flag5 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i - 1, j, k + 1))];
+
+        if (!flag4 && !flag3)
+        {
+            aoLightValueScratchXYZNNN = aoLightValueScratchXZNN;
+            aoBrightnessXYZNNN = aoBrightnessXZNN;
+        }
+        else
+        {
+            aoLightValueScratchXYZNNN = block->getAmbientOcclusionLightValue(blockAccess, i, j - 1, k - 1);
+            aoBrightnessXYZNNN = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k - 1);
+        }
+
+        if (!flag5 && !flag3)
+        {
+            aoLightValueScratchXYZNNP = aoLightValueScratchXZNP;
+            aoBrightnessXYZNNP = aoBrightnessXZNP;
+        }
+        else
+        {
+            aoLightValueScratchXYZNNP = block->getAmbientOcclusionLightValue(blockAccess, i, j - 1, k + 1);
+            aoBrightnessXYZNNP = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k + 1);
+        }
+
+        if (!flag4 && !flag2)
+        {
+            aoLightValueScratchXYZNPN = aoLightValueScratchXZNN;
+            aoBrightnessXYZNPN = aoBrightnessXZNN;
+        }
+        else
+        {
+            aoLightValueScratchXYZNPN = block->getAmbientOcclusionLightValue(blockAccess, i, j + 1, k - 1);
+            aoBrightnessXYZNPN = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k - 1);
+        }
+
+        if (!flag5 && !flag2)
+        {
+            aoLightValueScratchXYZNPP = aoLightValueScratchXZNP;
+            aoBrightnessXYZNPP = aoBrightnessXZNP;
+        }
+        else
+        {
+            aoLightValueScratchXYZNPP = block->getAmbientOcclusionLightValue(blockAccess, i, j + 1, k + 1);
+            aoBrightnessXYZNPP = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k + 1);
+        }
+
+        if (effMinX() <= 0.0)
+        {
+            i++;
+        }
+        i1 = l;
+
+        if (effMinX() <= 0.0 || !blockAccess->isBlockOpaqueCube(i - 1, j, k))
+        {
+            i1 = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k);
+        }
+        f7 = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j, k);
+        f8 = (aoLightValueScratchXYNN + aoLightValueScratchXYZNNP + f7 + aoLightValueScratchXZNP) / 4.0f;
+        f9 = (f7 + aoLightValueScratchXZNP + aoLightValueScratchXYNP + aoLightValueScratchXYZNPP) / 4.0f;
+        f10 = (aoLightValueScratchXZNN + f7 + aoLightValueScratchXYZNPN + aoLightValueScratchXYNP) / 4.0f;
+        f11 = (aoLightValueScratchXYZNNN + aoLightValueScratchXYNN + aoLightValueScratchXZNN + f7) / 4.0f;
+        f3 = static_cast<float>(f9 * effMaxY() * effMaxZ() + f10 * effMaxY() * (1.0 - effMaxZ()) + f11 * (1.0 - effMaxY()) * (1.0 - effMaxZ()) + f8 * (1.0 - effMaxY()) * effMaxZ());
+        f4 = static_cast<float>(f9 * effMaxY() * effMinZ() + f10 * effMaxY() * (1.0 - effMinZ()) + f11 * (1.0 - effMaxY()) * (1.0 - effMinZ()) + f8 * (1.0 - effMaxY()) * effMinZ());
+        f5 = static_cast<float>(f9 * effMinY() * effMinZ() + f10 * effMinY() * (1.0 - effMinZ()) + f11 * (1.0 - effMinY()) * (1.0 - effMinZ()) + f8 * (1.0 - effMinY()) * effMinZ());
+        f6 = static_cast<float>(f9 * effMinY() * effMaxZ() + f10 * effMinY() * (1.0 - effMaxZ()) + f11 * (1.0 - effMinY()) * (1.0 - effMaxZ()) + f8 * (1.0 - effMinY()) * effMaxZ());
+        i2 = getAoBrightness(aoBrightnessXYNN, aoBrightnessXYZNNP, aoBrightnessXZNP, i1);
+        i3 = getAoBrightness(aoBrightnessXZNP, aoBrightnessXYNP, aoBrightnessXYZNPP, i1);
+        i4 = getAoBrightness(aoBrightnessXZNN, aoBrightnessXYZNPN, aoBrightnessXYNP, i1);
+        i5 = getAoBrightness(aoBrightnessXYZNNN, aoBrightnessXYNN, aoBrightnessXZNN, i1);
+        brightnessTopLeft = mixAoBrightness(i3, i4, i5, i2, effMaxY() * effMaxZ(), effMaxY() * (1.0 - effMaxZ()), (1.0 - effMaxY()) * (1.0 - effMaxZ()), (1.0 - effMaxY()) * effMaxZ());
+        brightnessBottomLeft = mixAoBrightness(i3, i4, i5, i2, effMaxY() * effMinZ(), effMaxY() * (1.0 - effMinZ()), (1.0 - effMaxY()) * (1.0 - effMinZ()), (1.0 - effMaxY()) * effMinZ());
+        brightnessBottomRight = mixAoBrightness(i3, i4, i5, i2, effMinY() * effMinZ(), effMinY() * (1.0 - effMinZ()), (1.0 - effMinY()) * (1.0 - effMinZ()), (1.0 - effMinY()) * effMinZ());
+        brightnessTopRight = mixAoBrightness(i3, i4, i5, i2, effMinY() * effMaxZ(), effMinY() * (1.0 - effMaxZ()), (1.0 - effMinY()) * (1.0 - effMaxZ()), (1.0 - effMinY()) * effMaxZ());
+
+        if (flag1)
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = f * 0.6f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = f1 * 0.6f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = f2 * 0.6f;
+        }
+        else
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = 0.6f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = 0.6f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = 0.6f;
+        }
+        colorRedTopLeft *= f3;
+        colorGreenTopLeft *= f3;
+        colorBlueTopLeft *= f3;
+        colorRedBottomLeft *= f4;
+        colorGreenBottomLeft *= f4;
+        colorBlueBottomLeft *= f4;
+        colorRedBottomRight *= f5;
+        colorGreenBottomRight *= f5;
+        colorBlueBottomRight *= f5;
+        colorRedTopRight *= f6;
+        colorGreenTopRight *= f6;
+        colorBlueTopRight *= f6;
+        i6 = block->getBlockTexture(blockAccess, i, j, k, 4);
+        renderNorthFace(block, i, j, k, i6);
+
+        if (fancyGrass && i6 == 3 && overrideBlockTexture < 0)
+        {
+            colorRedTopLeft *= f;
+            colorRedBottomLeft *= f;
+            colorRedBottomRight *= f;
+            colorRedTopRight *= f;
+            colorGreenTopLeft *= f1;
+            colorGreenBottomLeft *= f1;
+            colorGreenBottomRight *= f1;
+            colorGreenTopRight *= f1;
+            colorBlueTopLeft *= f2;
+            colorBlueBottomLeft *= f2;
+            colorBlueBottomRight *= f2;
+            colorBlueTopRight *= f2;
+            renderNorthFace(block, i, j, k, 38);
+        }
+        flag = true;
+    }
+
+    if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i + 1, j, k, 5))
+    {
+        if (effMaxX() >= 1.0)
+        {
+            i++;
+        }
+        aoLightValueScratchXYPN = block->getAmbientOcclusionLightValue(blockAccess, i, j - 1, k);
+        aoLightValueScratchXZPN = block->getAmbientOcclusionLightValue(blockAccess, i, j, k - 1);
+        aoLightValueScratchXZPP = block->getAmbientOcclusionLightValue(blockAccess, i, j, k + 1);
+        aoLightValueScratchXYPP = block->getAmbientOcclusionLightValue(blockAccess, i, j + 1, k);
+        aoBrightnessXYPN = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k);
+        aoBrightnessXZPN = block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1);
+        aoBrightnessXZPP = block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1);
+        aoBrightnessXYPP = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k);
+        flag2 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j + 1, k))];
+        flag3 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j - 1, k))];
+        flag4 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j, k + 1))];
+        flag5 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j, k - 1))];
+
+        if (!flag3 && !flag5)
+        {
+            aoLightValueScratchXYZPNN = aoLightValueScratchXZPN;
+            aoBrightnessXYZPNN = aoBrightnessXZPN;
+        }
+        else
+        {
+            aoLightValueScratchXYZPNN = block->getAmbientOcclusionLightValue(blockAccess, i, j - 1, k - 1);
+            aoBrightnessXYZPNN = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k - 1);
+        }
+
+        if (!flag3 && !flag4)
+        {
+            aoLightValueScratchXYZPNP = aoLightValueScratchXZPP;
+            aoBrightnessXYZPNP = aoBrightnessXZPP;
+        }
+        else
+        {
+            aoLightValueScratchXYZPNP = block->getAmbientOcclusionLightValue(blockAccess, i, j - 1, k + 1);
+            aoBrightnessXYZPNP = block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k + 1);
+        }
+
+        if (!flag2 && !flag5)
+        {
+            aoLightValueScratchXYZPPN = aoLightValueScratchXZPN;
+            aoBrightnessXYZPPN = aoBrightnessXZPN;
+        }
+        else
+        {
+            aoLightValueScratchXYZPPN = block->getAmbientOcclusionLightValue(blockAccess, i, j + 1, k - 1);
+            aoBrightnessXYZPPN = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k - 1);
+        }
+
+        if (!flag2 && !flag4)
+        {
+            aoLightValueScratchXYZPPP = aoLightValueScratchXZPP;
+            aoBrightnessXYZPPP = aoBrightnessXZPP;
+        }
+        else
+        {
+            aoLightValueScratchXYZPPP = block->getAmbientOcclusionLightValue(blockAccess, i, j + 1, k + 1);
+            aoBrightnessXYZPPP = block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k + 1);
+        }
+
+        if (effMaxX() >= 1.0)
+        {
+            i--;
+        }
+        i1 = l;
+
+        if (effMaxX() >= 1.0 || !blockAccess->isBlockOpaqueCube(i + 1, j, k))
+        {
+            i1 = block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k);
+        }
+        f7 = block->getAmbientOcclusionLightValue(blockAccess, i + 1, j, k);
+        f8 = (aoLightValueScratchXYPN + aoLightValueScratchXYZPNP + f7 + aoLightValueScratchXZPP) / 4.0f;
+        f9 = (aoLightValueScratchXYZPNN + aoLightValueScratchXYPN + aoLightValueScratchXZPN + f7) / 4.0f;
+        f10 = (aoLightValueScratchXZPN + f7 + aoLightValueScratchXYZPPN + aoLightValueScratchXYPP) / 4.0f;
+        f11 = (f7 + aoLightValueScratchXZPP + aoLightValueScratchXYPP + aoLightValueScratchXYZPPP) / 4.0f;
+        f3 = static_cast<float>(f8 * (1.0 - effMinY()) * effMaxZ() + f9 * (1.0 - effMinY()) * (1.0 - effMaxZ()) + f10 * effMinY() * (1.0 - effMaxZ()) + f11 * effMinY() * effMaxZ());
+        f4 = static_cast<float>(f8 * (1.0 - effMinY()) * effMinZ() + f9 * (1.0 - effMinY()) * (1.0 - effMinZ()) + f10 * effMinY() * (1.0 - effMinZ()) + f11 * effMinY() * effMinZ());
+        f5 = static_cast<float>(f8 * (1.0 - effMaxY()) * effMinZ() + f9 * (1.0 - effMaxY()) * (1.0 - effMinZ()) + f10 * effMaxY() * (1.0 - effMinZ()) + f11 * effMaxY() * effMinZ());
+        f6 = static_cast<float>(f8 * (1.0 - effMaxY()) * effMaxZ() + f9 * (1.0 - effMaxY()) * (1.0 - effMaxZ()) + f10 * effMaxY() * (1.0 - effMaxZ()) + f11 * effMaxY() * effMaxZ());
+        i2 = getAoBrightness(aoBrightnessXYPN, aoBrightnessXYZPNP, aoBrightnessXZPP, i1);
+        i3 = getAoBrightness(aoBrightnessXZPP, aoBrightnessXYPP, aoBrightnessXYZPPP, i1);
+        i4 = getAoBrightness(aoBrightnessXZPN, aoBrightnessXYZPPN, aoBrightnessXYPP, i1);
+        i5 = getAoBrightness(aoBrightnessXYZPNN, aoBrightnessXYPN, aoBrightnessXZPN, i1);
+        brightnessTopLeft = mixAoBrightness(i2, i5, i4, i3, (1.0 - effMinY()) * effMaxZ(), (1.0 - effMinY()) * (1.0 - effMaxZ()), effMinY() * (1.0 - effMaxZ()), effMinY() * effMaxZ());
+        brightnessBottomLeft = mixAoBrightness(i2, i5, i4, i3, (1.0 - effMinY()) * effMinZ(), (1.0 - effMinY()) * (1.0 - effMinZ()), effMinY() * (1.0 - effMinZ()), effMinY() * effMinZ());
+        brightnessBottomRight = mixAoBrightness(i2, i5, i4, i3, (1.0 - effMaxY()) * effMinZ(), (1.0 - effMaxY()) * (1.0 - effMinZ()), effMaxY() * (1.0 - effMinZ()), effMaxY() * effMinZ());
+        brightnessTopRight = mixAoBrightness(i2, i5, i4, i3, (1.0 - effMaxY()) * effMaxZ(), (1.0 - effMaxY()) * (1.0 - effMaxZ()), effMaxY() * (1.0 - effMaxZ()), effMaxY() * effMaxZ());
+
+        if (flag1)
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = f * 0.6f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = f1 * 0.6f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = f2 * 0.6f;
+        }
+        else
+        {
+            colorRedTopLeft = colorRedBottomLeft = colorRedBottomRight = colorRedTopRight = 0.6f;
+            colorGreenTopLeft = colorGreenBottomLeft = colorGreenBottomRight = colorGreenTopRight = 0.6f;
+            colorBlueTopLeft = colorBlueBottomLeft = colorBlueBottomRight = colorBlueTopRight = 0.6f;
+        }
+        colorRedTopLeft *= f3;
+        colorGreenTopLeft *= f3;
+        colorBlueTopLeft *= f3;
+        colorRedBottomLeft *= f4;
+        colorGreenBottomLeft *= f4;
+        colorBlueBottomLeft *= f4;
+        colorRedBottomRight *= f5;
+        colorGreenBottomRight *= f5;
+        colorBlueBottomRight *= f5;
+        colorRedTopRight *= f6;
+        colorGreenTopRight *= f6;
+        colorBlueTopRight *= f6;
+        i6 = block->getBlockTexture(blockAccess, i, j, k, 5);
+        renderSouthFace(block, i, j, k, i6);
+
+        if (fancyGrass && i6 == 3 && overrideBlockTexture < 0)
+        {
+            colorRedTopLeft *= f;
+            colorRedBottomLeft *= f;
+            colorRedBottomRight *= f;
+            colorRedTopRight *= f;
+            colorGreenTopLeft *= f1;
+            colorGreenBottomLeft *= f1;
+            colorGreenBottomRight *= f1;
+            colorGreenTopRight *= f1;
+            colorBlueTopLeft *= f2;
+            colorBlueBottomLeft *= f2;
+            colorBlueBottomRight *= f2;
+            colorBlueTopRight *= f2;
+            renderSouthFace(block, i, j, k, 38);
+        }
+        flag = true;
+    }
+    enableAO = false;
+    return flag;
+}
+
 bool RenderBlocks::renderStandardBlockWithColorMultiplier(Block* block, int i, int j, int k, float f, float f1, float f2)
 {
     enableAO = false;
@@ -1632,21 +2543,21 @@ bool RenderBlocks::renderStandardBlockWithColorMultiplier(Block* block, int i, i
     int l = block->getMixedBrightnessForBlock(blockAccess, i, j, k);
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j - 1, k, 0))
     {
-        tessellator.setBrightness(block->minY <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k) : l);
+        tessellator.setBrightness(effMinY() <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k) : l);
         tessellator.setColorOpaque_F(f10, f13, f16);
         renderBottomFace(block, i, j, k, block->getBlockTexture(blockAccess, i, j, k, 0));
         flag = true;
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j + 1, k, 1))
     {
-        tessellator.setBrightness(block->maxY >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k) : l);
+        tessellator.setBrightness(effMaxY() >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k) : l);
         tessellator.setColorOpaque_F(f7, f8, f9);
         renderTopFace(block, i, j, k, block->getBlockTexture(blockAccess, i, j, k, 1));
         flag = true;
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j, k - 1, 2))
     {
-        tessellator.setBrightness(block->minZ <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1) : l);
+        tessellator.setBrightness(effMinZ() <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1) : l);
         tessellator.setColorOpaque_F(f11, f14, f17);
         int i1 = block->getBlockTexture(blockAccess, i, j, k, 2);
         renderEastFace(block, i, j, k, i1);
@@ -1659,7 +2570,7 @@ bool RenderBlocks::renderStandardBlockWithColorMultiplier(Block* block, int i, i
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j, k + 1, 3))
     {
-        tessellator.setBrightness(block->maxZ >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1) : l);
+        tessellator.setBrightness(effMaxZ() >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1) : l);
         tessellator.setColorOpaque_F(f11, f14, f17);
         int j1 = block->getBlockTexture(blockAccess, i, j, k, 3);
         renderWestFace(block, i, j, k, j1);
@@ -1672,7 +2583,7 @@ bool RenderBlocks::renderStandardBlockWithColorMultiplier(Block* block, int i, i
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i - 1, j, k, 4))
     {
-        tessellator.setBrightness(block->minX <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k) : l);
+        tessellator.setBrightness(effMinX() <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k) : l);
         tessellator.setColorOpaque_F(f12, f15, f18);
         int k1 = block->getBlockTexture(blockAccess, i, j, k, 4);
         renderNorthFace(block, i, j, k, k1);
@@ -1685,7 +2596,7 @@ bool RenderBlocks::renderStandardBlockWithColorMultiplier(Block* block, int i, i
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i + 1, j, k, 5))
     {
-        tessellator.setBrightness(block->maxX >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k) : l);
+        tessellator.setBrightness(effMaxX() >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k) : l);
         tessellator.setColorOpaque_F(f12, f15, f18);
         int l1 = block->getBlockTexture(blockAccess, i, j, k, 5);
         renderSouthFace(block, i, j, k, l1);
@@ -1701,6 +2612,7 @@ bool RenderBlocks::renderStandardBlockWithColorMultiplier(Block* block, int i, i
 
 void RenderBlocks::renderBottomFace(Block* block, double d, double d1, double d2, int i)
 {
+    (void)block;
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -1708,16 +2620,16 @@ void RenderBlocks::renderBottomFace(Block* block, double d, double d1, double d2
     }
     int j = (i & 0xf) << 4;
     int k = i & 0xf0;
-    double d3 = (static_cast<double>(j) + block->minX * 16.0) / 256.0;
-    double d4 = ((static_cast<double>(j) + block->maxX * 16.0) - 0.01) / 256.0;
-    double d5 = (static_cast<double>(k) + block->minZ * 16.0) / 256.0;
-    double d6 = ((static_cast<double>(k) + block->maxZ * 16.0) - 0.01) / 256.0;
-    if (block->minX < 0.0 || block->maxX > 1.0)
+    double d3 = (static_cast<double>(j) + effMinX() * 16.0) / 256.0;
+    double d4 = ((static_cast<double>(j) + effMaxX() * 16.0) - 0.01) / 256.0;
+    double d5 = (static_cast<double>(k) + effMinZ() * 16.0) / 256.0;
+    double d6 = ((static_cast<double>(k) + effMaxZ() * 16.0) - 0.01) / 256.0;
+    if (effMinX() < 0.0 || effMaxX() > 1.0)
     {
         d3 = (static_cast<float>(j) + 0.0f) / 256.0f;
         d4 = (static_cast<float>(j) + 15.99f) / 256.0f;
     }
-    if (block->minZ < 0.0 || block->maxZ > 1.0)
+    if (effMinZ() < 0.0 || effMaxZ() > 1.0)
     {
         d5 = (static_cast<float>(k) + 0.0f) / 256.0f;
         d6 = (static_cast<float>(k) + 15.99f) / 256.0f;
@@ -1728,10 +2640,10 @@ void RenderBlocks::renderBottomFace(Block* block, double d, double d1, double d2
     double d10 = d6;
     if (uvRotateBottom == 2)
     {
-        d3 = (static_cast<double>(j) + block->minZ * 16.0) / 256.0;
-        d5 = (static_cast<double>(k + 16) - block->maxX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j) + block->maxZ * 16.0) / 256.0;
-        d6 = (static_cast<double>(k + 16) - block->minX * 16.0) / 256.0;
+        d3 = (static_cast<double>(j) + effMinZ() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k + 16) - effMaxX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j) + effMaxZ() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k + 16) - effMinX() * 16.0) / 256.0;
         d7 = d4;
         d8 = d3;
         d9 = d5;
@@ -1743,10 +2655,10 @@ void RenderBlocks::renderBottomFace(Block* block, double d, double d1, double d2
     }
     else if (uvRotateBottom == 1)
     {
-        d3 = (static_cast<double>(j + 16) - block->maxZ * 16.0) / 256.0;
-        d5 = (static_cast<double>(k) + block->minX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->minZ * 16.0) / 256.0;
-        d6 = (static_cast<double>(k) + block->maxX * 16.0) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMaxZ() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k) + effMinX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMinZ() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k) + effMaxX() * 16.0) / 256.0;
         d7 = d4;
         d8 = d3;
         d9 = d5;
@@ -1758,20 +2670,31 @@ void RenderBlocks::renderBottomFace(Block* block, double d, double d1, double d2
     }
     else if (uvRotateBottom == 3)
     {
-        d3 = (static_cast<double>(j + 16) - block->minX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->maxX * 16.0 - 0.01) / 256.0;
-        d5 = (static_cast<double>(k + 16) - block->minZ * 16.0) / 256.0;
-        d6 = (static_cast<double>(k + 16) - block->maxZ * 16.0 - 0.01) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMinX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMaxX() * 16.0 - 0.01) / 256.0;
+        d5 = (static_cast<double>(k + 16) - effMinZ() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k + 16) - effMaxZ() * 16.0 - 0.01) / 256.0;
         d7 = d4;
         d8 = d3;
         d9 = d5;
         d10 = d6;
     }
-    double d11 = d + block->minX;
-    double d12 = d + block->maxX;
-    double d13 = d1 + block->minY;
-    double d14 = d2 + block->minZ;
-    double d15 = d2 + block->maxZ;
+    double d11 = d + effMinX();
+    double d12 = d + effMaxX();
+    double d13 = d1 + effMinY();
+    double d14 = d2 + effMinZ();
+    double d15 = d2 + effMaxZ();
+    if (glintOverride)
+    {
+        d3 = 0.0;
+        d4 = 1.0;
+        d5 = 0.0;
+        d6 = 1.0;
+        d7 = 0.0;
+        d8 = 1.0;
+        d9 = 0.0;
+        d10 = 1.0;
+    }
     if (enableAO)
     {
         tessellator.setColorOpaque_F(colorRedTopLeft, colorGreenTopLeft, colorBlueTopLeft);
@@ -1798,6 +2721,7 @@ void RenderBlocks::renderBottomFace(Block* block, double d, double d1, double d2
 
 void RenderBlocks::renderTopFace(Block* block, double d, double d1, double d2, int i)
 {
+    (void)block;
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -1805,16 +2729,16 @@ void RenderBlocks::renderTopFace(Block* block, double d, double d1, double d2, i
     }
     int j = (i & 0xf) << 4;
     int k = i & 0xf0;
-    double d3 = (static_cast<double>(j) + block->minX * 16.0) / 256.0;
-    double d4 = ((static_cast<double>(j) + block->maxX * 16.0) - 0.01) / 256.0;
-    double d5 = (static_cast<double>(k) + block->minZ * 16.0) / 256.0;
-    double d6 = ((static_cast<double>(k) + block->maxZ * 16.0) - 0.01) / 256.0;
-    if (block->minX < 0.0 || block->maxX > 1.0)
+    double d3 = (static_cast<double>(j) + effMinX() * 16.0) / 256.0;
+    double d4 = ((static_cast<double>(j) + effMaxX() * 16.0) - 0.01) / 256.0;
+    double d5 = (static_cast<double>(k) + effMinZ() * 16.0) / 256.0;
+    double d6 = ((static_cast<double>(k) + effMaxZ() * 16.0) - 0.01) / 256.0;
+    if (effMinX() < 0.0 || effMaxX() > 1.0)
     {
         d3 = (static_cast<float>(j) + 0.0f) / 256.0f;
         d4 = (static_cast<float>(j) + 15.99f) / 256.0f;
     }
-    if (block->minZ < 0.0 || block->maxZ > 1.0)
+    if (effMinZ() < 0.0 || effMaxZ() > 1.0)
     {
         d5 = (static_cast<float>(k) + 0.0f) / 256.0f;
         d6 = (static_cast<float>(k) + 15.99f) / 256.0f;
@@ -1825,10 +2749,10 @@ void RenderBlocks::renderTopFace(Block* block, double d, double d1, double d2, i
     double d10 = d6;
     if (uvRotateTop == 1)
     {
-        d3 = (static_cast<double>(j) + block->minZ * 16.0) / 256.0;
-        d5 = (static_cast<double>(k + 16) - block->maxX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j) + block->maxZ * 16.0) / 256.0;
-        d6 = (static_cast<double>(k + 16) - block->minX * 16.0) / 256.0;
+        d3 = (static_cast<double>(j) + effMinZ() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k + 16) - effMaxX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j) + effMaxZ() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k + 16) - effMinX() * 16.0) / 256.0;
         d7 = d4;
         d8 = d3;
         d9 = d5;
@@ -1840,10 +2764,10 @@ void RenderBlocks::renderTopFace(Block* block, double d, double d1, double d2, i
     }
     else if (uvRotateTop == 2)
     {
-        d3 = (static_cast<double>(j + 16) - block->maxZ * 16.0) / 256.0;
-        d5 = (static_cast<double>(k) + block->minX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->minZ * 16.0) / 256.0;
-        d6 = (static_cast<double>(k) + block->maxX * 16.0) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMaxZ() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k) + effMinX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMinZ() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k) + effMaxX() * 16.0) / 256.0;
         d7 = d4;
         d8 = d3;
         d9 = d5;
@@ -1855,20 +2779,31 @@ void RenderBlocks::renderTopFace(Block* block, double d, double d1, double d2, i
     }
     else if (uvRotateTop == 3)
     {
-        d3 = (static_cast<double>(j + 16) - block->minX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->maxX * 16.0 - 0.01) / 256.0;
-        d5 = (static_cast<double>(k + 16) - block->minZ * 16.0) / 256.0;
-        d6 = (static_cast<double>(k + 16) - block->maxZ * 16.0 - 0.01) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMinX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMaxX() * 16.0 - 0.01) / 256.0;
+        d5 = (static_cast<double>(k + 16) - effMinZ() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k + 16) - effMaxZ() * 16.0 - 0.01) / 256.0;
         d7 = d4;
         d8 = d3;
         d9 = d5;
         d10 = d6;
     }
-    double d11 = d + block->minX;
-    double d12 = d + block->maxX;
-    double d13 = d1 + block->maxY;
-    double d14 = d2 + block->minZ;
-    double d15 = d2 + block->maxZ;
+    double d11 = d + effMinX();
+    double d12 = d + effMaxX();
+    double d13 = d1 + effMaxY();
+    double d14 = d2 + effMinZ();
+    double d15 = d2 + effMaxZ();
+    if (glintOverride)
+    {
+        d3 = 0.0;
+        d4 = 1.0;
+        d5 = 0.0;
+        d6 = 1.0;
+        d7 = 0.0;
+        d8 = 1.0;
+        d9 = 0.0;
+        d10 = 1.0;
+    }
     if (enableAO)
     {
         tessellator.setColorOpaque_F(colorRedTopLeft, colorGreenTopLeft, colorBlueTopLeft);
@@ -1895,6 +2830,7 @@ void RenderBlocks::renderTopFace(Block* block, double d, double d1, double d2, i
 
 void RenderBlocks::renderEastFace(Block* block, double d, double d1, double d2, int i)
 {
+    (void)block;
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -1902,22 +2838,22 @@ void RenderBlocks::renderEastFace(Block* block, double d, double d1, double d2, 
     }
     int j = (i & 0xf) << 4;
     int k = i & 0xf0;
-    double d3 = (static_cast<double>(j) + block->minX * 16.0) / 256.0;
-    double d4 = ((static_cast<double>(j) + block->maxX * 16.0) - 0.01) / 256.0;
-    double d5 = (static_cast<double>(k + 16) - block->maxY * 16.0) / 256.0;
-    double d6 = (static_cast<double>(k + 16) - block->minY * 16.0 - 0.01) / 256.0;
+    double d3 = (static_cast<double>(j) + effMinX() * 16.0) / 256.0;
+    double d4 = ((static_cast<double>(j) + effMaxX() * 16.0) - 0.01) / 256.0;
+    double d5 = (static_cast<double>(k + 16) - effMaxY() * 16.0) / 256.0;
+    double d6 = (static_cast<double>(k + 16) - effMinY() * 16.0 - 0.01) / 256.0;
     if (flipTexture)
     {
         double d7 = d3;
         d3 = d4;
         d4 = d7;
     }
-    if (block->minX < 0.0 || block->maxX > 1.0)
+    if (effMinX() < 0.0 || effMaxX() > 1.0)
     {
         d3 = (static_cast<float>(j) + 0.0f) / 256.0f;
         d4 = (static_cast<float>(j) + 15.99f) / 256.0f;
     }
-    if (block->minY < 0.0 || block->maxY > 1.0)
+    if (effMinY() < 0.0 || effMaxY() > 1.0)
     {
         d5 = (static_cast<float>(k) + 0.0f) / 256.0f;
         d6 = (static_cast<float>(k) + 15.99f) / 256.0f;
@@ -1928,10 +2864,10 @@ void RenderBlocks::renderEastFace(Block* block, double d, double d1, double d2, 
     double d11 = d6;
     if (uvRotateEast == 2)
     {
-        d3 = (static_cast<double>(j) + block->minY * 16.0) / 256.0;
-        d5 = (static_cast<double>(k + 16) - block->minX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j) + block->maxY * 16.0) / 256.0;
-        d6 = (static_cast<double>(k + 16) - block->maxX * 16.0) / 256.0;
+        d3 = (static_cast<double>(j) + effMinY() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k + 16) - effMinX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j) + effMaxY() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k + 16) - effMaxX() * 16.0) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
@@ -1943,10 +2879,10 @@ void RenderBlocks::renderEastFace(Block* block, double d, double d1, double d2, 
     }
     else if (uvRotateEast == 1)
     {
-        d3 = (static_cast<double>(j + 16) - block->maxY * 16.0) / 256.0;
-        d5 = (static_cast<double>(k) + block->maxX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->minY * 16.0) / 256.0;
-        d6 = (static_cast<double>(k) + block->minX * 16.0) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMaxY() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k) + effMaxX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMinY() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k) + effMinX() * 16.0) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
@@ -1958,20 +2894,31 @@ void RenderBlocks::renderEastFace(Block* block, double d, double d1, double d2, 
     }
     else if (uvRotateEast == 3)
     {
-        d3 = (static_cast<double>(j + 16) - block->minX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->maxX * 16.0 - 0.01) / 256.0;
-        d5 = (static_cast<double>(k) + block->maxY * 16.0) / 256.0;
-        d6 = ((static_cast<double>(k) + block->minY * 16.0) - 0.01) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMinX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMaxX() * 16.0 - 0.01) / 256.0;
+        d5 = (static_cast<double>(k) + effMaxY() * 16.0) / 256.0;
+        d6 = ((static_cast<double>(k) + effMinY() * 16.0) - 0.01) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
         d11 = d6;
     }
-    double d12 = d + block->minX;
-    double d13 = d + block->maxX;
-    double d14 = d1 + block->minY;
-    double d15 = d1 + block->maxY;
-    double d16 = d2 + block->minZ;
+    double d12 = d + effMinX();
+    double d13 = d + effMaxX();
+    double d14 = d1 + effMinY();
+    double d15 = d1 + effMaxY();
+    double d16 = d2 + effMinZ();
+    if (glintOverride)
+    {
+        d3 = 0.0;
+        d4 = 1.0;
+        d5 = 0.0;
+        d6 = 1.0;
+        d8 = 0.0;
+        d9 = 1.0;
+        d10 = 0.0;
+        d11 = 1.0;
+    }
     if (enableAO)
     {
         tessellator.setColorOpaque_F(colorRedTopLeft, colorGreenTopLeft, colorBlueTopLeft);
@@ -1998,6 +2945,7 @@ void RenderBlocks::renderEastFace(Block* block, double d, double d1, double d2, 
 
 void RenderBlocks::renderWestFace(Block* block, double d, double d1, double d2, int i)
 {
+    (void)block;
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -2005,22 +2953,22 @@ void RenderBlocks::renderWestFace(Block* block, double d, double d1, double d2, 
     }
     int j = (i & 0xf) << 4;
     int k = i & 0xf0;
-    double d3 = (static_cast<double>(j) + block->minX * 16.0) / 256.0;
-    double d4 = ((static_cast<double>(j) + block->maxX * 16.0) - 0.01) / 256.0;
-    double d5 = (static_cast<double>(k + 16) - block->maxY * 16.0) / 256.0;
-    double d6 = (static_cast<double>(k + 16) - block->minY * 16.0 - 0.01) / 256.0;
+    double d3 = (static_cast<double>(j) + effMinX() * 16.0) / 256.0;
+    double d4 = ((static_cast<double>(j) + effMaxX() * 16.0) - 0.01) / 256.0;
+    double d5 = (static_cast<double>(k + 16) - effMaxY() * 16.0) / 256.0;
+    double d6 = (static_cast<double>(k + 16) - effMinY() * 16.0 - 0.01) / 256.0;
     if (flipTexture)
     {
         double d7 = d3;
         d3 = d4;
         d4 = d7;
     }
-    if (block->minX < 0.0 || block->maxX > 1.0)
+    if (effMinX() < 0.0 || effMaxX() > 1.0)
     {
         d3 = (static_cast<float>(j) + 0.0f) / 256.0f;
         d4 = (static_cast<float>(j) + 15.99f) / 256.0f;
     }
-    if (block->minY < 0.0 || block->maxY > 1.0)
+    if (effMinY() < 0.0 || effMaxY() > 1.0)
     {
         d5 = (static_cast<float>(k) + 0.0f) / 256.0f;
         d6 = (static_cast<float>(k) + 15.99f) / 256.0f;
@@ -2031,10 +2979,10 @@ void RenderBlocks::renderWestFace(Block* block, double d, double d1, double d2, 
     double d11 = d6;
     if (uvRotateWest == 1)
     {
-        d3 = (static_cast<double>(j) + block->minY * 16.0) / 256.0;
-        d6 = (static_cast<double>(k + 16) - block->minX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j) + block->maxY * 16.0) / 256.0;
-        d5 = (static_cast<double>(k + 16) - block->maxX * 16.0) / 256.0;
+        d3 = (static_cast<double>(j) + effMinY() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k + 16) - effMinX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j) + effMaxY() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k + 16) - effMaxX() * 16.0) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
@@ -2046,10 +2994,10 @@ void RenderBlocks::renderWestFace(Block* block, double d, double d1, double d2, 
     }
     else if (uvRotateWest == 2)
     {
-        d3 = (static_cast<double>(j + 16) - block->maxY * 16.0) / 256.0;
-        d5 = (static_cast<double>(k) + block->minX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->minY * 16.0) / 256.0;
-        d6 = (static_cast<double>(k) + block->maxX * 16.0) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMaxY() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k) + effMinX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMinY() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k) + effMaxX() * 16.0) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
@@ -2061,20 +3009,31 @@ void RenderBlocks::renderWestFace(Block* block, double d, double d1, double d2, 
     }
     else if (uvRotateWest == 3)
     {
-        d3 = (static_cast<double>(j + 16) - block->minX * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->maxX * 16.0 - 0.01) / 256.0;
-        d5 = (static_cast<double>(k) + block->maxY * 16.0) / 256.0;
-        d6 = ((static_cast<double>(k) + block->minY * 16.0) - 0.01) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMinX() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMaxX() * 16.0 - 0.01) / 256.0;
+        d5 = (static_cast<double>(k) + effMaxY() * 16.0) / 256.0;
+        d6 = ((static_cast<double>(k) + effMinY() * 16.0) - 0.01) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
         d11 = d6;
     }
-    double d12 = d + block->minX;
-    double d13 = d + block->maxX;
-    double d14 = d1 + block->minY;
-    double d15 = d1 + block->maxY;
-    double d16 = d2 + block->maxZ;
+    double d12 = d + effMinX();
+    double d13 = d + effMaxX();
+    double d14 = d1 + effMinY();
+    double d15 = d1 + effMaxY();
+    double d16 = d2 + effMaxZ();
+    if (glintOverride)
+    {
+        d3 = 0.0;
+        d4 = 1.0;
+        d5 = 0.0;
+        d6 = 1.0;
+        d8 = 0.0;
+        d9 = 1.0;
+        d10 = 0.0;
+        d11 = 1.0;
+    }
     if (enableAO)
     {
         tessellator.setColorOpaque_F(colorRedTopLeft, colorGreenTopLeft, colorBlueTopLeft);
@@ -2101,6 +3060,7 @@ void RenderBlocks::renderWestFace(Block* block, double d, double d1, double d2, 
 
 void RenderBlocks::renderNorthFace(Block* block, double d, double d1, double d2, int i)
 {
+    (void)block;
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -2108,22 +3068,22 @@ void RenderBlocks::renderNorthFace(Block* block, double d, double d1, double d2,
     }
     int j = (i & 0xf) << 4;
     int k = i & 0xf0;
-    double d3 = (static_cast<double>(j) + block->minZ * 16.0) / 256.0;
-    double d4 = ((static_cast<double>(j) + block->maxZ * 16.0) - 0.01) / 256.0;
-    double d5 = (static_cast<double>(k + 16) - block->maxY * 16.0) / 256.0;
-    double d6 = (static_cast<double>(k + 16) - block->minY * 16.0 - 0.01) / 256.0;
+    double d3 = (static_cast<double>(j) + effMinZ() * 16.0) / 256.0;
+    double d4 = ((static_cast<double>(j) + effMaxZ() * 16.0) - 0.01) / 256.0;
+    double d5 = (static_cast<double>(k + 16) - effMaxY() * 16.0) / 256.0;
+    double d6 = (static_cast<double>(k + 16) - effMinY() * 16.0 - 0.01) / 256.0;
     if (flipTexture)
     {
         double d7 = d3;
         d3 = d4;
         d4 = d7;
     }
-    if (block->minZ < 0.0 || block->maxZ > 1.0)
+    if (effMinZ() < 0.0 || effMaxZ() > 1.0)
     {
         d3 = (static_cast<float>(j) + 0.0f) / 256.0f;
         d4 = (static_cast<float>(j) + 15.99f) / 256.0f;
     }
-    if (block->minY < 0.0 || block->maxY > 1.0)
+    if (effMinY() < 0.0 || effMaxY() > 1.0)
     {
         d5 = (static_cast<float>(k) + 0.0f) / 256.0f;
         d6 = (static_cast<float>(k) + 15.99f) / 256.0f;
@@ -2134,10 +3094,10 @@ void RenderBlocks::renderNorthFace(Block* block, double d, double d1, double d2,
     double d11 = d6;
     if (uvRotateNorth == 1)
     {
-        d3 = (static_cast<double>(j) + block->minY * 16.0) / 256.0;
-        d5 = (static_cast<double>(k + 16) - block->maxZ * 16.0) / 256.0;
-        d4 = (static_cast<double>(j) + block->maxY * 16.0) / 256.0;
-        d6 = (static_cast<double>(k + 16) - block->minZ * 16.0) / 256.0;
+        d3 = (static_cast<double>(j) + effMinY() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k + 16) - effMaxZ() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j) + effMaxY() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k + 16) - effMinZ() * 16.0) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
@@ -2149,10 +3109,10 @@ void RenderBlocks::renderNorthFace(Block* block, double d, double d1, double d2,
     }
     else if (uvRotateNorth == 2)
     {
-        d3 = (static_cast<double>(j + 16) - block->maxY * 16.0) / 256.0;
-        d5 = (static_cast<double>(k) + block->minZ * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->minY * 16.0) / 256.0;
-        d6 = (static_cast<double>(k) + block->maxZ * 16.0) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMaxY() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k) + effMinZ() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMinY() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k) + effMaxZ() * 16.0) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
@@ -2164,20 +3124,31 @@ void RenderBlocks::renderNorthFace(Block* block, double d, double d1, double d2,
     }
     else if (uvRotateNorth == 3)
     {
-        d3 = (static_cast<double>(j + 16) - block->minZ * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->maxZ * 16.0 - 0.01) / 256.0;
-        d5 = (static_cast<double>(k) + block->maxY * 16.0) / 256.0;
-        d6 = ((static_cast<double>(k) + block->minY * 16.0) - 0.01) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMinZ() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMaxZ() * 16.0 - 0.01) / 256.0;
+        d5 = (static_cast<double>(k) + effMaxY() * 16.0) / 256.0;
+        d6 = ((static_cast<double>(k) + effMinY() * 16.0) - 0.01) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
         d11 = d6;
     }
-    double d12 = d + block->minX;
-    double d13 = d1 + block->minY;
-    double d14 = d1 + block->maxY;
-    double d15 = d2 + block->minZ;
-    double d16 = d2 + block->maxZ;
+    double d12 = d + effMinX();
+    double d13 = d1 + effMinY();
+    double d14 = d1 + effMaxY();
+    double d15 = d2 + effMinZ();
+    double d16 = d2 + effMaxZ();
+    if (glintOverride)
+    {
+        d3 = 0.0;
+        d4 = 1.0;
+        d5 = 0.0;
+        d6 = 1.0;
+        d8 = 0.0;
+        d9 = 1.0;
+        d10 = 0.0;
+        d11 = 1.0;
+    }
     if (enableAO)
     {
         tessellator.setColorOpaque_F(colorRedTopLeft, colorGreenTopLeft, colorBlueTopLeft);
@@ -2204,6 +3175,7 @@ void RenderBlocks::renderNorthFace(Block* block, double d, double d1, double d2,
 
 void RenderBlocks::renderSouthFace(Block* block, double d, double d1, double d2, int i)
 {
+    (void)block;
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -2211,22 +3183,22 @@ void RenderBlocks::renderSouthFace(Block* block, double d, double d1, double d2,
     }
     int j = (i & 0xf) << 4;
     int k = i & 0xf0;
-    double d3 = (static_cast<double>(j) + block->minZ * 16.0) / 256.0;
-    double d4 = ((static_cast<double>(j) + block->maxZ * 16.0) - 0.01) / 256.0;
-    double d5 = (static_cast<double>(k + 16) - block->maxY * 16.0) / 256.0;
-    double d6 = (static_cast<double>(k + 16) - block->minY * 16.0 - 0.01) / 256.0;
+    double d3 = (static_cast<double>(j) + effMinZ() * 16.0) / 256.0;
+    double d4 = ((static_cast<double>(j) + effMaxZ() * 16.0) - 0.01) / 256.0;
+    double d5 = (static_cast<double>(k + 16) - effMaxY() * 16.0) / 256.0;
+    double d6 = (static_cast<double>(k + 16) - effMinY() * 16.0 - 0.01) / 256.0;
     if (flipTexture)
     {
         double d7 = d3;
         d3 = d4;
         d4 = d7;
     }
-    if (block->minZ < 0.0 || block->maxZ > 1.0)
+    if (effMinZ() < 0.0 || effMaxZ() > 1.0)
     {
         d3 = (static_cast<float>(j) + 0.0f) / 256.0f;
         d4 = (static_cast<float>(j) + 15.99f) / 256.0f;
     }
-    if (block->minY < 0.0 || block->maxY > 1.0)
+    if (effMinY() < 0.0 || effMaxY() > 1.0)
     {
         d5 = (static_cast<float>(k) + 0.0f) / 256.0f;
         d6 = (static_cast<float>(k) + 15.99f) / 256.0f;
@@ -2237,10 +3209,10 @@ void RenderBlocks::renderSouthFace(Block* block, double d, double d1, double d2,
     double d11 = d6;
     if (uvRotateSouth == 2)
     {
-        d3 = (static_cast<double>(j) + block->minY * 16.0) / 256.0;
-        d5 = (static_cast<double>(k + 16) - block->minZ * 16.0) / 256.0;
-        d4 = (static_cast<double>(j) + block->maxY * 16.0) / 256.0;
-        d6 = (static_cast<double>(k + 16) - block->maxZ * 16.0) / 256.0;
+        d3 = (static_cast<double>(j) + effMinY() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k + 16) - effMinZ() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j) + effMaxY() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k + 16) - effMaxZ() * 16.0) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
@@ -2252,10 +3224,10 @@ void RenderBlocks::renderSouthFace(Block* block, double d, double d1, double d2,
     }
     else if (uvRotateSouth == 1)
     {
-        d3 = (static_cast<double>(j + 16) - block->maxY * 16.0) / 256.0;
-        d5 = (static_cast<double>(k) + block->maxZ * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->minY * 16.0) / 256.0;
-        d6 = (static_cast<double>(k) + block->minZ * 16.0) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMaxY() * 16.0) / 256.0;
+        d5 = (static_cast<double>(k) + effMaxZ() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMinY() * 16.0) / 256.0;
+        d6 = (static_cast<double>(k) + effMinZ() * 16.0) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
@@ -2267,20 +3239,31 @@ void RenderBlocks::renderSouthFace(Block* block, double d, double d1, double d2,
     }
     else if (uvRotateSouth == 3)
     {
-        d3 = (static_cast<double>(j + 16) - block->minZ * 16.0) / 256.0;
-        d4 = (static_cast<double>(j + 16) - block->maxZ * 16.0 - 0.01) / 256.0;
-        d5 = (static_cast<double>(k) + block->maxY * 16.0) / 256.0;
-        d6 = ((static_cast<double>(k) + block->minY * 16.0) - 0.01) / 256.0;
+        d3 = (static_cast<double>(j + 16) - effMinZ() * 16.0) / 256.0;
+        d4 = (static_cast<double>(j + 16) - effMaxZ() * 16.0 - 0.01) / 256.0;
+        d5 = (static_cast<double>(k) + effMaxY() * 16.0) / 256.0;
+        d6 = ((static_cast<double>(k) + effMinY() * 16.0) - 0.01) / 256.0;
         d8 = d4;
         d9 = d3;
         d10 = d5;
         d11 = d6;
     }
-    double d12 = d + block->maxX;
-    double d13 = d1 + block->minY;
-    double d14 = d1 + block->maxY;
-    double d15 = d2 + block->minZ;
-    double d16 = d2 + block->maxZ;
+    double d12 = d + effMaxX();
+    double d13 = d1 + effMinY();
+    double d14 = d1 + effMaxY();
+    double d15 = d2 + effMinZ();
+    double d16 = d2 + effMaxZ();
+    if (glintOverride)
+    {
+        d3 = 0.0;
+        d4 = 1.0;
+        d5 = 0.0;
+        d6 = 1.0;
+        d8 = 0.0;
+        d9 = 1.0;
+        d10 = 0.0;
+        d11 = 1.0;
+    }
     if (enableAO)
     {
         tessellator.setColorOpaque_F(colorRedTopLeft, colorGreenTopLeft, colorBlueTopLeft);
@@ -2307,35 +3290,7 @@ void RenderBlocks::renderSouthFace(Block* block, double d, double d1, double d2,
 
 bool RenderBlocks::renderItemIn3d(int i)
 {
-    if (i == 0)
-    {
-        return true;
-    }
-    if (i == 13)
-    {
-        return true;
-    }
-    if (i == 10)
-    {
-        return true;
-    }
-    if (i == 11)
-    {
-        return true;
-    }
-    if (i == 27)
-    {
-        return true;
-    }
-    if (i == 22)
-    {
-        return true;
-    }
-    if (i == 21)
-    {
-        return true;
-    }
-    return i == 16;
+    return i == 0 || i == 10 || i == 11 || i == 13 || i == 16 || i == 21 || i == 22 || i == 26 || i == 27 || i == 31 || i == 32 || i == 34 || i == 35 || i == 39;
 }
 
 void RenderBlocks::renderBlockFallingSand(Block* block, World* world, int i, int j, int k)
@@ -2397,7 +3352,11 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
 {
     Tessellator& tessellator = Tessellator::instance;
     bool flag = block->blockID == Block::grass->blockID;
-    if (useInventoryTint)
+    if (block == Block::dispenser || block == Block::stoneOvenIdle)
+    {
+        i = 3;
+    }
+    if (useInventoryTint && !glintOverride)
     {
         int j = block->getRenderColor(i);
         if (flag)
@@ -2410,19 +3369,26 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
         glColor4f(f1 * f, f3 * f, f7 * f, 1.0f);
     }
     int k = block->getRenderType();
-    if (k == 0 || k == 16)
+    setRenderBoundsFromBlock(block);
+    if (k == 0 || k == 16 || k == 31 || k == 39 || k == 26)
     {
         if (k == 16)
         {
             i = 1;
         }
         block->setBlockBoundsForItemRender();
+        setRenderBoundsFromBlock(block);
+        // Java 1.5.2 RenderBlocks.java:8013 rotates the cube 90 deg about Y
+        // before centring it on the origin. Without this every 3D block item
+        // is a quarter turn off, which is what made the item frame's back
+        // plate (five renderBlockAsItem calls) render rotated.
+        glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
         glTranslatef(-0.5f, -0.5f, -0.5f);
         tessellator.startDrawingQuads();
         tessellator.setNormal(0.0f, -1.0f, 0.0f);
         renderBottomFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(0, i));
         tessellator.draw();
-        if (flag && useInventoryTint)
+        if (flag && useInventoryTint && !glintOverride)
         {
             int l = block->getRenderColor(i);
             float f4 = static_cast<float>(l >> 16 & 0xff) / 255.0f;
@@ -2434,7 +3400,7 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
         tessellator.setNormal(0.0f, 1.0f, 0.0f);
         renderTopFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(1, i));
         tessellator.draw();
-        if (flag && useInventoryTint)
+        if (flag && useInventoryTint && !glintOverride)
         {
             glColor4f(f, f, f, 1.0f);
         }
@@ -2468,7 +3434,8 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
         tessellator.startDrawingQuads();
         tessellator.setNormal(0.0f, -1.0f, 0.0f);
         block->setBlockBoundsForItemRender();
-        renderBlockStemSmall(block, i, block->maxY, -0.5, -0.5, -0.5);
+        // Java 1.5.2 passes the render bound captured before the mutation.
+        renderBlockStemSmall(block, i, renderMaxY, -0.5, -0.5, -0.5);
         tessellator.draw();
     }
     else if (k == 23)
@@ -2519,6 +3486,15 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
     }
     else if (k == 22)
     {
+        // Java 1.5.2 RenderBlocks.java:7646-7652 rotates the chest 90 deg about Y
+        // and centres it on the origin before handing off to the item helper.
+        // Dropping this transform left the held and dropped chest rotated a
+        // quarter turn and offset out of the hand, which is the position bug.
+        // Both callers of this path (ItemRenderer.renderItem and
+        // RenderItem.doRenderItem) wrap the call in glPushMatrix/glPopMatrix,
+        // so the transform does not leak.
+        glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
+        glTranslatef(-0.5f, -0.5f, -0.5f);
         ChestItemRenderHelper::instance->func_35609_a(block, i, f);
         glEnable(32826);
     }
@@ -2542,11 +3518,11 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
         {
             if (i1 == 0)
             {
-                block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.5f);
+                setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 0.5);
             }
             if (i1 == 1)
             {
-                block->setBlockBounds(0.0f, 0.0f, 0.5f, 1.0f, 0.5f, 1.0f);
+                setRenderBounds(0.0, 0.0, 0.5, 1.0, 0.5, 1.0);
             }
             glTranslatef(-0.5f, -0.5f, -0.5f);
             tessellator.startDrawingQuads();
@@ -2625,7 +3601,7 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
             float f11 = 1.0f - static_cast<float>(j1) / 16.0f;
             float f12 = 1.0f - static_cast<float>(j1 + byte0) / 16.0f;
             j1 += byte0;
-            block->setBlockBounds(0.5f - f10, f12, 0.5f - f10, 0.5f + f10, f11, 0.5f + f10);
+            setRenderBounds(0.5f - f10, f12, 0.5f - f10, 0.5f + f10, f11, 0.5f + f10);
             tessellator.setNormal(0.0f, -1.0f, 0.0f);
             renderBottomFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(0));
             tessellator.setNormal(0.0f, 1.0f, 0.0f);
@@ -2641,7 +3617,7 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
         }
         tessellator.draw();
         glTranslatef(0.5f, 0.5f, 0.5f);
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     }
     else if (k == 11)
     {
@@ -2650,20 +3626,20 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
             float f5 = 0.125f;
             if (k1 == 0)
             {
-                block->setBlockBounds(0.5f - f5, 0.0f, 0.0f, 0.5f + f5, 1.0f, f5 * 2.0f);
+                setRenderBounds(0.5f - f5, 0.0, 0.0, 0.5f + f5, 1.0, f5 * 2.0);
             }
             if (k1 == 1)
             {
-                block->setBlockBounds(0.5f - f5, 0.0f, 1.0f - f5 * 2.0f, 0.5f + f5, 1.0f, 1.0f);
+                setRenderBounds(0.5f - f5, 0.0, 1.0f - f5 * 2.0, 0.5f + f5, 1.0, 1.0);
             }
             f5 = 0.0625f;
             if (k1 == 2)
             {
-                block->setBlockBounds(0.5f - f5, 1.0f - f5 * 3.0f, -f5 * 2.0f, 0.5f + f5, 1.0f - f5, 1.0f + f5 * 2.0f);
+                setRenderBounds(0.5f - f5, 1.0f - f5 * 3.0, -f5 * 2.0, 0.5f + f5, 1.0f - f5, 1.0f + f5 * 2.0);
             }
             if (k1 == 3)
             {
-                block->setBlockBounds(0.5f - f5, 0.5f - f5 * 3.0f, -f5 * 2.0f, 0.5f + f5, 0.5f - f5, 1.0f + f5 * 2.0f);
+                setRenderBounds(0.5f - f5, 0.5f - f5 * 3.0, -f5 * 2.0, 0.5f + f5, 0.5f - f5, 1.0f + f5 * 2.0);
             }
             glTranslatef(-0.5f, -0.5f, -0.5f);
             tessellator.startDrawingQuads();
@@ -2692,7 +3668,7 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
             tessellator.draw();
             glTranslatef(0.5f, 0.5f, 0.5f);
         }
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     }
     else if (k == 21)
     {
@@ -2701,16 +3677,16 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
             float f6 = 0.0625f;
             if (l1 == 0)
             {
-                block->setBlockBounds(0.5f - f6, 0.3f, 0.0f, 0.5f + f6, 1.0f, f6 * 2.0f);
+                setRenderBounds(0.5f - f6, 0.3, 0.0, 0.5f + f6, 1.0, f6 * 2.0);
             }
             if (l1 == 1)
             {
-                block->setBlockBounds(0.5f - f6, 0.3f, 1.0f - f6 * 2.0f, 0.5f + f6, 1.0f, 1.0f);
+                setRenderBounds(0.5f - f6, 0.3, 1.0f - f6 * 2.0, 0.5f + f6, 1.0, 1.0);
             }
             f6 = 0.0625f;
             if (l1 == 2)
             {
-                block->setBlockBounds(0.5f - f6, 0.5f, 0.0f, 0.5f + f6, 1.0f - f6, 1.0f);
+                setRenderBounds(0.5f - f6, 0.5, 0.0, 0.5f + f6, 1.0f - f6, 1.0);
             }
             glTranslatef(-0.5f, -0.5f, -0.5f);
             tessellator.startDrawingQuads();
@@ -2739,7 +3715,7 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
             tessellator.draw();
             glTranslatef(0.5f, 0.5f, 0.5f);
         }
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     }
 }
 
@@ -2761,6 +3737,8 @@ void RenderBlocks::renderTorchAtAngle(Block* block, double d, double d1, double 
     double d6 = static_cast<double>(f2) + 0.0234375;
     double d7 = static_cast<double>(f) + 0.03515625;
     double d8 = static_cast<double>(f2) + 0.03125;
+    double d15 = static_cast<double>(f2) + 0.05078125;
+    double d16 = static_cast<double>(f2) + 0.05859375;
     d += 0.5;
     d2 += 0.5;
     double d9 = d - 0.5;
@@ -2773,6 +3751,11 @@ void RenderBlocks::renderTorchAtAngle(Block* block, double d, double d1, double 
     tessellator.addVertexWithUV((d + d3 * (1.0 - d14)) - d13, d1 + d14, d2 + d4 * (1.0 - d14) + d13, d5, d8);
     tessellator.addVertexWithUV(d + d3 * (1.0 - d14) + d13, d1 + d14, d2 + d4 * (1.0 - d14) + d13, d7, d8);
     tessellator.addVertexWithUV(d + d3 * (1.0 - d14) + d13, d1 + d14, (d2 + d4 * (1.0 - d14)) - d13, d7, d6);
+    // Java 1.5.2 adds the torch base bottom face (absent in the 1.1 port).
+    tessellator.addVertexWithUV(d + d13 + d3, d1, d2 - d13 + d4, d7, d15);
+    tessellator.addVertexWithUV(d + d13 + d3, d1, d2 + d13 + d4, d7, d16);
+    tessellator.addVertexWithUV(d - d13 + d3, d1, d2 + d13 + d4, d5, d16);
+    tessellator.addVertexWithUV(d - d13 + d3, d1, d2 - d13 + d4, d5, d15);
     tessellator.addVertexWithUV(d - d13, d1 + 1.0, d11, f, f2);
     tessellator.addVertexWithUV((d - d13) + d3, d1 + 0.0, d11 + d4, f, f3);
     tessellator.addVertexWithUV((d - d13) + d3, d1 + 0.0, d12 + d4, f1, f3);
@@ -3438,11 +4421,6 @@ bool RenderBlocks::renderBlockRedstoneWire(Block* block, int i, int j, int k)
         tessellator.addVertexWithUV(f6, static_cast<double>(j) + 0.015625, f7, d2, d4);
         tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f7, d, d4);
         tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f8, d, d6);
-        tessellator.setColorOpaque_F(f, f, f);
-        tessellator.addVertexWithUV(f6, static_cast<double>(j) + 0.015625, f8, d2, d6 + 0.0625);
-        tessellator.addVertexWithUV(f6, static_cast<double>(j) + 0.015625, f7, d2, d4 + 0.0625);
-        tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f7, d, d4 + 0.0625);
-        tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f8, d, d6 + 0.0625);
     }
     else if (byte0 == 1)
     {
@@ -3450,11 +4428,6 @@ bool RenderBlocks::renderBlockRedstoneWire(Block* block, int i, int j, int k)
         tessellator.addVertexWithUV(f6, static_cast<double>(j) + 0.015625, f7, d2, d4);
         tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f7, d, d4);
         tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f8, d, d6);
-        tessellator.setColorOpaque_F(f, f, f);
-        tessellator.addVertexWithUV(f6, static_cast<double>(j) + 0.015625, f8, d2, d6 + 0.0625);
-        tessellator.addVertexWithUV(f6, static_cast<double>(j) + 0.015625, f7, d2, d4 + 0.0625);
-        tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f7, d, d4 + 0.0625);
-        tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f8, d, d6 + 0.0625);
     }
     else if (byte0 == 2)
     {
@@ -3462,11 +4435,6 @@ bool RenderBlocks::renderBlockRedstoneWire(Block* block, int i, int j, int k)
         tessellator.addVertexWithUV(f6, static_cast<double>(j) + 0.015625, f7, d, d6);
         tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f7, d, d4);
         tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f8, d2, d4);
-        tessellator.setColorOpaque_F(f, f, f);
-        tessellator.addVertexWithUV(f6, static_cast<double>(j) + 0.015625, f8, d2, d6 + 0.0625);
-        tessellator.addVertexWithUV(f6, static_cast<double>(j) + 0.015625, f7, d, d6 + 0.0625);
-        tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f7, d, d4 + 0.0625);
-        tessellator.addVertexWithUV(f5, static_cast<double>(j) + 0.015625, f8, d2, d4 + 0.0625);
     }
     if (!blockAccess->isBlockNormalCube(i, j + 1, k))
     {
@@ -3481,11 +4449,6 @@ bool RenderBlocks::renderBlockRedstoneWire(Block* block, int i, int j, int k)
             tessellator.addVertexWithUV(static_cast<double>(i) + 0.015625, j + 0, k + 1, d1, d5);
             tessellator.addVertexWithUV(static_cast<double>(i) + 0.015625, j + 0, k + 0, d1, d7);
             tessellator.addVertexWithUV(static_cast<double>(i) + 0.015625, static_cast<float>(j + 1) + 0.021875f, k + 0, d3, d7);
-            tessellator.setColorOpaque_F(f, f, f);
-            tessellator.addVertexWithUV(static_cast<double>(i) + 0.015625, static_cast<float>(j + 1) + 0.021875f, k + 1, d3, d5 + 0.0625);
-            tessellator.addVertexWithUV(static_cast<double>(i) + 0.015625, j + 0, k + 1, d1, d5 + 0.0625);
-            tessellator.addVertexWithUV(static_cast<double>(i) + 0.015625, j + 0, k + 0, d1, d7 + 0.0625);
-            tessellator.addVertexWithUV(static_cast<double>(i) + 0.015625, static_cast<float>(j + 1) + 0.021875f, k + 0, d3, d7 + 0.0625);
         }
         if (blockAccess->isBlockNormalCube(i + 1, j, k) && blockAccess->getBlockId(i + 1, j + 1, k) == Block::redstoneWire->blockID)
         {
@@ -3494,11 +4457,6 @@ bool RenderBlocks::renderBlockRedstoneWire(Block* block, int i, int j, int k)
             tessellator.addVertexWithUV(static_cast<double>(i + 1) - 0.015625, static_cast<float>(j + 1) + 0.021875f, k + 1, d3, d7);
             tessellator.addVertexWithUV(static_cast<double>(i + 1) - 0.015625, static_cast<float>(j + 1) + 0.021875f, k + 0, d3, d5);
             tessellator.addVertexWithUV(static_cast<double>(i + 1) - 0.015625, j + 0, k + 0, d1, d5);
-            tessellator.setColorOpaque_F(f, f, f);
-            tessellator.addVertexWithUV(static_cast<double>(i + 1) - 0.015625, j + 0, k + 1, d1, d7 + 0.0625);
-            tessellator.addVertexWithUV(static_cast<double>(i + 1) - 0.015625, static_cast<float>(j + 1) + 0.021875f, k + 1, d3, d7 + 0.0625);
-            tessellator.addVertexWithUV(static_cast<double>(i + 1) - 0.015625, static_cast<float>(j + 1) + 0.021875f, k + 0, d3, d5 + 0.0625);
-            tessellator.addVertexWithUV(static_cast<double>(i + 1) - 0.015625, j + 0, k + 0, d1, d5 + 0.0625);
         }
         if (blockAccess->isBlockNormalCube(i, j, k - 1) && blockAccess->getBlockId(i, j + 1, k - 1) == Block::redstoneWire->blockID)
         {
@@ -3507,11 +4465,6 @@ bool RenderBlocks::renderBlockRedstoneWire(Block* block, int i, int j, int k)
             tessellator.addVertexWithUV(i + 1, static_cast<float>(j + 1) + 0.021875f, static_cast<double>(k) + 0.015625, d3, d7);
             tessellator.addVertexWithUV(i + 0, static_cast<float>(j + 1) + 0.021875f, static_cast<double>(k) + 0.015625, d3, d5);
             tessellator.addVertexWithUV(i + 0, j + 0, static_cast<double>(k) + 0.015625, d1, d5);
-            tessellator.setColorOpaque_F(f, f, f);
-            tessellator.addVertexWithUV(i + 1, j + 0, static_cast<double>(k) + 0.015625, d1, d7 + 0.0625);
-            tessellator.addVertexWithUV(i + 1, static_cast<float>(j + 1) + 0.021875f, static_cast<double>(k) + 0.015625, d3, d7 + 0.0625);
-            tessellator.addVertexWithUV(i + 0, static_cast<float>(j + 1) + 0.021875f, static_cast<double>(k) + 0.015625, d3, d5 + 0.0625);
-            tessellator.addVertexWithUV(i + 0, j + 0, static_cast<double>(k) + 0.015625, d1, d5 + 0.0625);
         }
         if (blockAccess->isBlockNormalCube(i, j, k + 1) && blockAccess->getBlockId(i, j + 1, k + 1) == Block::redstoneWire->blockID)
         {
@@ -3520,11 +4473,6 @@ bool RenderBlocks::renderBlockRedstoneWire(Block* block, int i, int j, int k)
             tessellator.addVertexWithUV(i + 1, j + 0, static_cast<double>(k + 1) - 0.015625, d1, d5);
             tessellator.addVertexWithUV(i + 0, j + 0, static_cast<double>(k + 1) - 0.015625, d1, d7);
             tessellator.addVertexWithUV(i + 0, static_cast<float>(j + 1) + 0.021875f, static_cast<double>(k + 1) - 0.015625, d3, d7);
-            tessellator.setColorOpaque_F(f, f, f);
-            tessellator.addVertexWithUV(i + 1, static_cast<float>(j + 1) + 0.021875f, static_cast<double>(k + 1) - 0.015625, d3, d5 + 0.0625);
-            tessellator.addVertexWithUV(i + 1, j + 0, static_cast<double>(k + 1) - 0.015625, d1, d5 + 0.0625);
-            tessellator.addVertexWithUV(i + 0, j + 0, static_cast<double>(k + 1) - 0.015625, d1, d7 + 0.0625);
-            tessellator.addVertexWithUV(i + 0, static_cast<float>(j + 1) + 0.021875f, static_cast<double>(k + 1) - 0.015625, d3, d7 + 0.0625);
         }
     }
     return true;
@@ -3743,11 +4691,11 @@ bool RenderBlocks::renderBlockRepeater(Block* block, int i, int j, int k)
     int l = blockAccess->getBlockMetadata(i, j, k);
     int i1 = l & 3;
     int j1 = (l & 0xc) >> 2;
-    renderStandardBlock(block, i, j, k);
     Tessellator& tessellator = Tessellator::instance;
     tessellator.setBrightness(block->getMixedBrightnessForBlock(blockAccess, i, j, k));
     tessellator.setColorOpaque_F(1.0f, 1.0f, 1.0f);
     double d = -0.1875;
+    bool flag = static_cast<BlockRedstoneRepeater*>(block)->getInputSignal(blockAccess, i, j, k, l) > 0;
     double d1 = 0.0;
     double d2 = 0.0;
     double d3 = 0.0;
@@ -3759,6 +4707,11 @@ bool RenderBlocks::renderBlockRepeater(Block* block, int i, int j, int k)
             d2 = BlockRedstoneRepeater::repeaterTorchOffset[static_cast<std::size_t>(j1)];
             break;
 
+        case 1:
+            d3 = 0.3125;
+            d1 = -BlockRedstoneRepeater::repeaterTorchOffset[static_cast<std::size_t>(j1)];
+            break;
+
         case 2:
             d4 = 0.3125;
             d2 = -BlockRedstoneRepeater::repeaterTorchOffset[static_cast<std::size_t>(j1)];
@@ -3768,56 +4721,98 @@ bool RenderBlocks::renderBlockRepeater(Block* block, int i, int j, int k)
             d3 = -0.3125;
             d1 = BlockRedstoneRepeater::repeaterTorchOffset[static_cast<std::size_t>(j1)];
             break;
-
-        case 1:
-            d3 = 0.3125;
-            d1 = -BlockRedstoneRepeater::repeaterTorchOffset[static_cast<std::size_t>(j1)];
-            break;
     }
-    renderTorchAtAngle(block, static_cast<double>(i) + d1, static_cast<double>(j) + d, static_cast<double>(k) + d2, 0.0, 0.0);
+    if (!flag)
+    {
+        renderTorchAtAngle(block, static_cast<double>(i) + d1, static_cast<double>(j) + d, static_cast<double>(k) + d2, 0.0, 0.0);
+    }
+    else
+    {
+        // Java 1.5.2: the rear torch is replaced by a flat slab of bedrock
+        // texture (the "lit" repeater marker) between y=2/16 and y=4/16.
+        setOverrideBlockTexture(Block::bedrock->blockIndexInTexture);
+        float f1 = 2.0f;
+        float f2 = 14.0f;
+        float f3 = 7.0f;
+        float f4 = 9.0f;
+        if (i1 == 1 || i1 == 3)
+        {
+            f1 = 7.0f;
+            f2 = 9.0f;
+            f3 = 2.0f;
+            f4 = 14.0f;
+        }
+        int k1 = Block::bedrock->blockIndexInTexture;
+        int l1 = (k1 & 0xf) << 4;
+        int i2 = k1 & 0xf0;
+        double d5 = (static_cast<float>(l1) + f1) / 16.0f / 16.0f;
+        double d6 = (static_cast<float>(i2) + f3) / 16.0f / 16.0f;
+        double d7 = (static_cast<float>(l1) + f2) / 16.0f / 16.0f;
+        double d8 = (static_cast<float>(i2) + f4) / 16.0f / 16.0f;
+        setRenderBounds(static_cast<double>(f1 / 16.0f) + d1, 0.125, static_cast<double>(f3 / 16.0f) + d2, static_cast<double>(f2 / 16.0f) + d1, 0.25, static_cast<double>(f4 / 16.0f) + d2);
+        tessellator.addVertexWithUV(static_cast<double>(static_cast<float>(i) + f1 / 16.0f) + d1, static_cast<double>(static_cast<float>(j) + 0.25f), static_cast<double>(static_cast<float>(k) + f3 / 16.0f) + d2, d5, d6);
+        tessellator.addVertexWithUV(static_cast<double>(static_cast<float>(i) + f1 / 16.0f) + d1, static_cast<double>(static_cast<float>(j) + 0.25f), static_cast<double>(static_cast<float>(k) + f4 / 16.0f) + d2, d5, d8);
+        tessellator.addVertexWithUV(static_cast<double>(static_cast<float>(i) + f2 / 16.0f) + d1, static_cast<double>(static_cast<float>(j) + 0.25f), static_cast<double>(static_cast<float>(k) + f4 / 16.0f) + d2, d7, d8);
+        tessellator.addVertexWithUV(static_cast<double>(static_cast<float>(i) + f2 / 16.0f) + d1, static_cast<double>(static_cast<float>(j) + 0.25f), static_cast<double>(static_cast<float>(k) + f3 / 16.0f) + d2, d7, d6);
+        renderStandardBlock(block, i, j, k);
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 0.125, 1.0);
+        clearOverrideBlockTexture();
+    }
+    tessellator.setBrightness(block->getMixedBrightnessForBlock(blockAccess, i, j, k));
+    tessellator.setColorOpaque_F(1.0f, 1.0f, 1.0f);
     renderTorchAtAngle(block, static_cast<double>(i) + d3, static_cast<double>(j) + d, static_cast<double>(k) + d4, 0.0, 0.0);
-    int k1 = block->getBlockTextureFromSide(1);
-    int l1 = (k1 & 0xf) << 4;
-    int i2 = k1 & 0xf0;
-    double d5 = static_cast<float>(l1) / 256.0f;
-    double d6 = (static_cast<float>(l1) + 15.99f) / 256.0f;
-    double d7 = static_cast<float>(i2) / 256.0f;
-    double d8 = (static_cast<float>(i2) + 15.99f) / 256.0f;
-    double d9 = 0.125;
-    double d10 = i + 1;
-    double d11 = i + 1;
-    double d12 = i + 0;
-    double d13 = i + 0;
-    double d14 = k + 0;
-    double d15 = k + 1;
-    double d16 = k + 1;
-    double d17 = k + 0;
-    double d18 = static_cast<double>(j) + d9;
+    // Java 1.5.2 renderBlockRedstoneLogic: the base slab (stone texture below,
+    // repeater top texture above) is drawn at 2/16 height.
+    renderStandardBlock(block, i, j, k);
+    tessellator.setBrightness(block->getMixedBrightnessForBlock(blockAccess, i, j, k));
+    tessellator.setColorOpaque_F(1.0f, 1.0f, 1.0f);
+    int j2 = block->getBlockTextureFromSideAndMetadata(1, l);
+    if (overrideBlockTexture >= 0)
+    {
+        j2 = overrideBlockTexture;
+    }
+    int k2 = (j2 & 0xf) << 4;
+    int l2 = j2 & 0xf0;
+    double d9 = static_cast<float>(k2) / 256.0f;
+    double d10 = (static_cast<float>(k2) + 15.99f) / 256.0f;
+    double d11 = static_cast<float>(l2) / 256.0f;
+    double d12 = (static_cast<float>(l2) + 15.99f) / 256.0f;
+    double d13 = 0.125;
+    double d14 = i + 1;
+    double d15 = i + 1;
+    double d16 = i + 0;
+    double d17 = i + 0;
+    double d18 = k + 0;
+    double d19 = k + 1;
+    double d20 = k + 1;
+    double d21 = k + 0;
+    double d22 = static_cast<double>(j) + d13;
     if (i1 == 2)
     {
-        d10 = d11 = i + 0;
-        d12 = d13 = i + 1;
-        d14 = d17 = k + 1;
-        d15 = d16 = k + 0;
+        d14 = d15 = i + 0;
+        d16 = d17 = i + 1;
+        d18 = d21 = k + 1;
+        d19 = d20 = k + 0;
     }
     else if (i1 == 3)
     {
-        d10 = d13 = i + 0;
-        d11 = d12 = i + 1;
-        d14 = d15 = k + 0;
-        d16 = d17 = k + 1;
+        d14 = d17 = i + 0;
+        d15 = d16 = i + 1;
+        d18 = d19 = k + 0;
+        d20 = d21 = k + 1;
     }
     else if (i1 == 1)
     {
-        d10 = d13 = i + 1;
-        d11 = d12 = i + 0;
-        d14 = d15 = k + 1;
-        d16 = d17 = k + 0;
+        d14 = d17 = i + 1;
+        d15 = d16 = i + 0;
+        d18 = d19 = k + 1;
+        d20 = d21 = k + 0;
     }
-    tessellator.addVertexWithUV(d13, d18, d17, d5, d7);
-    tessellator.addVertexWithUV(d12, d18, d16, d5, d8);
-    tessellator.addVertexWithUV(d11, d18, d15, d6, d8);
-    tessellator.addVertexWithUV(d10, d18, d14, d6, d7);
+    tessellator.addVertexWithUV(d17, d22, d21, d9, d11);
+    tessellator.addVertexWithUV(d16, d22, d20, d9, d12);
+    tessellator.addVertexWithUV(d15, d22, d19, d10, d12);
+    tessellator.addVertexWithUV(d14, d22, d18, d10, d11);
+    uvRotateTop = 0;
     return true;
 }
 
@@ -3837,27 +4832,27 @@ bool RenderBlocks::renderBlockLever(Block* block, int i, int j, int k)
     float f2 = 0.1875f;
     if (i1 == 5)
     {
-        block->setBlockBounds(0.5f - f1, 0.0f, 0.5f - f, 0.5f + f1, f2, 0.5f + f);
+        setRenderBounds(0.5f - f1, 0.0, 0.5f - f, 0.5f + f1, f2, 0.5f + f);
     }
     else if (i1 == 6)
     {
-        block->setBlockBounds(0.5f - f, 0.0f, 0.5f - f1, 0.5f + f, f2, 0.5f + f1);
+        setRenderBounds(0.5f - f, 0.0, 0.5f - f1, 0.5f + f, f2, 0.5f + f1);
     }
     else if (i1 == 4)
     {
-        block->setBlockBounds(0.5f - f1, 0.5f - f, 1.0f - f2, 0.5f + f1, 0.5f + f, 1.0f);
+        setRenderBounds(0.5f - f1, 0.5f - f, 1.0f - f2, 0.5f + f1, 0.5f + f, 1.0);
     }
     else if (i1 == 3)
     {
-        block->setBlockBounds(0.5f - f1, 0.5f - f, 0.0f, 0.5f + f1, 0.5f + f, f2);
+        setRenderBounds(0.5f - f1, 0.5f - f, 0.0, 0.5f + f1, 0.5f + f, f2);
     }
     else if (i1 == 2)
     {
-        block->setBlockBounds(1.0f - f2, 0.5f - f, 0.5f - f1, 1.0f, 0.5f + f, 0.5f + f1);
+        setRenderBounds(1.0f - f2, 0.5f - f, 0.5f - f1, 1.0, 0.5f + f, 0.5f + f1);
     }
     else if (i1 == 1)
     {
-        block->setBlockBounds(0.0f, 0.5f - f, 0.5f - f1, f2, 0.5f + f, 0.5f + f1);
+        setRenderBounds(0.0, 0.5f - f, 0.5f - f1, f2, 0.5f + f, 0.5f + f1);
     }
     renderStandardBlock(block, i, j, k);
     if (!flag1)
@@ -4596,7 +5591,7 @@ bool RenderBlocks::renderBlockFence(BlockFence* blockfence, int i, int j, int k)
     bool flag = false;
     float f = 0.375f;
     float f1 = 0.625f;
-    blockfence->setBlockBounds(f, 0.0f, f, f1, 1.0f, f1);
+    setRenderBounds(f, 0.0f, f, f1, 1.0f, f1);
     renderStandardBlock(blockfence, i, j, k);
     flag = true;
     bool flag1 = false;
@@ -4627,13 +5622,13 @@ bool RenderBlocks::renderBlockFence(BlockFence* blockfence, int i, int j, int k)
     float f7 = flag6 ? 1.0f : f1;
     if (flag1)
     {
-        blockfence->setBlockBounds(f4, f2, f, f5, f3, f1);
+        setRenderBounds(f4, f2, f, f5, f3, f1);
         renderStandardBlock(blockfence, i, j, k);
         flag = true;
     }
     if (flag2)
     {
-        blockfence->setBlockBounds(f, f2, f6, f1, f3, f7);
+        setRenderBounds(f, f2, f6, f1, f3, f7);
         renderStandardBlock(blockfence, i, j, k);
         flag = true;
     }
@@ -4641,13 +5636,13 @@ bool RenderBlocks::renderBlockFence(BlockFence* blockfence, int i, int j, int k)
     f3 = 0.5625f;
     if (flag1)
     {
-        blockfence->setBlockBounds(f4, f2, f, f5, f3, f1);
+        setRenderBounds(f4, f2, f, f5, f3, f1);
         renderStandardBlock(blockfence, i, j, k);
         flag = true;
     }
     if (flag2)
     {
-        blockfence->setBlockBounds(f, f2, f6, f1, f3, f7);
+        setRenderBounds(f, f2, f6, f1, f3, f7);
         renderStandardBlock(blockfence, i, j, k);
         flag = true;
     }
@@ -4661,146 +5656,147 @@ bool RenderBlocks::renderBlockFenceGate(BlockFenceGate* blockfencegate, int i, i
     int l = blockAccess->getBlockMetadata(i, j, k);
     bool flag1 = BlockFenceGate::isFenceGateOpen(l);
     int i1 = BlockFenceGate::func_35290_f(l);
-    if (i1 == 3 || i1 == 1)
+    float f = 0.375f;
+    float f1 = 0.5625f;
+    float f2 = 0.75f;
+    float f3 = 0.9375f;
+    float f4 = 0.3125f;
+    float f5 = 1.0f;
+    renderAllFaces = true;
+    float f6;
+    float f7;
+    float f8;
+    float f9;
+    if (i1 != 3 && i1 != 1)
     {
-        float f = 0.4375f;
-        float f4 = 0.5625f;
-        float f8 = 0.0f;
-        float f12 = 0.125f;
-        blockfencegate->setBlockBounds(f, 0.3125f, f8, f4, 1.0f, f12);
+        f6 = 0.0f;
+        f7 = 0.125f;
+        f8 = 0.4375f;
+        f9 = 0.5625f;
+        setRenderBounds(f6, f4, f8, f7, f5, f9);
         renderStandardBlock(blockfencegate, i, j, k);
-        f8 = 0.875f;
-        f12 = 1.0f;
-        blockfencegate->setBlockBounds(f, 0.3125f, f8, f4, 1.0f, f12);
+        f6 = 0.875f;
+        f7 = 1.0f;
+        setRenderBounds(f6, f4, f8, f7, f5, f9);
         renderStandardBlock(blockfencegate, i, j, k);
     }
     else
     {
-        float f1 = 0.0f;
-        float f5 = 0.125f;
-        float f9 = 0.4375f;
-        float f13 = 0.5625f;
-        blockfencegate->setBlockBounds(f1, 0.3125f, f9, f5, 1.0f, f13);
+        uvRotateTop = 1;
+        f6 = 0.4375f;
+        f7 = 0.5625f;
+        f8 = 0.0f;
+        f9 = 0.125f;
+        setRenderBounds(f6, f4, f8, f7, f5, f9);
         renderStandardBlock(blockfencegate, i, j, k);
-        f1 = 0.875f;
-        f5 = 1.0f;
-        blockfencegate->setBlockBounds(f1, 0.3125f, f9, f5, 1.0f, f13);
+        f8 = 0.875f;
+        f9 = 1.0f;
+        setRenderBounds(f6, f4, f8, f7, f5, f9);
         renderStandardBlock(blockfencegate, i, j, k);
+        uvRotateTop = 0;
     }
-    if (!flag1)
+    if (flag1)
     {
-        if (i1 == 3 || i1 == 1)
+        if (i1 == 2 || i1 == 0)
         {
-            float f2 = 0.4375f;
-            float f6 = 0.5625f;
-            float f10 = 0.375f;
-            float f14 = 0.5f;
-            blockfencegate->setBlockBounds(f2, 0.375f, f10, f6, 0.9375f, f14);
+            uvRotateTop = 1;
+        }
+
+        if (i1 == 3)
+        {
+            setRenderBounds(0.8125, f, 0.0, 0.9375, f3, 0.125);
             renderStandardBlock(blockfencegate, i, j, k);
-            f10 = 0.5f;
-            f14 = 0.625f;
-            blockfencegate->setBlockBounds(f2, 0.375f, f10, f6, 0.9375f, f14);
+            setRenderBounds(0.8125, f, 0.875, 0.9375, f3, 1.0);
             renderStandardBlock(blockfencegate, i, j, k);
-            f10 = 0.625f;
-            f14 = 0.875f;
-            blockfencegate->setBlockBounds(f2, 0.375f, f10, f6, 0.5625f, f14);
+            setRenderBounds(0.5625, f, 0.0, 0.8125, f1, 0.125);
             renderStandardBlock(blockfencegate, i, j, k);
-            blockfencegate->setBlockBounds(f2, 0.75f, f10, f6, 0.9375f, f14);
+            setRenderBounds(0.5625, f, 0.875, 0.8125, f1, 1.0);
             renderStandardBlock(blockfencegate, i, j, k);
-            f10 = 0.125f;
-            f14 = 0.375f;
-            blockfencegate->setBlockBounds(f2, 0.375f, f10, f6, 0.5625f, f14);
+            setRenderBounds(0.5625, f2, 0.0, 0.8125, f3, 0.125);
             renderStandardBlock(blockfencegate, i, j, k);
-            blockfencegate->setBlockBounds(f2, 0.75f, f10, f6, 0.9375f, f14);
+            setRenderBounds(0.5625, f2, 0.875, 0.8125, f3, 1.0);
             renderStandardBlock(blockfencegate, i, j, k);
         }
-        else
+        else if (i1 == 1)
         {
-            float f3 = 0.375f;
-            float f7 = 0.5f;
-            float f11 = 0.4375f;
-            float f15 = 0.5625f;
-            blockfencegate->setBlockBounds(f3, 0.375f, f11, f7, 0.9375f, f15);
+            setRenderBounds(0.0625, f, 0.0, 0.1875, f3, 0.125);
             renderStandardBlock(blockfencegate, i, j, k);
-            f3 = 0.5f;
-            f7 = 0.625f;
-            blockfencegate->setBlockBounds(f3, 0.375f, f11, f7, 0.9375f, f15);
+            setRenderBounds(0.0625, f, 0.875, 0.1875, f3, 1.0);
             renderStandardBlock(blockfencegate, i, j, k);
-            f3 = 0.625f;
-            f7 = 0.875f;
-            blockfencegate->setBlockBounds(f3, 0.375f, f11, f7, 0.5625f, f15);
+            setRenderBounds(0.1875, f, 0.0, 0.4375, f1, 0.125);
             renderStandardBlock(blockfencegate, i, j, k);
-            blockfencegate->setBlockBounds(f3, 0.75f, f11, f7, 0.9375f, f15);
+            setRenderBounds(0.1875, f, 0.875, 0.4375, f1, 1.0);
             renderStandardBlock(blockfencegate, i, j, k);
-            f3 = 0.125f;
-            f7 = 0.375f;
-            blockfencegate->setBlockBounds(f3, 0.375f, f11, f7, 0.5625f, f15);
+            setRenderBounds(0.1875, f2, 0.0, 0.4375, f3, 0.125);
             renderStandardBlock(blockfencegate, i, j, k);
-            blockfencegate->setBlockBounds(f3, 0.75f, f11, f7, 0.9375f, f15);
+            setRenderBounds(0.1875, f2, 0.875, 0.4375, f3, 1.0);
+            renderStandardBlock(blockfencegate, i, j, k);
+        }
+        else if (i1 == 0)
+        {
+            setRenderBounds(0.0, f, 0.8125, 0.125, f3, 0.9375);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.875, f, 0.8125, 1.0, f3, 0.9375);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.0, f, 0.5625, 0.125, f1, 0.8125);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.875, f, 0.5625, 1.0, f1, 0.8125);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.0, f2, 0.5625, 0.125, f3, 0.8125);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.875, f2, 0.5625, 1.0, f3, 0.8125);
+            renderStandardBlock(blockfencegate, i, j, k);
+        }
+        else if (i1 == 2)
+        {
+            setRenderBounds(0.0, f, 0.0625, 0.125, f3, 0.1875);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.875, f, 0.0625, 1.0, f3, 0.1875);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.0, f, 0.1875, 0.125, f1, 0.4375);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.875, f, 0.1875, 1.0, f1, 0.4375);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.0, f2, 0.1875, 0.125, f3, 0.4375);
+            renderStandardBlock(blockfencegate, i, j, k);
+            setRenderBounds(0.875, f2, 0.1875, 1.0, f3, 0.4375);
             renderStandardBlock(blockfencegate, i, j, k);
         }
     }
-    else if (i1 == 3)
+    else if (i1 != 3 && i1 != 1)
     {
-        blockfencegate->setBlockBounds(0.8125f, 0.375f, 0.0f, 0.9375f, 0.9375f, 0.125f);
+        setRenderBounds(0.375, f, 0.4375, 0.5, f3, 0.5625);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.8125f, 0.375f, 0.875f, 0.9375f, 0.9375f, 1.0f);
+        setRenderBounds(0.5, f, 0.4375, 0.625, f3, 0.5625);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.5625f, 0.375f, 0.0f, 0.8125f, 0.5625f, 0.125f);
+        setRenderBounds(0.625, f, 0.4375, 0.875, f1, 0.5625);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.5625f, 0.375f, 0.875f, 0.8125f, 0.5625f, 1.0f);
+        setRenderBounds(0.625, f2, 0.4375, 0.875, f3, 0.5625);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.5625f, 0.75f, 0.0f, 0.8125f, 0.9375f, 0.125f);
+        setRenderBounds(0.125, f, 0.4375, 0.375, f1, 0.5625);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.5625f, 0.75f, 0.875f, 0.8125f, 0.9375f, 1.0f);
+        setRenderBounds(0.125, f2, 0.4375, 0.375, f3, 0.5625);
         renderStandardBlock(blockfencegate, i, j, k);
     }
-    else if (i1 == 1)
+    else
     {
-        blockfencegate->setBlockBounds(0.0625f, 0.375f, 0.0f, 0.1875f, 0.9375f, 0.125f);
+        uvRotateTop = 1;
+        setRenderBounds(0.4375, f, 0.375, 0.5625, f3, 0.5);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.0625f, 0.375f, 0.875f, 0.1875f, 0.9375f, 1.0f);
+        setRenderBounds(0.4375, f, 0.5, 0.5625, f3, 0.625);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.1875f, 0.375f, 0.0f, 0.4375f, 0.5625f, 0.125f);
+        setRenderBounds(0.4375, f, 0.625, 0.5625, f1, 0.875);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.1875f, 0.375f, 0.875f, 0.4375f, 0.5625f, 1.0f);
+        setRenderBounds(0.4375, f2, 0.625, 0.5625, f3, 0.875);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.1875f, 0.75f, 0.0f, 0.4375f, 0.9375f, 0.125f);
+        setRenderBounds(0.4375, f, 0.125, 0.5625, f1, 0.375);
         renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.1875f, 0.75f, 0.875f, 0.4375f, 0.9375f, 1.0f);
+        setRenderBounds(0.4375, f2, 0.125, 0.5625, f3, 0.375);
         renderStandardBlock(blockfencegate, i, j, k);
     }
-    else if (i1 == 0)
-    {
-        blockfencegate->setBlockBounds(0.0f, 0.375f, 0.8125f, 0.125f, 0.9375f, 0.9375f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.875f, 0.375f, 0.8125f, 1.0f, 0.9375f, 0.9375f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.0f, 0.375f, 0.5625f, 0.125f, 0.5625f, 0.8125f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.875f, 0.375f, 0.5625f, 1.0f, 0.5625f, 0.8125f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.0f, 0.75f, 0.5625f, 0.125f, 0.9375f, 0.8125f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.875f, 0.75f, 0.5625f, 1.0f, 0.9375f, 0.8125f);
-        renderStandardBlock(blockfencegate, i, j, k);
-    }
-    else if (i1 == 2)
-    {
-        blockfencegate->setBlockBounds(0.0f, 0.375f, 0.0625f, 0.125f, 0.9375f, 0.1875f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.875f, 0.375f, 0.0625f, 1.0f, 0.9375f, 0.1875f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.0f, 0.375f, 0.1875f, 0.125f, 0.5625f, 0.4375f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.875f, 0.375f, 0.1875f, 1.0f, 0.5625f, 0.4375f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.0f, 0.75f, 0.1875f, 0.125f, 0.9375f, 0.4375f);
-        renderStandardBlock(blockfencegate, i, j, k);
-        blockfencegate->setBlockBounds(0.875f, 0.75f, 0.1875f, 1.0f, 0.9375f, 0.4375f);
-        renderStandardBlock(blockfencegate, i, j, k);
-    }
-    blockfencegate->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+    renderAllFaces = false;
+    uvRotateTop = 0;
+    setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     return flag;
 }
 
@@ -4885,13 +5881,17 @@ bool RenderBlocks::renderBlockCauldron(BlockCauldron* blockcauldron, int i, int 
 bool RenderBlocks::renderBlockBrewingStand(BlockBrewingStand* blockbrewingstand, int i, int j, int k)
 {
     blockbrewingstand->setBlockBounds(0.4375f, 0.0f, 0.4375f, 0.5625f, 0.875f, 0.5625f);
+    setRenderBoundsFromBlock(blockbrewingstand);
     renderStandardBlock(blockbrewingstand, i, j, k);
     overrideBlockTexture = 156;
     blockbrewingstand->setBlockBounds(0.5625f, 0.0f, 0.3125f, 0.9375f, 0.125f, 0.6875f);
+    setRenderBoundsFromBlock(blockbrewingstand);
     renderStandardBlock(blockbrewingstand, i, j, k);
     blockbrewingstand->setBlockBounds(0.125f, 0.0f, 0.0625f, 0.5f, 0.125f, 0.4375f);
+    setRenderBoundsFromBlock(blockbrewingstand);
     renderStandardBlock(blockbrewingstand, i, j, k);
     blockbrewingstand->setBlockBounds(0.125f, 0.0f, 0.5625f, 0.5f, 0.125f, 0.9375f);
+    setRenderBoundsFromBlock(blockbrewingstand);
     renderStandardBlock(blockbrewingstand, i, j, k);
     clearOverrideBlockTexture();
     Tessellator& tessellator = Tessellator::instance;
@@ -4967,21 +5967,21 @@ bool RenderBlocks::renderBlockEndPortalFrame(Block* block, int i, int j, int k)
     }
     if (!BlockEndPortalFrame::isEnderEyeInserted(l))
     {
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 0.8125f, 1.0f);
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 0.8125, 1.0);
         renderStandardBlock(block, i, j, k);
-        block->setBlockBoundsForItemRender();
         uvRotateTop = 0;
         return true;
     }
     else
     {
-        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 0.8125f, 1.0f);
+        renderAllFaces = true;
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 0.8125, 1.0);
         renderStandardBlock(block, i, j, k);
         overrideBlockTexture = 174;
-        block->setBlockBounds(0.25f, 0.8125f, 0.25f, 0.75f, 1.0f, 0.75f);
+        setRenderBounds(0.25, 0.8125, 0.25, 0.75, 1.0, 0.75);
         renderStandardBlock(block, i, j, k);
+        renderAllFaces = false;
         clearOverrideBlockTexture();
-        block->setBlockBoundsForItemRender();
         uvRotateTop = 0;
         return true;
     }
@@ -5036,6 +6036,7 @@ bool RenderBlocks::renderBlockDragonEgg(BlockDragonEgg* blockdragonegg, int i, i
         float f2 = 1.0f - static_cast<float>(l + byte0) / 16.0f;
         l += byte0;
         blockdragonegg->setBlockBounds(0.5f - f, f2, 0.5f - f, 0.5f + f, f1, 0.5f + f);
+        setRenderBoundsFromBlock(blockdragonegg);
         renderStandardBlock(blockdragonegg, i, j, k);
     }
 

@@ -2,7 +2,7 @@
 **This project is not affiliated with Minecraft, Mojang AB, or Microsoft.**<br>**THIS IS NOT AN OFFICIAL MINECRAFT PRODUCT, AND IT IS NOT APPROVED OR ASSOCIATED WITH MOJANG OR MICROSOFT**
 
 # Revision11
-![Logo](resource//icon.png) 
+![Logo](resource/icon/icon1.png) 
 
 ## FAQ
 
@@ -73,7 +73,5 @@ Your mom
 
 ## Showcase
 
-![Village](img/village.png)
-![Nehter](img/nether.png)
-![End](img/end.png)
+![Survival](img/survival.png)
 

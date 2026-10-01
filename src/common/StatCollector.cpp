@@ -26,4 +26,9 @@ std::string StatCollector::translateToLocalFormatted(const std::string& s, const
     return localizedName()->translateKeyFormat(s, aobj);
 }
 
+bool StatCollector::canTranslate(const std::string& s)
+{
+    return localizedName()->canTranslateKey(s);
+}
+
 } // namespace RevisionEngine

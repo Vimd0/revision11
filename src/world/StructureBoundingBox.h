@@ -40,7 +40,6 @@ public:
             case 3:
                 return StructureBoundingBox(i + j1, j + i1, k + l, ((i + i2) - 1) + j1, ((j + l1) - 1) + i1, ((k + k1) - 1) + l);
         }
-        return StructureBoundingBox();
     }
 
     StructureBoundingBox(const StructureBoundingBox& structureboundingbox) : minX(structureboundingbox.minX), minY(structureboundingbox.minY), minZ(structureboundingbox.minZ), maxX(structureboundingbox.maxX), maxY(structureboundingbox.maxY), maxZ(structureboundingbox.maxZ)

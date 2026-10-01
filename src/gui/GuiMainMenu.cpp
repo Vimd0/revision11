@@ -28,8 +28,7 @@
 namespace RevisionEngine
 {
 
-std::mt19937 GuiMainMenu::rand(static_cast<unsigned>(
-    std::chrono::system_clock::now().time_since_epoch().count()));
+std::mt19937 GuiMainMenu::rand(static_cast<unsigned>(std::chrono::system_clock::now().time_since_epoch().count()));
 
 GuiMainMenu::GuiMainMenu() : updateCounter(0.0f), splashText("missingno"), multiplayerButton(nullptr), field_35357_f(0), viewportTexture(0)
 {
@@ -68,7 +67,7 @@ bool GuiMainMenu::doesGuiPauseGame()
     return false;
 }
 
-void GuiMainMenu::keyTyped(char, int)
+void GuiMainMenu::keyTyped(const std::string&, int)
 {
 }
 
@@ -106,7 +105,9 @@ void GuiMainMenu::initGui()
     controlList.push_back(new GuiButton(1, width / 2 - 100, i, stringtranslate->translateKey("menu.singleplayer")));
     multiplayerButton = new GuiButton(2, width / 2 - 100, i + 24, stringtranslate->translateKey("menu.multiplayer"));
     controlList.push_back(multiplayerButton);
-    controlList.push_back(new GuiButton(3, width / 2 - 100, i + 48, stringtranslate->translateKey("menu.mods")));
+    // Java 1.5.2 doesn't have the "Texture Packs" (menu.mods) button from
+    // the main menu; texture packs are reachable from Options instead.
+    // Button id 3 is reserved for the realms button in 1.5.2.
     if (mc->hideQuitButton)
     {
         controlList.push_back(new GuiButton(0, width / 2 - 100, i + 72, stringtranslate->translateKey("menu.options")));
@@ -140,10 +141,6 @@ void GuiMainMenu::actionPerformed(GuiButton* guibutton)
     if (guibutton->id == 2)
     {
         mc->displayGuiScreen(new GuiMultiplayer(this));
-    }
-    if (guibutton->id == 3)
-    {
-        mc->displayGuiScreen(new GuiTexturePacks(this));
     }
     if (guibutton->id == 4)
     {
@@ -195,8 +192,7 @@ void GuiMainMenu::func_35355_b(int, int, float f) // panorama
             if (i1 == 4) glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
             if (i1 == 5) glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
 
-            glBindTexture(3553,
-                mc->renderEngine->getTexture("/title/bg/panorama" + std::to_string(i1) + ".png"));
+            mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/title/bg/panorama" + std::to_string(i1) + ".png"));
 
             tessellator.startDrawingQuads();
             tessellator.setColorRGBA_I(0xffffff, 255 / (l + 1));
@@ -227,6 +223,7 @@ void GuiMainMenu::func_35355_b(int, int, float f) // panorama
 void GuiMainMenu::rotateAndBlurSkybox(float)
 {
     glBindTexture(3553, viewportTexture);
+    mc->renderEngine->resetBoundTexture();
     glCopyTexSubImage2D(3553, 0, 0, 0, 0, 0, 256, 256);
     glEnable(3042);
     glBlendFunc(770, 771);
@@ -294,7 +291,7 @@ void GuiMainMenu::drawScreen(int mouseX, int mouseY, float f)
     int c = 274;
     int k = width / 2 - c / 2;
     int logoY = 30;
-    glBindTexture(3553, mc->renderEngine->getTexture("/title/mclogo.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/title/mclogo.png"));
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     if (static_cast<double>(updateCounter) < 0.0001)
     {
@@ -324,7 +321,7 @@ void GuiMainMenu::drawScreen(int mouseX, int mouseY, float f)
     glPopMatrix();
 
     // Version and copyright
-    drawString(fontRenderer, "Minecraft 1.1", 2, height - 10, 0xffffff);
+    drawString(fontRenderer, "Minecraft 1.1 / Revision11 v1.0.0", 2, height - 10, 0xffffff);
     std::string copyright = "Not affiliated with Mojang AB"; // Copyright Mojang AB. Do not distribute!
     drawString(fontRenderer, copyright, width - fontRenderer->getStringWidth(copyright) - 2, height - 10, 0xffffff);
 

@@ -57,6 +57,11 @@ WorldInfo::WorldInfo(RevisionEngine::nbt::NBTTagCompound* nbttagcompound)
     thunderTime = nbttagcompound->getInteger("thunderTime");
     thundering = nbttagcompound->getBoolean("thundering");
     hardcore = nbttagcompound->getBoolean("hardcore");
+    allowCommands = nbttagcompound->getBoolean("allowCommands");
+    if (nbttagcompound->hasKey("GameRules"))
+    {
+        theGameRules.readGameRulesFromNBT(nbttagcompound->getCompoundTag("GameRules"));
+    }
     if (nbttagcompound->hasKey("Player"))
     {
         playerTag = nbttagcompound->getCompoundTag("Player");
@@ -73,6 +78,7 @@ WorldInfo::WorldInfo(const WorldSettings& worldsettings, const std::string& s)
     mapFeaturesEnabled = worldsettings.isMapFeaturesEnabled();
     levelName = s;
     hardcore = worldsettings.getHardcoreEnabled();
+    allowCommands = worldsettings.areCommandsEnabled();
     field_46134_b = worldsettings.func_46107_e();
 }
 
@@ -99,6 +105,7 @@ WorldInfo::WorldInfo(const WorldInfo& worldinfo)
     thunderTime = worldinfo.thunderTime;
     thundering = worldinfo.thundering;
     hardcore = worldinfo.hardcore;
+    allowCommands = worldinfo.allowCommands;
 }
 
 RevisionEngine::nbt::NBTTagCompound* WorldInfo::getNBTTagCompound()
@@ -145,6 +152,8 @@ void WorldInfo::updateTagCompound(RevisionEngine::nbt::NBTTagCompound* nbttagcom
     nbttagcompound->setInteger("thunderTime", thunderTime);
     nbttagcompound->setBoolean("thundering", thundering);
     nbttagcompound->setBoolean("hardcore", hardcore);
+    nbttagcompound->setBoolean("allowCommands", allowCommands);
+    nbttagcompound->setTag("GameRules", theGameRules.writeGameRulesToNBT());
     if (nbttagcompound1 != nullptr)
     {
         nbttagcompound->setCompoundTag("Player", nbttagcompound1);
@@ -298,6 +307,11 @@ int WorldInfo::getGameType() const
     return gameType;
 }
 
+void WorldInfo::setGameType(int i)
+{
+    gameType = i;
+}
+
 bool WorldInfo::isMapFeaturesEnabled() const
 {
     return mapFeaturesEnabled;
@@ -311,6 +325,16 @@ bool WorldInfo::isHardcoreModeEnabled() const
 EnumWorldType WorldInfo::func_46133_t() const
 {
     return field_46134_b;
+}
+
+bool WorldInfo::areCommandsAllowed() const
+{
+    return allowCommands;
+}
+
+void WorldInfo::setCommandsAllowed(bool flag)
+{
+    allowCommands = flag;
 }
 
 } // namespace RevisionEngine

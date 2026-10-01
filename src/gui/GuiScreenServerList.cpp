@@ -9,9 +9,8 @@
 namespace RevisionEngine
 {
 
-GuiScreenServerList::GuiScreenServerList(GuiScreen* parent, ServerNBTStorage* server)
-    : parentScreen(parent), serverTextField(nullptr), serverNBTStorage(server)
-    {
+GuiScreenServerList::GuiScreenServerList(GuiScreen* parent, ServerNBTStorage* server) : parentScreen(parent), serverTextField(nullptr), serverNBTStorage(server)
+{
 }
 
 void GuiScreenServerList::updateScreen()
@@ -53,10 +52,10 @@ void GuiScreenServerList::actionPerformed(GuiButton* guibutton)
     }
 }
 
-void GuiScreenServerList::keyTyped(char c, int keyCode)
+void GuiScreenServerList::keyTyped(const std::string& c, int keyCode)
 {
     serverTextField->textboxKeyTyped(c, keyCode);
-    if (c == '\r')
+    if (c == "\r")
     {
         actionPerformed(controlList[0]);
     }

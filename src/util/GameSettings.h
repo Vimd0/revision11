@@ -23,6 +23,8 @@ public:
     static const char* const GUISCALES[4];
     static const char* const PARTICLES[3];
     static const char* const LIMIT_FRAMERATES[3];
+    static const char* const CHAT_VISIBILITIES[3];
+    static const char* const AMBIENT_OCCLUSIONS[3];
 
     float musicVolume;
     float soundVolume;
@@ -34,7 +36,7 @@ public:
     bool advancedOpengl;
     int limitFramerate;
     bool fancyGraphics;
-    bool ambientOcclusion;
+    int ambientOcclusion;
     bool clouds;
     std::string skin;
     KeyBinding* keyBindForward;
@@ -45,12 +47,13 @@ public:
     KeyBinding* keyBindInventory;
     KeyBinding* keyBindDrop;
     KeyBinding* keyBindChat;
+    KeyBinding* keyBindCommand;
     KeyBinding* keyBindSneak;
     KeyBinding* keyBindAttack;
     KeyBinding* keyBindUseItem;
     KeyBinding* keyBindPlayerList;
     KeyBinding* keyBindPickBlock;
-    std::array<KeyBinding*, 13> keyBindings;
+    std::array<KeyBinding*, 14> keyBindings;
     client::Minecraft* mc;
     std::filesystem::path optionsFile;
     int difficulty;
@@ -68,6 +71,27 @@ public:
     int guiScale;
     int particles;
     std::string language;
+    std::string username;
+
+    // Chat settings (Java 1.5.2 GameSettings)
+    int chatVisibility;
+    bool chatColours;
+    bool chatLinks;
+    bool chatLinksPrompt;
+    float chatOpacity;
+    float chatScale;
+    float chatWidth;
+    float chatHeightUnfocused;
+    float chatHeightFocused;
+    bool snooperEnabled;
+    bool touchscreen;
+    bool serverTextures;
+    bool fullScreen;
+    bool enableVsync;
+    bool showCape;
+
+    // Java 1.5.2 GameSettings.heldItemTooltips: gates the hotbar item name.
+    bool heldItemTooltips;
 
     GameSettings(client::Minecraft* minecraft, const std::filesystem::path& appDir);
     GameSettings();
@@ -88,10 +112,14 @@ public:
     void loadOptions();
     void saveOptions() const;
     bool shouldRenderClouds() const;
+    bool isFullScreen() const { return fullScreen; }
+    void toggleVsync();
 
 private:
     void initDefaults();
     float parseFloat(const std::string& value) const;
+
+    static std::string sanitizeUsername(const std::string& value);
 };
 
 } // namespace RevisionEngine::util

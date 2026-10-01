@@ -30,5 +30,10 @@ bool SlotArmor::isItemValid(ItemStack* itemstack)
     return false;
 }
 
+int SlotArmor::getBackgroundIconIndex()
+{
+    return ItemArmor::func_94602_b(armorType);
+}
+
 } // namespace RevisionEngine
 

@@ -78,7 +78,7 @@ void TexturePackCustom::bindThumbnailTexture(client::Minecraft* minecraft)
     }
     else
     {
-        glBindTexture(3553, minecraft->renderEngine->getTexture("/gui/unknown_pack.png"));
+        minecraft->renderEngine->bindTexture(minecraft->renderEngine->getTexture("/gui/unknown_pack.png"));
     }
 }
 

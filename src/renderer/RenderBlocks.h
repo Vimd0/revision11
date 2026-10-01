@@ -26,6 +26,11 @@ public:
     RenderBlocks();
 
     void clearOverrideBlockTexture();
+    void setOverrideBlockTexture(int i);
+    void setRenderBounds(double d, double d1, double d2, double d3, double d4, double d5);
+    void setRenderBoundsFromBlock(Block* block);
+    void overrideBlockBounds(double d, double d1, double d2, double d3, double d4, double d5);
+    void unlockBlockBounds();
     void renderBlockUsingTexture(Block* block, int i, int j, int k, int l);
     void renderBlockAllFaces(Block* block, int i, int j, int k);
     void renderPistonBaseAllFaces(Block* block, int i, int j, int k);
@@ -38,6 +43,7 @@ public:
     bool renderBlockFluids(Block* block, int i, int j, int k);
     bool renderStandardBlock(Block* block, int i, int j, int k);
     bool renderStandardBlockWithAmbientOcclusion(Block* block, int i, int j, int k, float f, float f1, float f2);
+    bool renderBlockMaximumAmbientOcclusion(Block* block, int i, int j, int k, float f, float f1, float f2);
     bool renderStandardBlockWithColorMultiplier(Block* block, int i, int j, int k, float f, float f1, float f2);
     static bool renderItemIn3d(int i);
     void renderBlockAsItem(Block* block, int i, float f);
@@ -74,7 +80,27 @@ public:
     IBlockAccess* blockAccess;
     static bool fancyGrass;
     bool useInventoryTint;
+    bool glintOverride;
     std::array<bool, 256> catchesLight;
+
+    double renderMinX;
+    double renderMaxX;
+    double renderMinY;
+    double renderMaxY;
+    double renderMinZ;
+    double renderMaxZ;
+    bool lockBlockBounds;
+    bool partialRenderBounds;
+    Block* renderBlock;
+
+    double effMinX() const;
+
+    bool updatePartialRenderBounds();
+    double effMaxX() const;
+    double effMinY() const;
+    double effMaxY() const;
+    double effMinZ() const;
+    double effMaxZ() const;
 
 private:
     bool renderPistonBase(Block* block, int i, int j, int k, bool flag);
@@ -84,6 +110,7 @@ private:
     bool renderPistonExtension(Block* block, int i, int j, int k, bool flag);
     float getFluidHeight(int i, int j, int k, Material* material);
     int getAoBrightness(int i, int j, int k, int l);
+    int mixAoBrightness(int i, int j, int k, int l, double d, double d1, double d2, double d3);
     bool renderBlockBed(Block* block, int i, int j, int k);
     bool renderBlockRepeater(Block* block, int i, int j, int k);
     bool renderBlockCauldron(BlockCauldron* blockcauldron, int i, int j, int k);

@@ -3,6 +3,7 @@
 #include "platform/GL.h"
 #include "block/Block.h"
 #include "entity/EntityLiving.h"
+#include "entity/EntitySnowman.h"
 #include "item/Item.h"
 #include "renderer/ItemRenderer.h"
 #include "item/ItemStack.h"
@@ -35,6 +36,11 @@ void RenderSnowMan::renderEquippedItems(EntityLiving* entityliving, float f)
 {
     (void)f;
     RenderLiving::renderEquippedItems(entityliving, f);
+    EntitySnowman* entitysnowman = dynamic_cast<EntitySnowman*>(entityliving);
+    if (entitysnowman != nullptr && entitysnowman->getSheared())
+    {
+        return;
+    }
     ItemStack itemstack(Block::pumpkin, 1);
     if (itemstack.getItem() != nullptr && itemstack.getItem()->shiftedIndex < 256)
     {
@@ -44,7 +50,7 @@ void RenderSnowMan::renderEquippedItems(EntityLiving* entityliving, float f)
         {
             float f1 = 0.625f;
             glTranslatef(0.0f, -0.34375f, 0.0f);
-            glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
+            glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
             glScalef(f1, -f1, f1);
         }
         renderManager->itemRenderer->renderItem(entityliving, &itemstack, 0);

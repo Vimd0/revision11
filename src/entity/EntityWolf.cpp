@@ -6,6 +6,7 @@
 #include "entity/EntityArrow.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
 #include "entity/EntitySheep.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
@@ -449,14 +450,23 @@ Entity* EntityWolf::findPlayerToAttack()
     {
         return worldObj->getClosestPlayerToEntity(this, 16.0);
     }
-    else
+    // Java 1.1 returns null here.
+    if (isTamed() && getInLove() > 0)
     {
-        return nullptr;
+        return EntityAnimal::findPlayerToAttack();
     }
+    return nullptr;
 }
 
 void EntityWolf::attackEntity(Entity* entity, float f)
 {
+    // Java 1.1 EntityWolf:406 does not chain to EntityAnimal::attackEntity,
+    // so the inLove procreate path in EntityAnimal.cpp never ran.
+    EntityAnimal::attackEntity(entity, f);
+    if (getInLove() > 0)
+    {
+        return;
+    }
     if (f > 2.0f && f < 6.0f && rand->nextInt(10) == 0)
     {
         if (onGround)
@@ -488,7 +498,10 @@ bool EntityWolf::interact(EntityPlayer* entityplayer)
     {
         if (itemstack != nullptr && itemstack->itemID == Item::bone->shiftedIndex && !isAngry())
         {
-            itemstack->stackSize--;
+            if (!entityplayer->capabilities->depleteBuckets)
+            {
+                itemstack->stackSize--;
+            }
             if (itemstack->stackSize <= 0)
             {
                 entityplayer->inventory->setInventorySlotContents(entityplayer->inventory->currentItem, nullptr);
@@ -521,7 +534,10 @@ bool EntityWolf::interact(EntityPlayer* entityplayer)
             ItemFood* itemfood = static_cast<ItemFood*>(Item::itemsList[itemstack->itemID]);
             if (itemfood->getIsWolfsFavoriteMeat() && dataWatcher->getWatchableObjectInt(18) < 20)
             {
-                itemstack->stackSize--;
+                if (!entityplayer->capabilities->depleteBuckets)
+                {
+                    itemstack->stackSize--;
+                }
                 heal(itemfood->getHealAmount());
                 if (itemstack->stackSize <= 0)
                 {
@@ -530,7 +546,7 @@ bool EntityWolf::interact(EntityPlayer* entityplayer)
                 return true;
             }
         }
-        if (wolfNamesEqual(entityplayer->username, getOwnerName()))
+        if (wolfNamesEqual(entityplayer->username, getOwnerName()) && !isWheat(itemstack))
         {
             if (!worldObj->multiplayerWorld)
             {
@@ -542,6 +558,17 @@ bool EntityWolf::interact(EntityPlayer* entityplayer)
         }
     }
     return EntityAnimal::interact(entityplayer);
+}
+
+bool EntityWolf::isWheat(ItemStack* itemstack)
+{
+    // Java 1.1 keeps EntityWolf off EntityAnimal entirely, so a wolf is fed meat and never wheat.
+    if (!isTamed() || itemstack == nullptr)
+    {
+        return false;
+    }
+    ItemFood* itemfood = dynamic_cast<ItemFood*>(Item::itemsList[itemstack->itemID]);
+    return itemfood != nullptr && itemfood->getIsWolfsFavoriteMeat();
 }
 
 void EntityWolf::showHeartsOrSmokeFX(bool flag)
@@ -670,7 +697,15 @@ void EntityWolf::setIsTamed(bool flag)
 EntityAnimal* EntityWolf::spawnBabyAnimal(EntityAnimal* mate)
 {
     (void)mate;
-    return new EntityWolf(worldObj);
+    // Absent in java 1.1
+    EntityWolf* pup = new EntityWolf(worldObj);
+    const std::string owner = getOwnerName();
+    if (!owner.empty())
+    {
+        pup->setOwner(owner);
+        pup->setIsTamed(true);
+    }
+    return pup;
 }
 
 } // namespace RevisionEngine

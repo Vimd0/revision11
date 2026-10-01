@@ -22,6 +22,21 @@ enum class EnumOptions
     GuiScale,
     RenderClouds,
     Particles,
+    ChatVisibility,
+    ChatColor,
+    ChatLinks,
+    ChatOpacity,
+    ChatLinksPrompt,
+    ServerTextures,
+    SnooperEnabled,
+    Touchscreen,
+    FullScreen,
+    Vsync,
+    ShowCape,
+    ChatScale,
+    ChatWidth,
+    ChatHeightFocused,
+    ChatHeightUnfocused,
     Count
 };
 
@@ -63,6 +78,36 @@ inline const char* enumOptionString(EnumOptions option)
             return "options.renderClouds";
         case EnumOptions::Particles:
             return "options.particles";
+        case EnumOptions::ChatVisibility:
+            return "options.chat.visibility";
+        case EnumOptions::ChatColor:
+            return "options.chat.color";
+        case EnumOptions::ChatLinks:
+            return "options.chat.links";
+        case EnumOptions::ChatOpacity:
+            return "options.chat.opacity";
+        case EnumOptions::ChatLinksPrompt:
+            return "options.chat.links.prompt";
+        case EnumOptions::ServerTextures:
+            return "options.serverTextures";
+        case EnumOptions::SnooperEnabled:
+            return "options.snooper";
+        case EnumOptions::Touchscreen:
+            return "options.touchscreen";
+        case EnumOptions::FullScreen:
+            return "options.fullscreen";
+        case EnumOptions::Vsync:
+            return "options.vsync";
+        case EnumOptions::ShowCape:
+            return "options.showCape";
+        case EnumOptions::ChatScale:
+            return "options.chat.scale";
+        case EnumOptions::ChatWidth:
+            return "options.chat.width";
+        case EnumOptions::ChatHeightFocused:
+            return "options.chat.height.focused";
+        case EnumOptions::ChatHeightUnfocused:
+            return "options.chat.height.unfocused";
         case EnumOptions::Count:
             break;
     }
@@ -71,12 +116,12 @@ inline const char* enumOptionString(EnumOptions option)
 
 inline bool isFloatOption(EnumOptions option)
 {
-    return option == EnumOptions::Music || option == EnumOptions::Sound || option == EnumOptions::Sensitivity || option == EnumOptions::Fov || option == EnumOptions::Gamma;
+    return option == EnumOptions::Music || option == EnumOptions::Sound || option == EnumOptions::Sensitivity || option == EnumOptions::Fov || option == EnumOptions::Gamma || option == EnumOptions::ChatOpacity || option == EnumOptions::ChatScale || option == EnumOptions::ChatWidth || option == EnumOptions::ChatHeightFocused || option == EnumOptions::ChatHeightUnfocused;
 }
 
 inline bool isBooleanOption(EnumOptions option)
 {
-    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::AmbientOcclusion || option == EnumOptions::RenderClouds;
+    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::RenderClouds || option == EnumOptions::ChatColor || option == EnumOptions::ChatLinks || option == EnumOptions::ChatLinksPrompt || option == EnumOptions::SnooperEnabled || option == EnumOptions::Touchscreen || option == EnumOptions::ServerTextures || option == EnumOptions::FullScreen || option == EnumOptions::Vsync || option == EnumOptions::ShowCape;
 }
 
 inline EnumOptions enumOptionsFromOrdinal(int ordinal)

@@ -5,6 +5,7 @@
 #include "entity/EntityPlayer.h"
 #include "item/ItemArmor.h"
 #include "item/ItemStack.h"
+#include "item/Item.h"
 #include "block/Material.h"
 #include "entity/PlayerCapabilities.h"
 #include "nbt/NBTTagCompound.h"
@@ -125,7 +126,6 @@ int InventoryPlayer::getFirstEmptyStack()
 
 void InventoryPlayer::setCurrentItem(int i, int j, bool flag, bool flag1)
 {
-    (void)flag1;
     int k = -1;
     if (flag)
     {
@@ -138,6 +138,21 @@ void InventoryPlayer::setCurrentItem(int i, int j, bool flag, bool flag1)
     if (k >= 0 && k < 9)
     {
         currentItem = k;
+        return;
+    }
+    if (flag1 && Item::itemsList[i] != nullptr)
+    {
+        if (k >= 9)
+        {
+            ItemStack* picked = mainInventory[k];
+            mainInventory[k] = mainInventory[currentItem];
+            mainInventory[currentItem] = picked;
+        }
+        else
+        {
+            mainInventory[currentItem] = new ItemStack(i, 1, j);
+        }
+        onInventoryChanged();
     }
 }
 

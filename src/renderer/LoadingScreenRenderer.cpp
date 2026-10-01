@@ -131,7 +131,7 @@ void LoadingScreenRenderer::setLoadingProgress(int i)
 
     Tessellator& tessellator = Tessellator::instance;
     int tex = mc->renderEngine->getTexture("/gui/background.png");
-    glBindTexture(3553, tex);
+    mc->renderEngine->bindTexture(tex);
     float f = 32.0f;
     tessellator.startDrawingQuads();
     tessellator.setColorOpaque_I(0x404040);

@@ -3,6 +3,9 @@
 #include "renderer/FontRenderer.h"
 #include "GuiControls.h"
 #include "GuiLanguage.h"
+#include "ScreenChatOptions.h"
+#include "GuiSnooper.h"
+#include "GuiTexturePacks.h"
 #include "GuiSmallButton.h"
 #include "GuiSlider.h"
 #include "GuiVideoSettings.h"
@@ -18,7 +21,7 @@
 namespace RevisionEngine
 {
 
-static util::EnumOptions relevantOptions[] = {util::EnumOptions::Music, util::EnumOptions::Sound, util::EnumOptions::InvertMouse, util::EnumOptions::Sensitivity, util::EnumOptions::Fov, util::EnumOptions::Difficulty
+static util::EnumOptions relevantOptions[] = {util::EnumOptions::Music, util::EnumOptions::Sound, util::EnumOptions::InvertMouse, util::EnumOptions::Sensitivity, util::EnumOptions::Fov, util::EnumOptions::Difficulty, util::EnumOptions::Touchscreen
 };
 
 GuiOptions::GuiOptions(GuiScreen* parent, util::GameSettings* gamesettings) : parentScreen(parent), screenTitle("Options"), options(gamesettings)
@@ -36,12 +39,7 @@ void GuiOptions::initGui()
         util::EnumOptions enumoptions = relevantOptions[k];
         if (!util::isFloatOption(enumoptions))
         {
-            GuiSmallButton* btn = new GuiSmallButton(
-                static_cast<int>(enumoptions),
-                (width / 2 - 155) + (i % 2) * 160,
-                height / 6 + 24 * (i >> 1),
-                &relevantOptions[k],
-                options->getKeyBinding(enumoptions));
+            GuiSmallButton* btn = new GuiSmallButton(static_cast<int>(enumoptions), (width / 2 - 155) + (i % 2) * 160, height / 6 - 12 + 24 * (i >> 1), &relevantOptions[k], options->getKeyBinding(enumoptions));
             // Disable difficulty button in hardcore mode
             if (enumoptions == util::EnumOptions::Difficulty
                 && mc->theWorld != nullptr
@@ -55,14 +53,17 @@ void GuiOptions::initGui()
         else
         {
             // Float: GuiSlider with drag-to-set value
-            controlList.push_back(new GuiSlider(static_cast<int>(enumoptions), (width / 2 - 155) + (i % 2) * 160, height / 6 + 24 * (i >> 1), &relevantOptions[k], options->getKeyBinding(enumoptions), options->getOptionFloatValue(enumoptions)));
+            controlList.push_back(new GuiSlider(static_cast<int>(enumoptions), (width / 2 - 155) + (i % 2) * 160, height / 6 - 12 + 24 * (i >> 1), &relevantOptions[k], options->getKeyBinding(enumoptions), options->getOptionFloatValue(enumoptions)));
         }
         i++;
     }
 
-    controlList.push_back(new GuiButton(101, width / 2 - 100, (height / 6 + 96) - 6, stringtranslate->translateKey("options.video")));
-    controlList.push_back(new GuiButton(100, width / 2 - 100, (height / 6 + 120) - 6, stringtranslate->translateKey("options.controls")));
-    controlList.push_back(new GuiButton(102, width / 2 - 100, (height / 6 + 144) - 6, stringtranslate->translateKey("options.language")));
+    controlList.push_back(new GuiButton(101, width / 2 - 152, (height / 6 + 96) - 6, 150, 20, stringtranslate->translateKey("options.video")));
+    controlList.push_back(new GuiButton(100, width / 2 + 2, (height / 6 + 96) - 6, 150, 20, stringtranslate->translateKey("options.controls")));
+    controlList.push_back(new GuiButton(102, width / 2 - 152, (height / 6 + 120) - 6, 150, 20, stringtranslate->translateKey("options.language")));
+    controlList.push_back(new GuiButton(103, width / 2 + 2, (height / 6 + 120) - 6, 150, 20, stringtranslate->translateKey("options.multiplayer.title")));
+    controlList.push_back(new GuiButton(105, width / 2 - 152, (height / 6 + 144) - 6, 150, 20, stringtranslate->translateKey("options.texture.pack")));
+    controlList.push_back(new GuiButton(104, width / 2 + 2, (height / 6 + 144) - 6, 150, 20, stringtranslate->translateKey("options.snooper.view")));
     controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + 168, stringtranslate->translateKey("gui.done")));
 }
 
@@ -97,6 +98,24 @@ void GuiOptions::actionPerformed(GuiButton* guibutton)
         mc->gameSettings->saveOptions();
         mc->displayGuiScreen(new GuiLanguage(this, options));
     }
+    if (guibutton->id == 103)
+    {
+        // Chat settings (Java opens ScreenChatOptions from this button)
+        mc->gameSettings->saveOptions();
+        mc->displayGuiScreen(new ScreenChatOptions(this, options));
+    }
+    if (guibutton->id == 105)
+    {
+        // Texture Packs
+        mc->gameSettings->saveOptions();
+        mc->displayGuiScreen(new GuiTexturePacks(this, options));
+    }
+    if (guibutton->id == 104)
+    {
+        // Snooper Settings
+        mc->gameSettings->saveOptions();
+        mc->displayGuiScreen(new GuiSnooper(this, options));
+    }
     if (guibutton->id == 200)
     {
         // Done — save and return to parent screen
@@ -108,7 +127,7 @@ void GuiOptions::actionPerformed(GuiButton* guibutton)
 void GuiOptions::drawScreen(int mouseX, int mouseY, float f)
 {
     drawDefaultBackground();
-    drawCenteredString(fontRenderer, screenTitle, width / 2, 20, 0xffffff);
+    drawCenteredString(fontRenderer, screenTitle, width / 2, 15, 0xffffff);
     GuiScreen::drawScreen(mouseX, mouseY, f);
 }
 

@@ -1,5 +1,6 @@
 #include "block/BlockRedstoneRepeater.h"
 
+#include "block/Block.h"
 #include "entity/EntityLiving.h"
 #include "world/IBlockAccess.h"
 #include "item/Item.h"
@@ -7,6 +8,8 @@
 #include "world/World.h"
 #include "util/MathHelper.h"
 #include "util/Random.h"
+
+#include <algorithm>
 
 namespace RevisionEngine
 {
@@ -145,6 +148,37 @@ void BlockRedstoneRepeater::onNeighborBlockChange(World* world, int i, int j, in
     {
         world->scheduleBlockUpdate(i, j, k, blockID, repeaterState[j1] * 2);
     }
+}
+
+int BlockRedstoneRepeater::getInputSignal(IBlockAccess* iblockaccess, int i, int j, int k, int l) const
+{
+    const int i1 = l & 3;
+    auto signal = [iblockaccess](int x, int y, int z) -> int
+    {
+        const int id = iblockaccess->getBlockId(x, y, z);
+        if (id == Block::redstoneWire->blockID)
+        {
+            return iblockaccess->getBlockMetadata(x, y, z);
+        }
+        if (id == Block::redstoneRepeaterIdle->blockID || id == Block::redstoneRepeaterActive->blockID)
+        {
+            const BlockRedstoneRepeater* repeater = static_cast<const BlockRedstoneRepeater*>(Block::blocksList[static_cast<std::size_t>(id)]);
+            return repeater->isRepeaterPowered ? 15 : 0;
+        }
+        return 0;
+    };
+    switch (i1)
+    {
+        // Java 1.5.2 BlockRedstoneLogic.func_94482_f: facing north/south
+        // (0/2) samples the X axis, facing west/east (1/3) samples Z.
+        case 0:
+        case 2:
+            return std::max(signal(i - 1, j, k), signal(i + 1, j, k));
+        case 1:
+        case 3:
+            return std::max(signal(i, j, k - 1), signal(i, j, k + 1));
+    }
+    return 0;
 }
 
 bool BlockRedstoneRepeater::ignoreTick(World* world, int i, int j, int k, int l)

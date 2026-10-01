@@ -352,13 +352,16 @@ void EntityPlayerSP::onItemPickup(Entity* entity, int /*i*/)
 
 void EntityPlayerSP::sendChatMessage(const std::string& s)
 {
-    // MC 1.1 EntityClientPlayerMP.sendChatMessage() sends a Packet3Chat to
-    // the server, which echoes it back to the sender's chat HUD.
-    // We have no server yet, so the message is echoed locally to keep chat functional.
-    if (mc->ingameGUI != nullptr)
+    // Java 1.5.2 routes every chat line through the server's NetServerHandler:
+    // '/' lines go to the command manager, anything else is broadcast as
+    // "<Name> message". The integrated LAN host plays that server role here.
+    if (!s.empty() && s[0] == '/')
     {
-        mc->ingameGUI->addChatMessage(s);
+        mc->runCommand(s, this);
+        return;
     }
+    const std::string line = "<" + username + "> " + s;
+    mc->broadcastChatMessage(line);
 }
 
 bool EntityPlayerSP::isSneaking()
@@ -401,6 +404,19 @@ void EntityPlayerSP::addChatMessage(const std::string& s)
     if (mc->ingameGUI != nullptr)
     {
         mc->ingameGUI->addChatMessageTranslate(s);
+    }
+}
+
+void EntityPlayerSP::sendPlayerAbilities()
+{
+    if (capabilities == nullptr)
+    {
+        return;
+    }
+    // The client Packet202PlayerAbilities handler drops flight when the player is no longer allowed to fly.
+    if (!capabilities->allowFlying)
+    {
+        capabilities->isFlying = false;
     }
 }
 

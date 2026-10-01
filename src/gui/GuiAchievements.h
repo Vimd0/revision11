@@ -15,7 +15,7 @@ public:
 
     void initGui() override;
     void actionPerformed(GuiButton* guibutton) override;
-    void keyTyped(char c, int i) override;
+    void keyTyped(const std::string& c, int i) override;
     void drawScreen(int i, int j, float f) override;
     void updateScreen() override;
     bool doesGuiPauseGame() override;

@@ -1,8 +1,10 @@
 #pragma once
 
 #include "GuiScreen.h"
+#include "GuiTextField.h"
 
 #include <string>
+#include <vector>
 
 namespace RevisionEngine
 {
@@ -13,31 +15,52 @@ class GuiChat : public GuiScreen
 {
 public:
     GuiChat();
-    ~GuiChat() = default;
+    explicit GuiChat(const std::string& defaultText);
+    ~GuiChat() override;
 
     void initGui() override;
     void onGuiClosed() override;
     void updateScreen() override;
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
-    void keyTyped(char c, int keyCode) override;
+    void keyTyped(const std::string& c, int keyCode) override;
     void mouseClicked(int mouseX, int mouseY, int button) override;
+    void handleMouseInput() override;
+    void confirmClicked(bool flag, int id) override;
 
 private:
-    std::string message;
-    int updateCounter;
+    GuiTextField* inputField;
+
+    bool completing;
+    std::vector<std::string> completionOptions;
+    int completionIndex;
+    std::string lastCandidate;
+
+    std::string defaultInputFieldText;
+
+    int sentHistoryCursor;
+    std::string field_73898_b;
+
+    std::string clickedURI;
+
+    void completePlayerName();
+    std::vector<std::string> gatherPlayerNames() const;
+    void getSentHistory(int amount);
+    void func_73896_a(const std::string& uri);
 
 protected:
     // Used by GuiSleepMP (which extends GuiChat) to read/clear the message.
-    const std::string& getMessage() const { return message; }
+    const std::string& getMessage() const
+    {
+        return inputField->getText();
+    }
     void setMessage(const std::string& s)
     {
-        message = s;
+        inputField->setText(s);
     }
     void clearMessage()
     {
-        message.clear();
+        inputField->setText("");
     }
 };
 
 } // namespace RevisionEngine
-

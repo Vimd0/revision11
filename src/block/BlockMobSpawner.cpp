@@ -2,6 +2,8 @@
 
 #include "block/Material.h"
 #include "tileentity/TileEntityMobSpawner.h"
+#include "util/Random.h"
+#include "world/World.h"
 
 namespace RevisionEngine
 {
@@ -32,6 +34,13 @@ int BlockMobSpawner::quantityDropped(RevisionEngine::util::Random& random)
 bool BlockMobSpawner::isOpaqueCube()
 {
     return false;
+}
+
+void BlockMobSpawner::dropBlockAsItemWithChance(World* world, int i, int j, int k, int l, float f, int i1)
+{
+    Block::dropBlockAsItemWithChance(world, i, j, k, l, f, i1);
+    const int j1 = 15 + world->rand->nextInt(15) + world->rand->nextInt(15);
+    dropXpOnBlockBreak(world, i, j, k, j1);
 }
 
 } // namespace RevisionEngine

@@ -2,10 +2,13 @@
 
 #include "block/Block.h"
 #include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
+#include "entity/PlayerControllerCreative.h"
 #include "item/ItemStack.h"
 #include "common/SoundManager.h"
 #include "renderer/RenderGlobal.h"
 #include "world/World.h"
+#include "world/WorldInfo.h"
 
 #include "client/Minecraft.h"
 
@@ -151,6 +154,17 @@ float PlayerControllerSP::getBlockReachDistance()
 void PlayerControllerSP::onWorldChange(World* world)
 {
     PlayerController::onWorldChange(world);
+    // ItemInWorldManager.initializeGameType (1.5.2): a freshly loaded world
+    // applies its persisted game type to the player's capabilities.
+    // Without this a creative world loads with survival abilities.
+    if (world != nullptr && world->getWorldInfo() != nullptr && mc->thePlayer != nullptr && mc->thePlayer->capabilities != nullptr)
+    {
+        const int gameType = world->getWorldInfo()->getGameType();
+        if (gameType == 1)
+        {
+            PlayerControllerCreative::enableAbilities(mc->thePlayer);
+        }
+    }
 }
 
 EntityPlayer* PlayerControllerSP::createPlayer(World* world)

@@ -16,6 +16,7 @@ public:
     static float sqrt_double(double d);
     static double atan2(double y, double x);
     static int floor_float(float f);
+    static int ceiling_float_int(float f);
     static int func_40346_b(double d);
     static int floor_double(double d);
     static long floor_double_long(double d);
@@ -24,6 +25,7 @@ public:
     static int clamp_int(int i, int j, int k);
     static double abs_max(double d, double d1);
     static int bucketInt(int i, int j);
+    static float wrapAngleTo180_float(float value);
     static bool stringNullOrLengthZero(const char* s);
     static int getRandomIntegerInRange(Random& random, int i, int j);
 };

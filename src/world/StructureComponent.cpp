@@ -203,7 +203,7 @@ int StructureComponent::getMetadataWithOffset(int i, int j)
             }
         }
     }
-    else if (i == Block::stairCompactCobblestone->blockID || i == Block::stairCompactPlanks->blockID || i == Block::stairsNetherBrick->blockID || i == Block::stairsStoneBrickSmooth->blockID)
+    else if (i == Block::stairCompactCobblestone->blockID || i == Block::stairCompactPlanks->blockID || i == Block::stairsNetherBrick->blockID || i == Block::stairsStoneBrickSmooth->blockID || i == Block::stairsWoodSpruce->blockID || i == Block::stairsWoodBirch->blockID)
     {
         if (coordBaseMode == 0)
         {

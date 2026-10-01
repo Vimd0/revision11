@@ -67,7 +67,8 @@ std::vector<SaveFormatComparator*> SaveFormatOld::getSaveList()
                 info->getSizeOnDisk(),
                 info->getGameType(),
                 false,
-                info->isHardcoreModeEnabled()
+                info->isHardcoreModeEnabled(),
+                info->areCommandsAllowed()
             ));
             delete info;
         }
@@ -140,7 +141,7 @@ bool SaveFormatOld::isOldMapFormat(const std::string& s)
     }
     int version = info->getSaveVersion();
     delete info;
-    return version == 0;
+    return version == 19132;
 }
 
 bool SaveFormatOld::convertMapFormat(const std::string&, IProgressUpdate*)

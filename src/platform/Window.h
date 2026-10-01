@@ -43,12 +43,15 @@ public:
     int getMouseDWheel() const { return mouseDWheel; }
     void setRelativeMouse(bool enabled);
 
-    void consumeTextInput(std::string& out);
+    void consumeTextInput(std::vector<std::string>& out);
 
     bool toggleFullscreen();
     bool isFullscreen() const { return fullscreen; }
+    void setWindowedSize(int w, int h);
 
     std::string getClipboardString() const;
+
+    bool setIconFromResource(int iconResourceId);
 
     const SDL_Event& getLastEvent() const { return lastEvent; }
 
@@ -61,6 +64,10 @@ private:
     bool focused;
     bool fullscreen;
     bool mouseCaptured;
+    int windowedWidth;
+    int windowedHeight;
+    void* ownedIcons[3] = { nullptr, nullptr, nullptr };
+
     std::array<bool, 512> keys;
     std::array<bool, 8> mouseButtons;
     int mouseX;
@@ -69,7 +76,7 @@ private:
     int mouseDY;
     int mouseDWheel;
     SDL_Event lastEvent;
-    std::vector<char> textInputBuffer;
+    std::vector<std::string> textInputBuffer;
 };
 
 } // namespace RevisionEngine::platform

@@ -19,7 +19,7 @@ public:
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
 
 protected:
-    void keyTyped(char c, int keyCode) override;
+    void keyTyped(const std::string& c, int keyCode) override;
 
 private:
     std::string message1;

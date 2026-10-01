@@ -43,6 +43,7 @@ class PathFinder;
 class SpawnListEntry;
 class TileEntity;
 class WorldChunkManager;
+class BiomeGenBase;
 class WorldInfo;
 class WorldProvider;
 class WorldSettings;
@@ -98,7 +99,7 @@ public:
     World(World* world, WorldProvider* worldprovider);
     World(ISaveHandler* isavehandler, const std::string& s, WorldSettings* worldsettings);
     World(ISaveHandler* isavehandler, const std::string& s, WorldSettings* worldsettings, WorldProvider* worldprovider);
-    ~World();
+    virtual ~World();
 
     World(const World&) = delete;
     World& operator=(const World&) = delete;
@@ -106,26 +107,32 @@ public:
     WorldChunkManager* getWorldChunkManager() override;
 
     ChunkCoordinates* getEntrancePortalLocation();
-    void setSpawnLocation();
+    virtual void setSpawnLocation();
     int getFirstUncoveredBlock(int i, int j);
     void emptyMethod1();
     void spawnPlayerWithLoadedChunks(EntityPlayer* entityplayer);
     void saveWorld(bool flag, IProgressUpdate* iprogressupdate);
     bool quickSaveWorld(int i);
 
+    void setLevelSaving(bool flag)
+    {
+        canNotSave = flag;
+    }
+
     int getBlockId(int i, int j, int k) override;
     bool isAirBlock(int i, int j, int k) override;
+    bool doesBlockHaveSolidTopSurface(int i, int j, int k);
     bool blockExists(int i, int j, int k);
     bool doChunksNearChunkExist(int i, int j, int k, int l);
     bool checkChunksExist(int i, int j, int k, int l, int i1, int j1);
     Chunk* getChunkFromBlockCoords(int i, int j);
     Chunk* getChunkFromChunkCoords(int i, int j);
-    bool setBlockAndMetadata(int i, int j, int k, int l, int i1);
-    bool setBlock(int i, int j, int k, int l);
+    virtual bool setBlockAndMetadata(int i, int j, int k, int l, int i1);
+    virtual bool setBlock(int i, int j, int k, int l);
     Material* getBlockMaterial(int i, int j, int k) override;
     int getBlockMetadata(int i, int j, int k) override;
     void setBlockMetadataWithNotify(int i, int j, int k, int l);
-    bool setBlockMetadata(int i, int j, int k, int l);
+    virtual bool setBlockMetadata(int i, int j, int k, int l);
     bool setBlockWithNotify(int i, int j, int k, int l);
     bool setBlockAndMetadataWithNotify(int i, int j, int k, int l, int i1);
     void markBlockNeedsUpdate(int i, int j, int k);
@@ -154,8 +161,8 @@ public:
     void playRecord(const std::string& s, int i, int j, int k);
     void spawnParticle(const std::string& s, double d, double d1, double d2, double d3, double d4, double d5);
     bool addWeatherEffect(Entity* entity);
-    bool spawnEntityInWorld(Entity* entity);
-    void setEntityDead(Entity* entity);
+    virtual bool spawnEntityInWorld(Entity* entity);
+    virtual void setEntityDead(Entity* entity);
     void addWorldAccess(IWorldAccess* iworldaccess);
     void removeWorldAccess(IWorldAccess* iworldaccess);
     std::vector<RevisionEngine::util::AxisAlignedBB*>& getCollidingBoundingBoxes(Entity* entity, RevisionEngine::util::AxisAlignedBB* axisalignedbb);
@@ -171,7 +178,7 @@ public:
     int getPrecipitationHeight(int i, int j);
     int getTopSolidOrLiquidBlock(int i, int j);
     float getStarBrightness(float f);
-    void scheduleBlockUpdate(int i, int j, int k, int l, int i1);
+    virtual void scheduleBlockUpdate(int i, int j, int k, int l, int i1);
     void func_41083_e(int i, int j, int k, int l, int i1);
     void updateEntities();
     void addTileEntity(const std::vector<TileEntity*>& collection);
@@ -197,14 +204,14 @@ public:
     void saveWorldIndirectly(IProgressUpdate* iprogressupdate);
     void calculateInitialSkylight();
     void setAllowedMobSpawns(bool flag, bool flag1);
-    void tick();
+    virtual void tick();
     bool func_40471_p(int i, int j, int k);
     bool func_40481_q(int i, int j, int k);
     bool isBlockHydrated(int i, int j, int k, bool flag);
     bool canSnowAt(int i, int j, int k);
     void updateAllLightTypes(int i, int j, int k);
     void updateLightByType(EnumSkyBlock enumskyblock, int i, int j, int k);
-    bool tickUpdates(bool flag);
+    virtual bool tickUpdates(bool flag);
     std::vector<NextTickListEntry*>* func_41081_a(Chunk* chunk, bool flag);
     void randomDisplayUpdates(int i, int j, int k);
     std::vector<Entity*>& getEntitiesWithinAABBExcludingEntity(Entity* entity, RevisionEngine::util::AxisAlignedBB* axisalignedbb);
@@ -246,8 +253,12 @@ public:
     Explosion* newExplosion(Entity* entity, double d, double d1, double d2, float f, bool flag);
     PathEntity* getPathToEntity(Entity* entity, Entity* entity1, float f);
     PathEntity* getEntityPathToXYZ(Entity* entity, int i, int j, int k, float f);
-    void setChunkData(int i, int j, int k, int l, int i1, int j1, std::uint8_t* abyte0);
-    void sendQuittingDisconnectingPacket();
+    virtual void setChunkData(int i, int j, int k, int l, int i1, int j1, std::uint8_t* abyte0);
+    WorldChunkManager* getWorldChunkManager() const;
+    void setBiomeIds(int chunkX, int chunkZ, const std::uint8_t* ids, int count);
+    int getLoadedChunkCount() const;
+    BiomeGenBase* getBiomeCacheBiome(int x, int z) const;
+    virtual void sendQuittingDisconnectingPacket();
     void checkSessionLock();
     void setWorldTime(std::int64_t l);
     std::int64_t getWorldSeed();
@@ -286,11 +297,12 @@ public:
 protected:
     virtual IChunkProvider* getChunkProvider();
     void getInitialSpawnLocation();
+    void createBonusChest();
     void notifyBlockChange(int i, int j, int k, int l);
-    void obtainEntitySkin(Entity* entity);
-    void releaseEntitySkin(Entity* entity);
-    void updateWeather();
-    void updateBlocksAndPlayCaveSounds();
+    virtual void obtainEntitySkin(Entity* entity);
+    virtual void releaseEntitySkin(Entity* entity);
+    virtual void updateWeather();
+    virtual void updateBlocksAndPlayCaveSounds();
     void wakeUpAllPlayers();
 
     int updateLCG;
@@ -302,6 +314,7 @@ protected:
     int lastLightningBolt;
     std::int64_t lockTimestamp;
     int autosavePeriod;
+    bool canNotSave = false;
     std::vector<IWorldAccess*> worldAccesses;
     ISaveHandler* const saveHandler;
     bool spawnHostileMobs;

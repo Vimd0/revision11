@@ -65,7 +65,8 @@ void MapItemRenderer::renderMap(EntityPlayer*, RenderEngine* renderengine, MapDa
     int k = 0;
     Tessellator& tessellator = Tessellator::instance;
     float f = 0.0f;
-    glBindTexture(3553, bufferedImage);
+    renderengine->bindTexture(bufferedImage);
+    renderengine->resetBoundTexture();
     glEnable(3042);
     glBlendFunc(1, 771);
     glDisable(3008);

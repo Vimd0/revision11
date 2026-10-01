@@ -32,6 +32,7 @@ int Entity::nextEntityID = 0;
 Entity::Entity(World* world) : boundingBox(RevisionEngine::util::AxisAlignedBB::getBoundingBox(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)), rand(new RevisionEngine::util::Random()), dataWatcher(new DataWatcher())
 {
     entityId = nextEntityID++;
+    invulnerable = false;
     prevPosX = 0.0;
     prevPosY = 0.0;
     prevPosZ = 0.0;
@@ -871,6 +872,33 @@ bool Entity::attackEntityFrom(DamageSource* damagesource, int i)
     return false;
 }
 
+// Java 1.5.2 Entity.java:2269. Entities that must not be hit with a held
+// item (arrows, dropped items, xp orbs, fx) override this to return false.
+bool Entity::canAttackWithItem()
+{
+    return true;
+}
+
+// Java 1.5.2 Entity.java:2274.
+bool Entity::func_85031_j(Entity* entity)
+{
+    (void)entity;
+    return false;
+}
+
+// Java 1.5.2 Entity.java:2287.
+bool Entity::isEntityInvulnerable() const
+{
+    return invulnerable;
+}
+
+bool Entity::setEntityInvulnerable(bool flag)
+{
+    bool flag1 = invulnerable;
+    invulnerable = flag;
+    return flag1;
+}
+
 bool Entity::canBeCollidedWith()
 {
     return false;
@@ -901,6 +929,14 @@ bool Entity::isInRangeToRenderDist(double d)
     double d1 = boundingBox->getAverageEdgeLength();
     d1 *= 64.0 * renderDistanceWeight;
     return d < d1 * d1;
+}
+
+std::string Entity::getTranslatedEntityName()
+{
+    // Java Entity.getTranslatedEntityName: returns getEntityName(); base
+    // entities have no registered name, so fall back to "generic".
+    const std::string entityString = getEntityString();
+    return entityString.empty() ? "generic" : entityString;
 }
 
 std::string Entity::getEntityTexture()
@@ -935,6 +971,7 @@ void Entity::writeToNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound)
     nbttagcompound->setShort("Fire", static_cast<std::int16_t>(fire));
     nbttagcompound->setShort("Air", static_cast<std::int16_t>(getAir()));
     nbttagcompound->setBoolean("OnGround", onGround);
+    nbttagcompound->setBoolean("Invulnerable", invulnerable);
     writeEntityToNBT(nbttagcompound);
 }
 
@@ -967,6 +1004,7 @@ void Entity::readFromNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound)
     fire = nbttagcompound->getShort("Fire");
     setAir(nbttagcompound->getShort("Air"));
     onGround = nbttagcompound->getBoolean("OnGround");
+    invulnerable = nbttagcompound->getBoolean("Invulnerable");
     setPosition(posX, posY, posZ);
     setRotation(rotationYaw, rotationPitch);
     readEntityFromNBT(nbttagcompound);

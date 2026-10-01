@@ -1,5 +1,9 @@
 #include "common/StringTranslate.h"
 
+#include "common/J_JdomParser.h"
+#include "common/J_JsonNode.h"
+#include "common/J_JsonRootNode.h"
+
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -11,60 +15,6 @@ namespace RevisionEngine
 
 namespace
 {
-
-std::string stripTrailingCarriageReturn(const std::string& line)
-{
-    if (!line.empty() && line[line.size() - 1] == '\r')
-    {
-        return line.substr(0, line.size() - 1);
-    }
-    return line;
-}
-
-std::string trim(const std::string& line)
-{
-    std::size_t begin = 0;
-    while (begin < line.size() && static_cast<unsigned char>(line[begin]) <= 0x20U)
-    {
-        ++begin;
-    }
-    std::size_t end = line.size();
-    while (end > begin && static_cast<unsigned char>(line[end - 1]) <= 0x20U)
-    {
-        --end;
-    }
-    return line.substr(begin, end - begin);
-}
-
-// Mirrors Java "s.split(\"=\")" (trailing empty parts are dropped, interior kept).
-bool splitEquals(const std::string& line, std::string& key, std::string& value)
-{
-    std::size_t equalsCount = 0;
-    for (const char c : line)
-    {
-        if (c == '=')
-        {
-            ++equalsCount;
-        }
-    }
-    if (equalsCount == 0)
-    {
-        return false;
-    }
-    std::size_t trailingRun = 0;
-    for (std::size_t i = line.size(); i > 0 && line[i - 1] == '='; --i)
-    {
-        ++trailingRun;
-    }
-    if (equalsCount + 1 - trailingRun != 2)
-    {
-        return false;
-    }
-    const std::size_t firstEquals = line.find('=');
-    key = line.substr(0, firstEquals);
-    value = line.substr(firstEquals + 1);
-    return true;
-}
 
 bool readTextFile(const std::string& path, std::string& contents)
 {
@@ -87,8 +37,6 @@ std::string getProperty(const std::map<std::string, std::string>& table, const s
     return def;
 }
 
-// Java flags values containing any UTF-16 code unit >= 256, i.e. code point >= U+0100.
-// In UTF-8 every code point >= U+0100 begins with a lead byte >= 0xC4.
 bool hasWideChar(const std::string& value)
 {
     for (const char c : value)
@@ -127,31 +75,45 @@ std::string StringTranslate::resourcePath(const std::string& resource)
     return resourceRoot + "/" + resource;
 }
 
+namespace
+{
+
+void loadJsonStringMap(const std::string& path, std::map<std::string, std::string>& table)
+{
+    std::string contents;
+    if (!readTextFile(path, contents))
+    {
+        throw std::runtime_error("StringTranslate: IOException loading " + path);
+    }
+    J_JdomParser jdomparser;
+    J_JsonRootNode* root = jdomparser.parse(contents);
+    if (root->getType() != EnumJsonNodeType::OBJECT)
+    {
+        throw std::runtime_error("StringTranslate: " + path + " is not a JSON object");
+    }
+    for (const auto& entry : root->getFields())
+    {
+        J_JsonNode* value = entry.second;
+        if (value != nullptr && value->getType() == EnumJsonNodeType::STRING)
+        {
+            table[entry.first] = value->getText();
+        }
+    }
+}
+
+} // namespace
+
 void StringTranslate::func_44021_d()
 {
     std::map<std::string, std::string> treemap;
-    std::string contents;
-    if (!readTextFile(resourcePath("lang/languages.txt"), contents))
+    try
     {
-        std::fprintf(stderr, "StringTranslate: IOException loading /lang/languages.txt\n");
-        return;
+        loadJsonStringMap(resourcePath("lang/languages.json"), treemap);
     }
-    std::size_t pos = 0;
-    while (pos <= contents.size())
+    catch (const std::exception& e)
     {
-        const std::size_t newline = contents.find('\n', pos);
-        const std::string line = stripTrailingCarriageReturn(contents.substr(pos, newline == std::string::npos ? std::string::npos : newline - pos));
-        std::string key;
-        std::string value;
-        if (splitEquals(line, key, value))
-        {
-            treemap[key] = value;
-        }
-        if (newline == std::string::npos)
-        {
-            break;
-        }
-        pos = newline + 1;
+        std::fprintf(stderr, "StringTranslate: IOException loading /lang/languages.json (%s)\n", e.what());
+        return;
     }
     field_44027_c = treemap;
 }
@@ -163,31 +125,12 @@ const std::map<std::string, std::string>& StringTranslate::func_44022_b()
 
 void StringTranslate::func_44025_a(std::map<std::string, std::string>& table, const std::string& lang)
 {
-    const std::string path = resourcePath("lang/" + lang + ".lang");
-    std::string contents;
-    if (!readTextFile(path, contents))
+    const std::string path = resourcePath("lang/" + lang + ".json");
+    std::map<std::string, std::string> loaded;
+    loadJsonStringMap(path, loaded);
+    for (const auto& entry : loaded)
     {
-        throw std::runtime_error("StringTranslate: IOException opening " + path);
-    }
-    std::size_t pos = 0;
-    while (pos <= contents.size())
-    {
-        const std::size_t newline = contents.find('\n', pos);
-        const std::string line = trim(contents.substr(pos, newline == std::string::npos ? std::string::npos : newline - pos));
-        if (!line.empty() && line[0] != '#')
-        {
-            std::string key;
-            std::string value;
-            if (splitEquals(line, key, value))
-            {
-                table[key] = value;
-            }
-        }
-        if (newline == std::string::npos)
-        {
-            break;
-        }
-        pos = newline + 1;
+        table[entry.first] = entry.second;
     }
 }
 
@@ -243,31 +186,25 @@ bool StringTranslate::func_46110_d()
     return field_46111_e;
 }
 
-std::string StringTranslate::translateKey(const std::string& s)
+std::string StringTranslate::formatString(const std::string& format, const std::vector<std::string>& args)
 {
-    return getProperty(translateTable, s, s);
-}
-
-std::string StringTranslate::translateKeyFormat(const std::string& s, const std::vector<std::string>& aobj)
-{
-    const std::string s1 = getProperty(translateTable, s, s);
     std::string result;
-    result.reserve(s1.size());
+    result.reserve(format.size());
     std::size_t nextArgument = 0;
-    for (std::size_t i = 0; i < s1.size(); ++i)
+    for (std::size_t i = 0; i < format.size(); ++i)
     {
-        const char c = s1[i];
+        const char c = format[i];
         if (c != '%')
         {
             result.push_back(c);
             continue;
         }
-        if (i + 1 >= s1.size())
+        if (i + 1 >= format.size())
         {
             result.push_back('%');
             break;
         }
-        char conversion = s1[++i];
+        char conversion = format[++i];
         if (conversion == '%')
         {
             result.push_back('%');
@@ -276,32 +213,215 @@ std::string StringTranslate::translateKeyFormat(const std::string& s, const std:
         std::size_t argumentIndex = 0;
         bool positional = false;
         std::size_t j = i;
-        while (j < s1.size() && s1[j] >= '0' && s1[j] <= '9')
+        while (j < format.size() && format[j] >= '0' && format[j] <= '9')
         {
-            argumentIndex = argumentIndex * 10 + static_cast<std::size_t>(s1[j] - '0');
+            argumentIndex = argumentIndex * 10 + static_cast<std::size_t>(format[j] - '0');
             ++j;
         }
-        if (j < s1.size() && s1[j] == '$')
+        std::size_t width = 0;
+        bool zeroPad = false;
+        if (j < format.size() && format[j] == '$')
         {
+            // Positional form: %N<flags/width><conversion>
             positional = true;
             i = j + 1;
-            if (i >= s1.size())
+            if (i >= format.size())
             {
                 result.push_back('%');
                 break;
             }
-            conversion = s1[i];
+            if (format[i] == '0')
+            {
+                zeroPad = true;
+                ++i;
+            }
+            while (i < format.size() && format[i] >= '0' && format[i] <= '9')
+            {
+                width = width * 10 + static_cast<std::size_t>(format[i] - '0');
+                ++i;
+            }
+            if (i >= format.size())
+            {
+                result.push_back('%');
+                break;
+            }
+            conversion = format[i];
+        }
+        else
+        {
+            // Optional '0' flag and width for the ordinary form (%05d).
+            if (conversion == '0')
+            {
+                zeroPad = true;
+                if (i + 1 >= format.size())
+                {
+                    result.push_back('%');
+                    result.push_back(conversion);
+                    break;
+                }
+                conversion = format[++i];
+            }
+            while (i + 1 < format.size() && format[i] >= '0' && format[i] <= '9')
+            {
+                width = width * 10 + static_cast<std::size_t>(format[i] - '0');
+                ++i;
+                conversion = format[i];
+            }
         }
         if (conversion == 's')
         {
             const std::size_t argIndex = positional ? argumentIndex - 1 : nextArgument++;
-            if (argIndex < aobj.size())
+            std::string value = argIndex < args.size() ? args[argIndex] : std::string();
+            while (value.size() < width)
             {
-                result += aobj[argIndex];
+                value.insert(value.begin(), zeroPad ? '0' : ' ');
+            }
+            result += value;
+        }
+        else if (conversion == 'd' || conversion == 'x' || conversion == 'X' || conversion == 'o')
+        {
+            const std::size_t argIndex = positional ? argumentIndex - 1 : nextArgument++;
+            long long value = 0;
+            if (argIndex < args.size())
+            {
+                try
+                {
+                    std::size_t consumed = 0;
+                    value = std::stoll(args[argIndex], &consumed);
+                    // Java parses numeric format args from boxed integers; a
+                    // non-numeric substitute renders as the raw string.
+                    if (consumed == 0)
+                    {
+                        result += args[argIndex];
+                        continue;
+                    }
+                }
+                catch (const std::exception&)
+                {
+                    result += args[argIndex];
+                    continue;
+                }
+            }
+            char buffer[32];
+            if (conversion == 'd')
+            {
+                std::snprintf(buffer, sizeof(buffer), "%lld", value);
+            }
+            else if (conversion == 'x')
+            {
+                std::snprintf(buffer, sizeof(buffer), "%llx", value);
+            }
+            else if (conversion == 'X')
+            {
+                std::snprintf(buffer, sizeof(buffer), "%llX", value);
+            }
+            else
+            {
+                std::snprintf(buffer, sizeof(buffer), "%llo", value);
+            }
+            std::string number(buffer);
+            while (number.size() < width)
+            {
+                number.insert(number.begin(), zeroPad ? '0' : ' ');
+            }
+            result += number;
+        }
+        else if (conversion == 'f')
+        {
+            const std::size_t argIndex = positional ? argumentIndex - 1 : nextArgument++;
+            double value = 0.0;
+            if (argIndex < args.size())
+            {
+                try
+                {
+                    std::size_t consumed = 0;
+                    value = std::stod(args[argIndex], &consumed);
+                    if (consumed == 0)
+                    {
+                        result += args[argIndex];
+                        continue;
+                    }
+                }
+                catch (const std::exception&)
+                {
+                    result += args[argIndex];
+                    continue;
+                }
+            }
+            int precision = 6;
+            // A leading '.N' precision was already consumed as width digits
+            // above (e.g. %.2f parses as precision=2).
+            if (width > 0)
+            {
+                precision = static_cast<int>(width);
+            }
+            char buffer[64];
+            std::snprintf(buffer, sizeof(buffer), "%.*f", precision, value);
+            result += buffer;
+        }
+        else if (conversion == '.')
+        {
+            // Explicit precision form: %.Nf / %.Ns
+            std::size_t precision = 0;
+            std::size_t k = i + 1;
+            while (k < format.size() && format[k] >= '0' && format[k] <= '9')
+            {
+                precision = precision * 10 + static_cast<std::size_t>(format[k] - '0');
+                ++k;
+            }
+            if (k >= format.size())
+            {
+                result.push_back('%');
+                break;
+            }
+            const char precisionConversion = format[k];
+            i = k;
+            const std::size_t argIndex = positional ? argumentIndex - 1 : nextArgument++;
+            if (precisionConversion == 'f')
+            {
+                double value = 0.0;
+                if (argIndex < args.size())
+                {
+                    try
+                    {
+                        std::size_t consumed = 0;
+                        value = std::stod(args[argIndex], &consumed);
+                        if (consumed == 0)
+                        {
+                            result += args[argIndex];
+                            continue;
+                        }
+                    }
+                    catch (const std::exception&)
+                    {
+                        result += args[argIndex];
+                        continue;
+                    }
+                }
+                char buffer[64];
+                std::snprintf(buffer, sizeof(buffer), "%.*f", static_cast<int>(precision), value);
+                result += buffer;
+            }
+            else if (precisionConversion == 's')
+            {
+                std::string value = argIndex < args.size() ? args[argIndex] : std::string();
+                if (value.size() > precision)
+                {
+                    value = value.substr(0, precision);
+                }
+                result += value;
+            }
+            else
+            {
+                // Unsupported conversion: render literally like Java's missing
+                // argument handling would not, but keeps older keys stable.
+                result.push_back('%');
+                result.push_back(precisionConversion);
             }
         }
         else
         {
+            // Unknown conversion: keep it visible for debugging.
             result.push_back('%');
             result.push_back(conversion);
         }
@@ -309,9 +429,25 @@ std::string StringTranslate::translateKeyFormat(const std::string& s, const std:
     return result;
 }
 
+std::string StringTranslate::translateKey(const std::string& s)
+{
+    return getProperty(translateTable, s, s);
+}
+
+std::string StringTranslate::translateKeyFormat(const std::string& s, const std::vector<std::string>& aobj)
+{
+    const std::string s1 = getProperty(translateTable, s, s);
+    return formatString(s1, aobj);
+}
+
 std::string StringTranslate::translateNamedKey(const std::string& s)
 {
     return getProperty(translateTable, s + ".name", "");
+}
+
+bool StringTranslate::canTranslateKey(const std::string& s)
+{
+    return translateTable.find(s) != translateTable.end();
 }
 
 bool StringTranslate::func_46109_d(const std::string& s)

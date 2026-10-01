@@ -44,6 +44,7 @@ public:
     DamageSource* setFireDamage();
     bool fireDamage() const;
     std::string getDamageType() const;
+    virtual std::string getDeathMessage(EntityLiving* entityLiving);
 
     virtual Entity* getSourceOfDamage();
     virtual Entity* getEntity();

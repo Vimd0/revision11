@@ -1,4 +1,6 @@
 #include "GuiDownloadTerrain.h"
+#include "network/NetClientHandler.h"
+#include "network/Packet0KeepAlive.h"
 #include "renderer/FontRenderer.h"
 #include "common/StringTranslate.h"
 
@@ -9,7 +11,7 @@ GuiDownloadTerrain::GuiDownloadTerrain(NetClientHandler* netHandler) : netHandle
 {
 }
 
-void GuiDownloadTerrain::keyTyped(char, int)
+void GuiDownloadTerrain::keyTyped(const std::string&, int)
 {
 }
 
@@ -21,11 +23,13 @@ void GuiDownloadTerrain::initGui()
 void GuiDownloadTerrain::updateScreen()
 {
     updateCounter++;
-    // deferred: Packet0KeepAlive — networking not implemented yet.
-    // if (updateCounter % 20 == 0) { netHandler->addToSendQueue(new Packet0KeepAlive()); }
+    if (updateCounter % 20 == 0)
+    {
+        netHandler->addToSendQueue(new Packet0KeepAlive());
+    }
     if (netHandler != nullptr)
     {
-        // deferred: netHandler->processReadPackets();
+        netHandler->processReadPackets();
     }
 }
 
@@ -37,8 +41,7 @@ void GuiDownloadTerrain::drawScreen(int mouseX, int mouseY, float partialTicks)
 {
     drawBackground(0);
     StringTranslate* stringtranslate = StringTranslate::getInstance();
-    drawCenteredString(fontRenderer, stringtranslate->translateKey("multiplayer.downloadingTerrain"),
-        width / 2, height / 2 - 50, 0xffffff);
+    drawCenteredString(fontRenderer, stringtranslate->translateKey("multiplayer.downloadingTerrain"), width / 2, height / 2 - 50, 0xffffff);
     GuiScreen::drawScreen(mouseX, mouseY, partialTicks);
 }
 

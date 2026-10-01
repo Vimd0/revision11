@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cmath>
+using RevisionEngine::util::MathHelper;
 
 namespace RevisionEngine::util
 {
@@ -54,6 +55,12 @@ int MathHelper::floor_float(float f)
 {
     const int i = static_cast<int>(f);
     return f >= static_cast<float>(i) ? i : i - 1;
+}
+
+int MathHelper::ceiling_float_int(float f)
+{
+    const int i = static_cast<int>(f);
+    return f > static_cast<float>(i) ? i + 1 : i;
 }
 
 int MathHelper::func_40346_b(double d)
@@ -116,6 +123,16 @@ int MathHelper::bucketInt(int i, int j)
         return -((-i - 1) / j) - 1;
     }
     return i / j;
+}
+
+float MathHelper::wrapAngleTo180_float(float value)
+{
+    value = std::fmod(value + 180.0f, 360.0f);
+    if (value < 0.0f)
+    {
+        value += 360.0f;
+    }
+    return value - 180.0f;
 }
 
 bool MathHelper::stringNullOrLengthZero(const char* s)

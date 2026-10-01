@@ -21,7 +21,12 @@ namespace RevisionEngine
 BlockChest::BlockChest(int i) : BlockContainer(i, Material::wood)
 {
     random = new RevisionEngine::util::Random();
-    blockIndexInTexture = 26;
+    // Java 1.5.2 registers this block's icon as "wood",
+    // because the chest's visible faces come from the tile entity renderer and
+    // /item/chest.png rather than the terrain atlas (b1.8). The only consumer of this
+    // index is the block-destroy particle (EntityDiggingFX asks for side 0), so
+    // it has to be the oak plank tile. Tile 26 is now the emerald block atlas.
+    blockIndexInTexture = 4;
 }
 
 bool BlockChest::isOpaqueCube()
@@ -120,116 +125,6 @@ void BlockChest::onBlockPlacedBy(World* world, int i, int j, int k, EntityLiving
             world->setBlockMetadataWithNotify(i, j, k, byte0);
         }
     }
-}
-
-int BlockChest::getBlockTextureFromSide(int i)
-{
-    if (i == 1)
-    {
-        return blockIndexInTexture - 1;
-    }
-    if (i == 0)
-    {
-        return blockIndexInTexture - 1;
-    }
-    if (i == 3)
-    {
-        return blockIndexInTexture + 1;
-    }
-    else
-    {
-        return blockIndexInTexture;
-    }
-}
-
-int BlockChest::getBlockTexture(IBlockAccess* iblockaccess, int i, int j, int k, int l)
-{
-    if (l == 1)
-    {
-        return blockIndexInTexture - 1;
-    }
-    if (l == 0)
-    {
-        return blockIndexInTexture - 1;
-    }
-    int i1 = iblockaccess->getBlockId(i, j, k - 1);
-    int j1 = iblockaccess->getBlockId(i, j, k + 1);
-    int k1 = iblockaccess->getBlockId(i - 1, j, k);
-    int l1 = iblockaccess->getBlockId(i + 1, j, k);
-    if (i1 == blockID || j1 == blockID)
-    {
-        if (l == 2 || l == 3)
-        {
-            return blockIndexInTexture;
-        }
-        int i2 = 0;
-        if (i1 == blockID)
-        {
-            i2 = -1;
-        }
-        int k2 = iblockaccess->getBlockId(i - 1, j, i1 != blockID ? k + 1 : k - 1);
-        int i3 = iblockaccess->getBlockId(i + 1, j, i1 != blockID ? k + 1 : k - 1);
-        if (l == 4)
-        {
-            i2 = -1 - i2;
-        }
-        int byte1 = 5;
-        if ((Block::opaqueCubeLookup[k1] || Block::opaqueCubeLookup[k2]) && !Block::opaqueCubeLookup[l1] && !Block::opaqueCubeLookup[i3])
-        {
-            byte1 = 5;
-        }
-        if ((Block::opaqueCubeLookup[l1] || Block::opaqueCubeLookup[i3]) && !Block::opaqueCubeLookup[k1] && !Block::opaqueCubeLookup[k2])
-        {
-            byte1 = 4;
-        }
-        return (l != byte1 ? blockIndexInTexture + 32 : blockIndexInTexture + 16) + i2;
-    }
-    if (k1 == blockID || l1 == blockID)
-    {
-        if (l == 4 || l == 5)
-        {
-            return blockIndexInTexture;
-        }
-        int j2 = 0;
-        if (k1 == blockID)
-        {
-            j2 = -1;
-        }
-        int l2 = iblockaccess->getBlockId(k1 != blockID ? i + 1 : i - 1, j, k - 1);
-        int j3 = iblockaccess->getBlockId(k1 != blockID ? i + 1 : i - 1, j, k + 1);
-        if (l == 3)
-        {
-            j2 = -1 - j2;
-        }
-        int byte2 = 3;
-        if ((Block::opaqueCubeLookup[i1] || Block::opaqueCubeLookup[l2]) && !Block::opaqueCubeLookup[j1] && !Block::opaqueCubeLookup[j3])
-        {
-            byte2 = 3;
-        }
-        if ((Block::opaqueCubeLookup[j1] || Block::opaqueCubeLookup[j3]) && !Block::opaqueCubeLookup[i1] && !Block::opaqueCubeLookup[l2])
-        {
-            byte2 = 2;
-        }
-        return (l != byte2 ? blockIndexInTexture + 32 : blockIndexInTexture + 16) + j2;
-    }
-    int byte0 = 3;
-    if (Block::opaqueCubeLookup[i1] && !Block::opaqueCubeLookup[j1])
-    {
-        byte0 = 3;
-    }
-    if (Block::opaqueCubeLookup[j1] && !Block::opaqueCubeLookup[i1])
-    {
-        byte0 = 2;
-    }
-    if (Block::opaqueCubeLookup[k1] && !Block::opaqueCubeLookup[l1])
-    {
-        byte0 = 5;
-    }
-    if (Block::opaqueCubeLookup[l1] && !Block::opaqueCubeLookup[k1])
-    {
-        byte0 = 4;
-    }
-    return l != byte0 ? blockIndexInTexture : blockIndexInTexture + 1;
 }
 
 bool BlockChest::canPlaceBlockAt(World* world, int i, int j, int k)

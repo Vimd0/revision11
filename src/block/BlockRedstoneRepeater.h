@@ -38,6 +38,9 @@ public:
 protected:
     BlockRedstoneRepeater(int i, bool flag);
 
+public:
+    int getInputSignal(IBlockAccess* iblockaccess, int i, int j, int k, int l) const;
+
 private:
     bool ignoreTick(World* world, int i, int j, int k, int l);
 

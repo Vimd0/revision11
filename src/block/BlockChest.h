@@ -24,11 +24,9 @@ public:
     bool isOpaqueCube() override;
     bool renderAsNormalBlock() override;
     int getRenderType() override;
-    int getBlockTextureFromSide(int i) override;
     void onBlockAdded(World* world, int i, int j, int k) override;
     void onBlockPlacedBy(World* world, int i, int j, int k, EntityLiving* entityliving) override;
     void unifyAdjacentChests(World* world, int i, int j, int k);
-    int getBlockTexture(IBlockAccess* iblockaccess, int i, int j, int k, int l) override;
     bool canPlaceBlockAt(World* world, int i, int j, int k) override;
     void onNeighborBlockChange(World* world, int i, int j, int k, int l) override;
     void onBlockRemoval(World* world, int i, int j, int k) override;

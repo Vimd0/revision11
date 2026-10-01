@@ -3,6 +3,7 @@
 #include "enchantment/EnchantmentHelper.h"
 #include "entity/EntityItem.h"
 #include "entity/EntityPlayer.h"
+#include "entity/EntityXPOrb.h"
 #include "stats/StatList.h"
 #include "world/World.h"
 
@@ -14,6 +15,7 @@
 #include "block/BlockBookshelf.h"
 #include "block/BlockBrewingStand.h"
 #include "block/BlockButton.h"
+#include "block/BlockButtonWood.h"
 #include "block/BlockCactus.h"
 #include "block/BlockCake.h"
 #include "block/BlockCauldron.h"
@@ -86,6 +88,8 @@
 #include "block/BlockStationary.h"
 #include "block/BlockStem.h"
 #include "block/BlockStep.h"
+#include "block/BlockWood.h"
+#include "block/BlockWoodSlab.h"
 #include "block/BlockStone.h"
 #include "block/BlockStoneBrick.h"
 #include "block/BlockTallGrass.h"
@@ -183,6 +187,9 @@ Block* Block::blockGold = nullptr;
 Block* Block::blockSteel = nullptr;
 Block* Block::stairDouble = nullptr;
 Block* Block::stairSingle = nullptr;
+Block* Block::woodDoubleSlab = nullptr;
+Block* Block::woodSingleSlab = nullptr;
+Block* Block::woodenButton = nullptr;
 Block* Block::brick = nullptr;
 Block* Block::tnt = nullptr;
 Block* Block::bookShelf = nullptr;
@@ -248,6 +255,8 @@ Block* Block::vine = nullptr;
 Block* Block::fenceGate = nullptr;
 Block* Block::stairsBrick = nullptr;
 Block* Block::stairsStoneBrickSmooth = nullptr;
+Block* Block::stairsWoodSpruce = nullptr;
+Block* Block::stairsWoodBirch = nullptr;
 BlockMycelium* Block::mycelium = nullptr;
 Block* Block::waterlily = nullptr;
 Block* Block::netherBrick = nullptr;
@@ -691,6 +700,21 @@ void Block::dropBlockAsItemWithChance(World* world, int i, int j, int k, int l, 
     }
 }
 
+void Block::dropXpOnBlockBreak(World* world, int i, int j, int k, int l)
+{
+    if (world->multiplayerWorld)
+    {
+        return;
+    }
+
+    while (l > 0)
+    {
+        const int i1 = EntityXPOrb::getXPSplit(l);
+        l -= i1;
+        world->spawnEntityInWorld(new EntityXPOrb(world, i + 0.5, j + 0.5, k + 0.5, i1));
+    }
+}
+
 void Block::dropBlockAsItem_do(World* world, int i, int j, int k, ItemStack* itemstack)
 {
     if (world->multiplayerWorld)
@@ -848,7 +872,7 @@ void Block::initializeBlocks()
     grass = static_cast<BlockGrass*>((new BlockGrass(2))->setHardness(0.6f)->setStepSound(soundGrassFootstep)->setBlockName("grass"));
     dirt = (new BlockDirt(3, 2))->setHardness(0.5f)->setStepSound(soundGravelFootstep)->setBlockName("dirt");
     cobblestone = (new Block(4, 16, Material::rock))->setHardness(2.0f)->setResistance(10.0f)->setStepSound(soundStoneFootstep)->setBlockName("stonebrick");
-    planks = (new Block(5, 4, Material::wood))->setHardness(2.0f)->setResistance(5.0f)->setStepSound(soundWoodFootstep)->setBlockName("wood")->setRequiresSelfNotify();
+    planks = (new BlockWood(5))->setHardness(2.0f)->setResistance(5.0f)->setStepSound(soundWoodFootstep)->setBlockName("wood")->setRequiresSelfNotify();
     sapling = (new BlockSapling(6, 15))->setHardness(0.0f)->setStepSound(soundGrassFootstep)->setBlockName("sapling")->setRequiresSelfNotify();
     bedrock = (new Block(7, 17, Material::rock))->setBlockUnbreakable()->setResistance(6000000.0f)->setStepSound(soundStoneFootstep)->setBlockName("bedrock")->disableStats();
     waterMoving = (new BlockFlowing(8, Material::water))->setHardness(100.0f)->setLightOpacity(3)->setBlockName("water")->disableStats()->setRequiresSelfNotify();
@@ -888,6 +912,8 @@ void Block::initializeBlocks()
     blockSteel = (new BlockOreStorage(42, 22))->setHardness(5.0f)->setResistance(10.0f)->setStepSound(soundMetalFootstep)->setBlockName("blockIron");
     stairDouble = (new BlockStep(43, true))->setHardness(2.0f)->setResistance(10.0f)->setStepSound(soundStoneFootstep)->setBlockName("stoneSlab");
     stairSingle = (new BlockStep(44, false))->setHardness(2.0f)->setResistance(10.0f)->setStepSound(soundStoneFootstep)->setBlockName("stoneSlab");
+    woodDoubleSlab = (new BlockWoodSlab(125, true))->setHardness(2.0f)->setResistance(5.0f)->setStepSound(soundWoodFootstep)->setBlockName("woodSlab");
+    woodSingleSlab = (new BlockWoodSlab(126, false))->setHardness(2.0f)->setResistance(5.0f)->setStepSound(soundWoodFootstep)->setBlockName("woodSlab");
     brick = (new Block(45, 7, Material::rock))->setHardness(2.0f)->setResistance(10.0f)->setStepSound(soundStoneFootstep)->setBlockName("brick");
     tnt = (new BlockTNT(46, 8))->setHardness(0.0f)->setStepSound(soundGrassFootstep)->setBlockName("tnt");
     bookShelf = (new BlockBookshelf(47, 35))->setHardness(1.5f)->setStepSound(soundWoodFootstep)->setBlockName("bookshelf");
@@ -921,6 +947,7 @@ void Block::initializeBlocks()
     torchRedstoneIdle = (new BlockRedstoneTorch(75, 115, false))->setHardness(0.0f)->setStepSound(soundWoodFootstep)->setBlockName("notGate")->setRequiresSelfNotify();
     torchRedstoneActive = (new BlockRedstoneTorch(76, 99, true))->setHardness(0.0f)->setLightValue(0.5f)->setStepSound(soundWoodFootstep)->setBlockName("notGate")->setRequiresSelfNotify();
     button = (new BlockButton(77, stone->blockIndexInTexture))->setHardness(0.5f)->setStepSound(soundStoneFootstep)->setBlockName("button")->setRequiresSelfNotify();
+    woodenButton = (new BlockButtonWood(143))->setHardness(0.5f)->setStepSound(soundWoodFootstep)->setBlockName("button")->setRequiresSelfNotify();
     snow = (new BlockSnow(78, 66))->setHardness(0.1f)->setStepSound(soundClothFootstep)->setBlockName("snow")->setLightOpacity(0);
     ice = (new BlockIce(79, 67))->setHardness(0.5f)->setLightOpacity(3)->setStepSound(soundGlassFootstep)->setBlockName("ice");
     blockSnow = (new BlockSnowBlock(80, 66))->setHardness(0.2f)->setStepSound(soundClothFootstep)->setBlockName("snow");
@@ -940,7 +967,7 @@ void Block::initializeBlocks()
     redstoneRepeaterActive = (new BlockRedstoneRepeater(94, true))->setHardness(0.0f)->setLightValue(0.625f)->setStepSound(soundWoodFootstep)->setBlockName("diode")->disableStats()->setRequiresSelfNotify();
     lockedChest = (new BlockLockedChest(95))->setHardness(0.0f)->setLightValue(1.0f)->setStepSound(soundWoodFootstep)->setBlockName("lockedchest")->setTickOnLoad(true)->setRequiresSelfNotify();
     trapdoor = (new BlockTrapDoor(96, Material::wood))->setHardness(3.0f)->setStepSound(soundWoodFootstep)->setBlockName("trapdoor")->disableStats()->setRequiresSelfNotify();
-    silverfish = (new BlockSilverfish(97))->setHardness(0.75f);
+    silverfish = (new BlockSilverfish(97))->setHardness(0.75f)->setBlockName("monsterStoneEgg");
     stoneBrick = (new BlockStoneBrick(98))->setHardness(1.5f)->setResistance(10.0f)->setStepSound(soundStoneFootstep)->setBlockName("stonebricksmooth");
     mushroomCapBrown = (new BlockMushroomCap(99, Material::wood, 142, 0))->setHardness(0.2f)->setStepSound(soundWoodFootstep)->setBlockName("mushroom")->setRequiresSelfNotify();
     mushroomCapRed = (new BlockMushroomCap(100, Material::wood, 142, 1))->setHardness(0.2f)->setStepSound(soundWoodFootstep)->setBlockName("mushroom")->setRequiresSelfNotify();
@@ -966,12 +993,20 @@ void Block::initializeBlocks()
     endPortalFrame = (new BlockEndPortalFrame(120))->setStepSound(soundGlassFootstep)->setLightValue(0.125f)->setHardness(-1.0f)->setBlockName("endPortalFrame")->setRequiresSelfNotify()->setResistance(6000000.0f);
     whiteStone = (new Block(121, 175, Material::rock))->setHardness(3.0f)->setResistance(15.0f)->setStepSound(soundStoneFootstep)->setBlockName("whiteStone");
     dragonEgg = (new BlockDragonEgg(122, 167))->setHardness(3.0f)->setResistance(15.0f)->setStepSound(soundStoneFootstep)->setLightValue(0.125f)->setBlockName("dragonEgg");
+    stairsWoodSpruce = (new BlockStairs(134, planks, 1))->setBlockName("stairsWoodSpruce")->setRequiresSelfNotify();
+    stairsWoodBirch = (new BlockStairs(135, planks, 2))->setBlockName("stairsWoodBirch")->setRequiresSelfNotify();
 
     // Auxiliary
     Item::itemsList[static_cast<std::size_t>(cloth->blockID)] = (new ItemCloth(cloth->blockID - 256))->setItemName("cloth");
-    Item::itemsList[static_cast<std::size_t>(wood->blockID)] = (new ItemMetadata(wood->blockID - 256, wood))->setItemName("log");
-    Item::itemsList[static_cast<std::size_t>(stoneBrick->blockID)] = (new ItemMetadata(stoneBrick->blockID - 256, stoneBrick))->setItemName("stonebricksmooth");
-    Item::itemsList[static_cast<std::size_t>(stairSingle->blockID)] = (new ItemSlab(stairSingle->blockID - 256))->setItemName("stoneSlab");
+    Item::itemsList[static_cast<std::size_t>(wood->blockID)] = (new ItemMetadata(wood->blockID - 256, wood))->setBlockNames({"oak", "spruce", "birch", "jungle"})->setItemName("log");
+    Item::itemsList[static_cast<std::size_t>(planks->blockID)] = (new ItemMetadata(planks->blockID - 256, planks))->setBlockNames({"oak", "spruce", "birch", "jungle"})->setItemName("wood");
+    Item::itemsList[static_cast<std::size_t>(stoneBrick->blockID)] = (new ItemMetadata(stoneBrick->blockID - 256, stoneBrick))->setBlockNames({"default", "mossy", "cracked", "chiseled"})->setItemName("stonebricksmooth");
+    Item::itemsList[static_cast<std::size_t>(silverfish->blockID)] = (new ItemMetadata(silverfish->blockID - 256, silverfish))->setBlockNames({"stone", "cobble", "brick"})->setItemName("monsterStoneEgg");
+    Item::itemsList[static_cast<std::size_t>(sandStone->blockID)] = (new ItemMetadata(sandStone->blockID - 256, sandStone))->setBlockNames({"default", "chiseled", "smooth"})->setItemName("sandstone");
+    Item::itemsList[static_cast<std::size_t>(stairSingle->blockID)] = (new ItemSlab(stairSingle->blockID - 256, stairSingle, stairDouble, false))->setItemName("stoneSlab");
+    Item::itemsList[static_cast<std::size_t>(stairDouble->blockID)] = (new ItemSlab(stairDouble->blockID - 256, stairSingle, stairDouble, true))->setItemName("stoneSlab");
+    Item::itemsList[static_cast<std::size_t>(woodSingleSlab->blockID)] = (new ItemSlab(woodSingleSlab->blockID - 256, woodSingleSlab, woodDoubleSlab, false))->setItemName("woodSlab");
+    Item::itemsList[static_cast<std::size_t>(woodDoubleSlab->blockID)] = (new ItemSlab(woodDoubleSlab->blockID - 256, woodSingleSlab, woodDoubleSlab, true))->setItemName("woodSlab");
     Item::itemsList[static_cast<std::size_t>(sapling->blockID)] = (new ItemSapling(sapling->blockID - 256))->setItemName("sapling");
     Item::itemsList[static_cast<std::size_t>(leaves->blockID)] = (new ItemLeaves(leaves->blockID - 256))->setItemName("leaves");
     Item::itemsList[static_cast<std::size_t>(vine->blockID)] = new ItemColored(vine->blockID - 256, false);

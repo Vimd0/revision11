@@ -8,6 +8,8 @@
 #include "renderer/FontRenderer.h"
 #include "gui/GuiScreen.h"
 #include "gui/GuiChat.h"
+#include "gui/GuiDisconnected.h"
+#include "gui/GuiMultiplayer.h"
 #include "gui/GuiCrafting.h"
 #include "gui/GuiAchievement.h"
 #include "gui/GuiIngame.h"
@@ -25,6 +27,7 @@
 #include "entity/MovementInputFromOptions.h"
 #include "world/NoSaveHandler.h"
 #include "renderer/OpenGlHelper.h"
+#include "renderer/OpenGlCapsChecker.h"
 #include "entity/PlayerController.h"
 #include "entity/PlayerControllerSP.h"
 #include "renderer/RenderBlocks.h"
@@ -48,13 +51,23 @@
 #include "world/World.h"
 #include "world/WorldSettings.h"
 #include "renderer/WorldRenderer.h"
+#include "server/LanServerManager.h"
+#include "server/ServerConfigurationManager.h"
+#include "world/SaveHandler.h"
+#include "command/CommandBase.h"
+#include "command/ServerCommandManager.h"
+#include "server/NetServerHandler.h"
 #include "world/ISaveFormat.h"
 #include "world/ISaveHandler.h"
 #include "renderer/EffectRenderer.h"
 #include "world/IChunkProvider.h"
 #include "world/ChunkProviderLoadOrGenerate.h"
 #include "world/ChunkCoordinates.h"
+#include "world/WorldInfo.h"
+#include "entity/EntityOtherPlayerMP.h"
 #include "entity/EntityPlayer.h"
+#include "entity/EntityCreature.h"
+#include "entity/EntityList.h"
 #include "world/WorldProvider.h"
 #include "world/Teleporter.h"
 #include "renderer/TextureLavaFX.h"
@@ -92,13 +105,11 @@ namespace RevisionEngine::client
 namespace
 {
 
-// Java: new File(System.getProperty("user.home"), ".minecraft"). On Windows
-// this resolves to %APPDATA%\Revision11 (CSIDL_APPDATA, roaming), keeping
-// game data out of the executable/working directory.
 std::filesystem::path defaultAppDataDir()
 {
     std::filesystem::path base;
     wchar_t appDataPath[MAX_PATH];
+    // Java: new File(System.getProperty("user.home"), ".minecraft")
     if (SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, appDataPath) == S_OK)
     {
         base = appDataPath;
@@ -191,19 +202,19 @@ int lwjglKeyFromSdlScancode(int scancode)
     case 67: return 68;  // F10
     case 68: return 87;  // F11
     case 69: return 88;  // F12
-    case 70: return 199; // PRINTSCREEN
+    case 70: return 183; // PRINTSCREEN
     case 71: return 70;  // SCROLLLOCK
     case 72: return 69;  // PAUSE
-    case 73: return 199; // INSERT
-    case 74: return 211; // HOME
+    case 73: return 210; // INSERT
+    case 74: return 199; // HOME
     case 75: return 201; // PAGEUP
-    case 76: return 71;  // DELETE
+    case 76: return 211; // DELETE
     case 77: return 207; // END
     case 78: return 209; // PAGEDOWN
-    case 79: return 79;  // RIGHT
-    case 80: return 80;  // LEFT
-    case 81: return 81;  // DOWN
-    case 82: return 208; // UP
+    case 79: return 205; // RIGHT
+    case 80: return 203; // LEFT
+    case 81: return 208; // DOWN
+    case 82: return 200; // UP
     case 224: return 29; // LCTRL
     case 225: return 42; // LSHIFT
     case 226: return 56; // LALT
@@ -231,15 +242,57 @@ int sdlScancodeFromLwjglKey(int lwjglKeyCode)
 
 Minecraft* Minecraft::theMinecraft = nullptr;
 
-Minecraft::Minecraft() : running_(false), width(0), height(0), gameSettings(nullptr), texturePackList(nullptr), renderEngine(nullptr), fontRenderer(nullptr), theWorld(nullptr), thePlayer(nullptr), renderViewEntity(nullptr), renderGlobal(nullptr), effectRenderer(nullptr), playerController(nullptr), statFileWriter(nullptr), session(nullptr), mouseHelper(nullptr), objectMouseOver(nullptr), displayWidth(0), displayHeight(0), inGameHasFocus(false), skipRenderWorld(false), currentScreen(nullptr), guiParticles(nullptr), loadingScreen(nullptr), ingameGUI(nullptr), guiAchievement(nullptr), sndManager(nullptr), hideQuitButton(false), isGamePaused(false), isTakingScreenshot(false), frameTimes{}, tickTimes{}, numRecordedFrameTimes(0), prevFrameTime(-1), lastTickNanos(0), debugProfilerName("root"), debug(""), fpsCounter(0), debugUpdateTime(0), saveLoader(nullptr), saveHandler(nullptr), prevKeys{}, prevMouseButtons{}, window(std::make_unique<platform::Window>())
+Minecraft::Minecraft() : running_(false), width(0), height(0), gameSettings(nullptr), texturePackList(nullptr), renderEngine(nullptr), fontRenderer(nullptr), theWorld(nullptr), thePlayer(nullptr), renderViewEntity(nullptr), renderGlobal(nullptr), effectRenderer(nullptr), playerController(nullptr), statFileWriter(nullptr), session(nullptr), mouseHelper(nullptr), objectMouseOver(nullptr), displayWidth(0), displayHeight(0), inGameHasFocus(false), skipRenderWorld(false), currentScreen(nullptr), guiParticles(nullptr), loadingScreen(nullptr), glCapabilities(nullptr), ingameGUI(nullptr), guiAchievement(nullptr), sndManager(nullptr), hideQuitButton(false), isGamePaused(false), isTakingScreenshot(false), frameTimes{}, tickTimes{}, numRecordedFrameTimes(0), prevFrameTime(-1), lastTickNanos(0), debugProfilerName("root"), enableProfiling(false), debug(""), fpsCounter(0), debugUpdateTime(0), saveLoader(nullptr), saveHandler(nullptr), prevKeys{}, prevMouseButtons{}, window(std::make_unique<platform::Window>())
 {
     theMinecraft = this;
+    commandManager = std::make_unique<ServerCommandManager>();
+    ServerCommandManager::setInstance(commandManager.get());
+    CommandBase::setPlayerResolver([this](const std::string& username)
+        {
+            return findPlayerByName(username);
+        });
+    // Java ServerCommandManager.notifyAdmins: relay feedback to every other
+    // commands-allowed player as a gray italic [sender: message] line, and
+    // log it for the host console. flags&1 (CommandGameMode) suppresses the
+    // sender's own echo, handled in CommandBase.
+    CommandBase::setAdminNotifier([this](ICommandSender* isender, const std::string& message, int flags)
+        {
+            (void)flags;
+            const std::string senderName = isender != nullptr ? isender->getCommandSenderName() : "";
+            // EnumChatFormatting.GRAY + ITALIC = §7§o.
+            const std::string formatted = std::string("\247\067\247o[") + senderName + ": " + message + "]";
+            if (mcLanServer != nullptr && mcLanServer->isRunning())
+            {
+                mcLanServer->forEachOtherHandler(nullptr, [this, &isender, &formatted](NetServerHandler* handler)
+                    {
+                        if (handler != nullptr && handler != dynamic_cast<NetServerHandler*>(isender) &&
+                            handler->getPlayerEntity() != nullptr &&
+                            (serverConfigManager == nullptr || serverConfigManager->areCommandsAllowed(handler->getPlayerEntity()->username)))
+                        {
+                            handler->sendChatToPlayer(formatted);
+                        }
+                    });
+                if (isender != dynamic_cast<ICommandSender*>(mcLanServer->getHostPlayer()) && mcLanServer->getHostPlayer() != nullptr &&
+                    (serverConfigManager == nullptr || serverConfigManager->areCommandsAllowed(mcLanServer->getHostPlayer()->username)))
+                {
+                    mcLanServer->printToHostChat(formatted);
+                }
+            }
+            else if (thePlayer != nullptr && isender != dynamic_cast<ICommandSender*>(thePlayer))
+            {
+                thePlayer->addChatMessage(formatted);
+            }
+        });
 }
 
 Minecraft::~Minecraft()
 {
     theMinecraft = nullptr;
     stop();
+    CommandBase::setPlayerResolver({});
+    CommandBase::setAdminNotifier({});
+    ServerCommandManager::setInstance(nullptr);
+    commandManager.reset();
 }
 
 bool Minecraft::isGuiEnabled()
@@ -254,7 +307,7 @@ bool Minecraft::isFancyGraphicsEnabled()
 
 bool Minecraft::isAmbientOcclusionEnabled()
 {
-    return theMinecraft != nullptr && theMinecraft->gameSettings->ambientOcclusion;
+    return theMinecraft != nullptr && theMinecraft->gameSettings->ambientOcclusion != 0;
 }
 
 bool Minecraft::isDebugInfoEnabled()
@@ -288,6 +341,7 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
         gameSettings = new util::GameSettings(this, appDir);
         texturePackList = new RevisionEngine::TexturePackList(this, appDir);
         renderEngine = new RevisionEngine::RenderEngine(texturePackList, gameSettings);
+        loadScreen();
         fontRenderer = new RevisionEngine::FontRenderer(gameSettings, "/font/default.png", renderEngine, false);
         standardGalacticFontRenderer = new RevisionEngine::FontRenderer(gameSettings, "/font/alternate.png", renderEngine, false);
         if (!gameSettings->language.empty())
@@ -299,6 +353,14 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
         util::ColorizerWater::setWaterBiomeColorizer(renderEngine->getTextureContents("/misc/watercolor.png"));
         util::ColorizerGrass::setGrassBiomeColorizer(renderEngine->getTextureContents("/misc/grasscolor.png"));
         util::ColorizerFoliage::getFoilageBiomeColorizer(renderEngine->getTextureContents("/misc/foliagecolor.png"));
+        loadScreen();
+        // Java startGame: after GameSettings load, fullscreen is honored and
+        // vsync is applied before the first frame.
+        if (gameSettings->isFullScreen() && !window->isFullscreen())
+        {
+            toggleFullscreen();
+        }
+        gameSettings->toggleVsync();
     }
     catch (const std::exception& e)
     {
@@ -320,6 +382,7 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
     // render stack assumes (textures, depth/alpha tests, face culling).
     const std::filesystem::path savesDir = defaultAppDataDir() / "saves";
     saveLoader = new RevisionEngine::SaveConverterMcRegion(savesDir);
+    checkGLError("Pre startup");
     glEnable(3553);
     glShadeModel(7425);
     glClearDepth(1.0);
@@ -332,7 +395,8 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
     glLoadIdentity();
     glMatrixMode(5888);
     glLoadIdentity();
-
+    checkGLError("Startup");
+    glCapabilities = new RevisionEngine::OpenGlCapsChecker();
     // already handled above): EntityRenderer + RenderManager.itemRenderer,
     // Session/StatFileWriter, MouseHelper, RenderGlobal. The world is NOT
     // created here — the player starts at the main menu and creates a world
@@ -343,11 +407,11 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
     guiParticles = new RevisionEngine::GuiParticle(this);
     ingameGUI = new RevisionEngine::GuiIngame(this);
     guiAchievement = new RevisionEngine::GuiAchievement(this);
-    // Session before startGame() runs: `new Session("Player" +
-    // System.currentTimeMillis() % 1000L, "")`. StatsSyncher reads the
-    // username (via StatFileWriter), so the session must exist before it.
-    const std::int64_t nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-    session = new RevisionEngine::Session("Player" + std::to_string(nowMs % 1000), "");
+    // Session before startGame() runs. There is no account system, so the name
+    // is whatever `username` says in options.txt ("Steve" by default). It is
+    // used for the in-game name, the stats file (via StatFileWriter), the chat
+    // tag and the multiplayer handshake, so the session must exist before the player is created.
+    session = new RevisionEngine::Session(gameSettings->username, "");
     statFileWriter = new RevisionEngine::StatFileWriter(session, defaultAppDataDir().string());
     // new StatStringFormatKeyInv(this))`. Func_27374_a() has already run (via
     // StatList::initStats at Item init), so openInventory is populated.
@@ -372,11 +436,73 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
     renderEngine->registerTextureFX(new RevisionEngine::TextureFlamesFX(0));
     renderEngine->registerTextureFX(new RevisionEngine::TextureFlamesFX(1));
 
+    checkGLError("Post startup");
+
     // Show the main menu on startup.
     displayGuiScreen(new RevisionEngine::GuiMainMenu());
 
     running_ = true;
     return true;
+}
+
+void Minecraft::scaledTessellator(int i, int j, int k, int l, int i1, int j1)
+{
+    const float f = 0.00390625F;
+    const float f1 = 0.00390625F;
+    RevisionEngine::Tessellator& tessellator = RevisionEngine::Tessellator::instance;
+    tessellator.startDrawingQuads();
+    tessellator.addVertexWithUV(i + 0.0, j + j1, 0.0, static_cast<float>(k) * f, static_cast<float>(l + j1) * f1);
+    tessellator.addVertexWithUV(i + i1, j + j1, 0.0, static_cast<float>(k + i1) * f, static_cast<float>(l + j1) * f1);
+    tessellator.addVertexWithUV(i + i1, j + 0.0, 0.0, static_cast<float>(k + i1) * f, static_cast<float>(l) * f1);
+    tessellator.addVertexWithUV(i + 0.0, j + 0.0, 0.0, static_cast<float>(k) * f, static_cast<float>(l) * f1);
+    tessellator.draw();
+}
+
+void Minecraft::loadScreen()
+{
+    RevisionEngine::ScaledResolution scaledresolution(*gameSettings, displayWidth, displayHeight);
+    glClear(16640);
+    glMatrixMode(5889);
+    glLoadIdentity();
+    glOrtho(0.0, scaledresolution.scaledWidthD, scaledresolution.scaledHeightD, 0.0, 1000.0, 3000.0);
+    glMatrixMode(5888);
+    glLoadIdentity();
+    glTranslatef(0.0F, 0.0F, -2000.0F);
+    glViewport(0, 0, displayWidth, displayHeight);
+    glClearColor(0.0F, 0.0F, 0.0F, 0.0F);
+    RevisionEngine::Tessellator& tessellator = RevisionEngine::Tessellator::instance;
+    glDisable(2896);
+    glEnable(3553);
+    glDisable(2912);
+    glBindTexture(3553, renderEngine->getTexture("/title/mojang.png"));
+    tessellator.startDrawingQuads();
+    tessellator.setColorOpaque_I(0xffffff);
+    tessellator.addVertexWithUV(0.0, displayHeight, 0.0, 0.0, 0.0);
+    tessellator.addVertexWithUV(displayWidth, displayHeight, 0.0, 0.0, 0.0);
+    tessellator.addVertexWithUV(displayWidth, 0.0, 0.0, 0.0, 0.0);
+    tessellator.addVertexWithUV(0.0, 0.0, 0.0, 0.0, 0.0);
+    tessellator.draw();
+    const int c = 256;
+    const int c1 = 256;
+    glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+    tessellator.setColorOpaque_I(0xffffff);
+    scaledTessellator((scaledresolution.getScaledWidth() - c) / 2, (scaledresolution.getScaledHeight() - c1) / 2, 0, 0, c, c1);
+    glDisable(2896);
+    glDisable(2912);
+    glEnable(3008);
+    glAlphaFunc(516, 0.1F);
+    window->swapBuffers();
+}
+
+void Minecraft::checkGLError(const char* label)
+{
+    const GLBuint error = glGetError();
+    if (error != 0)
+    {
+        std::fprintf(stderr, "########## GL ERROR ##########\n");
+        std::fprintf(stderr, "@ %s\n", label);
+        std::fprintf(stderr, "%u: unknown error\n", error);
+    }
 }
 
 void Minecraft::displayInGameMenu()
@@ -408,9 +534,75 @@ void Minecraft::changeWorld1(RevisionEngine::World* world)
 
 bool Minecraft::lineIsCommand(const std::string& s)
 {
-    (void)s;
-    // Always returns false in singleplayer (server commands only)
-    return false;
+    // A chat line is a command when it starts with '/'.
+    const auto first = s.find_first_not_of(" \t\r\n");
+    return first != std::string::npos && s[first] == '/';
+}
+
+void Minecraft::runCommand(const std::string& line, RevisionEngine::ICommandSender* sender)
+{
+    if (commandManager == nullptr || theMinecraft == nullptr)
+    {
+        return;
+    }
+    RevisionEngine::ICommandSender* resolved = sender;
+    if (resolved == nullptr && thePlayer != nullptr)
+    {
+        resolved = dynamic_cast<RevisionEngine::ICommandSender*>(thePlayer);
+    }
+    if (resolved != nullptr)
+    {
+        commandManager->executeCommand(resolved, line);
+    }
+}
+
+bool Minecraft::isCtrlKeyDown()
+{
+    // Java Keyboard.areKeyDown / GuiScreen.isCtrlKeyDown: either ctrl key.
+    return window->isKeyPressed(224) || window->isKeyPressed(228) || window->isKeyPressed(29) || window->isKeyPressed(157);
+}
+
+bool Minecraft::isShiftKeyDown()
+{
+    return window->isKeyPressed(225) || window->isKeyPressed(229) || window->isKeyPressed(42) || window->isKeyPressed(54);
+}
+
+void Minecraft::broadcastChatMessage(const std::string& message)
+{
+    if (ingameGUI != nullptr)
+    {
+        ingameGUI->addChatMessage(message);
+    }
+    if (mcLanServer != nullptr && mcLanServer->isRunning())
+    {
+        mcLanServer->broadcastChat(message);
+    }
+}
+
+RevisionEngine::EntityPlayer* Minecraft::findPlayerByName(const std::string& username)
+{
+    if (thePlayer != nullptr && thePlayer->username == username)
+    {
+        return thePlayer;
+    }
+    if (mcLanServer != nullptr && mcLanServer->isRunning())
+    {
+        RevisionEngine::EntityPlayer* found = nullptr;
+        RevisionEngine::EntityOtherPlayerMP* otherPlayer = nullptr;
+        mcLanServer->forEachHandler([&found, &otherPlayer, &username](RevisionEngine::NetServerHandler* handler)
+            {
+                if (found == nullptr && handler->isInWorld() && handler->getUsername() == username)
+                {
+                    otherPlayer = handler->getPlayerEntity();
+                    found = otherPlayer;
+                }
+            });
+        if (found != nullptr)
+        {
+            return found;
+        }
+    }
+    return nullptr;
 }
 
 std::string Minecraft::debugInfoRenders()
@@ -570,6 +762,12 @@ void Minecraft::changeWorld(RevisionEngine::World* world, const std::string& mes
         if (saveLoader != nullptr)
         {
             saveLoader->flushCache();
+        }
+        // Stop hosting BEFORE freeing the world: remote clients reference it.
+        if (mcLanServer != nullptr)
+        {
+            mcLanServer->terminate();
+            mcLanServer.reset();
         }
         // Detach RenderGlobal from the old World BEFORE freeing it: worldObj
         // still points at oldWorld until changeWorld runs, and its
@@ -857,6 +1055,11 @@ void Minecraft::stop()
     {
         mouseHelper->ungrabMouseCursor();
     }
+    if (mcLanServer != nullptr)
+    {
+        mcLanServer->terminate();
+        mcLanServer.reset();
+    }
     delete renderGlobal;
     delete theWorld;
     delete thePlayer;
@@ -876,6 +1079,7 @@ void Minecraft::stop()
     delete guiAchievement;
     delete sndManager;
     delete loadingScreen;
+    delete glCapabilities;
     delete ingameGUI;
     delete currentScreen;
     currentScreen = nullptr;
@@ -944,9 +1148,15 @@ void Minecraft::setIngameNotInFocus()
 
 void Minecraft::toggleFullscreen()
 {
+    // Remember the windowed size so leaving fullscreen restores it.
+    if (!window->isFullscreen())
+    {
+        window->setWindowedSize(displayWidth, displayHeight);
+    }
     window->toggleFullscreen();
     displayWidth = window->getWidth();
     displayHeight = window->getHeight();
+    gameSettings->toggleVsync();
     if (displayWidth <= 0)
     {
         displayWidth = 1;
@@ -959,6 +1169,16 @@ void Minecraft::toggleFullscreen()
     {
         resize(displayWidth, displayHeight);
     }
+}
+
+bool Minecraft::isFullScreen() const
+{
+    return window->isFullscreen();
+}
+
+void Minecraft::setVsyncEnabled(bool enabled)
+{
+    SDL_GL_SetSwapInterval(enabled ? 1 : 0);
 }
 
 void Minecraft::resize(int w, int h)
@@ -1020,8 +1240,14 @@ void Minecraft::pollMouseAndKeyboard()
             int my = rawMy * scaledresolution.getScaledHeight() / displayHeight;
             if (pressed)
             {
+                // Java GuiScreen.handleMouseInput: in touchscreen mode the
+                // first press (and release) is swallowed as a position probe.
                 if (currentScreen != nullptr)
                 {
+                    if (gameSettings->touchscreen && currentScreen->touchscreenClickCount++ > 0)
+                    {
+                        continue;
+                    }
                     currentScreen->mouseClicked(mx, my, lwjglButton);
                 }
             }
@@ -1029,6 +1255,10 @@ void Minecraft::pollMouseAndKeyboard()
             {
                 if (currentScreen != nullptr)
                 {
+                    if (gameSettings->touchscreen && --currentScreen->touchscreenClickCount > 0)
+                    {
+                        continue;
+                    }
                     currentScreen->mouseMovedOrUp(mx, my, lwjglButton);
                 }
             }
@@ -1056,7 +1286,7 @@ void Minecraft::pollMouseAndKeyboard()
     const std::int64_t repeatNowMs = nowMillis();
     const std::int64_t kKeyRepeatDelayMs = 250;
     const std::int64_t kKeyRepeatIntervalMs = 33;
-    std::string pendingText;
+    std::vector<std::string> pendingText;
     if (screenOpen)
     {
         window->consumeTextInput(pendingText);
@@ -1088,22 +1318,19 @@ void Minecraft::pollMouseAndKeyboard()
         {
             // Release: disarm any armed repeat state for this key.
             keyRepeatPressMs[scancode] = 0;
-            keyRepeatChar[scancode] = '\0';
+            keyRepeatChar[scancode].clear();
             continue;
         }
         // Always forward keyboard events to the screen / handle game keys
-        char typedChar = '\0';
+        std::string typedText;
         if (screenOpen && textIdx < pendingText.size())
         {
-            typedChar = pendingText[textIdx++];
+            typedText = pendingText[textIdx++];
         }
-        handleKeyboardInput(lwjglKeyCode, typedChar);
-        if (screenOpen)
-        {
-            keyRepeatPressMs[scancode] = repeatNowMs;
-            keyRepeatLastEmitMs[scancode] = repeatNowMs;
-            keyRepeatChar[scancode] = typedChar;
-        }
+        handleKeyboardInput(lwjglKeyCode, typedText);
+        keyRepeatPressMs[scancode] = repeatNowMs;
+        keyRepeatLastEmitMs[scancode] = repeatNowMs;
+        keyRepeatChar[scancode] = typedText;
     }
     // Held-key repeat pass (screens only): re-fire keyTyped on a delay.
     if (screenOpen)
@@ -1126,14 +1353,48 @@ void Minecraft::pollMouseAndKeyboard()
             {
                 continue;
             }
+            // Non-repeatable keys: Enter/Esc confirm or close screens; their
+            // repeats must not re-fire (Java relies on OS key repeat only).
+            if (lwjglKeyCode == 28 || lwjglKeyCode == 1)
+            {
+                continue;
+            }
             handleKeyboardInput(lwjglKeyCode, keyRepeatChar[scancode]);
+        }
+    }
+    if (!screenOpen)
+    {
+        for (int scancode = 0; scancode < 256; scancode++)
+        {
+            const std::int64_t pressMs = keyRepeatPressMs[scancode];
+            if (pressMs == 0 || !window->isKeyPressed(scancode))
+            {
+                continue;
+            }
+            if (repeatNowMs - pressMs < kKeyRepeatDelayMs ||
+                repeatNowMs - keyRepeatLastEmitMs[scancode] < kKeyRepeatIntervalMs)
+            {
+                continue;
+            }
+            keyRepeatLastEmitMs[scancode] = repeatNowMs;
+            const int lwjglKeyCode = lwjglKeyFromSdlScancode(scancode);
+            if (lwjglKeyCode < 0)
+            {
+                continue;
+            }
+            if (lwjglKeyCode == gameSettings->keyBindAttack->keyCode ||
+                lwjglKeyCode == gameSettings->keyBindUseItem->keyCode)
+            {
+                continue;
+            }
+            util::KeyBinding::onTick(lwjglKeyCode);
         }
     }
     prevKeys = window->getKeySnapshot();
     prevMouseButtons = window->getButtonSnapshot();
 }
 
-void Minecraft::handleKeyboardInput(int lwjglKeyCode, char typedChar)
+void Minecraft::handleKeyboardInput(int lwjglKeyCode, const std::string& typedText)
 {
     if (lwjglKeyCode == 87)
     {
@@ -1142,7 +1403,7 @@ void Minecraft::handleKeyboardInput(int lwjglKeyCode, char typedChar)
     }
     if (currentScreen != nullptr)
     {
-        currentScreen->keyTyped(typedChar, lwjglKeyCode);
+        currentScreen->keyTyped(typedText, lwjglKeyCode);
         return;
     }
     if (lwjglKeyCode == 1)
@@ -1208,8 +1469,34 @@ void Minecraft::handleKeyboardInput(int lwjglKeyCode, char typedChar)
     }
 }
 
+void Minecraft::requestClientDisconnect(const std::string& screenTitleKey, const std::string& detailKey, const std::vector<std::string>& detailArgs)
+{
+    if (pendingDisconnect)
+    {
+        return;
+    }
+    pendingDisconnect = true;
+    pendingScreenTitleKey = screenTitleKey;
+    pendingDetailKey = detailKey;
+    pendingDetailArgs = detailArgs;
+}
+
+void Minecraft::processPendingDisconnects()
+{
+    if (!pendingDisconnect)
+    {
+        return;
+    }
+    pendingDisconnect = false;
+    // Runs from the TOP of runTick, outside any world tick or GUI call
+    // stack: safe to free the world and swap screens here.
+    changeWorld1(nullptr);
+    displayGuiScreen(new RevisionEngine::GuiDisconnected(new RevisionEngine::GuiMultiplayer(new RevisionEngine::GuiMainMenu()), pendingScreenTitleKey, pendingDetailKey, pendingDetailArgs));
+}
+
 void Minecraft::runTick()
 {
+    processPendingDisconnects();
     if (rightClickDelayTimer > 0)
     {
         rightClickDelayTimer--;
@@ -1242,14 +1529,14 @@ void Minecraft::runTick()
     {
         playerController->updateController();
     }
-    glBindTexture(3553, renderEngine->getTexture("/terrain.png"));
+    renderEngine->bindTexture(renderEngine->getTexture("/terrain.png"));
     util::Profiler::endStartSection("textures");
     if (!isGamePaused)
     {
         renderEngine->updateDynamicTextures();
     }
     // the currentScreen input blocks (1322-1334).
-    isGamePaused = currentScreen != nullptr && currentScreen->doesGuiPauseGame() && !isMultiplayerWorld();
+    isGamePaused = currentScreen != nullptr && currentScreen->doesGuiPauseGame() && !isMultiplayerWorld() && !isIntegratedServerRunning();
     // has died, displayGuiScreen(null) triggers the GuiGameOver path.
     if (currentScreen == nullptr && thePlayer != nullptr)
     {
@@ -1284,6 +1571,12 @@ void Minecraft::runTick()
     }
     for (; currentScreen == nullptr && gameSettings->keyBindChat->isPressed(); displayGuiScreen(new RevisionEngine::GuiChat()))
     {
+    }
+    // Java: after the chat loop, an independent check opens chat pre-filled
+    // with "/" (key.command, LWJGL slash = 53).
+    if (currentScreen == nullptr && gameSettings->keyBindCommand->isPressed())
+    {
+        displayGuiScreen(new RevisionEngine::GuiChat("/"));
     }
     if (thePlayer != nullptr && thePlayer->isUsingItem())
     {
@@ -1346,10 +1639,14 @@ void Minecraft::runTick()
             }
             theWorld->updateEntities();
         }
-        if (!isGamePaused || isMultiplayerWorld())
+        if (!isGamePaused || isMultiplayerWorld() || isIntegratedServerRunning())
         {
             theWorld->setAllowedMobSpawns(theWorld->difficultySetting > 0, true);
             theWorld->tick();
+        }
+        if (mcLanServer != nullptr)
+        {
+            mcLanServer->tick();
         }
         util::Profiler::endStartSection("animateTick");
         if (!isGamePaused && theWorld != nullptr)
@@ -1477,6 +1774,30 @@ void Minecraft::clickMiddleMouseButton()
     {
         return;
     }
+    // Picking a mob yields its monster placer with the mob's spawn-egg id
+    if (objectMouseOver->typeOfHit == util::MovingObjectType::Entity)
+    {
+        Entity* hit = objectMouseOver->entityHit;
+        if (hit == nullptr || Item::field_44019_bC == nullptr)
+        {
+            return;
+        }
+        // EntityCreature covers both hostile mobs and animals; anything else
+        // (items, projectiles, paintings) has no placer to give.
+        if (dynamic_cast<EntityCreature*>(hit) == nullptr)
+        {
+            return;
+        }
+        const int mobId = EntityList::getEntityID(hit);
+        if (mobId < 0)
+        {
+            return;
+        }
+        // ItemStack(Item*) keys off shiftedIndex (256 + item id), unlike block
+        // stacks which key off the raw blockID.
+        thePlayer->inventory->setCurrentItem(Item::field_44019_bC->shiftedIndex, mobId, true, playerController->isInCreativeMode());
+        return;
+    }
     int i = theWorld->getBlockId(objectMouseOver->blockX, objectMouseOver->blockY, objectMouseOver->blockZ);
     if (i == RevisionEngine::Block::grass->blockID)
     {
@@ -1508,6 +1829,75 @@ void Minecraft::forceReload()
 bool Minecraft::isMultiplayerWorld()
 {
     return theWorld != nullptr && theWorld->multiplayerWorld;
+}
+
+std::string Minecraft::shareToLAN(const std::string& gameMode, bool allowCommands)
+{
+    if (isIntegratedServerRunning())
+    {
+        return "127.0.0.1:" + std::to_string(static_cast<int>(mcLanServer->getPort()));
+    }
+
+    std::string motd = "Minecraft World";
+    if (theWorld != nullptr && theWorld->getWorldInfo() != nullptr)
+    {
+        motd = theWorld->getWorldInfo()->getWorldName();
+    }
+
+    RevisionEngine::LanServerContext context;
+    context.world = theWorld;
+    context.hostPlayer = thePlayer;
+    if (gameMode == "creative")
+    {
+        context.serverMode = 1;
+    }
+    else
+    {
+        context.serverMode = 0;
+    }
+    context.chatHook = [this](const std::string& line)
+    {
+        if (ingameGUI != nullptr)
+        {
+            ingameGUI->addChatMessage(line);
+        }
+    };
+    context.allowCommands = allowCommands;
+
+    std::unique_ptr<RevisionEngine::LanServerManager> manager = std::make_unique<RevisionEngine::LanServerManager>();
+    const std::string address = manager->start(motd, context);
+    if (address.empty())
+    {
+        return "";
+    }
+    mcLanServer = std::move(manager);
+
+    // Java: Minecraft.startIntegratedServer creates the config manager in the
+    // world save folder and activates its ban lists while the server runs.
+    if (serverConfigManager == nullptr)
+    {
+        serverConfigManager =
+            std::make_unique<RevisionEngine::ServerConfigurationManager>(std::filesystem::path(dataDir));
+    }
+    serverConfigManager->setBanListsActive(true);
+    if (saveHandler != nullptr)
+    {
+        serverConfigManager->setPlayersDirectory(
+            static_cast<RevisionEngine::SaveHandler*>(saveHandler)->getPlayersDirectory());
+    }
+    mcLanServer->setConfigurationManager(serverConfigManager.get());
+
+    return address;
+}
+
+bool Minecraft::isIntegratedServerRunning() const
+{
+    return mcLanServer != nullptr && mcLanServer->isRunning();
+}
+
+void Minecraft::setEnableProfiling(bool enable)
+{
+    enableProfiling = enable;
 }
 
 bool Minecraft::isWindowFocused() const
@@ -1545,6 +1935,28 @@ int Minecraft::getMouseDWheel() const
     return window->getMouseDWheel();
 }
 
+void Minecraft::updateApplicationIcon()
+{
+    // Must match IDI_ICON_DAY / IDI_ICON_NIGHT in
+    // platform/windows/Revision11.rc.
+    constexpr int iconDay = 101;
+    constexpr int iconNight = 102;
+
+    // Off-world (title screen, main menu) keeps the default day icon instead
+    // of flickering to night on the way in and out of a world.
+    const int isDay = theWorld == nullptr ? 1 : (theWorld->isDaytime() ? 1 : 0);
+    if (isDay == applicationIconIsDay)
+    {
+        return;
+    }
+    // Only record the new state once the icons are actually on the window, so a
+    // failed swap is retried on a later tick instead of latching wrong.
+    if (window->setIconFromResource(isDay != 0 ? iconDay : iconNight))
+    {
+        applicationIconIsDay = isDay;
+    }
+}
+
 bool Minecraft::tick()
 {
     window->pollEvents();
@@ -1570,9 +1982,10 @@ bool Minecraft::tick()
     {
         resize(window->getWidth(), window->getHeight());
     }
+    updateApplicationIcon();
     // per-frame loop; the tick loop below is its "tick" child.
     util::Profiler::startSection("root");
-    isGamePaused = currentScreen != nullptr && currentScreen->doesGuiPauseGame() && !isMultiplayerWorld();
+    isGamePaused = currentScreen != nullptr && currentScreen->doesGuiPauseGame() && !isMultiplayerWorld() && !isIntegratedServerRunning();
     if (isGamePaused && theWorld != nullptr)
     {
         const float f = timer.renderPartialTicks;

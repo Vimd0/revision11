@@ -27,6 +27,7 @@ public:
     void saveWorldInfo(WorldInfo* worldinfo) override;
     std::filesystem::path getMapFile(const std::string& s) override;
     std::string getSaveDirectoryName() override;
+    std::filesystem::path getPlayersDirectory() const { return playersDirectory; }
 
 protected:
     std::filesystem::path saveDirectory;

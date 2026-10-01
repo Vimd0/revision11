@@ -85,4 +85,13 @@ WorldChunkManager* BiomeCache::getWorldChunkManager(BiomeCache* biomecache)
     return biomecache->chunkmanager;
 }
 
+void BiomeCache::setBiomeIds(int i, int j, const std::uint8_t* ids, int count)
+{
+    if (ids == nullptr)
+    {
+        return;
+    }
+    getBiomeCacheBlock(i, j)->setBiomeIds(ids, count);
+}
+
 } // namespace RevisionEngine

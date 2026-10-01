@@ -399,8 +399,29 @@ std::string J_SajParser::stringToken(J_PositionTrackingPushbackReader& j_positio
                 break;
 
             case 92:
-                stringbuilder.append(1, escapedStringChar(j_positiontrackingpushbackreader));
+            {
+                const char c2 = escapedStringChar(j_positiontrackingpushbackreader);
+                const int uc = static_cast<unsigned char>(c2);
+                if (uc < 0x80)
+                {
+                    stringbuilder.append(1, c2);
+                }
+                else
+                {
+                    if (uc < 0xE0)
+                    {
+                        stringbuilder.append(1, static_cast<char>(0xC0 | (uc >> 6)));
+                        stringbuilder.append(1, static_cast<char>(0x80 | (uc & 0x3F)));
+                    }
+                    else
+                    {
+                        stringbuilder.append(1, static_cast<char>(0xE0 | (uc >> 12)));
+                        stringbuilder.append(1, static_cast<char>(0x80 | ((uc >> 6) & 0x3F)));
+                        stringbuilder.append(1, static_cast<char>(0x80 | (uc & 0x3F)));
+                    }
+                }
                 break;
+            }
 
             default:
                 stringbuilder.append(1, c1);

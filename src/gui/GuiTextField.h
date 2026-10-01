@@ -17,17 +17,41 @@ public:
 
     void setText(const std::string& s);
     const std::string& getText() const { return text; }
-    void updateCursorCounter();
-    void textboxKeyTyped(char c, int i);
+    std::string getSelectedText() const;
+    void writeText(const std::string& s);
+    void deleteWords(int num);
+    void deleteFromCursor(int num);
+    int getNthWordFromCursor(int num);
+    int getNthWordFromPos(int num, int pos);
+    int func_73798_a(int num, int pos, bool skipTrailingSpaces);
+    void moveCursorBy(int diff);
+    void setCursorPosition(int pos);
+    void setCursorPositionZero();
+    void setCursorPositionEnd();
+    bool textboxKeyTyped(const std::string& c, int i);
     void mouseClicked(int mouseX, int mouseY, int button);
+    void updateCursorCounter();
     void setFocused(bool focused);
     void drawTextBox();
     void setMaxStringLength(int len);
+    int getMaxStringLength() const { return maxStringLength; }
+    int getCursorPosition() const { return cursorPosition; }
+    bool getEnableBackgroundDrawing() const { return enableBackgroundDrawing; }
+    void setEnableBackgroundDrawing(bool enabled) { enableBackgroundDrawing = enabled; }
+    void setTextColor(int enabledColorIn, int disabledColorIn);
+    void setVisible(bool visibleIn) { visible = visibleIn; }
+    bool getVisible() const { return visible; }
+    void setCanLoseFocus(bool canLoseFocusIn) { canLoseFocus = canLoseFocusIn; }
+    int getSelectionEnd() const { return selectionEnd; }
+    void setSelectionPos(int pos);
+    int getWidth() const;
 
     bool isFocused;
     bool isEnabled;
 
 private:
+    void drawCursorVertical(int startLoc, int endLoc, int heightLoc, int bottom);
+
     GuiScreen* parentGuiScreen;
     FontRenderer* fontRenderer;
     int xPos;
@@ -37,7 +61,15 @@ private:
     std::string text;
     int maxStringLength;
     int cursorCounter;
+    bool enableBackgroundDrawing;
+    bool canLoseFocus;
+    bool isFocusedFlag;
+    bool visible;
+    int lineScrollOffset;
+    int cursorPosition;
+    int selectionEnd;
+    int enabledColor;
+    int disabledColor;
 };
 
 } // namespace RevisionEngine
-

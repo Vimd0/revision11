@@ -1,6 +1,7 @@
 #include "entity/EntityEnderPearl.h"
 
 #include "entity/DamageSource.h"
+#include "entity/EntityDamageSourceIndirect.h"
 #include "entity/EntityLiving.h"
 #include "world/World.h"
 #include "util/MovingObjectPosition.h"
@@ -9,6 +10,7 @@
 namespace RevisionEngine
 {
 
+using RevisionEngine::util::MovingObjectType;
 using RevisionEngine::util::MovingObjectPosition;
 
 EntityEnderPearl::EntityEnderPearl(World* world) : EntityThrowable(world)
@@ -22,6 +24,11 @@ EntityEnderPearl::EntityEnderPearl(World* world, EntityLiving* entityliving) : E
     launch();
 }
 
+EntityEnderPearl::EntityEnderPearl(World* world, double d, double d1, double d2) : EntityThrowable(world, d, d1, d2)
+{
+    setSize(0.25f, 0.25f);
+}
+
 const std::string EntityEnderPearl::getEntityString()
 {
     return "ThrownEnderpearl";
@@ -29,22 +36,28 @@ const std::string EntityEnderPearl::getEntityString()
 
 void EntityEnderPearl::onThrowableCollision(MovingObjectPosition* movingobjectposition)
 {
-    (void)movingobjectposition;
-    if (worldObj->multiplayerWorld)
+    if (movingobjectposition->typeOfHit == MovingObjectType::Entity && movingobjectposition->entityHit != nullptr)
     {
-        return;
+        // Java: DamageSource.causeThrownDamage(this, throwingEntity); the
+        // factory is not ported, so build the indirect "thrown" source here.
+        movingobjectposition->entityHit->attackEntityFrom((new EntityDamageSourceIndirect("thrown", this, throwingEntity))->setProjectile(), 0);
     }
     for (int i = 0; i < 32; i++)
     {
         worldObj->spawnParticle("portal", posX, posY + rand->nextDouble() * 2.0, posZ, rand->nextGaussian(), 0.0, rand->nextGaussian());
     }
-    if (throwingEntity != nullptr)
+    // Java 1.1 gates only the teleport and the removal on singleplayer; the
+    // portal particles above spawn in multiplayer too.
+    if (!worldObj->multiplayerWorld)
     {
-        throwingEntity->teleportToLocation(posX, posY, posZ);
-        throwingEntity->fallDistance = 0.0f;
-        throwingEntity->attackEntityFrom(DamageSource::fall, 5);
+        if (throwingEntity != nullptr)
+        {
+            throwingEntity->teleportToLocation(posX, posY, posZ);
+            throwingEntity->fallDistance = 0.0f;
+            throwingEntity->attackEntityFrom(DamageSource::fall, 5);
+        }
+        setEntityDead();
     }
-    setEntityDead();
 }
 
 std::string EntityEnderPearl::getEntityTexture()

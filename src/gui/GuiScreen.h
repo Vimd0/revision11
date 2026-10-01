@@ -24,11 +24,14 @@ public:
     virtual ~GuiScreen();
 
     virtual void drawScreen(int mouseX, int mouseY, float partialTicks);
-    virtual void keyTyped(char c, int keyCode);
+    virtual void keyTyped(const std::string& c, int keyCode);
     static std::string getClipboardString();
+    static void setClipboardString(const std::string& s);
     virtual void mouseClicked(int mouseX, int mouseY, int button);
     virtual void mouseMovedOrUp(int mouseX, int mouseY, int button);
     virtual void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick);
+
+    int touchscreenClickCount = 0; // Java field_92018_d: touchscreen event debounce counter.
     virtual void actionPerformed(GuiButton* button);
     void setWorldAndResolution(class client::Minecraft* minecraft, int width, int height);
     virtual void initGui();
@@ -42,6 +45,7 @@ public:
     void drawBackground(int tint);
     virtual bool doesGuiPauseGame();
     virtual void deleteWorld(bool flag, int index);
+    virtual void confirmClicked(bool flag, int id);
     virtual void selectNextField();
 
     client::Minecraft* mc;

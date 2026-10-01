@@ -30,4 +30,24 @@ float BiomeCacheBlock::getRainfall(int i, int j)
     return rainfallValues[i & 0xf | (j & 0xf) << 4];
 }
 
+void BiomeCacheBlock::setBiomeIds(const std::uint8_t* ids, int count)
+{
+    if (ids == nullptr)
+    {
+        return;
+    }
+    const int n = count < 256 ? count : 256;
+    for (int index = 0; index < n; ++index)
+    {
+        const int id = static_cast<int>(ids[index]) & 0xff;
+        BiomeGenBase* biome = BiomeGenBase::biomeList[id];
+        if (biome != nullptr)
+        {
+            biomes[index] = biome;
+            temperatureValues[index] = biome->temperature;
+            rainfallValues[index] = biome->rainfall;
+        }
+    }
+}
+
 } // namespace RevisionEngine

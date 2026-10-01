@@ -2,15 +2,29 @@
 
 #include "common/ImageData.h"
 #include "common/StringTranslate.h"
+#include "util/Utf8.h"
 
 #include <GL/glew.h>
 
 #include <cstdio>
 
+#ifdef _WIN32
+#include <SDL2/SDL_syswm.h>
+#include <windows.h>
+// Not declared by every winuser.h baseline; it is the 22px taskbar slot.
+#ifndef ICON_SMALL2
+#define ICON_SMALL2 2
+#endif
+// Not in every winuser.h baseline either; the 22px shell slot.
+#ifndef SM_CXSMICON2
+#define SM_CXSMICON2 49
+#endif
+#endif
+
 namespace RevisionEngine::platform
 {
 
-Window::Window() : window(nullptr), glContext(nullptr), width(0), height(0), closed(false), focused(false), fullscreen(false), mouseCaptured(false), keys(), mouseButtons(), mouseX(0), mouseY(0), mouseDX(0), mouseDY(0), mouseDWheel(0), lastEvent()
+Window::Window() : window(nullptr), glContext(nullptr), width(0), height(0), closed(false), focused(false), fullscreen(false), mouseCaptured(false), windowedWidth(0), windowedHeight(0), keys(), mouseButtons(), mouseX(0), mouseY(0), mouseDX(0), mouseDY(0), mouseDWheel(0), lastEvent()
 {
 }
 
@@ -34,6 +48,8 @@ bool Window::init(int initWidth, int initHeight, const std::string& title)
 
     width = initWidth;
     height = initHeight;
+    windowedWidth = initWidth;
+    windowedHeight = initHeight;
 
     window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
     if (window == nullptr)
@@ -115,6 +131,17 @@ void Window::destroy()
         SDL_DestroyWindow(window);
         window = nullptr;
     }
+    // Release anything setIconFromResource loaded, after the window that was still using it is gone.
+#ifdef _WIN32
+    for (int i = 0; i < 3; ++i)
+    {
+        if (ownedIcons[i] != nullptr)
+        {
+            DestroyIcon(static_cast<HICON>(ownedIcons[i]));
+            ownedIcons[i] = nullptr;
+        }
+    }
+#endif
     SDL_Quit();
 }
 
@@ -192,14 +219,12 @@ void Window::pollEvents()
 
         case SDL_TEXTINPUT:
         {
-            // SDL_TEXTINPUT provides the actual typed character accounting for
-            // keyboard layout, shift, and caps lock. Store each character for
-            // consumption by the input pipeline.
             const char* text = lastEvent.text.text;
             while (*text != '\0')
             {
-                textInputBuffer.push_back(*text);
-                ++text;
+                const std::size_t len = utf8::sequenceLength(static_cast<unsigned char>(*text));
+                textInputBuffer.emplace_back(text, len);
+                text += len;
             }
             break;
         }
@@ -207,9 +232,9 @@ void Window::pollEvents()
     }
 }
 
-void Window::consumeTextInput(std::string& out)
+void Window::consumeTextInput(std::vector<std::string>& out)
 {
-    out.assign(textInputBuffer.begin(), textInputBuffer.end());
+    out.swap(textInputBuffer);
     textInputBuffer.clear();
 }
 
@@ -267,9 +292,19 @@ bool Window::toggleFullscreen()
     else
     {
         SDL_SetWindowFullscreen(window, 0);
+        if (windowedWidth > 0 && windowedHeight > 0)
+        {
+            SDL_SetWindowSize(window, windowedWidth, windowedHeight);
+        }
     }
     SDL_GetWindowSize(window, &width, &height);
     return fullscreen;
+}
+
+void Window::setWindowedSize(int w, int h)
+{
+    windowedWidth = w;
+    windowedHeight = h;
 }
 
 std::string Window::getClipboardString() const
@@ -280,6 +315,70 @@ std::string Window::getClipboardString() const
         return "";
     }
     return std::string(text);
+}
+
+bool Window::setIconFromResource(int iconResourceId)
+{
+#ifdef _WIN32
+    if (window == nullptr)
+    {
+        return false;
+    }
+
+    SDL_SysWMinfo sysWMInfo;
+    SDL_VERSION(&sysWMInfo.version);
+#if SDL_VERSION_ATLEAST(2, 30, 0)
+    const bool wmInfoOk = SDL_GetWindowWMInfo(window, &sysWMInfo) == SDL_TRUE;
+#else
+    const bool wmInfoOk = SDL_GetWindowWMInfo(window, &sysWMInfo) == 0;
+#endif
+    if (!wmInfoOk)
+    {
+        std::fprintf(stderr, "SDL_GetWindowWMInfo failed: %s\n", SDL_GetError());
+        return false;
+    }
+    if (sysWMInfo.subsystem != SDL_SYSWM_WINDOWS || sysWMInfo.info.win.window == nullptr)
+    {
+        std::fprintf(stderr, "SDL_GetWindowWMInfo gave subsystem %d, not SDL_SYSWM_WINDOWS\n",
+            static_cast<int>(sysWMInfo.subsystem));
+        return false;
+    }
+
+    const HMODULE module = GetModuleHandleW(nullptr);
+    const HWND hwnd = sysWMInfo.info.win.window;
+    const int sizes[3] = {GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CXSMICON2)};
+    const UINT_PTR slots[3] = { ICON_BIG, ICON_SMALL, ICON_SMALL2 };
+
+    HICON loaded[3] = { nullptr, nullptr, nullptr };
+    for (int i = 0; i < 3; ++i)
+    {
+        loaded[i] = static_cast<HICON>(
+            LoadImageW(module, MAKEINTRESOURCEW(iconResourceId), IMAGE_ICON, sizes[i], sizes[i], LR_DEFAULTCOLOR));
+        if (loaded[i] == nullptr)
+        {
+            std::fprintf(stderr, "LoadImageW failed for resource id %d at %dx%d\n", iconResourceId, sizes[i], sizes[i]);
+            for (int j = 0; j < i; ++j)
+            {
+                DestroyIcon(loaded[j]);
+            }
+            return false;
+        }
+        SendMessageW(hwnd, WM_SETICON, slots[i], reinterpret_cast<LPARAM>(loaded[i]));
+    }
+
+    for (int i = 0; i < 3; ++i)
+    {
+        if (ownedIcons[i] != nullptr)
+        {
+            DestroyIcon(static_cast<HICON>(ownedIcons[i]));
+        }
+        ownedIcons[i] = loaded[i];
+    }
+    return true;
+#else
+    (void)iconResourceId;
+    return false;
+#endif
 }
 
 } // namespace RevisionEngine::platform

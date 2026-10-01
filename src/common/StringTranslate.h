@@ -14,6 +14,8 @@ public:
 
     static void setResourceRoot(const std::string& root);
 
+    static std::string formatString(const std::string& format, const std::vector<std::string>& args);
+
     const std::map<std::string, std::string>& func_44022_b();
     void func_44023_a(const std::string& var1);
     const std::string& func_44024_c();
@@ -22,6 +24,8 @@ public:
     std::string translateKey(const std::string& key);
     std::string translateKeyFormat(const std::string& key, const std::vector<std::string>& aobj);
     std::string translateNamedKey(const std::string& key);
+
+    bool canTranslateKey(const std::string& key);
 
     static bool func_46109_d(const std::string& s);
 

@@ -3,6 +3,7 @@
 #include "inventory/ContainerEnchantment.h"
 #include "enchantment/EnchantmentNameParts.h"
 #include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
 #include "renderer/FontRenderer.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/ItemStack.h"
@@ -143,7 +144,7 @@ void GuiEnchantment::drawGuiContainerBackgroundLayer(float f, int i, int j)
         FontRenderer* fontrenderer = mc->standardGalacticFontRenderer;
         int l1 = 0x685E4A;
 
-        if (mc->thePlayer->playerLevel < k1)
+        if (mc->thePlayer->playerLevel < k1 && !mc->thePlayer->capabilities->depleteBuckets)
         {
             drawTexturedModalRect(l + 60, i1 + 14 + 19 * j1, 0, 185, 108, 19);
             fontrenderer->drawSplitString(s, l + 62, i1 + 16 + 19 * j1, 104, (l1 & 0xFEFEFE) >> 1);

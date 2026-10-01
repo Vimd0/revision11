@@ -40,7 +40,7 @@ std::vector<SaveFormatComparator*> SaveConverterMcRegion::getSaveList()
         WorldInfo* info = getWorldInfo(dirName);
         if (info != nullptr)
         {
-            list.push_back(new SaveFormatComparator(dirName, info->getWorldName(), info->getLastTimePlayed(), info->getSizeOnDisk(), info->getGameType(), false, info->isHardcoreModeEnabled()));
+            list.push_back(new SaveFormatComparator(dirName, info->getWorldName(), info->getLastTimePlayed(), info->getSizeOnDisk(), info->getGameType(), false, info->isHardcoreModeEnabled(), info->areCommandsAllowed()));
             delete info;
         }
     }
