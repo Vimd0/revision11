@@ -4,19 +4,19 @@
 
 // Minimal GL bridge for GLAllocation/OpenGlCapsChecker/OpenGlHelper.
 // Real build: glGenLists/glGenTextures/glDeleteLists/glDeleteTextures come
-// from opengl32.lib (__stdcall); the 3 GL 1.3 multitexture calls
-// (glActiveTexture/glClientActiveTexture/glMultiTexCoord2f, __cdecl) are
-// defined in GL.cpp vs GLEW's table; harnesses link their own stubs.
-// Do not include <GL/glew.h> in this TU.
+// from opengl32.lib (via the GLBCALL convention macro); the 3 GL 1.3
+// multitexture calls (glActiveTexture/glClientActiveTexture/
+// glMultiTexCoord2f, plain __cdecl) are defined in GL.cpp vs GLEW's table;
+// harnesses link their own stubs. Do not include <GL/glew.h> in this TU.
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-GLBuint __stdcall glGenLists(int range);
-void __stdcall glGenTextures(int count, GLBuint* textures);
-void __stdcall glDeleteLists(GLBuint list, int range);
-void __stdcall glDeleteTextures(int count, const GLBuint* textures);
+GLBuint GLBCALL glGenLists(int range);
+void GLBCALL glGenTextures(int count, GLBuint* textures);
+void GLBCALL glDeleteLists(GLBuint list, int range);
+void GLBCALL glDeleteTextures(int count, const GLBuint* textures);
 void glActiveTexture(GLBuint texture);
 void glClientActiveTexture(GLBuint texture);
 void glMultiTexCoord2f(GLBuint target, GLBfloat s, GLBfloat t);
@@ -24,77 +24,77 @@ void glMultiTexCoord2f(GLBuint target, GLBfloat s, GLBfloat t);
 // GL 1.0/1.1 texture + lighting state calls used by the render foundation
 // (RenderEngine, TexturePackCustom/Default, TextureFX, RenderHelper). All
 // exported by opengl32.lib like the four above.
-void __stdcall glBindTexture(GLBuint target, GLBuint texture);
-void __stdcall glTexParameteri(GLBuint target, int pname, int param);
-void __stdcall glDisable(GLBuint cap);
-void __stdcall glEnable(GLBuint cap);
-void __stdcall glColorMaterial(GLBuint face, GLBuint mode);
-void __stdcall glShadeModel(GLBuint mode);
+void GLBCALL glBindTexture(GLBuint target, GLBuint texture);
+void GLBCALL glTexParameteri(GLBuint target, int pname, int param);
+void GLBCALL glDisable(GLBuint cap);
+void GLBCALL glEnable(GLBuint cap);
+void GLBCALL glColorMaterial(GLBuint face, GLBuint mode);
+void GLBCALL glShadeModel(GLBuint mode);
 
 // GL 1.0 immediate-mode geometry used by FontRenderer.
-void __stdcall glBegin(GLBuint mode);
-void __stdcall glEnd();
-void __stdcall glTexCoord2f(GLBfloat s, GLBfloat t);
-void __stdcall glVertex3f(GLBfloat x, GLBfloat y, GLBfloat z);
-void __stdcall glVertex2f(GLBfloat x, GLBfloat y);
-void __stdcall glColor3f(GLBfloat red, GLBfloat green, GLBfloat blue);
-void __stdcall glColor4f(GLBfloat red, GLBfloat green, GLBfloat blue, GLBfloat alpha);
+void GLBCALL glBegin(GLBuint mode);
+void GLBCALL glEnd();
+void GLBCALL glTexCoord2f(GLBfloat s, GLBfloat t);
+void GLBCALL glVertex3f(GLBfloat x, GLBfloat y, GLBfloat z);
+void GLBCALL glVertex2f(GLBfloat x, GLBfloat y);
+void GLBCALL glColor3f(GLBfloat red, GLBfloat green, GLBfloat blue);
+void GLBCALL glColor4f(GLBfloat red, GLBfloat green, GLBfloat blue, GLBfloat alpha);
 
 // GL 1.1 client-state / draw entry points, exported by opengl32.lib like
 // the four above (harnesses link their own stub definitions).
-void __stdcall glEnableClientState(GLBuint cap);
-void __stdcall glDisableClientState(GLBuint cap);
-void __stdcall glDrawArrays(GLBuint mode, int first, int count);
+void GLBCALL glEnableClientState(GLBuint cap);
+void GLBCALL glDisableClientState(GLBuint cap);
+void GLBCALL glDrawArrays(GLBuint mode, int first, int count);
 
-const char* __stdcall glGetString(GLBuint name);
+const char* GLBCALL glGetString(GLBuint name);
 
 // GL 1.0/1.1 matrix + display-list entry points used by the render model
 // stack (ModelRenderer), also exported by opengl32.lib.
-void __stdcall glPushMatrix();
-void __stdcall glPopMatrix();
-void __stdcall glTranslatef(GLBfloat x, GLBfloat y, GLBfloat z);
-void __stdcall glRotatef(GLBfloat angle, GLBfloat x, GLBfloat y, GLBfloat z);
-void __stdcall glMultMatrixf(const GLBfloat* m);
-void __stdcall glNewList(GLBuint list, GLBuint mode);
-void __stdcall glEndList();
-void __stdcall glCallList(GLBuint list);
+void GLBCALL glPushMatrix();
+void GLBCALL glPopMatrix();
+void GLBCALL glTranslatef(GLBfloat x, GLBfloat y, GLBfloat z);
+void GLBCALL glRotatef(GLBfloat angle, GLBfloat x, GLBfloat y, GLBfloat z);
+void GLBCALL glMultMatrixf(const GLBfloat* m);
+void GLBCALL glNewList(GLBuint list, GLBuint mode);
+void GLBCALL glEndList();
+void GLBCALL glCallList(GLBuint list);
 
 // GL 1.0/1.1 viewport / clear / matrix / transform entry points used by the
 // client demo render pass (Minecraft::render). Also exported by opengl32.lib.
-void __stdcall glViewport(int x, int y, int width, int height);
-void __stdcall glClearColor(GLBfloat red, GLBfloat green, GLBfloat blue, GLBfloat alpha);
-void __stdcall glClear(GLBuint mask);
-GLBuint __stdcall glGetError();
-void __stdcall glMatrixMode(GLBuint mode);
-void __stdcall glLoadIdentity();
-void __stdcall glOrtho(double left, double right, double bottom, double top, double zNear, double zFar);
-void __stdcall glScalef(GLBfloat x, GLBfloat y, GLBfloat z);
-void __stdcall glScaled(double x, double y, double z);
-void __stdcall glFrustum(double left, double right, double bottom, double top, double zNear, double zFar);
-void __stdcall glClearDepth(double depth);
-void __stdcall glColorMask(bool red, bool green, bool blue, bool alpha);
-void __stdcall glDepthMask(bool flag);
-void __stdcall glBlendFunc(GLBuint sfactor, GLBuint dfactor);
-void __stdcall glCullFace(GLBuint mode);
-void __stdcall glAlphaFunc(GLBuint func, GLBfloat ref);
-void __stdcall glDepthFunc(GLBuint func);
-void __stdcall glNormal3f(GLBfloat nx, GLBfloat ny, GLBfloat nz);
-void __stdcall glFogf(GLBuint pname, GLBfloat param);
-void __stdcall glFogi(GLBuint pname, int param);
-void __stdcall glLineWidth(GLBfloat width);
-void __stdcall glPolygonOffset(GLBfloat factor, GLBfloat units);
+void GLBCALL glViewport(int x, int y, int width, int height);
+void GLBCALL glClearColor(GLBfloat red, GLBfloat green, GLBfloat blue, GLBfloat alpha);
+void GLBCALL glClear(GLBuint mask);
+GLBuint GLBCALL glGetError();
+void GLBCALL glMatrixMode(GLBuint mode);
+void GLBCALL glLoadIdentity();
+void GLBCALL glOrtho(double left, double right, double bottom, double top, double zNear, double zFar);
+void GLBCALL glScalef(GLBfloat x, GLBfloat y, GLBfloat z);
+void GLBCALL glScaled(double x, double y, double z);
+void GLBCALL glFrustum(double left, double right, double bottom, double top, double zNear, double zFar);
+void GLBCALL glClearDepth(double depth);
+void GLBCALL glColorMask(bool red, bool green, bool blue, bool alpha);
+void GLBCALL glDepthMask(bool flag);
+void GLBCALL glBlendFunc(GLBuint sfactor, GLBuint dfactor);
+void GLBCALL glCullFace(GLBuint mode);
+void GLBCALL glAlphaFunc(GLBuint func, GLBfloat ref);
+void GLBCALL glDepthFunc(GLBuint func);
+void GLBCALL glNormal3f(GLBfloat nx, GLBfloat ny, GLBfloat nz);
+void GLBCALL glFogf(GLBuint pname, GLBfloat param);
+void GLBCALL glFogi(GLBuint pname, int param);
+void GLBCALL glLineWidth(GLBfloat width);
+void GLBCALL glPolygonOffset(GLBfloat factor, GLBfloat units);
 
 // GL 1.0 texture-coordinate-generation calls used by RenderEndPortal,
 // exported by opengl32.lib like the rest above.
-void __stdcall glTexGeni(GLBuint coord, GLBuint pname, int param);
+void GLBCALL glTexGeni(GLBuint coord, GLBuint pname, int param);
 
 // GL 1.1 framebuffer copy call used by GuiMainMenu's panorama blur.
 // Exported by opengl32.lib.
-void __stdcall glCopyTexSubImage2D(GLBuint target, int level, int xoffset, int yoffset, int x, int y, int width, int height);
+void GLBCALL glCopyTexSubImage2D(GLBuint target, int level, int xoffset, int yoffset, int x, int y, int width, int height);
 
 // GL 1.1 framebuffer copy used by GuiMainMenu's panorama blur pipeline.
 // Exported by opengl32.lib.
-void __stdcall glCopyTexSubImage2D(GLBuint target, int level, int xoffset, int yoffset, int x, int y, int width, int height);
+void GLBCALL glCopyTexSubImage2D(GLBuint target, int level, int xoffset, int yoffset, int x, int y, int width, int height);
 
 #ifdef __cplusplus
 }

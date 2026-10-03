@@ -94,10 +94,26 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <filesystem>
-#include <shlobj.h>
 #include <vector>
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shlobj.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#include <unistd.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace RevisionEngine::client
 {
@@ -108,8 +124,8 @@ namespace
 std::filesystem::path defaultAppDataDir()
 {
     std::filesystem::path base;
+#ifdef _WIN32
     wchar_t appDataPath[MAX_PATH];
-    // Java: new File(System.getProperty("user.home"), ".minecraft")
     if (SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, appDataPath) == S_OK)
     {
         base = appDataPath;
@@ -118,6 +134,39 @@ std::filesystem::path defaultAppDataDir()
     {
         base = std::filesystem::temp_directory_path();
     }
+#elif defined(__APPLE__)
+    const char* home = std::getenv("HOME");
+    if (home != nullptr && home[0] != '\0')
+    {
+        base = std::filesystem::path(home) / "Library" / "Application Support";
+    }
+    else
+    {
+        base = std::filesystem::temp_directory_path();
+    }
+#else
+    if (const char* xdg = std::getenv("XDG_DATA_HOME"))
+    {
+        if (xdg[0] != '\0')
+        {
+            base = xdg;
+        }
+    }
+    if (base.empty())
+    {
+        if (const char* home = std::getenv("HOME"))
+        {
+            if (home[0] != '\0')
+            {
+                base = std::filesystem::path(home) / ".local" / "share";
+            }
+        }
+    }
+    if (base.empty())
+    {
+        base = std::filesystem::temp_directory_path();
+    }
+#endif
     const std::filesystem::path dir = base / "Revision11";
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);

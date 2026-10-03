@@ -21,6 +21,12 @@
 typedef unsigned int GLBuint;
 typedef float GLBfloat;
 
+#if defined(_WIN32) && !defined(_WIN64)
+#  define GLBCALL __stdcall
+#else
+#  define GLBCALL
+#endif
+
 namespace RevisionEngine::platform
 {
 

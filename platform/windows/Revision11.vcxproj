@@ -93,7 +93,7 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\Win32;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;psapi.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -126,7 +126,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\soft_oal.dll" "$(OutDir)"</Co
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\Win32;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;psapi.lib;gdi32.lib;shell32.lib;zlibstatic.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -150,7 +150,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\Win32\soft_oal.dll" "$(OutDir)"</Co
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;psapi.lib;gdi32.lib;shell32.lib;zlibstaticd.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -183,7 +183,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;psapi.lib;gdi32.lib;shell32.lib;zlibstatic.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -210,7 +210,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(ProjectDir)..\..\external\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;gdi32.lib;shell32.lib;zlibstatic.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glew32s.lib;SDL2.lib;OpenAL32.lib;winmm.lib;ole32.lib;user32.lib;psapi.lib;gdi32.lib;shell32.lib;zlibstatic.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>/NODEFAULTLIB:LIBCMT /ignore:4099 /fsanitize=address %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
@@ -257,6 +257,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\main.cpp" />
     <ClCompile Include="..\..\src\client\Minecraft.cpp" />
     <ClCompile Include="..\..\src\platform\GL.cpp" />
+    <ClCompile Include="..\..\src\platform\SystemMemory.cpp" />
     <ClCompile Include="..\..\src\platform\Window.cpp" />
     <ClCompile Include="..\..\src\entity\EntityClientPlayerMP.cpp" />
     <ClCompile Include="..\..\src\entity\EntityOtherPlayerMP.cpp" />
@@ -334,6 +335,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\network\Packet8UpdateHealth.cpp" />
     <ClCompile Include="..\..\src\network\Packet9Respawn.cpp" />
     <ClCompile Include="..\..\src\network\Socket.cpp" />
+    <ClCompile Include="..\..\src\network\SocketCompat.cpp" />
     <ClCompile Include="..\..\src\world\SaveHandlerMP.cpp" />
     <ClCompile Include="..\..\src\world\WorldClient.cpp" />
     <ClCompile Include="..\..\src\util\AxisAlignedBB.cpp" />

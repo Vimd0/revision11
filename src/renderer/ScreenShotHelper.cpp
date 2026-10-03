@@ -1,7 +1,10 @@
 #include "ScreenShotHelper.h"
 
+#include "platform/GLTypes.h"
+
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <string>
@@ -11,8 +14,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void __stdcall glPixelStorei(unsigned int pname, int param);
-void __stdcall glReadPixels(int x, int y, int width, int height, unsigned int format, unsigned int type, void* pixels);
+void GLBCALL glPixelStorei(unsigned int pname, int param);
+void GLBCALL glReadPixels(int x, int y, int width, int height, unsigned int format, unsigned int type, void* pixels);
 #ifdef __cplusplus
 }
 #endif
@@ -46,7 +49,11 @@ std::string ScreenShotHelper::saveScreenshot(const std::string& minecraftDir, in
         auto now = std::chrono::system_clock::now();
         std::time_t now_t = std::chrono::system_clock::to_time_t(now);
         struct tm tmBuf;
+#ifdef _WIN32
         localtime_s(&tmBuf, &now_t);
+#else
+        localtime_r(&now_t, &tmBuf);
+#endif
 
         char timestamp[64];
         std::strftime(timestamp, sizeof(timestamp), "%Y-%m-%d_%H.%M.%S", &tmBuf);

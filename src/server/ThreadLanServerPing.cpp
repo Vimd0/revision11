@@ -1,19 +1,22 @@
 #include "server/ThreadLanServerPing.h"
 
+#include "network/SocketCompat.h"
+
 #include <atomic>
 #include <chrono>
 #include <cstring>
 #include <mutex>
 #include <thread>
 
-#include <WinSock2.h>
-#include <ws2tcpip.h>
-
 namespace RevisionEngine
 {
 
 namespace
 {
+
+using net::kInvalidSocket;
+using net::kSocketError;
+using net::SocketHandle;
 
 std::mutex pingMutex;
 std::thread pingThread;
@@ -23,8 +26,11 @@ std::atomic<bool> pingStop;
 
 void runPingThread()
 {
-    WSADATA wsaData;
-    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0)
+    try
+    {
+        net::ensureSocketLibrary();
+    }
+    catch (const std::exception&)
     {
         return;
     }
@@ -40,15 +46,14 @@ void runPingThread()
 
     // Announce socket: periodic multicast so a passively listening client sees
     // the game. This alone is not enough - see the responder below.
-    const SOCKET announceSocket = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (announceSocket == INVALID_SOCKET)
+    const SocketHandle announceSocket = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (announceSocket == kInvalidSocket)
     {
-        WSACleanup();
+        net::releaseSocketLibrary();
         return;
     }
 
-    const int ttl = 1;
-    ::setsockopt(announceSocket, IPPROTO_IP, IP_MULTICAST_TTL, reinterpret_cast<const char*>(&ttl), sizeof(ttl));
+    net::setMulticastTtl(announceSocket, 1);
 
     sockaddr_in destination;
     std::memset(&destination, 0, sizeof(destination));
@@ -56,19 +61,18 @@ void runPingThread()
     destination.sin_port = htons(4445);
     inet_pton(AF_INET, "224.0.2.60", &destination.sin_addr);
 
-    const SOCKET responderSocket = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    const SocketHandle responderSocket = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     bool responderReady = false;
-    if (responderSocket != INVALID_SOCKET)
+    if (responderSocket != kInvalidSocket)
     {
-        const BOOL reuse = TRUE;
-        ::setsockopt(responderSocket, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&reuse), sizeof(reuse));
+        net::setReuseAddress(responderSocket, true);
 
         sockaddr_in local;
         std::memset(&local, 0, sizeof(local));
         local.sin_family = AF_INET;
         local.sin_addr.s_addr = htonl(INADDR_ANY);
         local.sin_port = htons(4445);
-        if (::bind(responderSocket, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) != SOCKET_ERROR)
+        if (::bind(responderSocket, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) != kSocketError)
         {
             ip_mreq membership;
             std::memset(&membership, 0, sizeof(membership));
@@ -99,7 +103,7 @@ void runPingThread()
         timeout.tv_sec = 0;
         timeout.tv_usec = 100000;
         const int ready = ::select(highest + 1, &readSet, nullptr, nullptr, &timeout);
-        if (ready == SOCKET_ERROR)
+        if (ready == kSocketError)
         {
             break;
         }
@@ -127,12 +131,12 @@ void runPingThread()
         }
     }
 
-    if (responderSocket != INVALID_SOCKET)
+    if (responderSocket != kInvalidSocket)
     {
-        ::closesocket(responderSocket);
+        net::closeSocketHandle(responderSocket);
     }
-    ::closesocket(announceSocket);
-    WSACleanup();
+    net::closeSocketHandle(announceSocket);
+    net::releaseSocketLibrary();
 }
 
 } // namespace

@@ -1,5 +1,6 @@
 #include "server/ThreadLanServerFind.h"
 
+#include "network/SocketCompat.h"
 #include "server/LanServerList.h"
 
 #include <atomic>
@@ -7,18 +8,19 @@
 #include <mutex>
 #include <thread>
 
-#include <WinSock2.h>
-#include <ws2tcpip.h>
-
 namespace RevisionEngine
 {
 
 namespace
 {
 
+using net::kInvalidSocket;
+using net::kSocketError;
+using net::SocketHandle;
+
 std::mutex findMutex;
 std::thread findThread;
-SOCKET findSocket = INVALID_SOCKET;
+SocketHandle findSocket = kInvalidSocket;
 std::atomic<bool> findStop;
 std::atomic<bool> findRunning;
 
@@ -27,17 +29,20 @@ const unsigned short MULTICAST_PORT = 4445;
 
 void runFindThread()
 {
-    WSADATA wsaData;
-    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0)
+    try
+    {
+        net::ensureSocketLibrary();
+    }
+    catch (const std::exception&)
     {
         findRunning = false;
         return;
     }
-    const SOCKET sock = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (sock == INVALID_SOCKET)
+    const SocketHandle sock = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (sock == kInvalidSocket)
     {
         findRunning = false;
-        WSACleanup();
+        net::releaseSocketLibrary();
         return;
     }
     {
@@ -50,22 +55,19 @@ void runFindThread()
     local.sin_family = AF_INET;
     local.sin_addr.s_addr = htonl(INADDR_ANY);
     local.sin_port = 0;
-    if (::bind(sock, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) == SOCKET_ERROR)
+    if (::bind(sock, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) == kSocketError)
     {
         std::lock_guard<std::mutex> guard(findMutex);
-        findSocket = INVALID_SOCKET;
-        ::closesocket(sock);
+        findSocket = kInvalidSocket;
+        net::closeSocketHandle(sock);
         findRunning = false;
-        WSACleanup();
+        net::releaseSocketLibrary();
         return;
     }
 
-    const int ttl = 1;
-    ::setsockopt(sock, IPPROTO_IP, IP_MULTICAST_TTL, reinterpret_cast<const char*>(&ttl), sizeof(ttl));
-    const BOOL loopback = TRUE;
-    ::setsockopt(sock, IPPROTO_IP, IP_MULTICAST_LOOP, reinterpret_cast<const char*>(&loopback), sizeof(loopback));
-    const BOOL broadcast = TRUE;
-    ::setsockopt(sock, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&broadcast), sizeof(broadcast));
+    net::setMulticastTtl(sock, 1);
+    net::setMulticastLoop(sock, true);
+    net::setBroadcast(sock, true);
 
     // Vanilla sends a 128-byte datagram whose contents are ignored.
     const char pingPayload[128] = {};
@@ -98,7 +100,7 @@ void runFindThread()
         wait.tv_sec = 0;
         wait.tv_usec = 100000;
         const int ready = ::select(0, &readSet, nullptr, nullptr, &wait);
-        if (ready == SOCKET_ERROR)
+        if (ready == kSocketError)
         {
             break;
         }
@@ -111,9 +113,9 @@ void runFindThread()
         std::memset(&from, 0, sizeof(from));
         int fromLength = static_cast<int>(sizeof(from));
         const int received = ::recvfrom(sock, buffer, static_cast<int>(sizeof(buffer)), 0, reinterpret_cast<sockaddr*>(&from), &fromLength);
-        if (received == SOCKET_ERROR)
+        if (received == kSocketError)
         {
-            if (WSAGetLastError() == WSAETIMEDOUT || WSAGetLastError() == WSAEWOULDBLOCK)
+            if (net::lastSocketError() == net::kTimedOutError || net::lastSocketError() == net::kWouldBlockError)
             {
                 continue;
             }
@@ -131,10 +133,10 @@ void runFindThread()
     }
 
     std::lock_guard<std::mutex> guard(findMutex);
-    findSocket = INVALID_SOCKET;
-    ::closesocket(sock);
+    findSocket = kInvalidSocket;
+    net::closeSocketHandle(sock);
     findRunning = false;
-    WSACleanup();
+    net::releaseSocketLibrary();
 }
 
 } // namespace
@@ -156,10 +158,10 @@ void ThreadLanServerFind::stop()
     findStop = true;
     {
         std::lock_guard<std::mutex> guard(findMutex);
-        if (findSocket != INVALID_SOCKET)
+        if (findSocket != kInvalidSocket)
         {
-            ::closesocket(findSocket);
-            findSocket = INVALID_SOCKET;
+            net::closeSocketHandle(findSocket);
+            findSocket = kInvalidSocket;
         }
     }
     if (findThread.joinable())

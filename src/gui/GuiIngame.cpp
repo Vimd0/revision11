@@ -31,14 +31,13 @@
 
 #include "client/Minecraft.h"
 #include "platform/GL.h"
+#include "platform/SystemMemory.h"
 #include "util/MathHelper.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <windows.h>
-#include <psapi.h>
-#pragma comment(lib, "psapi.lib")
+#include <cstring>
 
 namespace RevisionEngine
 {
@@ -125,29 +124,7 @@ int hsbToRgb(float hue, float saturation, float brightness)
 
 void getProcessMemory(std::uint64_t& maxMemory, std::uint64_t& totalMemory, std::uint64_t& freeMemory)
 {
-    MEMORYSTATUSEX memoryStatusEx;
-    memoryStatusEx.dwLength = sizeof(MEMORYSTATUSEX);
-    if (!GlobalMemoryStatusEx(&memoryStatusEx))
-    {
-        maxMemory = 0;
-        totalMemory = 0;
-        freeMemory = 0;
-        return;
-    }
-    maxMemory = memoryStatusEx.ullTotalPhys;
-    PROCESS_MEMORY_COUNTERS_EX processMemoryCounters;
-    processMemoryCounters.cb = sizeof(PROCESS_MEMORY_COUNTERS_EX);
-    if (GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&processMemoryCounters), sizeof(PROCESS_MEMORY_COUNTERS_EX)))
-    {
-        totalMemory = processMemoryCounters.WorkingSetSize;
-        const std::uint64_t privateCommit = processMemoryCounters.PrivateUsage;
-        freeMemory = totalMemory > privateCommit ? totalMemory - privateCommit : 0;
-    }
-    else
-    {
-        totalMemory = memoryStatusEx.ullTotalPhys - memoryStatusEx.ullAvailPhys;
-        freeMemory = memoryStatusEx.ullAvailPhys;
-    }
+    platform::getProcessMemory(maxMemory, totalMemory, freeMemory);
 }
 
 } // namespace
