@@ -155,7 +155,7 @@ public:
     void setItemInUse(ItemStack* itemstack, int i);
     bool canPlayerEdit(int i, int j, int k);
     virtual void func_40182_b(int i);
-    void copyPlayer(EntityPlayer* entityplayer);
+    void copyPlayer(EntityPlayer* entityplayer, bool keepEverything);
     void preparePlayerToSpawn() override;
 
 protected:

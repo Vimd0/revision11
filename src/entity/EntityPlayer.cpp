@@ -1553,15 +1553,26 @@ void EntityPlayer::func_40182_b(int i)
     (void)i;
 }
 
-void EntityPlayer::copyPlayer(EntityPlayer* entityplayer)
+void EntityPlayer::copyPlayer(EntityPlayer* entityplayer, bool keepEverything)
 {
-    inventory->copyInventory(entityplayer->inventory);
-    health = entityplayer->health;
-    foodStats = entityplayer->foodStats;
-    playerLevel = entityplayer->playerLevel;
-    totalXP = entityplayer->totalXP;
-    currentXP = entityplayer->currentXP;
-    score = entityplayer->score;
+    if (keepEverything)
+    {
+        inventory->copyInventory(entityplayer->inventory);
+        health = entityplayer->health;
+        foodStats = entityplayer->foodStats;
+        playerLevel = entityplayer->playerLevel;
+        totalXP = entityplayer->totalXP;
+        currentXP = entityplayer->currentXP;
+        score = entityplayer->score;
+    }
+    else if (worldObj != nullptr && worldObj->getWorldInfo() != nullptr && worldObj->getWorldInfo()->getGameRules()->getGameRuleBooleanValue("keepInventory"))
+    {
+        inventory->copyInventory(entityplayer->inventory);
+        playerLevel = entityplayer->playerLevel;
+        totalXP = entityplayer->totalXP;
+        currentXP = entityplayer->currentXP;
+        score = entityplayer->score;
+    }
 }
 
 std::string EntityPlayer::getCommandSenderName() const

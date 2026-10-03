@@ -942,9 +942,10 @@ void Minecraft::respawn(bool flag, int dimension, bool copyInventory)
     RevisionEngine::EntityPlayerSP* oldPlayer = dynamic_cast<RevisionEngine::EntityPlayerSP*>(thePlayer);
     renderViewEntity = nullptr;
     thePlayer = dynamic_cast<RevisionEngine::EntityPlayerSP*>(playerController->createPlayer(theWorld));
-    if (copyInventory && oldPlayer != nullptr && thePlayer != nullptr)
+    if (oldPlayer != nullptr && thePlayer != nullptr)
     {
-        thePlayer->copyPlayer(oldPlayer);
+        // keepInventory survive respawning
+        thePlayer->copyPlayer(oldPlayer, copyInventory);
     }
     thePlayer->dimension = dimension;
     renderViewEntity = thePlayer;
