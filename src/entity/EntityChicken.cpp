@@ -1,6 +1,7 @@
 #include "entity/EntityChicken.h"
 
 #include "item/Item.h"
+#include "item/ItemStack.h"
 #include "world/World.h"
 #include "util/Random.h"
 
@@ -23,6 +24,11 @@ const std::string EntityChicken::getEntityString()
 int EntityChicken::getMaxHealth()
 {
     return 4;
+}
+
+bool EntityChicken::isWheat(ItemStack* itemstack)
+{
+    return itemstack != nullptr && itemstack->itemID == Item::seeds->shiftedIndex;
 }
 
 void EntityChicken::entityInit()

@@ -462,8 +462,9 @@ void EntityWolf::attackEntity(Entity* entity, float f)
 {
     // Java 1.1 EntityWolf:406 does not chain to EntityAnimal::attackEntity,
     // so the inLove procreate path in EntityAnimal.cpp never ran.
+    const bool wasInLove = getInLove() > 0;
     EntityAnimal::attackEntity(entity, f);
-    if (getInLove() > 0)
+    if (wasInLove || getInLove() > 0)
     {
         return;
     }
@@ -704,6 +705,7 @@ EntityAnimal* EntityWolf::spawnBabyAnimal(EntityAnimal* mate)
     {
         pup->setOwner(owner);
         pup->setIsTamed(true);
+        pup->setEntityHealth(pup->getMaxHealth());
     }
     return pup;
 }

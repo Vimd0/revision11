@@ -10,6 +10,8 @@ class NBTTagCompound;
 namespace RevisionEngine
 {
 
+class ItemStack;
+
 class EntityChicken : public EntityAnimal
 {
 public:
@@ -17,6 +19,7 @@ public:
 
     const std::string getEntityString() override;
     int getMaxHealth() override;
+    bool isWheat(ItemStack* itemstack) override;
     void onLivingUpdate() override;
     void writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound) override;
     void readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound) override;

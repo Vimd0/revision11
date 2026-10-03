@@ -3,6 +3,7 @@
 #include "block/Block.h"
 #include "entity/DataWatcher.h"
 #include "entity/EntityPlayer.h"
+#include "entity/EntityXPOrb.h"
 #include "entity/PlayerCapabilities.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
@@ -160,6 +161,9 @@ void EntityAnimal::procreate(EntityAnimal* entityanimal)
             worldObj->spawnParticle("heart", (posX + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), posY + 0.5 + static_cast<double>(rand->nextFloat() * height), (posZ + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), d, d1, d2);
         }
         worldObj->spawnEntityInWorld(entityanimal1);
+        // Breeding pays out 1-7 XP at the parent.
+        // Drawn last so the orb value comes after every particle rand.
+        worldObj->spawnEntityInWorld(new EntityXPOrb(worldObj, posX, posY, posZ, rand->nextInt(7) + 1));
     }
 }
 
