@@ -17,6 +17,7 @@ public:
     bool renderAsNormalBlock() override;
     int getRenderType() override;
     bool isFenceAt(IBlockAccess* iblockaccess, int i, int j, int k);
+    bool shouldSideBeRendered(IBlockAccess* iblockaccess, int i, int j, int k, int l) override;
     virtual RevisionEngine::util::AxisAlignedBB* getCollisionBoundingBoxFromPool(World* world, int i, int j, int k) override;
 };
 

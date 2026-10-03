@@ -69,6 +69,16 @@ bool BlockFenceGate::renderAsNormalBlock()
     return false;
 }
 
+bool BlockFenceGate::shouldSideBeRendered(IBlockAccess* iblockaccess, int i, int j, int k, int l)
+{
+    (void)iblockaccess;
+    (void)i;
+    (void)j;
+    (void)k;
+    (void)l;
+    return true;
+}
+
 int BlockFenceGate::getRenderType()
 {
     return 21;

@@ -107,4 +107,14 @@ bool BlockFence::isFenceAt(IBlockAccess* iblockaccess, int i, int j, int k)
     }
 }
 
+bool BlockFence::shouldSideBeRendered(IBlockAccess* iblockaccess, int i, int j, int k, int l)
+{
+    (void)iblockaccess;
+    (void)i;
+    (void)j;
+    (void)k;
+    (void)l;
+    return true;
+}
+
 } // namespace RevisionEngine
