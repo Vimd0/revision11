@@ -423,12 +423,20 @@ void BlockFluid::randomDisplayTick(World* world, int i, int j, int k, RevisionEn
             world->playSoundEffect(static_cast<double>(static_cast<float>(i) + 0.5f), static_cast<double>(static_cast<float>(j) + 0.5f), static_cast<double>(static_cast<float>(k) + 0.5f), "liquid.water", random.nextFloat() * 0.25f + 0.75f, random.nextFloat() * 1.0f + 0.5f);
         }
     }
-    if (blockMaterial == Material::lava && world->getBlockMaterial(i, j + 1, k) == Material::air && !world->isBlockOpaqueCube(i, j + 1, k) && random.nextInt(100) == 0)
+    if (blockMaterial == Material::lava && world->getBlockMaterial(i, j + 1, k) == Material::air && !world->isBlockOpaqueCube(i, j + 1, k))
     {
-        double d = static_cast<double>(static_cast<float>(i) + random.nextFloat());
-        double d2 = static_cast<double>(j) + maxY;
-        double d4 = static_cast<double>(static_cast<float>(k) + random.nextFloat());
-        world->spawnParticle("lava", d, d2, d4, 0.0, 0.0, 0.0);
+        if (random.nextInt(100) == 0)
+        {
+            double d = static_cast<double>(static_cast<float>(i) + random.nextFloat());
+            double d2 = static_cast<double>(j) + maxY;
+            double d4 = static_cast<double>(static_cast<float>(k) + random.nextFloat());
+            world->spawnParticle("lava", d, d2, d4, 0.0, 0.0, 0.0);
+            world->playSoundEffect(d, d2, d4, "liquid.lavapop", 0.2f + random.nextFloat() * 0.2f, 0.9f + random.nextFloat() * 0.15f);
+        }
+        if (random.nextInt(200) == 0)
+        {
+            world->playSoundEffect(static_cast<double>(i), static_cast<double>(j), static_cast<double>(k), "liquid.lava", 0.2f + random.nextFloat() * 0.2f, 0.9f + random.nextFloat() * 0.15f);
+        }
     }
     if (random.nextInt(10) == 0 && world->isBlockNormalCube(i, j - 1, k) && !world->getBlockMaterial(i, j - 2, k)->getIsSolid())
     {
