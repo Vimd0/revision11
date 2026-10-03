@@ -1,8 +1,8 @@
 @echo off
 rem ============================================================
 rem  Revision11 build helper (Windows, MSBuild).
-rem  Usage:  tools\build.bat            -> Release x64
-rem          tools\build.bat Debug x86  -> Debug Win32
+rem  Usage:  tools\build_windows.bat            -> Release x64
+rem          tools\build_windows.bat Debug x86  -> Debug Win32
 rem  Arguments: <Configuration> <Platform>
 rem  Defaults:  Release x64
 rem ============================================================
