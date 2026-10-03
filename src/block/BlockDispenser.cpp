@@ -5,6 +5,7 @@
 #include "entity/EntityEgg.h"
 #include "entity/EntityExpBottle.h"
 #include "entity/EntityItem.h"
+#include "entity/EntityList.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityPlayer.h"
 #include "entity/EntityPotion.h"
@@ -222,6 +223,20 @@ void BlockDispenser::dispenseItem(World* world, int i, int j, int k, RevisionEng
                 EntityExpBottle* entityexpbottle = new EntityExpBottle(world, d, d1, d2);
                 entityexpbottle->setThrowableHeading(i1, 0.10000000149011612, j1, 1.375f, 3.0f);
                 world->spawnEntityInWorld(entityexpbottle);
+                world->playAuxSFX(1002, i, j, k, 0);
+                itemstack->stackSize--;
+            }
+            else if (itemstack->itemID == Item::field_44019_bC->shiftedIndex)
+            {
+                Entity* entity = EntityList::createEntity(itemstack->getItemDamage(), world);
+                if (entity != nullptr)
+                {
+                    // One full block along the facing unit vector, then centred
+                    // in that block (the +0.5). A half-block offset left the mob
+                    // inside the dispenser whenever it faced -X/-Z.
+                    entity->setLocationAndAngles(static_cast<double>(i) + static_cast<double>(i1) + 0.5, static_cast<double>(j) + 0.2, static_cast<double>(k) + static_cast<double>(j1) + 0.5, 0.0f, 0.0f);
+                    world->spawnEntityInWorld(entity);
+                }
                 world->playAuxSFX(1002, i, j, k, 0);
                 itemstack->stackSize--;
             }
