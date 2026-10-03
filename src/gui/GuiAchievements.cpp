@@ -39,8 +39,8 @@ GuiAchievements::GuiAchievements(StatFileWriter* statfilewriter) : achievementsP
     guiMapLeft = AchievementList::minDisplayRow * 24 - 112;
     guiMapBottom = AchievementList::maxDisplayColumn * 24 - 77;
     guiMapRight = AchievementList::maxDisplayRow * 24 - 77;
-    char c = '\215';
-    char c1 = '\215';
+    const int c = 141;
+    const int c1 = 141;
     field_27116_m = guiMapX = field_27112_q = AchievementList::openInventory->displayColumn * 24 - c / 2 - 12;
     field_27115_n = guiMapY = field_27111_r = AchievementList::openInventory->displayRow * 24 - c1 / 2;
 }
