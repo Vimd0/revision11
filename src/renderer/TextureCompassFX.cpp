@@ -65,7 +65,7 @@ void TextureCompassFX::updateCompass(World* world, double posX, double posZ, dou
         const double spawnDeltaX = static_cast<double>(chunkcoordinates.posX) - posX;
         const double spawnDeltaZ = static_cast<double>(chunkcoordinates.posZ) - posZ;
         yaw = std::fmod(yaw, 360.0);
-        targetAngle = -((yaw - 90.0) * 3.1415926535897931 / 180.0 - std::atan2(spawnDeltaZ, spawnDeltaX));
+        targetAngle = (yaw - 90.0) * 3.1415926535897931 / 180.0 - std::atan2(spawnDeltaZ, spawnDeltaX);
         if (world->worldProvider->isAlternateDimension)
         {
             targetAngle = textureCompassRandom.nextDouble() * 3.1415927410125732 * 2.0;
