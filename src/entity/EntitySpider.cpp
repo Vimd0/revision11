@@ -69,22 +69,16 @@ void EntitySpider::attackEntity(Entity* entity, float f)
         entityToAttack = nullptr;
         return;
     }
-    if (f > 2.0f && f < 6.0f && rand->nextInt(10) == 0)
+    if (f > 2.0f && f < 6.0f && rand->nextInt(10) == 0 && onGround)
     {
-        if (onGround)
-        {
-            double d = entity->posX - posX;
-            double d1 = entity->posZ - posZ;
-            float f2 = MathHelper::sqrt_double(d * d + d1 * d1);
-            motionX = (d / (double)f2) * 0.5 * 0.80000001192092896 + motionX * 0.20000000298023224;
-            motionZ = (d1 / (double)f2) * 0.5 * 0.80000001192092896 + motionZ * 0.20000000298023224;
-            motionY = 0.40000000596046448;
-        }
+        double d = entity->posX - posX;
+        double d1 = entity->posZ - posZ;
+        float f2 = MathHelper::sqrt_double(d * d + d1 * d1);
+        motionX = (d / (double)f2) * 0.5 * 0.80000001192092896 + motionX * 0.20000000298023224;
+        motionZ = (d1 / (double)f2) * 0.5 * 0.80000001192092896 + motionZ * 0.20000000298023224;
+        motionY = 0.40000000596046448;
     }
-    else
-    {
-        EntityMob::attackEntity(entity, f);
-    }
+    EntityMob::attackEntity(entity, f);
 }
 
 bool EntitySpider::func_40126_a(PotionEffect* potioneffect)

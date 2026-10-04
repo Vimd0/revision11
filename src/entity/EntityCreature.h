@@ -16,7 +16,7 @@ public:
     bool hasPath();
     void setPathToEntity(PathEntity* pathentity);
     Entity* getEntityToAttack();
-    void setEntityToAttack(Entity* entity);
+    virtual void setEntityToAttack(Entity* entity);
 
 protected:
     virtual bool isMovementCeased();

@@ -41,6 +41,9 @@ public:
     std::string getOwnerName();
     void setOwner(const std::string& s);
 
+    // Java EntityWolf.setAttackTarget is public and EntityPlayer calls it.
+    void setEntityToAttack(Entity* entity) override;
+
     // Wolf animation hooks consumed by ModelWolf.
     float getInterestedAngle(float partialTickTime) const;
     float getShakeAngle(float partialTickTime, float offset) const;

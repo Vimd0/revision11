@@ -458,29 +458,47 @@ Entity* EntityWolf::findPlayerToAttack()
     return nullptr;
 }
 
+void EntityWolf::setEntityToAttack(Entity* entity)
+{
+    EntityAnimal::setEntityToAttack(entity);
+    // Java 1.5.2 EntityWolf.setAttackTarget: acquiring a player target is what
+    // marks the wolf angry. Without this the angry flag is only ever set from
+    // EntityWolf::attackEntityFrom, so a wolf that locks onto a player drops the
+    // chase as soon as findPlayerToAttack stops volunteering a target.
+    if (dynamic_cast<EntityPlayer*>(entity) != nullptr)
+    {
+        setAngry(true);
+    }
+}
+
 void EntityWolf::attackEntity(Entity* entity, float f)
 {
     // Java 1.1 EntityWolf:406 does not chain to EntityAnimal::attackEntity,
     // so the inLove procreate path in EntityAnimal.cpp never ran.
     const bool wasInLove = getInLove() > 0;
+    Entity* chaseTarget = entityToAttack;
     EntityAnimal::attackEntity(entity, f);
+    if (dynamic_cast<EntityPlayer*>(entity) != nullptr)
+    {
+        hasAttacked = isMovementCeased();
+    }
     if (wasInLove || getInLove() > 0)
     {
         return;
     }
-    if (f > 2.0f && f < 6.0f && rand->nextInt(10) == 0)
+    entityToAttack = chaseTarget;
+    // Java 1.1 EntityWolf sets attackTime without ever testing it,
+    // so a wolf attacks once per tick rather than once per second.
+    if (f > 2.0f && f < 6.0f && rand->nextInt(10) == 0 && onGround)
     {
-        if (onGround)
-        {
-            double d = entity->posX - posX;
-            double d1 = entity->posZ - posZ;
-            float f1 = RevisionEngine::util::MathHelper::sqrt_double(d * d + d1 * d1);
-            motionX = (d / static_cast<double>(f1)) * 0.5 * 0.80000001192092896 + motionX * 0.20000000298023224;
-            motionZ = (d1 / static_cast<double>(f1)) * 0.5 * 0.80000001192092896 + motionZ * 0.20000000298023224;
-            motionY = 0.40000000596046448;
-        }
+        double d = entity->posX - posX;
+        double d1 = entity->posZ - posZ;
+        float f1 = RevisionEngine::util::MathHelper::sqrt_double(d * d + d1 * d1);
+        motionX = (d / static_cast<double>(f1)) * 0.5 * 0.80000001192092896 + motionX * 0.20000000298023224;
+        motionZ = (d1 / static_cast<double>(f1)) * 0.5 * 0.80000001192092896 + motionZ * 0.20000000298023224;
+        motionY = 0.40000000596046448;
     }
-    else if (static_cast<double>(f) < 1.5 && entity->boundingBox->maxY > boundingBox->minY && entity->boundingBox->minY < boundingBox->maxY)
+    if (f < 1.5f && entity->boundingBox->maxY > boundingBox->minY && entity->boundingBox->minY < boundingBox->maxY)
     {
         attackTime = 20;
         int byte0 = 2;
