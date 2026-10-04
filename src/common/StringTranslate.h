@@ -31,6 +31,8 @@ public:
 
     static std::string resourcePath(const std::string& resource);
 
+    static bool loadJsonStringList(const std::string& path, std::vector<std::string>& list);
+
 private:
     StringTranslate();
 

@@ -19,11 +19,11 @@
 #include "platform/GL.h"
 #include "renderer/Tessellator.h"
 
-#include <algorithm>
+#define SDL_MAIN_HANDLED
+#include <SDL2/SDL.h>
+
 #include <chrono>
 #include <ctime>
-#include <fstream>
-#include <sstream>
 
 namespace RevisionEngine
 {
@@ -32,27 +32,16 @@ std::mt19937 GuiMainMenu::rand(static_cast<unsigned>(std::chrono::system_clock::
 
 GuiMainMenu::GuiMainMenu() : updateCounter(0.0f), splashText("missingno"), multiplayerButton(nullptr), field_35357_f(0), viewportTexture(0)
 {
-    std::ifstream file(StringTranslate::resourcePath("title/splashes.txt"));
-    if (file.is_open())
+    std::vector<std::string> splashes;
+    StringTranslate::loadJsonStringList(StringTranslate::resourcePath("title/splashes.json"), splashes);
+    if (!splashes.empty())
     {
-        std::vector<std::string> splashes;
-        std::string line;
-        while (std::getline(file, line))
+        std::uniform_int_distribution<int> dist(0, static_cast<int>(splashes.size()) - 1);
+        do
         {
-            line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
-            if (!line.empty())
-            {
-                splashes.push_back(line);
-            }
+            splashText = splashes[dist(rand)];
         }
-        if (!splashes.empty())
-        {
-            std::uniform_int_distribution<int> dist(0, static_cast<int>(splashes.size()) - 1);
-            do
-            {
-                splashText = splashes[dist(rand)];
-            } while (splashText == "missingno");
-        }
+        while (splashText == "missingno");
     }
     updateCounter = static_cast<float>(rand()) / static_cast<float>(rand.max());
 }
@@ -105,9 +94,15 @@ void GuiMainMenu::initGui()
     controlList.push_back(new GuiButton(1, width / 2 - 100, i, stringtranslate->translateKey("menu.singleplayer")));
     multiplayerButton = new GuiButton(2, width / 2 - 100, i + 24, stringtranslate->translateKey("menu.multiplayer"));
     controlList.push_back(multiplayerButton);
+
+    // Custom buttons for Revision11: GitHub and Discord links
+    controlList.push_back(new GuiButton(6, width / 2 - 100, i + 48, 98, 20, stringtranslate->translateKey("menu.github")));
+    controlList.push_back(new GuiButton(7, width / 2 + 2, i + 48, 98, 20, stringtranslate->translateKey("menu.discord")));
+
     // Java 1.5.2 doesn't have the "Texture Packs" (menu.mods) button from
     // the main menu; texture packs are reachable from Options instead.
     // Button id 3 is reserved for the realms button in 1.5.2.
+
     if (mc->hideQuitButton)
     {
         controlList.push_back(new GuiButton(0, width / 2 - 100, i + 72, stringtranslate->translateKey("menu.options")));
@@ -146,6 +141,22 @@ void GuiMainMenu::actionPerformed(GuiButton* guibutton)
     {
         mc->shutdown();
     }
+    if (guibutton->id == 6)
+    {
+        // GitHub
+        if (SDL_OpenURL("https://github.com/Vimd0/revision11") != 0)
+        {
+            // Java logs the failure; keep the game running either way.
+        }
+    }
+    if (guibutton->id == 7)
+    {
+        // Discord
+        if (SDL_OpenURL("https://discord.gg/E6XwUDYvsz") != 0)
+        {
+            // Java logs the failure; keep the game running either way.
+        }
+    }
 }
 
 void GuiMainMenu::func_35355_b(int, int, float f) // panorama
@@ -176,12 +187,8 @@ void GuiMainMenu::func_35355_b(int, int, float f) // panorama
         float f2 = (static_cast<float>(l / k) / static_cast<float>(k) - 0.5f) / 64.0f;
         float f3 = 0.0f;
         glTranslatef(f1, f2, f3);
-        glRotatef(
-            util::MathHelper::sin((static_cast<float>(field_35357_f) + f) / 400.0f) * 25.0f + 20.0f,
-            1.0f, 0.0f, 0.0f);
-        glRotatef(
-            -(static_cast<float>(field_35357_f) + f) * 0.1f,
-            0.0f, 1.0f, 0.0f);
+        glRotatef(util::MathHelper::sin((static_cast<float>(field_35357_f) + f) / 400.0f) * 25.0f + 20.0f, 1.0f, 0.0f, 0.0f);
+        glRotatef(-(static_cast<float>(field_35357_f) + f) * 0.1f, 0.0f, 1.0f, 0.0f);
 
         for (int i1 = 0; i1 < 6; i1++)
         {

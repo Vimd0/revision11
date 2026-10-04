@@ -1239,10 +1239,16 @@
   "tile.woodSlab.oak.name": "Oak Wood Slab",
   "tile.woodSlab.spruce.name": "Spruce Wood Slab",
   "tile.workbench.name": "Crafting Table",
+  "menu.github": "Github",
+  "menu.discord": "Discord",
   "tile.glowingobsidian.name": "Glowing Obsidian",
   "tile.netherreactor.name": "Nether Reactor Core",
   "tile.quartzBlock.name": "Block of Quartz",
   "tile.quartzBlockChiseled.name": "Chiseled Quartz Block",
   "tile.quartzBlockPillar.name": "Pillar Quartz Block",
-  "tile.stonecutter.name": "Stonecutter"
+  "tile.stonecutter.name": "Stonecutter",
+  "options.miscellaneous": "Miscellaneous Settings...",
+  "options.renderer": "Renderer Settings...",
+  "options.movement": "Movement Settings...",
+  "options.audio": "Audio Settings..."
 }

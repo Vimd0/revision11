@@ -2,13 +2,11 @@
 #include "renderer/FontRenderer.h"
 #include "renderer/RenderEngine.h"
 #include "renderer/Tessellator.h"
-#include "renderer/TexturePackBase.h"
 #include "world/World.h"
 #include "platform/GL.h"
 #include "client/Minecraft.h"
 #include "common/Session.h"
-
-#include <sstream>
+#include "common/StringTranslate.h"
 
 namespace RevisionEngine
 {
@@ -74,22 +72,9 @@ void GuiWinGame::initGui()
 
     std::string line;
 
-    // Read win.txt from resource root
-    auto winData = TexturePackBase::readResource("title/win.txt");
+    // Read the win screen text from resource root
     std::vector<std::string> winLines;
-    if (winData != nullptr)
-    {
-        std::string winStr(winData->begin(), winData->end());
-        std::istringstream winStream(winStr);
-        while (std::getline(winStream, line))
-        {
-            if (!line.empty() && line.back() == '\r')
-            {
-                line.pop_back();
-            }
-            winLines.push_back(line);
-        }
-    }
+    StringTranslate::loadJsonStringList(StringTranslate::resourcePath("title/win.json"), winLines);
 
     std::string obfChars = "\247f\247k\247a\247b";
     util::Random random(0x7bf7d3L);
@@ -128,37 +113,30 @@ void GuiWinGame::initGui()
         field_41044_b.push_back("");
     }
 
-    auto creditsData = TexturePackBase::readResource("title/credits.txt");
-    if (creditsData != nullptr)
+    std::vector<std::string> creditsLines;
+    StringTranslate::loadJsonStringList(StringTranslate::resourcePath("title/credits.json"), creditsLines);
+    for (size_t idx = 0; idx < creditsLines.size(); idx++)
     {
-        std::string creditsStr(creditsData->begin(), creditsData->end());
-        std::istringstream creditsStream(creditsStr);
-        while (std::getline(creditsStream, line))
+        line = creditsLines[idx];
+
+        // Replace PLAYERNAME
+        size_t pos;
+        while ((pos = line.find("PLAYERNAME")) != std::string::npos)
         {
-            if (!line.empty() && line.back() == '\r')
-            {
-                line.pop_back();
-            }
+            line.replace(pos, 10, mc->session->username);
+        }
 
-            // Replace PLAYERNAME
-            size_t pos;
-            while ((pos = line.find("PLAYERNAME")) != std::string::npos)
-            {
-                line.replace(pos, 10, mc->session->username);
-            }
+        // Replace tabs with 4 spaces
+        while ((pos = line.find('\t')) != std::string::npos)
+        {
+            line.replace(pos, 1, "    ");
+        }
 
-            // Replace tabs with 4 spaces
-            while ((pos = line.find('\t')) != std::string::npos)
-            {
-                line.replace(pos, 1, "    ");
-            }
-
-            if (line.length() == 0)
-            {
-                field_41044_b.push_back(line);
-            }
+        if (line.length() == 0)
+        {
             field_41044_b.push_back(line);
         }
+        field_41044_b.push_back(line);
     }
 
     // Calculate wrapped line heights

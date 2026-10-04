@@ -103,6 +103,40 @@ void loadJsonStringMap(const std::string& path, std::map<std::string, std::strin
 
 } // namespace
 
+bool StringTranslate::loadJsonStringList(const std::string& path, std::vector<std::string>& list)
+{
+    std::string contents;
+    if (!readTextFile(path, contents))
+    {
+        return false;
+    }
+    J_JdomParser jdomparser;
+    J_JsonRootNode* root = nullptr;
+    try
+    {
+        root = jdomparser.parse(contents);
+    }
+    catch (const std::exception& e)
+    {
+        std::fprintf(stderr, "StringTranslate: cannot parse %s (%s)\n", path.c_str(), e.what());
+        return false;
+    }
+    if (root == nullptr || root->getType() != EnumJsonNodeType::ARRAY)
+    {
+        std::fprintf(stderr, "StringTranslate: %s is not a JSON array\n", path.c_str());
+        return false;
+    }
+    list.clear();
+    for (J_JsonNode* node : root->getElements())
+    {
+        if (node != nullptr && node->getType() == EnumJsonNodeType::STRING)
+        {
+            list.push_back(node->getText());
+        }
+    }
+    return true;
+}
+
 void StringTranslate::func_44021_d()
 {
     std::map<std::string, std::string> treemap;

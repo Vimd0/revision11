@@ -58,12 +58,13 @@ void GuiOptions::initGui()
         i++;
     }
 
-    controlList.push_back(new GuiButton(101, width / 2 - 152, (height / 6 + 96) - 6, 150, 20, stringtranslate->translateKey("options.video")));
-    controlList.push_back(new GuiButton(100, width / 2 + 2, (height / 6 + 96) - 6, 150, 20, stringtranslate->translateKey("options.controls")));
-    controlList.push_back(new GuiButton(102, width / 2 - 152, (height / 6 + 120) - 6, 150, 20, stringtranslate->translateKey("options.language")));
-    controlList.push_back(new GuiButton(103, width / 2 + 2, (height / 6 + 120) - 6, 150, 20, stringtranslate->translateKey("options.multiplayer.title")));
-    controlList.push_back(new GuiButton(105, width / 2 - 152, (height / 6 + 144) - 6, 150, 20, stringtranslate->translateKey("options.texture.pack")));
-    controlList.push_back(new GuiButton(104, width / 2 + 2, (height / 6 + 144) - 6, 150, 20, stringtranslate->translateKey("options.snooper.view")));
+    controlList.push_back(new GuiButton(101, width / 2 - 155, (height / 6 + 96) - 6, 150, 20, stringtranslate->translateKey("options.video")));
+    controlList.push_back(new GuiButton(100, (width / 2 - 155) + 160, (height / 6 + 96) - 6, 150, 20, stringtranslate->translateKey("options.controls")));
+    controlList.push_back(new GuiButton(102, width / 2 - 155, (height / 6 + 120) - 6, 150, 20, stringtranslate->translateKey("options.language")));
+    controlList.push_back(new GuiButton(103, (width / 2 - 155) + 160, (height / 6 + 120) - 6, 150, 20, stringtranslate->translateKey("options.multiplayer.title")));
+    controlList.push_back(new GuiButton(105, width / 2 - 155, (height / 6 + 144) - 6, 150, 20, stringtranslate->translateKey("options.texture.pack")));
+    controlList.push_back(new GuiButton(104, (width / 2 - 155) + 160, (height / 6 + 144) - 6, 150, 20, stringtranslate->translateKey("options.snooper.view")));
+    controlList.push_back(new GuiButton(106, (width / 2 - 155) + 160, height / 6 - 12 + 24 * 3, 150, 20, stringtranslate->translateKey("options.miscellaneous")));
     controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + 168, stringtranslate->translateKey("gui.done")));
 }
 
