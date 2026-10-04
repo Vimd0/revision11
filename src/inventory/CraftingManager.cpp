@@ -101,6 +101,7 @@ CraftingManager::CraftingManager()
     addRecipe(new ItemStack(Block::stairsBrick, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', Block::brick), });
     addRecipe(new ItemStack(Block::stairsStoneBrickSmooth, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', Block::stoneBrick), });
     addRecipe(new ItemStack(Block::stairsNetherBrick, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', Block::netherBrick), });
+    addRecipe(new ItemStack(Block::stairsSandStone, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', Block::sandStone), });
     addRecipe(new ItemStack(Item::painting, 1), { RecipeObject("###"), RecipeObject("#X#"), RecipeObject("###"), RecipeObject('#', Item::stick), RecipeObject('X', Block::cloth), });
     addRecipe(new ItemStack(Item::appleGold, 1), { RecipeObject("###"), RecipeObject("#X#"), RecipeObject("###"), RecipeObject('#', Item::goldNugget), RecipeObject('X', Item::appleRed), });
     addRecipe(new ItemStack(Block::lever, 1), { RecipeObject("X"), RecipeObject("#"), RecipeObject('#', Block::cobblestone), RecipeObject('X', Item::stick), });

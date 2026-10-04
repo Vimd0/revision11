@@ -1238,5 +1238,11 @@
   "tile.woodSlab.jungle.name": "Jungle Wood Slab",
   "tile.woodSlab.oak.name": "Oak Wood Slab",
   "tile.woodSlab.spruce.name": "Spruce Wood Slab",
-  "tile.workbench.name": "Crafting Table"
+  "tile.workbench.name": "Crafting Table",
+  "tile.glowingobsidian.name": "Glowing Obsidian",
+  "tile.netherreactor.name": "Nether Reactor Core",
+  "tile.quartzBlock.name": "Block of Quartz",
+  "tile.quartzBlockChiseled.name": "Chiseled Quartz Block",
+  "tile.quartzBlockPillar.name": "Pillar Quartz Block",
+  "tile.stonecutter.name": "Stonecutter"
 }

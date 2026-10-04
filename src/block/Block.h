@@ -175,6 +175,7 @@ public:
     static Block* fenceGate;
     static Block* stairsBrick;
     static Block* stairsStoneBrickSmooth;
+    static Block* stairsSandStone;
     static Block* stairsWoodSpruce;
     static Block* stairsWoodBirch;
     static BlockMycelium* mycelium;

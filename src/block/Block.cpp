@@ -255,6 +255,7 @@ Block* Block::vine = nullptr;
 Block* Block::fenceGate = nullptr;
 Block* Block::stairsBrick = nullptr;
 Block* Block::stairsStoneBrickSmooth = nullptr;
+Block* Block::stairsSandStone = nullptr;
 Block* Block::stairsWoodSpruce = nullptr;
 Block* Block::stairsWoodBirch = nullptr;
 BlockMycelium* Block::mycelium = nullptr;
@@ -993,6 +994,7 @@ void Block::initializeBlocks()
     endPortalFrame = (new BlockEndPortalFrame(120))->setStepSound(soundGlassFootstep)->setLightValue(0.125f)->setHardness(-1.0f)->setBlockName("endPortalFrame")->setRequiresSelfNotify()->setResistance(6000000.0f);
     whiteStone = (new Block(121, 175, Material::rock))->setHardness(3.0f)->setResistance(15.0f)->setStepSound(soundStoneFootstep)->setBlockName("whiteStone");
     dragonEgg = (new BlockDragonEgg(122, 167))->setHardness(3.0f)->setResistance(15.0f)->setStepSound(soundStoneFootstep)->setLightValue(0.125f)->setBlockName("dragonEgg");
+    stairsSandStone = (new BlockStairs(128, sandStone, 0))->setBlockName("stairsSandStone")->setRequiresSelfNotify();
     stairsWoodSpruce = (new BlockStairs(134, planks, 1))->setBlockName("stairsWoodSpruce")->setRequiresSelfNotify();
     stairsWoodBirch = (new BlockStairs(135, planks, 2))->setBlockName("stairsWoodBirch")->setRequiresSelfNotify();
 

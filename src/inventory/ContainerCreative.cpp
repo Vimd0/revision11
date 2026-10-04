@@ -156,6 +156,7 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(Block::stairCompactCobblestone, 0);
     addBlock(Block::stairsBrick, 0);
     addBlock(Block::stairsStoneBrickSmooth, 0);
+    addBlock(Block::stairsSandStone, 0);
     addBlock(Block::lever, 0);
     addBlock(Block::pressurePlateStone, 0);
     addBlock(Block::pressurePlatePlanks, 0);
