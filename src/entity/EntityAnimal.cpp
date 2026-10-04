@@ -47,6 +47,19 @@ int EntityAnimal::getInLove()
     return inLove;
 }
 
+bool EntityAnimal::canMateWith(EntityAnimal* entityanimal)
+{
+    if (entityanimal == nullptr || entityanimal == this)
+    {
+        return false;
+    }
+    if (typeid(*entityanimal) != typeid(*this))
+    {
+        return false;
+    }
+    return inLove > 0 && entityanimal->inLove > 0;
+}
+
 void EntityAnimal::onLivingUpdate()
 {
     EntityCreature::onLivingUpdate();
@@ -105,7 +118,7 @@ void EntityAnimal::attackEntity(Entity* entity, float f)
                 hasAttacked = true;
             }
         }
-        else if (inLove > 0 && entityanimal->inLove > 0)
+        else if (canMateWith(entityanimal))
         {
             if (entityanimal->entityToAttack == nullptr)
             {
@@ -217,7 +230,7 @@ Entity* EntityAnimal::findPlayerToAttack()
         for (int i = 0; i < static_cast<int>(list.size()); i++)
         {
             EntityAnimal* entityanimal = static_cast<EntityAnimal*>(list[i]);
-            if (entityanimal != this && entityanimal->inLove > 0)
+            if (canMateWith(entityanimal))
             {
                 return entityanimal;
             }

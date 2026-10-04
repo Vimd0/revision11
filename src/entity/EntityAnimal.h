@@ -20,6 +20,7 @@ public:
     int getDelay();
     void setDelay(int i);
     int getInLove();
+    bool canMateWith(EntityAnimal* entityanimal);
     void onLivingUpdate() override;
     bool attackEntityFrom(DamageSource* damagesource, int i) override;
     float getBlockPathWeight(int i, int j, int k) override;
