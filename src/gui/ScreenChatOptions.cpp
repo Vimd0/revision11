@@ -25,6 +25,7 @@ static util::EnumOptions allScreenChatOptions[] = {
 
 static util::EnumOptions allMultiplayerOptions[] = {
     util::EnumOptions::ShowCape,
+    util::EnumOptions::Skin,
 };
 
 ScreenChatOptions::ScreenChatOptions(GuiScreen* parent, util::GameSettings* settings)

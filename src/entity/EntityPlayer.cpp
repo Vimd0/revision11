@@ -1,6 +1,7 @@
 #include "entity/EntityPlayer.h"
 #include "client/Minecraft.h"
 #include "common/StatCollector.h"
+#include "util/GameSettings.h"
 
 #include "entity/CombatTracker.h"
 #include "nbt/NBTTagCompound.h"
@@ -81,6 +82,7 @@ EntityPlayer::EntityPlayer(World* world) : EntityLiving(world)
     field_9353_B = 180.0f;
     fireResistance = 20;
     texture = "/mob/char.png";
+    applySkin();
     setEntityHealth(getMaxHealth());
     sleepTimer = 0;
     bedChunkCoordinates = nullptr;
@@ -104,6 +106,24 @@ EntityPlayer::EntityPlayer(World* world) : EntityLiving(world)
     field_20061_w = 0.0;
     username = "";
     playerCloakUrl = "";
+}
+
+void EntityPlayer::applySkin()
+{
+    static const char* const skins[8] = {"/mob/char.png", "/mob/char1.png", "/mob/char2.png", "/mob/char3.png", "/mob/char4.png", "/mob/char5.png", "/mob/char6.png", "/mob/char7.png"};
+    // Index 0 (options.skin.auto) walks the list so every joining player gets the next skin.
+    static int autoSkinCursor = 0;
+    int index = 0;
+    if (client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr)
+    {
+        index = client::Minecraft::theMinecraft->gameSettings->playerSkin;
+    }
+    if (index <= 0 || index > 8)
+    {
+        index = (autoSkinCursor % 8) + 1;
+        ++autoSkinCursor;
+    }
+    texture = skins[index - 1];
 }
 
 int EntityPlayer::getMaxHealth()

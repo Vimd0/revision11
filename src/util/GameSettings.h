@@ -25,6 +25,7 @@ public:
     static const char* const LIMIT_FRAMERATES[3];
     static const char* const CHAT_VISIBILITIES[3];
     static const char* const AMBIENT_OCCLUSIONS[3];
+    static const char* const SKINS[9];
 
     float musicVolume;
     float soundVolume;
@@ -89,6 +90,9 @@ public:
     bool fullScreen;
     bool enableVsync;
     bool showCape;
+
+    // Custom settings
+    int playerSkin;
 
     // Java 1.5.2 GameSettings.heldItemTooltips: gates the hotbar item name.
     bool heldItemTooltips;

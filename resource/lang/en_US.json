@@ -1250,5 +1250,16 @@
   "options.miscellaneous": "Miscellaneous Settings...",
   "options.renderer": "Renderer Settings...",
   "options.movement": "Movement Settings...",
-  "options.audio": "Audio Settings..."
+  "options.audio": "Audio Settings...",
+  "options.skin": "Skin",
+  "options.skin.auto": "Auto Selected",
+  "options.skin.default": "Default",
+  "options.skin.tennis": "Tennis",
+  "options.skin.tuxedo": "Tuxedo",
+  "options.skin.athlete": "Athlete",
+  "options.skin.scottish": "Scottish",
+  "options.skin.prisoner": "Prisoner",
+  "options.skin.cyclist": "Cyclist",
+  "options.skin.boxer": "Boxer"
+
 }

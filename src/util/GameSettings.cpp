@@ -2,10 +2,12 @@
 
 #include "client/Minecraft.h"
 #include "common/StringTranslate.h"
+#include "entity/EntityPlayer.h"
 #include "gui/GuiIngame.h"
 #include "util/KeyNames.h"
 #include "util/MathHelper.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <vector>
@@ -20,6 +22,7 @@ const char* const GameSettings::PARTICLES[3] = {"options.particles.all", "option
 const char* const GameSettings::LIMIT_FRAMERATES[3] = {"performance.max", "performance.balanced", "performance.powersaver"};
 const char* const GameSettings::CHAT_VISIBILITIES[3] = {"options.chat.visibility.full", "options.chat.visibility.system", "options.chat.visibility.hidden"};
 const char* const GameSettings::AMBIENT_OCCLUSIONS[3] = {"options.ao.off", "options.ao.min", "options.ao.max"};
+const char* const GameSettings::SKINS[9] = {"options.skin.auto", "options.skin.default", "options.skin.tennis", "options.skin.tuxedo", "options.skin.athlete", "options.skin.scottish", "options.skin.prisoner", "options.skin.cyclist", "options.skin.boxer"};
 
 namespace
 {
@@ -136,6 +139,7 @@ void GameSettings::initDefaults()
     fullScreen = false;
     enableVsync = true;
     showCape = true;
+    playerSkin = 0;
 }
 
 std::string GameSettings::getKeyBindingDescription(int index) const
@@ -350,6 +354,15 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     {
         touchscreen = !touchscreen;
     }
+    if (option == EnumOptions::Skin)
+    {
+        playerSkin = (playerSkin + dir + 9) % 9;
+        if (mc != nullptr && mc->thePlayer != nullptr)
+        {
+            mc->thePlayer->applySkin();
+            mc->refreshTextures();
+        }
+    }
     saveOptions();
 }
 
@@ -537,6 +550,10 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
     {
         return s + stringtranslate->translateKey(LIMIT_FRAMERATES[limitFramerate]);
     }
+    if (option == EnumOptions::Skin)
+    {
+        return s + stringtranslate->translateKey(SKINS[playerSkin]);
+    }
     if (option == EnumOptions::Graphics)
     {
         if (fancyGraphics)
@@ -704,6 +721,10 @@ void GameSettings::loadOptions()
                 {
                     showCape = value == "true";
                 }
+                if (key == "playerSkin")
+                {
+                    playerSkin = std::max(0, std::min(8, std::stoi(value)));
+                }
                 if (key == "chatOpacity")
                 {
                     chatOpacity = parseFloat(value);
@@ -810,6 +831,7 @@ void GameSettings::saveOptions() const
     out << "ao:" << ambientOcclusion << "\n";
     out << "clouds:" << (clouds ? "true" : "false") << "\n";
     out << "skin:" << skin << "\n";
+    out << "playerSkin:" << playerSkin << "\n";
     out << "lastServer:" << lastServer << "\n";
     out << "lang:" << language << "\n";
     out << "username:" << username << "\n";

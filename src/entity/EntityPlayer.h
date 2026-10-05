@@ -44,6 +44,7 @@ public:
     float cameraYaw = 0.0f;
     bool isSwinging;
     int swingProgressInt;
+    void applySkin();
     std::string username;
     int dimension = 0;
     std::string playerCloakUrl;
