@@ -231,6 +231,9 @@
     <ClInclude Include="..\..\src\gui\ScreenChatOptions.h">
       <Filter>src\gui</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\gui\GuiMiscellaneous.h">
+      <Filter>src\gui</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\inventory\ContainerBrewingStand.h">
       <Filter>src\inventory</Filter>
     </ClInclude>
@@ -1506,6 +1509,9 @@
       <Filter>src\gui</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\gui\GuiMainMenu.cpp">
+      <Filter>src\gui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\gui\GuiMiscellaneous.cpp">
       <Filter>src\gui</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\gui\GuiMultiplayer.cpp">

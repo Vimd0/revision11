@@ -13,6 +13,7 @@
 #include "renderer/RenderEngine.h"
 #include "common/StatCollector.h"
 #include "common/StringTranslate.h"
+#include "util/GameSettings.h"
 #include "util/MathHelper.h"
 
 #include "client/Minecraft.h"
@@ -294,24 +295,30 @@ void GuiMainMenu::drawScreen(int mouseX, int mouseY, float f)
     drawGradientRect(0, 0, width, height, 0x80ffffff, 0xffffff);
     drawGradientRect(0, 0, width, height, 0, 0x80000000);
 
-    // Minecraft logo
+    // Title logo
+    static const char* const logoTextures[2] = {"/title/mclogo.png", "/title/revlogo.png"};
+    const bool revision11Logo = mc->gameSettings->logo > 0;
+    const char* logoTexture = logoTextures[revision11Logo ? 1 : 0];
+    const int logoLeftOffset = revision11Logo ? 2 : 0;
+    const int logoRightOffset = revision11Logo ? -11 : 0;
     int c = 274;
     int k = width / 2 - c / 2;
+    int kLeft = k + logoLeftOffset;
     int logoY = 30;
-    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/title/mclogo.png"));
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture(logoTexture));
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     if (static_cast<double>(updateCounter) < 0.0001)
     {
-        drawTexturedModalRect(k + 0, logoY + 0, 0, 0, 99, 44);
-        drawTexturedModalRect(k + 99, logoY + 0, 129, 0, 27, 44);
-        drawTexturedModalRect(k + 99 + 26, logoY + 0, 126, 0, 3, 44);
-        drawTexturedModalRect(k + 99 + 26 + 3, logoY + 0, 99, 0, 26, 44);
-        drawTexturedModalRect(k + 155, logoY + 0, 0, 45, 155, 44);
+        drawTexturedModalRect(kLeft + 0, logoY + 0, 0, 0, 99, 44);
+        drawTexturedModalRect(kLeft + 99, logoY + 0, 129, 0, 27, 44);
+        drawTexturedModalRect(kLeft + 99 + 26, logoY + 0, 126, 0, 3, 44);
+        drawTexturedModalRect(kLeft + 99 + 26 + 3, logoY + 0, 99, 0, 26, 44);
+        drawTexturedModalRect(k + 155 + logoRightOffset, logoY + 0, 0, 45, 155, 44);
     }
     else
     {
-        drawTexturedModalRect(k + 0, logoY + 0, 0, 0, 155, 44);
-        drawTexturedModalRect(k + 155, logoY + 0, 0, 45, 155, 44);
+        drawTexturedModalRect(kLeft + 0, logoY + 0, 0, 0, 155, 44);
+        drawTexturedModalRect(k + 155 + logoRightOffset, logoY + 0, 0, 45, 155, 44);
     }
 
     // Splash text with sine-wave scale animation

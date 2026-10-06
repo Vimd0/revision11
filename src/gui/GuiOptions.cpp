@@ -3,6 +3,7 @@
 #include "renderer/FontRenderer.h"
 #include "GuiControls.h"
 #include "GuiLanguage.h"
+#include "GuiMiscellaneous.h"
 #include "ScreenChatOptions.h"
 #include "GuiSnooper.h"
 #include "GuiTexturePacks.h"
@@ -116,6 +117,12 @@ void GuiOptions::actionPerformed(GuiButton* guibutton)
         // Snooper Settings
         mc->gameSettings->saveOptions();
         mc->displayGuiScreen(new GuiSnooper(this, options));
+    }
+    if (guibutton->id == 106)
+    {
+        // Miscellaneous Settings
+        mc->gameSettings->saveOptions();
+        mc->displayGuiScreen(new GuiMiscellaneous(this, options));
     }
     if (guibutton->id == 200)
     {

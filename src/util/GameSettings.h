@@ -26,6 +26,7 @@ public:
     static const char* const CHAT_VISIBILITIES[3];
     static const char* const AMBIENT_OCCLUSIONS[3];
     static const char* const SKINS[9];
+    static const char* const LOGOS[2];
 
     float musicVolume;
     float soundVolume;
@@ -72,7 +73,6 @@ public:
     int guiScale;
     int particles;
     std::string language;
-    std::string username;
 
     // Chat settings (Java 1.5.2 GameSettings)
     int chatVisibility;
@@ -92,7 +92,9 @@ public:
     bool showCape;
 
     // Custom settings
+    std::string username;
     int playerSkin;
+    int logo;
 
     // Java 1.5.2 GameSettings.heldItemTooltips: gates the hotbar item name.
     bool heldItemTooltips;

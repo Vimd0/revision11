@@ -750,6 +750,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\gui\GuiLanguage.cpp" />
     <ClCompile Include="..\..\src\gui\GuiShareToLan.cpp" />
     <ClCompile Include="..\..\src\gui\GuiMainMenu.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiMiscellaneous.cpp" />
     <ClCompile Include="..\..\src\gui\GuiMultiplayer.cpp" />
     <ClCompile Include="..\..\src\gui\GuiOptions.cpp" />
     <ClCompile Include="..\..\src\gui\GuiParticle.cpp" />
@@ -1189,6 +1190,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClInclude Include="..\..\src\gui\GuiBrewingStand.h" />
     <ClInclude Include="..\..\src\gui\GuiChest.h" />
     <ClInclude Include="..\..\src\gui\ScreenChatOptions.h" />
+    <ClInclude Include="..\..\src\gui\GuiMiscellaneous.h" />
     <ClInclude Include="..\..\src\gui\GuiDispenser.h" />
     <ClInclude Include="..\..\src\gui\GuiEnchantment.h" />
     <ClInclude Include="..\..\src\gui\GuiFurnace.h" />

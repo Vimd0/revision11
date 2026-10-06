@@ -496,8 +496,8 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
 
 void Minecraft::scaledTessellator(int i, int j, int k, int l, int i1, int j1)
 {
-    const float f = 0.00390625F;
-    const float f1 = 0.00390625F;
+    const float f = 0.00390625f;
+    const float f1 = 0.00390625f;
     RevisionEngine::Tessellator& tessellator = RevisionEngine::Tessellator::instance;
     tessellator.startDrawingQuads();
     tessellator.addVertexWithUV(i + 0.0, j + j1, 0.0, static_cast<float>(k) * f, static_cast<float>(l + j1) * f1);
@@ -516,9 +516,9 @@ void Minecraft::loadScreen()
     glOrtho(0.0, scaledresolution.scaledWidthD, scaledresolution.scaledHeightD, 0.0, 1000.0, 3000.0);
     glMatrixMode(5888);
     glLoadIdentity();
-    glTranslatef(0.0F, 0.0F, -2000.0F);
+    glTranslatef(0.0f, 0.0f, -2000.0f);
     glViewport(0, 0, displayWidth, displayHeight);
-    glClearColor(0.0F, 0.0F, 0.0F, 0.0F);
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     RevisionEngine::Tessellator& tessellator = RevisionEngine::Tessellator::instance;
     glDisable(2896);
     glEnable(3553);
@@ -533,13 +533,13 @@ void Minecraft::loadScreen()
     tessellator.draw();
     const int c = 256;
     const int c1 = 256;
-    glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     tessellator.setColorOpaque_I(0xffffff);
     scaledTessellator((scaledresolution.getScaledWidth() - c) / 2, (scaledresolution.getScaledHeight() - c1) / 2, 0, 0, c, c1);
     glDisable(2896);
     glDisable(2912);
     glEnable(3008);
-    glAlphaFunc(516, 0.1F);
+    glAlphaFunc(516, 0.1f);
     window->swapBuffers();
 }
 

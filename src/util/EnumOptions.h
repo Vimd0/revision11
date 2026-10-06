@@ -38,6 +38,7 @@ enum class EnumOptions
     ChatHeightFocused,
     ChatHeightUnfocused,
     Skin,
+    Logo,
     Count
 };
 
@@ -111,6 +112,8 @@ inline const char* enumOptionString(EnumOptions option)
             return "options.chat.height.unfocused";
         case EnumOptions::Skin:
             return "options.skin";
+        case EnumOptions::Logo:
+            return "options.logo";
         case EnumOptions::Count:
             break;
     }

@@ -861,6 +861,7 @@
   "options.touchscreen": "Touchscreen Mode",
   "options.video": "Video Settings...",
   "options.videoTitle": "Video Settings",
+  "options.miscellaneousTitle": "Miscellaneous Settings",
   "options.viewBobbing": "View Bobbing",
   "options.visible": "Shown",
   "options.vsync": "Use VSync",
@@ -1260,6 +1261,12 @@
   "options.skin.scottish": "Scottish",
   "options.skin.prisoner": "Prisoner",
   "options.skin.cyclist": "Cyclist",
-  "options.skin.boxer": "Boxer"
+  "options.skin.boxer": "Boxer",
+  "options.logo": "Logo Type",
+  "options.logo.java": "Minecraft",
+  "options.logo.3d": "3D",
+  "options.logo.console": "Console",
+  "options.logo.pocket": "Pocket",
+  "options.logo.revision11": "Revision11"
 
 }
