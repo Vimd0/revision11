@@ -90,18 +90,44 @@ SoundManager::DecodedAudio decodeOggFromPath(const std::filesystem::path& path)
     return result;
 }
 
+bool startsWith(const std::string& s, const char* prefix)
+{
+    return s.rfind(prefix, 0) == 0;
+}
+
+// Console applies a per-sound distance scaler rather than one flat
+// falloff. The falloff is gain = 1 - distance / distanceScaler, so the scaler
+// is the distance at which a sound is fully inaudible.
+float distanceScalerForSound(const std::string& name)
+{
+    if (startsWith(name, "mob.enderdragon."))
+    {
+        return 100.0f;
+    }
+    if (startsWith(name, "mob.ghast."))
+    {
+        return 30.0f;
+    }
+    if (startsWith(name, "ambient.weather.thunder"))
+    {
+        return 10000.0f;
+    }
+    return 16.0f;
+}
+
 } // anonymous namespace
 
-SoundManager::SoundManager() : alDevice(nullptr), alContext(nullptr), initialized(false), soundPoolSounds(new SoundPool()), soundPoolStreaming(new SoundPool()), soundPoolMusic(new SoundPool()), options(nullptr), latestSoundID(0), nextSoundSource(0), ticksBeforeMusic(0)
+SoundManager::SoundManager() : alDevice(nullptr), alContext(nullptr), initialized(false), soundPoolSounds(new SoundPool()), soundPoolStreaming(new SoundPool()), soundPoolMusic(new SoundPool()), options(nullptr), latestSoundID(0), nextSoundSource(0), ticksBeforeMusic(0), sourceSerial(0)
 {
     rand = util::Random();
-    ticksBeforeMusic = rand.nextInt(12000);
+    ticksBeforeMusic = rand.nextInt(20 * 60 * 3);
 
     for (int i = 0; i < MAX_SOURCES; i++)
     {
         sources[i].sourceId = 0;
         sources[i].bufferId = 0;
         sources[i].active = false;
+        sources[i].serial = 0;
     }
 }
 
@@ -326,6 +352,38 @@ void SoundManager::closeMinecraft()
 
 int SoundManager::acquireSource(const std::string& name)
 {
+    // Console parity: at most MAX_SAME_SOUNDS_PLAYING copies of one sound may be
+    // alive at once. Once the cap is reached the oldest copy of that name is
+    // recycled, so a burst of identical sounds cannot starve the rest of the pool.
+    int sameNameCount = 0;
+    int oldestSameName = -1;
+    for (int i = SOUND_SOURCE_BASE; i < SOUND_SOURCE_BASE + SOUND_SOURCE_COUNT; i++)
+    {
+        if (sources[i].active && isSourcePlaying(i) && sources[i].name == name)
+        {
+            sameNameCount++;
+            if (oldestSameName < 0 || sources[i].serial < sources[oldestSameName].serial)
+            {
+                oldestSameName = i;
+            }
+        }
+    }
+    if (sameNameCount >= MAX_SAME_SOUNDS_PLAYING && oldestSameName >= 0)
+    {
+        int idx = oldestSameName;
+        if (sources[idx].bufferId != 0)
+        {
+            alSourceStop(sources[idx].sourceId);
+            alSourcei(sources[idx].sourceId, AL_BUFFER, 0);
+            alDeleteBuffers(1, &sources[idx].bufferId);
+            sources[idx].bufferId = 0;
+        }
+        sources[idx].name = name;
+        sources[idx].active = true;
+        sources[idx].serial = ++sourceSerial;
+        return idx;
+    }
+
     // Cycle through the SFX source pool. Java allocates a fresh source for every
     // sound (up to 256) and never stops a still-playing one, so a sound always
     // runs to completion. Match that by reusing a free/finished source first and
@@ -349,6 +407,7 @@ int SoundManager::acquireSource(const std::string& name)
             }
             sources[idx].name = name;
             sources[idx].active = true;
+            sources[idx].serial = ++sourceSerial;
             return idx;
         }
     }
@@ -366,6 +425,7 @@ int SoundManager::acquireSource(const std::string& name)
     }
     sources[idx].name = name;
     sources[idx].active = true;
+    sources[idx].serial = ++sourceSerial;
     return idx;
 }
 
@@ -467,12 +527,7 @@ void SoundManager::playSound(const std::string& name, float x, float y, float z,
     // Distance model: attenuation factor 2, max distance 16 * volume
     // under the LINEAR_DISTANCE model reproduces paulscode's
     // ATTENUATION_LINEAR: volume fades linearly from full at distance 0 to silence at maxDist.
-    float maxDist = 16.0f;
-    if (volume > 1.0f)
-    {
-        maxDist *= volume;
-    }
-    alSourcef(src, AL_MAX_DISTANCE, maxDist);
+    alSourcef(src, AL_MAX_DISTANCE, distanceScalerForSound(name));
     alSourcef(src, AL_ROLLOFF_FACTOR, 1.0f);
     alSourcef(src, AL_REFERENCE_DISTANCE, 0.0f);
 
@@ -490,7 +545,7 @@ void SoundManager::playSound(const std::string& name, float x, float y, float z,
 void SoundManager::playStreaming(const std::string& name, float x, float y, float z, float volume, float pitch)
 {
     (void)pitch;
-    if (!initialized || options == nullptr || options->soundVolume == 0.0f) return;
+    if (!initialized || options == nullptr || options->musicVolume == 0.0f) return;
 
     if (isSourcePlaying(STREAMING_SOURCE))
     {
@@ -538,7 +593,7 @@ void SoundManager::playStreaming(const std::string& name, float x, float y, floa
     alSourcef(src, AL_REFERENCE_DISTANCE, 0.0f);
     alSourcef(src, AL_PITCH, 1.0f);
 
-    alSourcef(src, AL_GAIN, 0.5f * options->soundVolume);
+    alSourcef(src, AL_GAIN, volume * options->musicVolume);
 
     alSourcePlay(src);
 
@@ -608,7 +663,8 @@ void SoundManager::playRandomMusicIfReady()
 
     std::fprintf(stderr, "Playing music %s\n", entry->soundName.c_str());
 
-    ticksBeforeMusic = rand.nextInt(12000) + 12000;
+    // Reset the music timer to a random value between 0 and 3 minutes (20 ticks per second).
+    ticksBeforeMusic = rand.nextInt(20 * 60 * 3);
 
     const std::string* filePath = static_cast<const std::string*>(entry->soundUrl);
     if (filePath == nullptr || filePath->empty()) return;
