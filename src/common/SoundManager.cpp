@@ -95,8 +95,8 @@ bool startsWith(const std::string& s, const char* prefix)
     return s.rfind(prefix, 0) == 0;
 }
 
-// Console applies a per-sound distance scaler rather than one flat
-// falloff. The falloff is gain = 1 - distance / distanceScaler, so the scaler
+// Console applies a per-sound distance scaler rather than one flat falloff.
+// The falloff is gain = 1 - distance / distanceScaler, so the scaler
 // is the distance at which a sound is fully inaudible.
 float distanceScalerForSound(const std::string& name)
 {

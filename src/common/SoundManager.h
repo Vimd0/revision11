@@ -76,6 +76,7 @@ private:
         ALuint bufferId;
         std::string name;
         bool active;
+        unsigned long long serial;
     };
 
     void initOpenAL();
@@ -91,6 +92,9 @@ private:
     static const int STREAMING_SOURCE = 1;
     static const int SOUND_SOURCE_BASE = 2;
     static const int SOUND_SOURCE_COUNT = 24;
+    // SoundEngine::MAX_SAME_SOUNDS_PLAYING - how many copies of one sound may
+    // be alive in the SFX pool at the same time.
+    static const int MAX_SAME_SOUNDS_PLAYING = 8;
 
     ALCdevice* alDevice;
     ALCcontext* alContext;
@@ -105,6 +109,7 @@ private:
     AudioSource sources[MAX_SOURCES];
     int latestSoundID;
     int nextSoundSource;
+    unsigned long long sourceSerial;
 
     // Music scheduler
     int ticksBeforeMusic;
