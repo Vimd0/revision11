@@ -88,12 +88,13 @@ void PlayerControllerCreative::clickBlock(int i, int j, int k, int l)
 
 void PlayerControllerCreative::onPlayerDamageBlock(int i, int j, int k, int l)
 {
-    field_35647_c--;
-    if (field_35647_c <= 0)
+    if (field_35647_c > 0)
     {
-        field_35647_c = 5;
-        clickBlockCreative(mc, this, i, j, k, l);
+        field_35647_c--;
+        return;
     }
+    field_35647_c = 5;
+    clickBlockCreative(mc, this, i, j, k, l);
 }
 
 void PlayerControllerCreative::resetBlockRemoving()

@@ -38,6 +38,8 @@ public:
     EntityFishHook* fishEntity;
     FoodStats* foodStats;
     int flyToggleTimer;
+    int flySprintTicks;
+    float rawMoveForward = 0.0f;
     std::int8_t unusedByte;
     int score;
     float prevCameraYaw = 0.0f;
@@ -144,6 +146,8 @@ public:
     virtual void addStat(StatBase* statbase, int i);
     void moveEntityWithHeading(float f, float f1) override;
     void addMovementStat(double d, double d1, double d2);
+    bool usesConsoleInteractions() const;
+    bool usesConsoleFlight() const;
     int getItemIcon(ItemStack* itemstack, int i) override;
     void setInPortal() override;
     void increaseXP(int i);

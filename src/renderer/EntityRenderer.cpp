@@ -240,7 +240,7 @@ void EntityRenderer::getMouseOver(float f)
         }
     }
 
-    if (pointedEntity != nullptr)
+    if (pointedEntity != nullptr && (mc->gameSettings->interactionStyle == 0 || mc->objectMouseOver == nullptr || d2 < d1))
     {
         mc->objectMouseOver = new RevisionEngine::util::MovingObjectPosition(pointedEntity);
     }
@@ -324,6 +324,10 @@ void EntityRenderer::setupViewBobbing(float f)
         return;
     }
     EntityPlayer* entityplayer = static_cast<EntityPlayer*>(mc->renderViewEntity);
+    if (entityplayer->usesConsoleFlight() && entityplayer->capabilities->isFlying)
+    {
+        return;
+    }
     float f1 = entityplayer->distanceWalkedModified - entityplayer->prevDistanceWalkedModified;
     float f2 = -(entityplayer->distanceWalkedModified + f1 * f);
     float f3 = entityplayer->prevCameraYaw + (entityplayer->cameraYaw - entityplayer->prevCameraYaw) * f;

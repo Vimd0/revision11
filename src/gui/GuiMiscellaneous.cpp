@@ -12,7 +12,7 @@
 namespace RevisionEngine
 {
 
-static util::EnumOptions miscellaneousOptions[] = {util::EnumOptions::Logo
+static util::EnumOptions miscellaneousOptions[] = {util::EnumOptions::Logo, util::EnumOptions::Interaction, util::EnumOptions::Flight
 };
 
 GuiMiscellaneous::GuiMiscellaneous(GuiScreen* parent, util::GameSettings* gamesettings) : parentGuiScreen(parent), screenTitle("Miscellaneous Settings"), guiGameSettings(gamesettings)

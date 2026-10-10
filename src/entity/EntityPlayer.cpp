@@ -62,6 +62,7 @@ EntityPlayer::EntityPlayer(World* world) : EntityLiving(world)
     inventory = new InventoryPlayer(this);
     foodStats = new FoodStats();
     flyToggleTimer = 0;
+    flySprintTicks = 0;
     unusedByte = 0;
     score = 0;
     isSwinging = false;
@@ -1002,7 +1003,7 @@ void EntityPlayer::attackTargetEntityWithCurrentItem(Entity* entity)
             }
             addStat(StatList::damageDealtStat, i);
             int l = EnchantmentHelper::getFireAspectModifier(inventory, entityliving);
-            if (l > 0)
+            if (l > 0 && (!usesConsoleInteractions() || flag1))
             {
                 entity->setFire(l * 4);
             }
@@ -1293,18 +1294,110 @@ void EntityPlayer::moveEntityWithHeading(float f, float f1)
     double d2 = posZ;
     if (capabilities->isFlying)
     {
-        double d3 = motionY;
-        float f2 = jumpMovementFactor;
-        jumpMovementFactor = 0.05f;
-        EntityLiving::moveEntityWithHeading(f, f1);
-        motionY = d3 * 0.59999999999999998;
-        jumpMovementFactor = f2;
+        if (usesConsoleFlight())
+        {
+            // Console drives the sprint view-flight from the raw forward stick (input->ya),
+            // not the 45-degree snapped travel input (xxa/yya).
+            float fwd = rawMoveForward;
+            float f9 = RevisionEngine::util::MathHelper::sqrt_float(f * f + f1 * f1);
+            if (f9 > 1.0f)
+            {
+                f /= f9;
+                f1 /= f9;
+                f9 = 1.0f;
+            }
+            double d3 = motionY;
+            motionY = 0.0;
+            float f10 = 0.0f;
+            if (isSprinting())
+            {
+                // Console squares the sprint ramp before clamping.
+                float scale = static_cast<float>(flySprintTicks) / 10.0f;
+                scale *= scale;
+                if (scale > 1.0f) scale = 1.0f;
+                f10 = scale;
+            }
+            if (isSprinting() && f9 > 0.01f)
+            {
+                float f14 = (rotationYaw * 3.141593f) / 180.0f;
+                float f15 = (rotationPitch * 3.141593f) / 180.0f;
+                float f16 = RevisionEngine::util::MathHelper::cos(f15);
+                // Keep a horizontal component so a near-vertical view can never produce pure vertical flight.
+                // Floor it at the speed the player would have sprinting on the ground.
+                float groundSprintSpeed = (speedOnGround * 1.3f) / (1.0f - 0.5460001f);
+                if (f16 < groundSprintSpeed)
+                {
+                    f16 = groundSprintSpeed;
+                }
+                float target = (fwd > 1.0f ? 1.0f : (fwd < -1.0f ? -1.0f : fwd));
+                float curSpeed = RevisionEngine::util::MathHelper::sqrt_float(static_cast<float>(motionX * motionX + motionZ * motionZ));
+                float hSpeed = curSpeed + (target - curSpeed) * f10;
+                motionX = hSpeed * -RevisionEngine::util::MathHelper::sin(f14) * f16;
+                motionZ = hSpeed * RevisionEngine::util::MathHelper::cos(f14) * f16;
+                motionY = target * f10 * -RevisionEngine::util::MathHelper::sin(f15);
+                moveEntity(motionX, motionY + d3, motionZ);
+                motionX *= 0.91;
+                motionZ *= 0.91;
+                motionY = 0.0;
+            }
+            else
+            {
+                if (f9 > 0.01f)
+                {
+                    float f14 = (rotationYaw * 3.141593f) / 180.0f;
+                    motionX = (f * RevisionEngine::util::MathHelper::cos(f14) - f1 * RevisionEngine::util::MathHelper::sin(f14)) * 0.22f;
+                    motionZ = (f1 * RevisionEngine::util::MathHelper::cos(f14) + f * RevisionEngine::util::MathHelper::sin(f14)) * 0.22f;
+                    motionY = d3;
+                }
+                else
+                {
+                    motionX *= 0.8;
+                    motionZ *= 0.8;
+                    motionY = d3;
+                }
+                moveEntity(motionX, motionY, motionZ);
+                motionX *= 0.91;
+                motionZ *= 0.91;
+                // Console clears yd after the flight move, so vertical velocity is constant.
+                motionY = 0.0;
+            }
+            field_705_Q = field_704_R;
+            double d4 = posX - prevPosX;
+            double d5 = posZ - prevPosZ;
+            float f18 = RevisionEngine::util::MathHelper::sqrt_double(d4 * d4 + d5 * d5) * 4.0f;
+            if (f18 > 1.0f)
+            {
+                f18 = 1.0f;
+            }
+            field_704_R += (f18 - field_704_R) * 0.4f;
+            field_703_S += field_704_R;
+            fallDistance = 0.0f;
+        }
+        else
+        {
+            double d3 = motionY;
+            float f2 = jumpMovementFactor;
+            jumpMovementFactor = 0.05f;
+            EntityLiving::moveEntityWithHeading(f, f1);
+            motionY = d3 * 0.59999999999999998;
+            jumpMovementFactor = f2;
+        }
     }
     else
     {
         EntityLiving::moveEntityWithHeading(f, f1);
     }
     addMovementStat(posX - d, posY - d1, posZ - d2);
+}
+
+bool EntityPlayer::usesConsoleInteractions() const
+{
+    return client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr && client::Minecraft::theMinecraft->gameSettings->interactionStyle == 1;
+}
+
+bool EntityPlayer::usesConsoleFlight() const
+{
+    return client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr && client::Minecraft::theMinecraft->gameSettings->flightStyle == 1;
 }
 
 void EntityPlayer::addMovementStat(double d, double d1, double d2)

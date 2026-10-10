@@ -121,6 +121,16 @@ namespace RevisionEngine::client
 namespace
 {
 
+enum CreativeClickState
+{
+    CREATIVE_CLICK_INVALID = 0,
+    CREATIVE_CLICK_INIT,
+    CREATIVE_CLICK_MOVING,
+    CREATIVE_CLICK_STOPPED,
+    CREATIVE_CLICK_DISABLED,
+    CREATIVE_CLICK_OLD_REPEAT
+};
+
 std::filesystem::path defaultAppDataDir()
 {
     std::filesystem::path base;
@@ -291,7 +301,7 @@ int sdlScancodeFromLwjglKey(int lwjglKeyCode)
 
 Minecraft* Minecraft::theMinecraft = nullptr;
 
-Minecraft::Minecraft() : running_(false), width(0), height(0), gameSettings(nullptr), texturePackList(nullptr), renderEngine(nullptr), fontRenderer(nullptr), theWorld(nullptr), thePlayer(nullptr), renderViewEntity(nullptr), renderGlobal(nullptr), effectRenderer(nullptr), playerController(nullptr), statFileWriter(nullptr), session(nullptr), mouseHelper(nullptr), objectMouseOver(nullptr), displayWidth(0), displayHeight(0), inGameHasFocus(false), skipRenderWorld(false), currentScreen(nullptr), guiParticles(nullptr), loadingScreen(nullptr), glCapabilities(nullptr), ingameGUI(nullptr), guiAchievement(nullptr), sndManager(nullptr), hideQuitButton(false), isGamePaused(false), isTakingScreenshot(false), frameTimes{}, tickTimes{}, numRecordedFrameTimes(0), prevFrameTime(-1), lastTickNanos(0), debugProfilerName("root"), enableProfiling(false), debug(""), fpsCounter(0), debugUpdateTime(0), saveLoader(nullptr), saveHandler(nullptr), prevKeys{}, prevMouseButtons{}, window(std::make_unique<platform::Window>())
+Minecraft::Minecraft() : running_(false), width(0), height(0), gameSettings(nullptr), texturePackList(nullptr), renderEngine(nullptr), fontRenderer(nullptr), theWorld(nullptr), thePlayer(nullptr), renderViewEntity(nullptr), renderGlobal(nullptr), effectRenderer(nullptr), playerController(nullptr), statFileWriter(nullptr), session(nullptr), mouseHelper(nullptr), objectMouseOver(nullptr), displayWidth(0), displayHeight(0), inGameHasFocus(false), skipRenderWorld(false), currentScreen(nullptr), guiParticles(nullptr), loadingScreen(nullptr), glCapabilities(nullptr), ingameGUI(nullptr), guiAchievement(nullptr), sndManager(nullptr), hideQuitButton(false), isGamePaused(false), isTakingScreenshot(false), attackRepeatTimer(0), useKeyWasDown(false), creativeClickRepeatState(0), creativeRepeatX(0.0f), creativeRepeatY(0.0f), creativeRepeatZ(0.0f), creativeRepeatDX(0.0f), creativeRepeatDY(0.0f), creativeRepeatDZ(0.0f), creativeRepeatTolerance(0.0f), frameTimes{}, tickTimes{}, numRecordedFrameTimes(0), prevFrameTime(-1), lastTickNanos(0), debugProfilerName("root"), enableProfiling(false), debug(""), fpsCounter(0), debugUpdateTime(0), saveLoader(nullptr), saveHandler(nullptr), prevKeys{}, prevMouseButtons{}, window(std::make_unique<platform::Window>())
 {
     theMinecraft = this;
     commandManager = std::make_unique<ServerCommandManager>();
@@ -1628,34 +1638,93 @@ void Minecraft::runTick()
     {
         displayGuiScreen(new RevisionEngine::GuiChat("/"));
     }
-    if (thePlayer != nullptr && thePlayer->isUsingItem())
+    if (thePlayer != nullptr && thePlayer->usesConsoleInteractions())
     {
-        if (!gameSettings->keyBindUseItem->pressed)
-        {
-            playerController->onStoppedUsingItem(thePlayer);
-        }
+        // Attack always works (even while using an item) and swings/attacks on a
+        // quarter-second auto-repeat while held (ticksPerSecond / 4);
+        // use is gated on "using an item", and creative mode routes placement
+        // through LocalPlayer::creativeModeHandleMouseClick so blocks repeat as the player sweeps the crosshair.
+        // This is heavily remnescent of beta 1.7.3's input handling.
+        const bool attackDown = gameSettings->keyBindAttack->pressed;
+        const bool useDown = gameSettings->keyBindUseItem->pressed;
         while (gameSettings->keyBindAttack->isPressed());
         while (gameSettings->keyBindUseItem->isPressed());
-        while (gameSettings->keyBindPickBlock->isPressed());
+        for (; gameSettings->keyBindPickBlock->isPressed();)
+        {
+            clickMiddleMouseButton();
+        }
+        if (attackDown)
+        {
+            if (attackRepeatTimer <= 0)
+            {
+                clickMouse(0);
+                attackRepeatTimer = 5;
+            }
+            attackRepeatTimer--;
+        }
+        else
+        {
+            attackRepeatTimer = 0;
+        }
+        if (thePlayer->isUsingItem())
+        {
+            if (!useDown)
+            {
+                playerController->onStoppedUsingItem(thePlayer);
+            }
+        }
+        else if (playerController->isInCreativeMode())
+        {
+            creativeModeHandleMouseClick(1, useDown);
+            if (creativeClickRepeatState == CREATIVE_CLICK_OLD_REPEAT && useDown && rightClickDelayTimer == 0)
+            {
+                clickMouse(1);
+            }
+        }
+        else if (useDown)
+        {
+            if (!useKeyWasDown)
+            {
+                clickMouse(1);
+            }
+            else if (rightClickDelayTimer == 0 && !thePlayer->isRiding() && !thePlayer->isSprinting() && !thePlayer->isPlayerSleeping())
+            {
+                clickMouse(1);
+            }
+        }
+        useKeyWasDown = useDown;
     }
     else
     {
-        if (thePlayer != nullptr)
+        if (thePlayer != nullptr && thePlayer->isUsingItem())
         {
-            for (; gameSettings->keyBindAttack->isPressed(); clickMouse(0))
+            if (!gameSettings->keyBindUseItem->pressed)
             {
+                playerController->onStoppedUsingItem(thePlayer);
             }
-            for (; gameSettings->keyBindUseItem->isPressed(); clickMouse(1))
+            while (gameSettings->keyBindAttack->isPressed());
+            while (gameSettings->keyBindUseItem->isPressed());
+            while (gameSettings->keyBindPickBlock->isPressed());
+        }
+        else
+        {
+            if (thePlayer != nullptr)
             {
-            }
-            for (; gameSettings->keyBindPickBlock->isPressed(); clickMiddleMouseButton())
-            {
+                for (; gameSettings->keyBindAttack->isPressed(); clickMouse(0))
+                {
+                }
+                for (; gameSettings->keyBindUseItem->isPressed(); clickMouse(1))
+                {
+                }
+                for (; gameSettings->keyBindPickBlock->isPressed(); clickMiddleMouseButton())
+                {
+                }
             }
         }
-    }
-    if (thePlayer != nullptr && gameSettings->keyBindUseItem->pressed && rightClickDelayTimer == 0 && !thePlayer->isUsingItem())
-    {
-        clickMouse(1);
+        if (thePlayer != nullptr && gameSettings->keyBindUseItem->pressed && rightClickDelayTimer == 0 && !thePlayer->isUsingItem())
+        {
+            clickMouse(1);
+        }
     }
     sendClickBlockToController(0, currentScreen == nullptr && gameSettings->keyBindAttack->pressed && inGameHasFocus);
     if (theWorld != nullptr)
@@ -1741,11 +1810,11 @@ void Minecraft::sendClickBlockToController(int i, bool flag)
     }
 }
 
-void Minecraft::clickMouse(int i)
+bool Minecraft::clickMouse(int i)
 {
     if (i == 0 && leftClickCounter > 0)
     {
-        return;
+        return false;
     }
     if (i == 0)
     {
@@ -1753,7 +1822,7 @@ void Minecraft::clickMouse(int i)
     }
     if (i == 1)
     {
-        rightClickDelayTimer = 4;
+        rightClickDelayTimer = (gameSettings->interactionStyle == 1) ? 5 : 4;
     }
     bool flag = true;
     RevisionEngine::ItemStack* itemstack = thePlayer->inventory->getCurrentItem();
@@ -1796,7 +1865,7 @@ void Minecraft::clickMouse(int i)
             }
             if (itemstack2 == nullptr)
             {
-                return;
+                return false;
             }
             if (itemstack2->stackSize == 0)
             {
@@ -1815,6 +1884,153 @@ void Minecraft::clickMouse(int i)
         {
             entityRenderer->itemRenderer->func_9450_c();
         }
+    }
+    return i == 1 && !flag;
+}
+
+void Minecraft::creativeModeHandleMouseClick(int button, bool buttonPressed)
+{
+    // While the use button is held in creative mode, auto-repeat placement only when the
+    // player has swept a whole unit from the last click position, snapping the pick to the
+    // ideal position so repeated placements stay on a regular grid.
+    if (buttonPressed)
+    {
+        if (creativeClickRepeatState == CREATIVE_CLICK_OLD_REPEAT)
+        {
+            return;
+        }
+        if (creativeClickRepeatState != CREATIVE_CLICK_INVALID)
+        {
+            if (creativeClickRepeatState == CREATIVE_CLICK_DISABLED)
+            {
+                return;
+            }
+            if (thePlayer->isSprinting())
+            {
+                creativeClickRepeatState = CREATIVE_CLICK_DISABLED;
+                return;
+            }
+            float dX = static_cast<float>(thePlayer->posX) - creativeRepeatX;
+            float dY = static_cast<float>(thePlayer->posY) - creativeRepeatY;
+            float dZ = static_cast<float>(thePlayer->posZ) - creativeRepeatZ;
+            bool newClick = false;
+            const float ddx = dX - creativeRepeatDX;
+            const float ddy = dY - creativeRepeatDY;
+            const float ddz = dZ - creativeRepeatDZ;
+            if (creativeClickRepeatState == CREATIVE_CLICK_MOVING)
+            {
+                const float deltaChange = RevisionEngine::util::MathHelper::sqrt_float(ddx * ddx + ddy * ddy + ddz * ddz);
+                if (deltaChange < 0.01f)
+                {
+                    creativeClickRepeatState = CREATIVE_CLICK_STOPPED;
+                    creativeRepeatTolerance = 0.0f;
+                }
+            }
+            else if (creativeClickRepeatState == CREATIVE_CLICK_STOPPED)
+            {
+                const float deltaChange = RevisionEngine::util::MathHelper::sqrt_float(ddx * ddx + ddy * ddy + ddz * ddz);
+                if (deltaChange >= 0.01f)
+                {
+                    creativeClickRepeatState = CREATIVE_CLICK_MOVING;
+                    creativeRepeatTolerance = 0.0f;
+                }
+                else
+                {
+                    creativeRepeatTolerance += 0.1f;
+                    if (creativeRepeatTolerance > 0.7f)
+                    {
+                        creativeRepeatTolerance = 0.0f;
+                        creativeClickRepeatState = CREATIVE_CLICK_INIT;
+                    }
+                }
+            }
+            creativeRepeatDX = dX;
+            creativeRepeatDY = dY;
+            creativeRepeatDZ = dZ;
+            if (std::fabs(dX) >= 1.0f)
+            {
+                dX = (dX < 0.0f) ? std::ceil(dX) : std::floor(dX);
+                newClick = true;
+            }
+            else if (std::fabs(dY) >= 1.0f)
+            {
+                dY = (dY < 0.0f) ? std::ceil(dY) : std::floor(dY);
+                newClick = true;
+            }
+            else if (std::fabs(dZ) >= 1.0f)
+            {
+                dZ = (dZ < 0.0f) ? std::ceil(dZ) : std::floor(dZ);
+                newClick = true;
+            }
+            if (!newClick && creativeRepeatTolerance > 0.0f)
+            {
+                const float target = 1.0f - creativeRepeatTolerance;
+                if (std::fabs(dX) >= target)
+                {
+                    newClick = true;
+                }
+                if (std::fabs(dY) >= target)
+                {
+                    newClick = true;
+                }
+                if (std::fabs(dZ) >= target)
+                {
+                    newClick = true;
+                }
+            }
+            if (newClick)
+            {
+                creativeRepeatX += dX;
+                creativeRepeatY += dY;
+                creativeRepeatZ += dZ;
+                // Re-pick from the ideal click position rather than the current one.
+                const double oldX = thePlayer->posX;
+                const double oldY = thePlayer->posY;
+                const double oldZ = thePlayer->posZ;
+                thePlayer->posX = creativeRepeatX;
+                thePlayer->posY = creativeRepeatY;
+                thePlayer->posZ = creativeRepeatZ;
+                entityRenderer->getMouseOver(1.0f);
+                thePlayer->posX = oldX;
+                thePlayer->posY = oldY;
+                thePlayer->posZ = oldZ;
+                clickMouse(button);
+                if (creativeClickRepeatState == CREATIVE_CLICK_STOPPED)
+                {
+                    creativeClickRepeatState = CREATIVE_CLICK_INIT;
+                    creativeRepeatTolerance = 0.0f;
+                }
+                else
+                {
+                    creativeClickRepeatState = CREATIVE_CLICK_MOVING;
+                    creativeRepeatTolerance = 0.0f;
+                }
+            }
+        }
+        else
+        {
+            creativeRepeatX = static_cast<float>(thePlayer->posX);
+            creativeRepeatY = static_cast<float>(thePlayer->posY);
+            creativeRepeatZ = static_cast<float>(thePlayer->posZ);
+            const bool itemPlaced = clickMouse(button);
+            if (thePlayer->isSprinting() || thePlayer->isRiding() || thePlayer->isPlayerSleeping())
+            {
+                creativeClickRepeatState = CREATIVE_CLICK_DISABLED;
+            }
+            else if (itemPlaced)
+            {
+                creativeClickRepeatState = CREATIVE_CLICK_INIT;
+                creativeRepeatTolerance = 0.0f;
+            }
+            else
+            {
+                creativeClickRepeatState = CREATIVE_CLICK_OLD_REPEAT;
+            }
+        }
+    }
+    else
+    {
+        creativeClickRepeatState = CREATIVE_CLICK_INVALID;
     }
 }
 

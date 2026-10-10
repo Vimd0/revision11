@@ -1,5 +1,7 @@
 #include "entity/MovementInputFromOptions.h"
 
+#include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
 #include "util/GameSettings.h"
 #include "util/KeyBinding.h"
 
@@ -10,7 +12,7 @@ MovementInputFromOptions::MovementInputFromOptions(RevisionEngine::util::GameSet
 {
 }
 
-void MovementInputFromOptions::updatePlayerMoveState(EntityPlayer*)
+void MovementInputFromOptions::updatePlayerMoveState(EntityPlayer* entityplayer)
 {
     moveStrafe = 0.0f;
     moveForward = 0.0f;
@@ -32,7 +34,7 @@ void MovementInputFromOptions::updatePlayerMoveState(EntityPlayer*)
     }
     jump = gameSettings->keyBindJump->pressed;
     sneak = gameSettings->keyBindSneak->pressed;
-    if (sneak)
+    if (sneak && !(entityplayer != nullptr && entityplayer->usesConsoleFlight() && entityplayer->capabilities->isFlying))
     {
         moveStrafe *= (float)0.29999999999999999;
         moveForward *= (float)0.29999999999999999;

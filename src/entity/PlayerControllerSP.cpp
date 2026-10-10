@@ -1,5 +1,8 @@
 #include "entity/PlayerControllerSP.h"
 
+#include "client/Minecraft.h"
+#include "util/GameSettings.h"
+
 #include "block/Block.h"
 #include "entity/EntityPlayer.h"
 #include "entity/PlayerCapabilities.h"
@@ -85,51 +88,40 @@ void PlayerControllerSP::onPlayerDamageBlock(int i, int j, int k, int l)
         blockHitWait--;
         return;
     }
-    if (i == curBlockX && j == curBlockY && k == curBlockZ)
-    {
-        int i1 = mc->theWorld->getBlockId(i, j, k);
-        if (!mc->thePlayer->canPlayerEdit(i, j, k))
-        {
-            return;
-        }
-        if (i1 == 0)
-        {
-            return;
-        }
-        Block* block = Block::blocksList[static_cast<std::size_t>(i1)];
-        curBlockDamage += block->blockStrength(mc->thePlayer);
-        // every 4 ticks while digging.
-        if (static_cast<int>(blockDestroySoundCounter) % 4 == 0 && block != nullptr)
-        {
-            if (mc->sndManager != nullptr)
-            {
-                mc->sndManager->playSound(
-                    block->stepSound->stepSoundDir2(),
-                    static_cast<float>(i) + 0.5f,
-                    static_cast<float>(j) + 0.5f,
-                    static_cast<float>(k) + 0.5f,
-                    (block->stepSound->getVolume() + 1.0f) / 8.0f,
-                    block->stepSound->getPitch() * 0.5f);
-            }
-        }
-        blockDestroySoundCounter++;
-        if (curBlockDamage >= 1.0f)
-        {
-            onPlayerDestroyBlock(i, j, k, l);
-            curBlockDamage = 0.0f;
-            prevBlockDamage = 0.0f;
-            blockDestroySoundCounter = 0.0f;
-            blockHitWait = 5;
-        }
-    }
-    else
+    if (i != curBlockX || j != curBlockY || k != curBlockZ)
     {
         curBlockDamage = 0.0f;
-        prevBlockDamage = 0.0f;
         blockDestroySoundCounter = 0.0f;
         curBlockX = i;
         curBlockY = j;
         curBlockZ = k;
+    }
+    int i1 = mc->theWorld->getBlockId(i, j, k);
+    if (!mc->thePlayer->canPlayerEdit(i, j, k))
+    {
+        return;
+    }
+    if (i1 == 0)
+    {
+        return;
+    }
+    Block* block = Block::blocksList[static_cast<std::size_t>(i1)];
+    curBlockDamage += block->blockStrength(mc->thePlayer);
+    if (static_cast<int>(blockDestroySoundCounter) % 4 == 0 && block != nullptr)
+    {
+        if (mc->sndManager != nullptr)
+        {
+            mc->sndManager->playSound(block->stepSound->stepSoundDir2(), static_cast<float>(i) + 0.5f, static_cast<float>(j) + 0.5f, static_cast<float>(k) + 0.5f, (block->stepSound->getVolume() + 1.0f) / 8.0f, block->stepSound->getPitch() * 0.5f);
+        }
+    }
+    blockDestroySoundCounter++;
+    if (curBlockDamage >= 1.0f)
+    {
+        onPlayerDestroyBlock(i, j, k, l);
+        curBlockDamage = 0.0f;
+        prevBlockDamage = 0.0f;
+        blockDestroySoundCounter = 0.0f;
+        blockHitWait = 6;
     }
 }
 
@@ -148,7 +140,7 @@ void PlayerControllerSP::setPartialTime(float f)
 
 float PlayerControllerSP::getBlockReachDistance()
 {
-    return 4.0f;
+    return mc->gameSettings->interactionStyle == 1 ? 4.5f : 4.0f;
 }
 
 void PlayerControllerSP::onWorldChange(World* world)

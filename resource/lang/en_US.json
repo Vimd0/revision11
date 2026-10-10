@@ -1267,6 +1267,12 @@
   "options.logo.3d": "3D",
   "options.logo.console": "Console",
   "options.logo.pocket": "Pocket",
-  "options.logo.revision11": "Revision11"
+  "options.logo.revision11": "Revision11",
+  "options.interaction": "Interaction Style",
+  "options.interaction.java": "Java",
+  "options.interaction.console": "Console",
+  "options.flight": "Flight Style",
+  "options.flight.java": "Java",
+  "options.flight.console": "Console"
 
 }

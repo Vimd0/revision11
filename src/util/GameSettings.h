@@ -27,6 +27,8 @@ public:
     static const char* const AMBIENT_OCCLUSIONS[3];
     static const char* const SKINS[9];
     static const char* const LOGOS[2];
+    static const char* const INTERACTION_STYLES[2];
+    static const char* const FLIGHT_STYLES[2];
 
     float musicVolume;
     float soundVolume;
@@ -95,6 +97,8 @@ public:
     std::string username;
     int playerSkin;
     int logo;
+    int interactionStyle;
+    int flightStyle;
 
     // Java 1.5.2 GameSettings.heldItemTooltips: gates the hotbar item name.
     bool heldItemTooltips;

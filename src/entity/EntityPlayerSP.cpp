@@ -66,6 +66,22 @@ void EntityPlayerSP::updateEntityActionState()
     {
         moveStrafing = movementInput->moveStrafe;
         moveForward = movementInput->moveForward;
+        rawMoveForward = movementInput->moveForward;
+        if (usesConsoleFlight() && capabilities->isFlying && capabilities->allowFlying)
+        {
+            float fMag = util::MathHelper::sqrt_float(movementInput->moveStrafe * movementInput->moveStrafe + movementInput->moveForward * movementInput->moveForward);
+            if (fMag >= 0.1f)
+            {
+                const float pi = 3.1415927f;
+                float yRotInput = static_cast<float>(util::MathHelper::atan2(movementInput->moveForward, movementInput->moveStrafe)) * (180.0f / pi);
+                float yRotFinal = yRotInput + rotationYaw;
+                float yRotSnapped = static_cast<float>(util::MathHelper::floor_float((yRotFinal / 45.0f) + 0.5f)) * 45.0f;
+                float yRotDiff = yRotSnapped - yRotFinal;
+                float yRotInputAdjust = yRotInput + yRotDiff;
+                moveStrafing = util::MathHelper::cos(yRotInputAdjust * (pi / 180.0f)) * fMag;
+                moveForward = util::MathHelper::sin(yRotInputAdjust * (pi / 180.0f)) * fMag;
+            }
+        }
         isJumping = movementInput->jump;
     }
     prevRenderArmYaw = renderArmYaw;
@@ -88,6 +104,17 @@ void EntityPlayerSP::onLivingUpdate()
         {
             setSprinting(false);
         }
+    }
+    if (isSprinting())
+    {
+        if (flySprintTicks < 600)
+        {
+            flySprintTicks++;
+        }
+    }
+    else
+    {
+        flySprintTicks = 0;
     }
     if (sprintToggleTimer > 0)
     {
@@ -177,7 +204,7 @@ void EntityPlayerSP::onLivingUpdate()
         movementInput->moveForward *= 0.2f;
         sprintToggleTimer = 0;
     }
-    if (movementInput->sneak && ySize < 0.2f)
+    if (movementInput->sneak && ySize < 0.2f && !(usesConsoleFlight() && capabilities->isFlying))
     {
         ySize = 0.2f;
     }
@@ -186,7 +213,11 @@ void EntityPlayerSP::onLivingUpdate()
     pushOutOfBlocks(posX + static_cast<double>(width) * 0.35, boundingBox->minY + 0.5, posZ - static_cast<double>(width) * 0.35);
     pushOutOfBlocks(posX + static_cast<double>(width) * 0.35, boundingBox->minY + 0.5, posZ + static_cast<double>(width) * 0.35);
     bool flag2 = static_cast<float>(getFoodStats()->getFoodLevel()) > 6.0f;
-    if (onGround && !flag1 && movementInput->moveForward >= f && !isSprinting() && flag2 && !isUsingItem() && !isPotionActive(Potion::blindness))
+    if (usesConsoleFlight() && capabilities->allowFlying)
+    {
+        flag2 = true;
+    }
+    if ((onGround || (usesConsoleFlight() && capabilities->isFlying)) && !flag1 && movementInput->moveForward >= f && !isSprinting() && flag2 && !isUsingItem() && !isPotionActive(Potion::blindness))
     {
         if (sprintToggleTimer == 0)
         {
@@ -194,6 +225,8 @@ void EntityPlayerSP::onLivingUpdate()
         }
         else
         {
+            flySprintTicks = 0;
+            if (capabilities->isFlying) sprintingTicksLeft = 0;
             setSprinting(true);
             sprintToggleTimer = 0;
         }
@@ -202,7 +235,7 @@ void EntityPlayerSP::onLivingUpdate()
     {
         sprintToggleTimer = 0;
     }
-    if (isSprinting() && (movementInput->moveForward < f || isCollidedHorizontally || !flag2))
+    if (isSprinting() && (movementInput->moveForward < f || (isCollidedHorizontally && !usesConsoleFlight()) || !flag2))
     {
         setSprinting(false);
     }
@@ -210,7 +243,7 @@ void EntityPlayerSP::onLivingUpdate()
     {
         if (flyToggleTimer == 0)
         {
-            flyToggleTimer = 7;
+            flyToggleTimer = usesConsoleFlight() ? 10 : 7;
         }
         else
         {
@@ -220,17 +253,34 @@ void EntityPlayerSP::onLivingUpdate()
     }
     if (capabilities->isFlying)
     {
-        if (movementInput->sneak)
+        if (usesConsoleFlight())
         {
-            motionY -= 0.15;
+            if (movementInput->sneak)
+            {
+                motionY -= (0.15f + 0.42f);
+            }
+            if (movementInput->jump)
+            {
+                // Console's ascent reaches 0.42/tick: Mob::jumpFromGround sets yd = 0.42
+                // (overwriting the +0.15 flight impulse) whenever the player is on
+                // the ground, which LocalPlayer forces every flying tick.
+                motionY += 0.42f;
+            }
         }
-        if (movementInput->jump)
+        else
         {
-            motionY += 0.15;
+            if (movementInput->sneak)
+            {
+                motionY -= 0.15f;
+            }
+            if (movementInput->jump)
+            {
+                motionY += 0.15f;
+            }
         }
     }
     EntityPlayer::onLivingUpdate();
-    if (onGround && capabilities->isFlying)
+    if (onGround && capabilities->isFlying && (!usesConsoleFlight() || !capabilities->allowFlying))
     {
         capabilities->isFlying = false;
     }
@@ -366,7 +416,7 @@ void EntityPlayerSP::sendChatMessage(const std::string& s)
 
 bool EntityPlayerSP::isSneaking()
 {
-    return movementInput->sneak && !sleeping;
+    return movementInput->sneak && !sleeping && !(usesConsoleFlight() && capabilities->isFlying);
 }
 
 void EntityPlayerSP::setHealth(int i)

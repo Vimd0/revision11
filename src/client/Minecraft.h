@@ -201,9 +201,10 @@ private:
     void checkGLError(const char* label);
     void runTick();
     void setIngameNotInFocus();
-    void clickMouse(int i);
+    bool clickMouse(int i);
     void sendClickBlockToController(int i, bool flag);
     void clickMiddleMouseButton();
+    void creativeModeHandleMouseClick(int button, bool buttonPressed);
     void pollMouseAndKeyboard();
     void handleKeyboardInput(int lwjglKeyCode, const std::string& typedText);
     void forceReload();
@@ -217,6 +218,16 @@ private:
     int ticksRan;
     int leftClickCounter;
     int rightClickDelayTimer;
+    int attackRepeatTimer;
+    bool useKeyWasDown;
+    int creativeClickRepeatState;
+    float creativeRepeatX;
+    float creativeRepeatY;
+    float creativeRepeatZ;
+    float creativeRepeatDX;
+    float creativeRepeatDY;
+    float creativeRepeatDZ;
+    float creativeRepeatTolerance;
     int joinPlayerCounter;
     std::int64_t systemTime;
     std::array<std::int64_t, 512> frameTimes;
