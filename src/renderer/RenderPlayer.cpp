@@ -74,6 +74,18 @@ void RenderPlayer::renderPlayer(EntityPlayer* entityplayer, double d, double d1,
             modelArmorChestplate->aimedBow = modelArmor->aimedBow = modelBipedMain->aimedBow = true;
         }
     }
+    if (itemstack != nullptr && entityplayer->func_35205_Y() > 0 && (itemstack->getItemUseAction() == EnumAction::eat || itemstack->getItemUseAction() == EnumAction::drink))
+    {
+        float f5 = static_cast<float>(entityplayer->func_35205_Y()) - f1 + 1.0f;
+        float f6 = 1.0f - f5 / static_cast<float>(itemstack->getMaxItemUseDuration());
+        modelArmorChestplate->eating = modelArmor->eating = modelBipedMain->eating = true;
+        modelArmorChestplate->eating_t = modelArmor->eating_t = modelBipedMain->eating_t = f5;
+        modelArmorChestplate->eating_swing = modelArmor->eating_swing = modelBipedMain->eating_swing = f6;
+    }
+    else
+    {
+        modelArmorChestplate->eating = modelArmor->eating = modelBipedMain->eating = false;
+    }
     modelArmorChestplate->isSneak = modelArmor->isSneak = modelBipedMain->isSneak = entityplayer->isSneaking();
     double d3 = d1 - static_cast<double>(entityplayer->yOffset);
     // Java: `if (entityplayer.isSneaking() && !(entityplayer instanceof
@@ -310,6 +322,7 @@ void RenderPlayer::renderPlayerScale(EntityPlayer* entityplayer, float f)
 
 void RenderPlayer::drawFirstPersonHand()
 {
+    modelBipedMain->eating = false;
     modelBipedMain->onGround = 0.0f;
     modelBipedMain->setRotationAngles(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0625f);
     modelBipedMain->bipedRightArm->render(0.0625f);

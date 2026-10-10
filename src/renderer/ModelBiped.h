@@ -24,6 +24,9 @@ public:
     int heldItemRight;
     bool isSneak;
     bool aimedBow;
+    bool eating;
+    float eating_t;
+    float eating_swing;
 
     ModelBiped();
     explicit ModelBiped(float f);

@@ -12,6 +12,9 @@ ModelBiped::ModelBiped(float f, float f1)
     heldItemRight = 0;
     isSneak = false;
     aimedBow = false;
+    eating = false;
+    eating_t = 0.0f;
+    eating_swing = 0.0f;
     bipedCloak = new ModelRenderer(this, 0, 0);
     bipedCloak->addBox(-5.0f, 0.0f, -1.0f, 10, 16, 1, f);
     bipedEars = new ModelRenderer(this, 24, 0);
@@ -116,6 +119,19 @@ void ModelBiped::setRotationAngles(float f, float f1, float f2, float f3, float 
         bipedRightArm->rotateAngleX -= static_cast<float>(f8) * 1.2f + f10;
         bipedRightArm->rotateAngleY += bipedBody->rotateAngleY * 2.0f;
         bipedRightArm->rotateAngleZ = RevisionEngine::util::MathHelper::sin(onGround * 3.141593f) * -0.4f;
+    }
+    // Java never had this animation, and I'm pretty sure it still doesn't till this day.
+    // Bedrock Edition tried to recreate it, but it looks horendous.
+    if (eating)
+    {
+        float f11 = 1.0f - eating_swing;
+        f11 = f11 * f11 * f11;
+        f11 = f11 * f11 * f11;
+        f11 = f11 * f11 * f11;
+        float f12 = 1.0f - f11;
+        bipedRightArm->rotateAngleX = -RevisionEngine::util::MathHelper::abs(RevisionEngine::util::MathHelper::cos(eating_t / 4.0f * 3.141593f) * 0.1f) * (eating_swing > 0.2f ? 1.0f : 0.0f) * 2.0f;
+        bipedRightArm->rotateAngleY -= f12 * 0.5f;
+        bipedRightArm->rotateAngleX -= f12 * 1.2f;
     }
     if (isSneak)
     {
