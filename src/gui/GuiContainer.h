@@ -70,9 +70,12 @@ private:
     Slot* clickedSlot;
     bool isRightMouseClick;
     ItemStack* draggedStack;
+    int draggedStackCount;
     ItemStack* returningStack;
     Slot* returningStackDestSlot;
-    long returningStackTime;
+    long long returningStackTime;
+    int returningStackStartX;
+    int returningStackStartY;
     int returningStackSpeed;
     std::set<Slot*> dragSplittingSlots;
     int dragSplittingButton;

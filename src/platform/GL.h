@@ -20,6 +20,23 @@ void GLBCALL glDeleteTextures(int count, const GLBuint* textures);
 void glActiveTexture(GLBuint texture);
 void glClientActiveTexture(GLBuint texture);
 void glMultiTexCoord2f(GLBuint target, GLBfloat s, GLBfloat t);
+// GL 1.4 glBlendColor (not exported by opengl32.lib); forwarded to GLEW in
+// GL.cpp. Used for constant-alpha blending (GL_CONSTANT_ALPHA).
+void glBlendColor(GLBfloat red, GLBfloat green, GLBfloat blue, GLBfloat alpha);
+// GLSL entry points (GL 2.0), forwarded to GLEW in GL.cpp.
+GLBuint glCreateShader(GLBuint type);
+void glShaderSource(GLBuint shader, int count, const char* const* string, const int* length);
+void glCompileShader(GLBuint shader);
+void glGetShaderiv(GLBuint shader, GLBuint pname, int* params);
+void glGetShaderInfoLog(GLBuint shader, int bufSize, int* length, char* infoLog);
+GLBuint glCreateProgram();
+void glAttachShader(GLBuint program, GLBuint shader);
+void glLinkProgram(GLBuint program);
+void glGetProgramiv(GLBuint program, GLBuint pname, int* params);
+void glGetProgramInfoLog(GLBuint program, int bufSize, int* length, char* infoLog);
+void glUseProgram(GLBuint program);
+int glGetUniformLocation(GLBuint program, const char* name);
+void glUniform1f(int location, GLBfloat value);
 
 // GL 1.0/1.1 texture + lighting state calls used by the render foundation
 // (RenderEngine, TexturePackCustom/Default, TextureFX, RenderHelper). All
@@ -84,6 +101,11 @@ void GLBCALL glFogi(GLBuint pname, int param);
 void GLBCALL glLineWidth(GLBfloat width);
 void GLBCALL glPolygonOffset(GLBfloat factor, GLBfloat units);
 
+// GL 1.0 scissor test, used to clip the scrolling Advanced Options list to
+// the region between its two separator lines. Exported by opengl32.lib like
+// the rest above (enable GL_SCISSOR_TEST = 0x0C11 first).
+void GLBCALL glScissor(int x, int y, int width, int height);
+
 // GL 1.0 texture-coordinate-generation calls used by RenderEndPortal,
 // exported by opengl32.lib like the rest above.
 void GLBCALL glTexGeni(GLBuint coord, GLBuint pname, int param);
@@ -95,6 +117,11 @@ void GLBCALL glCopyTexSubImage2D(GLBuint target, int level, int xoffset, int yof
 // GL 1.1 framebuffer copy used by GuiMainMenu's panorama blur pipeline.
 // Exported by opengl32.lib.
 void GLBCALL glCopyTexSubImage2D(GLBuint target, int level, int xoffset, int yoffset, int x, int y, int width, int height);
+
+// GL 1.0 pixel transfers used by the debug-camera panorama capture: read one
+// cube face back from the back buffer and force tightly packed RGB rows.
+void glPixelStorei(GLBuint pname, int param);
+void GLBCALL glReadPixels(int x, int y, int width, int height, GLBuint format, GLBuint type, void* pixels);
 
 #ifdef __cplusplus
 }

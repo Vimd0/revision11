@@ -33,7 +33,9 @@ int BlockIce::getMobilityFlag()
 
 bool BlockIce::shouldSideBeRendered(IBlockAccess* iblockaccess, int i, int j, int k, int l)
 {
-    return Block::shouldSideBeRendered(iblockaccess, i, j, k, 1 - l);
+    // Java 1.5.2 BlockIce asks the breakable logic for the opposite face, so
+    // touching ice blocks also cull their shared face instead of stacking it.
+    return BlockBreakable::shouldSideBeRendered(iblockaccess, i, j, k, 1 - l);
 }
 
 void BlockIce::harvestBlock(World* world, EntityPlayer* entityplayer, int i, int j, int k, int l)

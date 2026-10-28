@@ -2,6 +2,7 @@
 
 #include "platform/GL.h"
 #include "renderer/GLAllocation.h"
+#include "renderer/RenderHelper.h"
 #include "renderer/Tessellator.h"
 #include "renderer/TextureOffset.h"
 
@@ -25,6 +26,7 @@ ModelRenderer::ModelRenderer(ModelBase* modelbase, const std::string& s) : boxNa
     mirror = false;
     showModel = true;
     isHidden = false;
+    flipFaceNormalY = false;
     cubeList = std::vector<ModelBox*>();
     baseModel = modelbase;
     modelbase->boxList.push_back(this);
@@ -83,6 +85,28 @@ void ModelRenderer::setRotationPoint(float f, float f1, float f2)
     rotationPointZ = f2;
 }
 
+void ModelRenderer::drawBoxes(float f)
+{
+    // Console hotbar items shade each face through the Tessellator, which a
+    // display list would bake at compile time - and the chest model is also
+    // compiled for world rendering, where lighting does the shading. Draw the
+    // boxes directly for that one path instead of reusing the cached list.
+    if (RenderHelper::guiItemShading)
+    {
+        Tessellator& tessellator = Tessellator::instance;
+        for (std::size_t i = 0; i < cubeList.size(); i++)
+        {
+            cubeList[i]->func_40670_a(tessellator, f, flipFaceNormalY);
+        }
+        return;
+    }
+    if (!compiled)
+    {
+        compileDisplayList(f);
+    }
+    glCallList(static_cast<GLBuint>(displayList));
+}
+
 void ModelRenderer::render(float f)
 {
     if (isHidden)
@@ -113,7 +137,7 @@ void ModelRenderer::render(float f)
         {
             glRotatef(rotateAngleX * 57.29578f, 1.0f, 0.0f, 0.0f);
         }
-        glCallList(static_cast<GLBuint>(displayList));
+        drawBoxes(f);
         if (!childModels.empty())
         {
             for (std::size_t i = 0; i < childModels.size(); i++)
@@ -126,7 +150,7 @@ void ModelRenderer::render(float f)
     else if (rotationPointX != 0.0f || rotationPointY != 0.0f || rotationPointZ != 0.0f)
     {
         glTranslatef(rotationPointX * f, rotationPointY * f, rotationPointZ * f);
-        glCallList(static_cast<GLBuint>(displayList));
+        drawBoxes(f);
         if (!childModels.empty())
         {
             for (std::size_t j = 0; j < childModels.size(); j++)
@@ -138,7 +162,7 @@ void ModelRenderer::render(float f)
     }
     else
     {
-        glCallList(static_cast<GLBuint>(displayList));
+        drawBoxes(f);
         if (!childModels.empty())
         {
             for (std::size_t k = 0; k < childModels.size(); k++)
@@ -219,6 +243,10 @@ void ModelRenderer::postRender(float f)
 
 void ModelRenderer::compileDisplayList(float f)
 {
+    if (RenderHelper::guiItemShading)
+    {
+        return;
+    }
     displayList = GLAllocation::generateDisplayLists(1);
     glNewList(static_cast<GLBuint>(displayList), 4864);
     Tessellator& tessellator = Tessellator::instance;

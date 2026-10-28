@@ -61,6 +61,7 @@ public:
 private:
     void renderBossHealth();
     void renderDebugInfo(int scaledWidth, int scaledHeight);
+    void renderAnimatedCharacter(int scaledWidth, int scaledHeight, float partialTicks);
     void renderPumpkinBlur(int width, int height);
     void renderVignette(float playerBrightness, int width, int height);
     void renderPortalOverlay(float f, int width, int height);
@@ -76,6 +77,11 @@ private:
     int recordPlayingUpFor;
     bool recordIsPlaying;
     float prevVignetteBrightness;
+
+    int animatedCharacterTimer;
+    float hudAlpha;
+    int hudOpacityTimer;
+    int lastSelectedSlot;
 
     // Java 1.5.2 GuiIngame: remaining ticks the held item name stays visible and the stack that name belongs to.
     int remainingHighlightTicks;

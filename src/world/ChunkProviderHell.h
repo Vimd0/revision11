@@ -49,7 +49,13 @@ public:
 private:
     void generateNetherTerrain(int i, int j, std::uint8_t* abyte0);
     void func_4058_b(int i, int j, std::uint8_t* abyte0);
+    void generateFlatNether(int i, int j, std::uint8_t* abyte0);
+    void decorateFlatNether(int i, int j);
+    bool isBedrockWall(int chunkX, int chunkZ, int localX, int localZ);
     double* func_4057_a(double* ad, int i, int j, int k, int l, int i1, int j1);
+
+    int m_XZSize;
+    bool flatNether;
 
     RevisionEngine::util::Random* hellRNG;
     NoiseGeneratorOctaves* field_4169_i;

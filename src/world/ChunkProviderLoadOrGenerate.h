@@ -21,7 +21,7 @@ class ChunkProviderLoadOrGenerate : public IChunkProvider
 {
 public:
     ChunkProviderLoadOrGenerate(World* world, IChunkLoader* loader, IChunkProvider* provider);
-    ~ChunkProviderLoadOrGenerate() override = default;
+    ~ChunkProviderLoadOrGenerate() override;
 
     ChunkProviderLoadOrGenerate(const ChunkProviderLoadOrGenerate&) = delete;
     ChunkProviderLoadOrGenerate& operator=(const ChunkProviderLoadOrGenerate&) = delete;

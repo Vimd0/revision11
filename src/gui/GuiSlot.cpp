@@ -1,5 +1,6 @@
 #include "GuiSlot.h"
 
+#include "Gui.h"
 #include "renderer/FontRenderer.h"
 #include "GuiButton.h"
 #include "renderer/Tessellator.h"
@@ -213,16 +214,20 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
     glDisable(2896);
     glDisable(2912);
     Tessellator& tessellator = Tessellator::instance;
-    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/background.png"));
-    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    float f1 = 32.0f;
-    tessellator.startDrawingQuads();
-    tessellator.setColorOpaque_I(0x202020);
-    tessellator.addVertexWithUV(left, bottom, 0.0, static_cast<float>(left) / f1, static_cast<float>(bottom + static_cast<int>(amountScrolled)) / f1);
-    tessellator.addVertexWithUV(right, bottom, 0.0, static_cast<float>(right) / f1, static_cast<float>(bottom + static_cast<int>(amountScrolled)) / f1);
-    tessellator.addVertexWithUV(right, top, 0.0, static_cast<float>(right) / f1, static_cast<float>(top + static_cast<int>(amountScrolled)) / f1);
-    tessellator.addVertexWithUV(left, top, 0.0, static_cast<float>(left) / f1, static_cast<float>(top + static_cast<int>(amountScrolled)) / f1);
-    tessellator.draw();
+    const bool consoleBackground = usesConsoleBackground(mc);
+    if (!consoleBackground)
+    {
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/background.png"));
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        float f1 = 32.0f;
+        tessellator.startDrawingQuads();
+        tessellator.setColorOpaque_I(0x202020);
+        tessellator.addVertexWithUV(left, bottom, 0.0, static_cast<float>(left) / f1, static_cast<float>(bottom + static_cast<int>(amountScrolled)) / f1);
+        tessellator.addVertexWithUV(right, bottom, 0.0, static_cast<float>(right) / f1, static_cast<float>(bottom + static_cast<int>(amountScrolled)) / f1);
+        tessellator.addVertexWithUV(right, top, 0.0, static_cast<float>(right) / f1, static_cast<float>(top + static_cast<int>(amountScrolled)) / f1);
+        tessellator.addVertexWithUV(left, top, 0.0, static_cast<float>(left) / f1, static_cast<float>(top + static_cast<int>(amountScrolled)) / f1);
+        tessellator.draw();
+    }
 
     int i2 = width / 2 - 92 - 16;
     int k2 = (top + 4) - static_cast<int>(amountScrolled);
@@ -264,29 +269,35 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
 
     glDisable(2929);
     int byte0 = 4;
-    overlayBackground(0, top, 255, 255);
-    overlayBackground(bottom, height, 255, 255);
+    if (!consoleBackground)
+    {
+        overlayBackground(0, top, 255, 255);
+        overlayBackground(bottom, height, 255, 255);
+    }
     glEnable(3042);
     glBlendFunc(770, 771);
     glDisable(3008);
     glShadeModel(7425);
     glDisable(3553);
-    tessellator.startDrawingQuads();
-    tessellator.setColorRGBA_I(0, 0);
-    tessellator.addVertexWithUV(left, top + byte0, 0.0, 0.0, 1.0);
-    tessellator.addVertexWithUV(right, top + byte0, 0.0, 1.0, 1.0);
-    tessellator.setColorRGBA_I(0, 255);
-    tessellator.addVertexWithUV(right, top, 0.0, 1.0, 0.0);
-    tessellator.addVertexWithUV(left, top, 0.0, 0.0, 0.0);
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setColorRGBA_I(0, 255);
-    tessellator.addVertexWithUV(left, bottom, 0.0, 0.0, 1.0);
-    tessellator.addVertexWithUV(right, bottom, 0.0, 1.0, 1.0);
-    tessellator.setColorRGBA_I(0, 0);
-    tessellator.addVertexWithUV(right, bottom - byte0, 0.0, 1.0, 0.0);
-    tessellator.addVertexWithUV(left, bottom - byte0, 0.0, 0.0, 0.0);
-    tessellator.draw();
+    if (!consoleBackground)
+    {
+        tessellator.startDrawingQuads();
+        tessellator.setColorRGBA_I(0, 0);
+        tessellator.addVertexWithUV(left, top + byte0, 0.0, 0.0, 1.0);
+        tessellator.addVertexWithUV(right, top + byte0, 0.0, 1.0, 1.0);
+        tessellator.setColorRGBA_I(0, 255);
+        tessellator.addVertexWithUV(right, top, 0.0, 1.0, 0.0);
+        tessellator.addVertexWithUV(left, top, 0.0, 0.0, 0.0);
+        tessellator.draw();
+        tessellator.startDrawingQuads();
+        tessellator.setColorRGBA_I(0, 255);
+        tessellator.addVertexWithUV(left, bottom, 0.0, 0.0, 1.0);
+        tessellator.addVertexWithUV(right, bottom, 0.0, 1.0, 1.0);
+        tessellator.setColorRGBA_I(0, 0);
+        tessellator.addVertexWithUV(right, bottom - byte0, 0.0, 1.0, 0.0);
+        tessellator.addVertexWithUV(left, bottom - byte0, 0.0, 0.0, 0.0);
+        tessellator.draw();
+    }
 
     int l3 = getContentHeight() - (bottom - top - 4);
     if (l3 > 0)

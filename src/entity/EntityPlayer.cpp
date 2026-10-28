@@ -119,6 +119,14 @@ void EntityPlayer::applySkin()
     {
         index = client::Minecraft::theMinecraft->gameSettings->playerSkin;
     }
+    if (index >= 9 && client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr)
+    {
+        // Player-uploaded skin (%file% path). Fall back to the default when the
+        // file is missing so the player still renders.
+        const std::string custom = client::Minecraft::theMinecraft->gameSettings->getSkinTexturePath();
+        texture = custom.empty() ? "/mob/char.png" : custom;
+        return;
+    }
     if (index <= 0 || index > 8)
     {
         index = (autoSkinCursor % 8) + 1;
@@ -1317,6 +1325,8 @@ void EntityPlayer::moveEntityWithHeading(float f, float f1)
                 if (scale > 1.0f) scale = 1.0f;
                 f10 = scale;
             }
+            // Holding jump boosts the flight speed by 30%
+            const float speedBoost = isJumping ? 1.3f : 1.0f;
             if (isSprinting() && f9 > 0.01f)
             {
                 float f14 = (rotationYaw * 3.141593f) / 180.0f;
@@ -1329,12 +1339,21 @@ void EntityPlayer::moveEntityWithHeading(float f, float f1)
                 {
                     f16 = groundSprintSpeed;
                 }
+                f16 *= speedBoost;
                 float target = (fwd > 1.0f ? 1.0f : (fwd < -1.0f ? -1.0f : fwd));
                 float curSpeed = RevisionEngine::util::MathHelper::sqrt_float(static_cast<float>(motionX * motionX + motionZ * motionZ));
                 float hSpeed = curSpeed + (target - curSpeed) * f10;
+                if (isInWater() || handleLavaMovement())
+                {
+                    const float baseSpeed = f9 * 0.22f * speedBoost;
+                    if (hSpeed < baseSpeed)
+                    {
+                        hSpeed = baseSpeed;
+                    }
+                }
                 motionX = hSpeed * -RevisionEngine::util::MathHelper::sin(f14) * f16;
                 motionZ = hSpeed * RevisionEngine::util::MathHelper::cos(f14) * f16;
-                motionY = target * f10 * -RevisionEngine::util::MathHelper::sin(f15);
+                motionY = target * f10 * -RevisionEngine::util::MathHelper::sin(f15) * speedBoost;
                 moveEntity(motionX, motionY + d3, motionZ);
                 motionX *= 0.91;
                 motionZ *= 0.91;
@@ -1345,8 +1364,8 @@ void EntityPlayer::moveEntityWithHeading(float f, float f1)
                 if (f9 > 0.01f)
                 {
                     float f14 = (rotationYaw * 3.141593f) / 180.0f;
-                    motionX = (f * RevisionEngine::util::MathHelper::cos(f14) - f1 * RevisionEngine::util::MathHelper::sin(f14)) * 0.22f;
-                    motionZ = (f1 * RevisionEngine::util::MathHelper::cos(f14) + f * RevisionEngine::util::MathHelper::sin(f14)) * 0.22f;
+                    motionX = (f * RevisionEngine::util::MathHelper::cos(f14) - f1 * RevisionEngine::util::MathHelper::sin(f14)) * 0.22f * speedBoost;
+                    motionZ = (f1 * RevisionEngine::util::MathHelper::cos(f14) + f * RevisionEngine::util::MathHelper::sin(f14)) * 0.22f * speedBoost;
                     motionY = d3;
                 }
                 else

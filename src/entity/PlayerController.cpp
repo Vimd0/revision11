@@ -28,6 +28,15 @@ void PlayerController::onWorldChange(World*)
 bool PlayerController::onPlayerDestroyBlock(int i, int j, int k, int)
 {
     World* world = mc->theWorld;
+    if (world == nullptr || !world->isWithinWorldBounds(i, k))
+    {
+        return false;
+    }
+    // Console parity: the map's bedrock shell is not mineable, not even in creative.
+    if (world->isUnbreakableBedrock(i, j, k))
+    {
+        return false;
+    }
     Block* block = Block::blocksList[static_cast<std::size_t>(world->getBlockId(i, j, k))];
     if (block == nullptr)
     {

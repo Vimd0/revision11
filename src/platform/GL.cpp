@@ -13,6 +13,7 @@
 #undef glActiveTexture
 #undef glClientActiveTexture
 #undef glMultiTexCoord2f
+#undef glBlendColor
 #undef glGenBuffersARB
 #undef glBindBufferARB
 #undef glBufferDataARB
@@ -20,6 +21,19 @@
 #undef glBeginQueryARB
 #undef glEndQueryARB
 #undef glGetQueryObjectuARB
+#undef glCreateShader
+#undef glShaderSource
+#undef glCompileShader
+#undef glGetShaderiv
+#undef glGetShaderInfoLog
+#undef glCreateProgram
+#undef glAttachShader
+#undef glLinkProgram
+#undef glGetProgramiv
+#undef glGetProgramInfoLog
+#undef glUseProgram
+#undef glGetUniformLocation
+#undef glUniform1f
 
 extern "C" {
 
@@ -36,6 +50,76 @@ void glClientActiveTexture(GLBuint texture)
 void glMultiTexCoord2f(GLBuint target, GLBfloat s, GLBfloat t)
 {
     __glewMultiTexCoord2f(target, s, t);
+}
+
+void glBlendColor(GLBfloat red, GLBfloat green, GLBfloat blue, GLBfloat alpha)
+{
+    __glewBlendColor(red, green, blue, alpha);
+}
+
+GLBuint glCreateShader(GLBuint type)
+{
+    return __glewCreateShader(type);
+}
+
+void glShaderSource(GLBuint shader, int count, const char* const* string, const int* length)
+{
+    __glewShaderSource(shader, count, string, length);
+}
+
+void glCompileShader(GLBuint shader)
+{
+    __glewCompileShader(shader);
+}
+
+void glGetShaderiv(GLBuint shader, GLBuint pname, int* params)
+{
+    __glewGetShaderiv(shader, pname, params);
+}
+
+void glGetShaderInfoLog(GLBuint shader, int bufSize, int* length, char* infoLog)
+{
+    __glewGetShaderInfoLog(shader, bufSize, length, infoLog);
+}
+
+GLBuint glCreateProgram()
+{
+    return __glewCreateProgram();
+}
+
+void glAttachShader(GLBuint program, GLBuint shader)
+{
+    __glewAttachShader(program, shader);
+}
+
+void glLinkProgram(GLBuint program)
+{
+    __glewLinkProgram(program);
+}
+
+void glGetProgramiv(GLBuint program, GLBuint pname, int* params)
+{
+    __glewGetProgramiv(program, pname, params);
+}
+
+void glGetProgramInfoLog(GLBuint program, int bufSize, int* length, char* infoLog)
+{
+    __glewGetProgramInfoLog(program, bufSize, length, infoLog);
+}
+
+void glUseProgram(GLBuint program)
+{
+    __glewUseProgram(program);
+}
+
+int glGetUniformLocation(GLBuint program, const char* name)
+{
+    return __glewGetUniformLocation(program, name);
+}
+
+void glUniform1f(int location, GLBfloat value)
+{
+    __glewUniform1f(location, value);
 }
 
 }

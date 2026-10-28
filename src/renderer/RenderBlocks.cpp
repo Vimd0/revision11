@@ -2,6 +2,7 @@
 
 #include "platform/GL.h"
 #include "client/Minecraft.h"
+#include "util/ConsoleColours.h"
 #include "util/GameSettings.h"
 #include "block/Block.h"
 #include "block/BlockBed.h"
@@ -28,6 +29,7 @@
 #include "world/IBlockAccess.h"
 #include "block/Material.h"
 #include "renderer/Tessellator.h"
+#include "renderer/RenderHelper.h"
 #include "world/World.h"
 #include "util/MathHelper.h"
 #include "util/Vec3D.h"
@@ -47,6 +49,10 @@ RenderBlocks::RenderBlocks(IBlockAccess* iblockaccess)
     renderAllFaces = false;
     useInventoryTint = true;
     glintOverride = false;
+    consoleItemShade = false;
+    consoleTopColor = -1;
+    consoleBlockColor = -1;
+    consoleGrassOverlay = false;
     uvRotateEast = 0;
     uvRotateWest = 0;
     uvRotateSouth = 0;
@@ -90,6 +96,10 @@ RenderBlocks::RenderBlocks()
     renderAllFaces = false;
     useInventoryTint = true;
     glintOverride = false;
+    consoleItemShade = false;
+    consoleTopColor = -1;
+    consoleBlockColor = -1;
+    consoleGrassOverlay = false;
     uvRotateEast = 0;
     uvRotateWest = 0;
     uvRotateSouth = 0;
@@ -694,36 +704,45 @@ bool RenderBlocks::renderBlockStairs(Block* block, int i, int j, int k)
     int l = blockAccess->getBlockMetadata(i, j, k);
     if (l == 0)
     {
+        block->setBlockBounds(0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 1.0f);
         setRenderBounds(0.0, 0.0, 0.0, 0.5, 0.5, 1.0);
         renderStandardBlock(block, i, j, k);
+        block->setBlockBounds(0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
         setRenderBounds(0.5, 0.0, 0.0, 1.0, 1.0, 1.0);
         renderStandardBlock(block, i, j, k);
         flag = true;
     }
     else if (l == 1)
     {
+        block->setBlockBounds(0.0f, 0.0f, 0.0f, 0.5f, 1.0f, 1.0f);
         setRenderBounds(0.0, 0.0, 0.0, 0.5, 1.0, 1.0);
         renderStandardBlock(block, i, j, k);
+        block->setBlockBounds(0.5f, 0.0f, 0.0f, 1.0f, 0.5f, 1.0f);
         setRenderBounds(0.5, 0.0, 0.0, 1.0, 0.5, 1.0);
         renderStandardBlock(block, i, j, k);
         flag = true;
     }
     else if (l == 2)
     {
+        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 0.5f, 0.5f);
         setRenderBounds(0.0, 0.0, 0.0, 1.0, 0.5, 0.5);
         renderStandardBlock(block, i, j, k);
+        block->setBlockBounds(0.0f, 0.0f, 0.5f, 1.0f, 1.0f, 1.0f);
         setRenderBounds(0.0, 0.0, 0.5, 1.0, 1.0, 1.0);
         renderStandardBlock(block, i, j, k);
         flag = true;
     }
     else if (l == 3)
     {
+        block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.5f);
         setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 0.5);
         renderStandardBlock(block, i, j, k);
+        block->setBlockBounds(0.0f, 0.0f, 0.5f, 1.0f, 0.5f, 1.0f);
         setRenderBounds(0.0, 0.0, 0.5, 1.0, 0.5, 1.0);
         renderStandardBlock(block, i, j, k);
         flag = true;
     }
+    block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
     setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     return flag;
 }
@@ -1885,6 +1904,17 @@ bool RenderBlocks::renderBlockMaximumAmbientOcclusion(Block* block, int i, int j
         flag4 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j + 1, k + 1))];
         flag5 = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i, j + 1, k - 1))];
 
+        if (!flag5 && !flag3)
+        {
+            aoLightValueScratchXYZNPN = aoLightValueScratchXYNP;
+            aoBrightnessXYZNPN = aoBrightnessXYNP;
+        }
+        else
+        {
+            aoLightValueScratchXYZNPN = block->getAmbientOcclusionLightValue(blockAccess, i - 1, j, k - 1);
+            aoBrightnessXYZNPN = block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k - 1);
+        }
+
         if (!flag5 && !flag2)
         {
             aoLightValueScratchXYZPPN = aoLightValueScratchXYPP;
@@ -2610,9 +2640,36 @@ bool RenderBlocks::renderStandardBlockWithColorMultiplier(Block* block, int i, i
     return flag;
 }
 
+void RenderBlocks::applyConsoleFaceShade(float normalY, bool topFace)
+{
+    if (!consoleItemShade)
+    {
+        return;
+    }
+    int color = topFace ? consoleTopColor : -1;
+    if (color < 0 && consoleGrassOverlay)
+    {
+        color = util::ConsoleColours::GRASS_COMMON;
+    }
+    if (color < 0)
+    {
+        color = consoleBlockColor;
+    }
+    if (color < 0)
+    {
+        color = 0xffffff;
+    }
+    const float shade = RenderHelper::guiItemFaceShade(normalY);
+    const float red = static_cast<float>(color >> 16 & 0xff) / 255.0f * shade;
+    const float green = static_cast<float>(color >> 8 & 0xff) / 255.0f * shade;
+    const float blue = static_cast<float>(color & 0xff) / 255.0f * shade;
+    Tessellator::instance.setColorOpaque_F(red, green, blue);
+}
+
 void RenderBlocks::renderBottomFace(Block* block, double d, double d1, double d2, int i)
 {
     (void)block;
+    applyConsoleFaceShade(-1.0f, false);
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -2721,7 +2778,13 @@ void RenderBlocks::renderBottomFace(Block* block, double d, double d1, double d2
 
 void RenderBlocks::renderTopFace(Block* block, double d, double d1, double d2, int i)
 {
-    (void)block;
+    const int savedTopColor = consoleTopColor;
+    if (consoleItemShade && consoleTopColor < 0 && block != nullptr && block->blockID == Block::grass->blockID)
+    {
+        consoleTopColor = util::ConsoleColours::GRASS_COMMON;
+    }
+    applyConsoleFaceShade(1.0f, true);
+    consoleTopColor = savedTopColor;
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -2831,6 +2894,7 @@ void RenderBlocks::renderTopFace(Block* block, double d, double d1, double d2, i
 void RenderBlocks::renderEastFace(Block* block, double d, double d1, double d2, int i)
 {
     (void)block;
+    applyConsoleFaceShade(0.0f, false);
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -2946,6 +3010,7 @@ void RenderBlocks::renderEastFace(Block* block, double d, double d1, double d2, 
 void RenderBlocks::renderWestFace(Block* block, double d, double d1, double d2, int i)
 {
     (void)block;
+    applyConsoleFaceShade(0.0f, false);
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -3061,6 +3126,7 @@ void RenderBlocks::renderWestFace(Block* block, double d, double d1, double d2, 
 void RenderBlocks::renderNorthFace(Block* block, double d, double d1, double d2, int i)
 {
     (void)block;
+    applyConsoleFaceShade(0.0f, false);
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -3176,6 +3242,7 @@ void RenderBlocks::renderNorthFace(Block* block, double d, double d1, double d2,
 void RenderBlocks::renderSouthFace(Block* block, double d, double d1, double d2, int i)
 {
     (void)block;
+    applyConsoleFaceShade(0.0f, false);
     Tessellator& tessellator = Tessellator::instance;
     if (overrideBlockTexture >= 0)
     {
@@ -3348,14 +3415,19 @@ void RenderBlocks::renderBlockFallingSand(Block* block, World* world, int i, int
     tessellator.draw();
 }
 
-void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
+void RenderBlocks::renderBlockAsItem(Block* block, int i, float f, float fAlpha)
 {
     Tessellator& tessellator = Tessellator::instance;
+    enableAO = false;
     bool flag = block->blockID == Block::grass->blockID;
+    consoleBlockColor = (consoleItemShade && !flag && useInventoryTint) ? block->getRenderColor(i) : -1;
     if (block == Block::dispenser || block == Block::stoneOvenIdle)
     {
         i = 3;
     }
+    float tintR = 1.0f;
+    float tintG = 1.0f;
+    float tintB = 1.0f;
     if (useInventoryTint && !glintOverride)
     {
         int j = block->getRenderColor(i);
@@ -3366,7 +3438,10 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
         float f1 = static_cast<float>(j >> 16 & 0xff) / 255.0f;
         float f3 = static_cast<float>(j >> 8 & 0xff) / 255.0f;
         float f7 = static_cast<float>(j & 0xff) / 255.0f;
-        glColor4f(f1 * f, f3 * f, f7 * f, 1.0f);
+        tintR = f1 * f;
+        tintG = f3 * f;
+        tintB = f7 * f;
+        glColor4f(tintR, tintG, tintB, fAlpha);
     }
     int k = block->getRenderType();
     setRenderBoundsFromBlock(block);
@@ -3384,6 +3459,9 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
         // plate (five renderBlockAsItem calls) render rotated.
         glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
         glTranslatef(-0.5f, -0.5f, -0.5f);
+        // Console GUI cube shading and the grass top tint are applied by
+        // the face helpers through applyConsoleFaceShade: top 1.0, sides 0.43,
+        // bottom 0.4, with the biome colour on the grass top only.
         tessellator.startDrawingQuads();
         tessellator.setNormal(0.0f, -1.0f, 0.0f);
         renderBottomFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(0, i));
@@ -3394,33 +3472,64 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
             float f4 = static_cast<float>(l >> 16 & 0xff) / 255.0f;
             float f8 = static_cast<float>(l >> 8 & 0xff) / 255.0f;
             float f9 = static_cast<float>(l & 0xff) / 255.0f;
-            glColor4f(f4 * f, f8 * f, f9 * f, 1.0f);
+            glColor4f(f4 * f, f8 * f, f9 * f, fAlpha);
         }
         tessellator.startDrawingQuads();
         tessellator.setNormal(0.0f, 1.0f, 0.0f);
+        // The console top face keeps the grass biome colour; every other block
+        // takes the plain white all six faces use.
+        // Console uses the colour table's fixed grass color for the
+        // item icon's top face rather than the Java grass colourizer.
+        consoleTopColor = (consoleItemShade && flag) ? util::ConsoleColours::GRASS_COMMON : -1;
         renderTopFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(1, i));
+        consoleTopColor = -1;
         tessellator.draw();
         if (flag && useInventoryTint && !glintOverride)
         {
-            glColor4f(f, f, f, 1.0f);
+            glColor4f(f, f, f, fAlpha);
         }
         tessellator.startDrawingQuads();
         tessellator.setNormal(0.0f, 0.0f, -1.0f);
         renderEastFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(2, i));
+        if (fancyGrass && consoleItemShade && flag)
+        {
+            consoleGrassOverlay = true;
+            renderEastFace(block, 0.0, 0.0, 0.0, 38);
+            consoleGrassOverlay = false;
+        }
         tessellator.draw();
         tessellator.startDrawingQuads();
         tessellator.setNormal(0.0f, 0.0f, 1.0f);
         renderWestFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(3, i));
+        if (fancyGrass && consoleItemShade && flag)
+        {
+            consoleGrassOverlay = true;
+            renderWestFace(block, 0.0, 0.0, 0.0, 38);
+            consoleGrassOverlay = false;
+        }
         tessellator.draw();
         tessellator.startDrawingQuads();
         tessellator.setNormal(-1.0f, 0.0f, 0.0f);
         renderNorthFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(4, i));
+        if (fancyGrass && consoleItemShade && flag)
+        {
+            consoleGrassOverlay = true;
+            renderNorthFace(block, 0.0, 0.0, 0.0, 38);
+            consoleGrassOverlay = false;
+        }
         tessellator.draw();
         tessellator.startDrawingQuads();
         tessellator.setNormal(1.0f, 0.0f, 0.0f);
         renderSouthFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(5, i));
+        if (fancyGrass && consoleItemShade && flag)
+        {
+            consoleGrassOverlay = true;
+            renderSouthFace(block, 0.0, 0.0, 0.0, 38);
+            consoleGrassOverlay = false;
+        }
         tessellator.draw();
         glTranslatef(0.5f, 0.5f, 0.5f);
+        consoleBlockColor = -1;
     }
     else if (k == 1)
     {
@@ -3717,6 +3826,9 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f)
         }
         setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
     }
+    // Do not let one item's render colour leak into a later draw.
+    // The cube branch above resets it for its own exit, the other shapes do not.
+    consoleBlockColor = -1;
 }
 
 void RenderBlocks::renderTorchAtAngle(Block* block, double d, double d1, double d2, double d3, double d4)

@@ -20,6 +20,7 @@ public:
     int getMaxHealth() override;
     bool interact(EntityPlayer* entityplayer) override;
     void onLivingUpdate() override;
+    void finalizeMobSpawn() override;
     void handleHealthUpdate(std::int8_t byte0) override;
     void updateEntityActionState() override;
     bool getSheared();

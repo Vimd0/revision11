@@ -12,6 +12,7 @@
 #include "renderer/RenderGlobal.h"
 #include "world/World.h"
 #include "world/WorldInfo.h"
+#include "world/WorldProvider.h"
 
 #include "client/Minecraft.h"
 
@@ -59,7 +60,7 @@ bool PlayerControllerSP::onPlayerDestroyBlock(int i, int j, int k, int l)
 
 void PlayerControllerSP::clickBlock(int i, int j, int k, int l)
 {
-    if (!mc->thePlayer->canPlayerEdit(i, j, k))
+    if (!mc->theWorld->isWithinWorldBounds(i, k) || !mc->thePlayer->canPlayerEdit(i, j, k))
     {
         return;
     }
@@ -83,6 +84,11 @@ void PlayerControllerSP::resetBlockRemoving()
 
 void PlayerControllerSP::onPlayerDamageBlock(int i, int j, int k, int l)
 {
+    if (!mc->theWorld->isWithinWorldBounds(i, k))
+    {
+        resetBlockRemoving();
+        return;
+    }
     if (blockHitWait > 0)
     {
         blockHitWait--;
@@ -170,12 +176,21 @@ void PlayerControllerSP::updateController()
     prevBlockDamage = curBlockDamage;
     if (mc->sndManager != nullptr)
     {
-        mc->sndManager->playRandomMusicIfReady();
+        int dimension = 0;
+        if (mc->theWorld != nullptr && mc->theWorld->worldProvider != nullptr)
+        {
+            dimension = mc->theWorld->worldProvider->worldType;
+        }
+        mc->sndManager->playRandomMusicIfReady(dimension);
     }
 }
 
 bool PlayerControllerSP::onPlayerRightClick(EntityPlayer* entityplayer, World* world, ItemStack* itemstack, int i, int j, int k, int l)
 {
+    if (!world->isWithinWorldBounds(i, k))
+    {
+        return false;
+    }
     int i1 = world->getBlockId(i, j, k);
     if (i1 > 0 && Block::blocksList[static_cast<std::size_t>(i1)]->blockActivated(world, i, j, k, entityplayer))
     {

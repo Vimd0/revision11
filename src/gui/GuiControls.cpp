@@ -20,15 +20,30 @@ static int getLeftColumnX(int screenWidth)
     return screenWidth / 2 - 155;
 }
 
+static int getRowHeight(int screenHeight, int count)
+{
+    int rows = (count + 1) / 2;
+    int top = screenHeight / 6;
+    int rowHeight = 24;
+    while (rowHeight > 14 && top + rowHeight * rows + 32 > screenHeight)
+    {
+        rowHeight--;
+    }
+    return rowHeight;
+}
+
 void GuiControls::initGui()
 {
     StringTranslate* stringtranslate = StringTranslate::getInstance();
     int colX = getLeftColumnX(width);
+    int bindingCount = static_cast<int>(options->keyBindings.size());
+    int rowHeight = getRowHeight(height, bindingCount);
     for (size_t j = 0; j < options->keyBindings.size(); j++)
     {
-        controlList.push_back(new GuiSmallButton(static_cast<int>(j),colX + (static_cast<int>(j) % 2) * 160, height / 6 + 24 * (static_cast<int>(j) >> 1), 70, 20, options->getOptionDisplayString(static_cast<int>(j))));
+        controlList.push_back(new GuiSmallButton(static_cast<int>(j),colX + (static_cast<int>(j) % 2) * 160, height / 6 + rowHeight * (static_cast<int>(j) >> 1), 70, 20, options->getOptionDisplayString(static_cast<int>(j))));
     }
-    controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + 168, stringtranslate->translateKey("gui.done")));
+    int rows = (bindingCount + 1) / 2;
+    controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + rowHeight * rows + 12, stringtranslate->translateKey("gui.done")));
     screenTitle = stringtranslate->translateKey("controls.title");
 }
 
@@ -91,6 +106,7 @@ void GuiControls::drawScreen(int mouseX, int mouseY, float f)
     drawDefaultBackground();
     drawCenteredString(fontRenderer, screenTitle, width / 2, 20, 0xffffff);
     int colX = getLeftColumnX(width);
+    int rowHeight = getRowHeight(height, static_cast<int>(options->keyBindings.size()));
     for (size_t l = 0; l < options->keyBindings.size(); l++)
     {
         bool conflict = false;
@@ -118,10 +134,7 @@ void GuiControls::drawScreen(int mouseX, int mouseY, float f)
             controlList[idx]->displayString = options->getOptionDisplayString(idx);
         }
         // Draw key name label next to the button
-        drawString(fontRenderer, options->getKeyBindingDescription(idx),
-            colX + (idx % 2) * 160 + 70 + 6,
-            height / 6 + 24 * (idx >> 1) + 7,
-            -1);
+        drawString(fontRenderer, options->getKeyBindingDescription(idx), colX + (idx % 2) * 160 + 70 + 6, height / 6 + rowHeight * (idx >> 1) + 7, -1);
     }
 
     GuiScreen::drawScreen(mouseX, mouseY, f);

@@ -1,4 +1,4 @@
-#include "GuiIngame.h"
+﻿#include "GuiIngame.h"
 
 #include "block/Block.h"
 #include "block/BlockPortal.h"
@@ -18,9 +18,11 @@
 #include "entity/PlayerCapabilities.h"
 #include "potion/Potion.h"
 #include "entity/PlayerController.h"
+#include "renderer/OpenGlHelper.h"
 #include "renderer/RenderEngine.h"
 #include "renderer/RenderHelper.h"
 #include "renderer/RenderItem.h"
+#include "renderer/RenderManager.h"
 #include "renderer/RenderDragon.h"
 #include "renderer/ScaledResolution.h"
 #include "common/StringTranslate.h"
@@ -49,6 +51,17 @@ int ceilingFloatInt(float f)
 {
     const int i = static_cast<int>(f);
     return f > static_cast<float>(i) ? i + 1 : i;
+}
+
+constexpr float consoleHudTextScale = 2.0f / 3.0f;
+
+void drawConsoleHudString(FontRenderer* fontrenderer, const std::string& string, float x, float y, int color)
+{
+    glPushMatrix();
+    glTranslatef(x, y, 0.0f);
+    glScalef(consoleHudTextScale, consoleHudTextScale, 1.0f);
+    fontrenderer->drawStringWithShadow(string, 0, 0, color);
+    glPopMatrix();
 }
 
 std::string trimString(const std::string& s)
@@ -131,7 +144,7 @@ void getProcessMemory(std::uint64_t& maxMemory, std::uint64_t& totalMemory, std:
 
 RenderItem GuiIngame::itemRenderer;
 
-GuiIngame::GuiIngame(client::Minecraft* minecraft) : chatMessageList(), mc(minecraft), updateCounter(0), recordPlaying(""), recordPlayingUpFor(0), recordIsPlaying(false), prevVignetteBrightness(1.0f), remainingHighlightTicks(0), highlightingItemStack(nullptr), damageGuiPartialTime(0.0f), field_933_a(""), sentMessages(), chatLines(), scrollOffset(0), isScrolled(false)
+GuiIngame::GuiIngame(client::Minecraft* minecraft) : chatMessageList(), mc(minecraft), updateCounter(0), recordPlaying(""), recordPlayingUpFor(0), recordIsPlaying(false), prevVignetteBrightness(1.0f), animatedCharacterTimer(0), hudAlpha(1.0f), hudOpacityTimer(0), lastSelectedSlot(-1), remainingHighlightTicks(0), highlightingItemStack(nullptr), damageGuiPartialTime(0.0f), field_933_a(""), sentMessages(), chatLines(), scrollOffset(0), isScrolled(false)
 {
     rand = new RevisionEngine::util::Random();
 }
@@ -161,12 +174,49 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
     mc->entityRenderer->setupOverlayRendering();
     glEnable(3042);
 
-    if (RevisionEngine::client::Minecraft::isFancyGraphicsEnabled())
+    const bool consoleUI = mc->gameSettings->uiTheme == 1;
+    const bool pocketUI = mc->gameSettings->uiTheme == 2;
+    hudAlpha = mc->gameSettings->interfaceOpacity;
+    if (hudOpacityTimer > 0 && hudAlpha < 1.0f)
     {
-        if (mc->thePlayer != nullptr)
+        if (hudOpacityTimer < 10)
         {
-            renderVignette(mc->thePlayer->getEntityBrightness(f), k, l);
+            const float step = (1.0f - hudAlpha) / 10.0f;
+            hudAlpha = 1.0f - static_cast<float>(10 - hudOpacityTimer) * step;
         }
+        else
+        {
+            hudAlpha = 1.0f;
+        }
+    }
+
+    // FontRenderer forces full opacity when the colour's alpha byte is 0-3,
+    // which snapped HUD text back to opaque for settings in (0%, ~1%]. Clamp
+    // tiny-but-nonzero alphas to 4/255 and skip text draws entirely at 0.
+    const int hudAlphaByte = (hudAlpha <= 0.0f) ? 0 : std::max(4, static_cast<int>(hudAlpha * 255.0f));
+
+    // Console uses vertical layout: hotbar top = l - l/20 - l/10
+    // Every HUD element keeps the exact Java geometry, anchored to hudTop.
+    int hudShift = 0;
+    if (consoleUI)
+    {
+        const int consoleHotbarTop = l / 20 + l / 10;
+        hudShift = (consoleHotbarTop - 22) > 0 ? (consoleHotbarTop - 22) : 0;
+    }
+    const int hudTop = l - hudShift;
+    // Top edge of the hotbar. The console and Java layouts both anchor it 22
+    // units above hudTop, and every status row below is measured from there.
+    const int hotbarTop = hudTop - 22;
+
+    // Console places the status elements one pixel above the Java geometry.
+    // Java uses -39/-49/-29, so the console theme shifts up by one.
+    const int statusShift = consoleUI ? 1 : 0;
+
+    // Vignette requires fancy graphics; when it (or the vignette option) is
+    // off, fall back to the standard HUD blend function.
+    if (RevisionEngine::client::Minecraft::isFancyGraphicsEnabled() && mc->thePlayer != nullptr && mc->gameSettings->vignette)
+    {
+        renderVignette(mc->thePlayer->getEntityBrightness(f), k, l);
     }
     else
     {
@@ -195,21 +245,49 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
 
     if (mc->thePlayer != nullptr && !mc->playerController->func_35643_e())
     {
-        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/gui.png"));
+        glColor4f(1.0f, 1.0f, 1.0f, hudAlpha);
         InventoryPlayer* inventoryplayer = mc->thePlayer->inventory;
         zLevel = -90.0f;
+        const int barY = hotbarTop;
+        glDisable(2929);
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/gui.png"));
+        if (consoleUI || pocketUI)
+        {
+            glEnable(3042);
+            glBlendColor(0.0f, 0.0f, 0.0f, hudAlpha);
+            // GL_CONSTANT_ALPHA / GL_ONE_MINUS_CONSTANT_ALPHA (0x8003/0x8004).
+            glBlendFunc(32771, 32772);
+            glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        }
         // Hotbar background
-        drawTexturedModalRect(k / 2 - 91, l - 22, 0, 0, 182, 22);
-        // Selected slot highlight
-        drawTexturedModalRect((k / 2 - 91 - 1) + inventoryplayer->currentItem * 20, l - 22 - 1, 0, 22, 24, 22);
+        drawTexturedModalRect(k / 2 - 91, barY, 0, 0, 182, 22);
+        if (consoleUI || pocketUI)
+        {
+            glEnable(3008);  // GL_ALPHA_TEST
+        }
+        drawTexturedModalRect((k / 2 - 91 - 1) + inventoryplayer->currentItem * 20, barY - 1, 0, 22, 24, 22);
+        glEnable(2929);
 
-        // Crosshair from /gui/icons.png
+        // Crosshair from /gui/icons.png, faded with "Interface Opacity".
         mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
         glEnable(3042);
-        glBlendFunc(775, 769);
+        if (consoleUI)
+        {
+            // Console the crosshair through the same constant-alpha pass as the hotbar.
+            glBlendColor(0.0f, 0.0f, 0.0f, hudAlpha);
+            glBlendFunc(32771, 32772);
+            glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+        else
+        {
+            // Java and Pocket use the inverted crosshair blend.
+            glBlendFunc(775, 769);
+            glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        }
         drawTexturedModalRect(k / 2 - 7, l / 2 - 7, 0, 0, 16, 16);
-        glDisable(3042);
+        // Restore the HUD alpha for the status icons/bar.
+        glBlendFunc(770, 771);
+        glColor4f(1.0f, 1.0f, 1.0f, hudAlpha);
 
         renderBossHealth();
 
@@ -219,8 +297,8 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
             // Hearts
             int health = mc->thePlayer->getEntityHealth();
             int healthPrev = mc->thePlayer->prevHealth;
-            int heartsLeft = k / 2 - 91;
-            int heartsTop = l - 39;
+            int heartsLeft = pocketUI ? 2 : k / 2 - 91;
+            int heartsTop = pocketUI ? 2 : hudTop - 39 - statusShift;
             bool isPoisoned = mc->thePlayer->isPotionActive(Potion::poison);
             bool isRegen = mc->thePlayer->isPotionActive(Potion::regeneration);
 
@@ -301,12 +379,14 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
 
             // Armor
             int armorValue = mc->thePlayer->getTotalArmorValue();
-            int armorTop = l - 39 - 10;  // j9 = k8 - 10
+            int armorTop = pocketUI ? 12 : hudTop - 39 - 10 - statusShift;  // j9 = k8 - 10
             if (armorValue > 0)
             {
                 for (int idx = 0; idx < 10; idx++)
                 {
-                    int hx = heartsLeft + idx * 8;
+                    // Pocket swaps the armor/bubbles rows: armour sits under
+                    // the hearts at the top-left.
+                    int hx = pocketUI ? (2 + idx * 8) : (heartsLeft + idx * 8);
                     if (idx * 2 + 1 < armorValue)
                     {
                         drawTexturedModalRect(hx, armorTop, 34, 9, 9, 9);
@@ -324,14 +404,14 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
 
             // Food bar
             int foodLevel = mc->thePlayer->getFoodStats()->getFoodLevel();
-            int foodRight = k / 2 + 91;  // j7 = k / 2 + 91
+            int foodRight = pocketUI ? (k - 2) : k / 2 + 91;  // j7 = hotbar right
 
             for (int idx = 0; idx < 10; idx++)
             {
                 int hx = foodRight - idx * 8 - 9;  // l13 = j7 - i11 * 8 - 9
 
                 // Food saturation wobble
-                int foodY = heartsTop;
+                int foodY = pocketUI ? 2 : heartsTop;
                 if (mc->thePlayer->getFoodStats()->getFoodSaturationLevel() <= 0.0f && updateCounter % (foodLevel * 3 + 1) == 0)
                 {
                     foodY += rand->nextInt(3) - 1;
@@ -366,10 +446,12 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
                 int airSupply = mc->thePlayer->getAir();
                 int fullBubbles = static_cast<int>(std::ceil((static_cast<double>(airSupply - 2) * 10.0) / 300.0));
                 int totalBubbles = static_cast<int>(std::ceil((static_cast<double>(airSupply) * 10.0) / 300.0)) - fullBubbles;
-                int airY = l - 49;  // Java: j9 = (l-39) - 10 = l - 49
+                int airY = pocketUI ? 12 : hudTop - 49 - statusShift;  // Java: j9 = (l-39) - 10 = l - 49
                 for (int idx = 0; idx < fullBubbles + totalBubbles; idx++)
                 {
-                    int ax = k / 2 + 91 - idx * 8 - 9;
+                    // Pocket swaps the armor/bubbles rows: bubbles sit under
+                    // the hunger bar at the top-right.
+                    int ax = pocketUI ? (k - 2 - idx * 8 - 9) : (foodRight - idx * 8 - 9);
                     if (idx < fullBubbles)
                     {
                         drawTexturedModalRect(ax, airY, 16, 18, 9, 9);
@@ -386,29 +468,38 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
             int xpBarCap = mc->thePlayer->xpBarCap();
             if (xpBarCap > 0)
             {
+                int xpBarX = k / 2 - 91;
                 int xpBarWidth = static_cast<int>(mc->thePlayer->currentXP * static_cast<float>(182 + 1));
-                int xpBarY = (l - 32) + 3;  // l9 = (l - 32) + 3 = l - 29
-                drawTexturedModalRect(k / 2 - 91, xpBarY, 0, 64, 182, 5);
+                int xpBarY = (hudTop - 32) + 3 - statusShift;  // l9 = (l - 32) + 3 = l - 29
+                // Depth off: the fill below shares z with the background.
+                glDisable(2929);
+                drawTexturedModalRect(xpBarX, xpBarY, 0, 64, 182, 5);
                 if (xpBarWidth > 0)
                 {
-                    drawTexturedModalRect(k / 2 - 91, xpBarY, 0, 69, xpBarWidth, 5);
+                    drawTexturedModalRect(xpBarX, xpBarY, 0, 69, xpBarWidth, 5);
                 }
+                glEnable(2929);
             }
 
             // Restore icons.png for crosshair area
             mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
         }
 
-        // Hotbar items
-        glDisable(3042);
+        // Hotbar items. Blending stays on so the icons fade with "Interface Opacity".
+        glEnable(3042);
+        glBlendFunc(770, 771);
         glEnable(32826);
         RenderHelper::func_41089_c();
+        itemRenderer.guiAlpha = hudAlpha;
+        Tessellator::setColorAlphaMultiplier(hudAlpha);
         for (int slot = 0; slot < 9; slot++)
         {
             int sx = (k / 2 - 90) + slot * 20 + 2;
-            int sy = l - 16 - 3;
+            int sy = hudTop - 16 - 3;
             renderInventorySlot(slot, sx, sy, f);
         }
+        itemRenderer.guiAlpha = 1.0f;
+        Tessellator::setColorAlphaMultiplier(1.0f);
         RenderHelper::disableStandardItemLighting();
         glDisable(32826);
     }
@@ -432,18 +523,45 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
 
     // XP level number (1.5.2: func_78763_f() gate is true for the MP/SP host
     // controller, so the level renders in every game mode — creative included).
-    if (mc->thePlayer != nullptr && mc->thePlayer->playerLevel > 0)
+    const bool pocketCreative = pocketUI && mc->thePlayer != nullptr && mc->thePlayer->capabilities != nullptr && mc->thePlayer->capabilities->depleteBuckets;
+    if (mc->thePlayer != nullptr && mc->thePlayer->playerLevel > 0 && hudAlphaByte > 0 && !pocketCreative)
     {
         int j1 = 0x80ff20;
         std::string s = std::to_string(mc->thePlayer->playerLevel);
-        int k3 = (k - fontrenderer->getStringWidth(s)) / 2;
-        int l3 = l - 31 - 4;
-        fontrenderer->drawString(s, k3 + 1, l3, 0);
-        fontrenderer->drawString(s, k3 - 1, l3, 0);
-        fontrenderer->drawString(s, k3, l3 + 1, 0);
-        fontrenderer->drawString(s, k3, l3 - 1, 0);
-        fontrenderer->drawString(s, k3, l3, j1);
+        int xpAlpha = hudAlphaByte << 24;
+        // FontRenderer honours the colour's alpha byte only when blending is
+        // enabled; the item pass leaves blending on, so set it explicitly.
+        glEnable(3042);
+        glBlendFunc(770, 771);
+        if (consoleUI)
+        {
+            // Console: level top = hotbarTop - (canHurtPlayer ? 18 : 13)
+            // in GUI units, centred on the bar and drawn at the plain
+            // font size, exactly as Java draws it.
+            const bool canHurtPlayer = mc->playerController->shouldDrawHUD();
+            const int levelX = (k - fontrenderer->getStringWidth(s)) / 2;
+            const int levelY = hotbarTop - (canHurtPlayer ? 18 : 13);
+            fontrenderer->drawString(s, levelX + 1, levelY, xpAlpha);
+            fontrenderer->drawString(s, levelX - 1, levelY, xpAlpha);
+            fontrenderer->drawString(s, levelX, levelY + 1, xpAlpha);
+            fontrenderer->drawString(s, levelX, levelY - 1, xpAlpha);
+            fontrenderer->drawString(s, levelX, levelY, j1 | xpAlpha);
+        }
+        else
+        {
+            int k3 = (k - fontrenderer->getStringWidth(s)) / 2;
+            int l3 = (l - hudShift) - 31 - 4;
+            fontrenderer->drawString(s, k3 + 1, l3, xpAlpha);
+            fontrenderer->drawString(s, k3 - 1, l3, xpAlpha);
+            fontrenderer->drawString(s, k3, l3 + 1, xpAlpha);
+            fontrenderer->drawString(s, k3, l3 - 1, xpAlpha);
+            fontrenderer->drawString(s, k3, l3, j1 | xpAlpha);
+        }
+        glDisable(3042);
     }
+
+    // Render the character preview (sneak/sprint/fly).
+    renderAnimatedCharacter(k, l, f);
 
     // Debug info
     if (mc->gameSettings->showDebugInfo)
@@ -482,29 +600,56 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
         if (remainingHighlightTicks > 0 && highlightingItemStack != nullptr)
         {
             std::string itemName = highlightingItemStack->getDisplayName();
-            int tx = (k - fontrenderer->getStringWidth(itemName)) / 2;
-            int ty = l - 59;
-
-            // Java 1.5.2 GuiIngame: the held-item name only shifts up when the
-            // HUD (hotbar) is not drawn, i.e. in creative.
-            if (!mc->playerController->shouldDrawHUD())
+            const bool canHurtPlayer = mc->playerController->shouldDrawHUD();
+            const float nameScale = consoleUI ? consoleHudTextScale : 1.0f;
+            const int nameWidth = static_cast<int>(static_cast<float>(fontrenderer->getStringWidth(itemName)) * nameScale + 0.5f);
+            int tx = (k - nameWidth) / 2;
+            int ty;
+            if (pocketUI)
             {
-                ty += 14;
+                ty = canHurtPlayer ? (l - hudShift) - 55 : (l - hudShift) - 41;
+            }
+            else if (consoleUI)
+            {
+                ty = hotbarTop - (canHurtPlayer ? 57 : 41);
+            }
+            else
+            {
+                ty = (l - hudShift) - 59;
+                if (!canHurtPlayer)
+                {
+                    ty += 14;
+                }
             }
 
-            int alphaI = static_cast<int>(static_cast<float>(remainingHighlightTicks) * 256.0f / 10.0f);
+            // Console shows the selected-item name for 3 s and fades it in the
+            // last 1s; Java uses 40 ticks with a 10-tick fade.
+            const int nameDenom = consoleUI ? 20 : 10;
+            int alphaI = static_cast<int>(static_cast<float>(remainingHighlightTicks) * 256.0f / static_cast<float>(nameDenom));
 
             if (alphaI > 255)
             {
                 alphaI = 255;
             }
 
+            alphaI = static_cast<int>(static_cast<float>(alphaI) * hudAlpha);
+
             if (alphaI > 0)
             {
+                // See hudAlphaByte: never hand FontRenderer an alpha byte of
+                // 1-3, it would force the text fully opaque.
+                alphaI = std::max(4, alphaI);
                 glPushMatrix();
                 glEnable(3042);
                 glBlendFunc(770, 771);
-                fontrenderer->drawStringWithShadow(itemName, tx, ty, 0xFFFFFF + (alphaI << 24));
+                if (consoleUI)
+                {
+                    drawConsoleHudString(fontrenderer, itemName, static_cast<float>(tx), static_cast<float>(ty), 0xFFFFFF | (alphaI << 24));
+                }
+                else
+                {
+                    fontrenderer->drawStringWithShadow(itemName, tx, ty, 0xFFFFFF | (alphaI << 24));
+                }
                 glDisable(3042);
                 glPopMatrix();
             }
@@ -515,7 +660,21 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
     glBlendFunc(770, 771);
     glDisable(3008);
     glPushMatrix();
-    glTranslatef(0.0f, static_cast<float>(l - 48), 0.0f);
+    if (consoleUI)
+    {
+        // Console anchors the newest chat line at the bottom and older lines stack upward,
+        // like Java chat. drawChat already stacks upward from y=0, so the
+        // panel just needs a fixed bottom anchor.
+        glTranslatef(0.0f, static_cast<float>(l) * 472.0f / 720.0f + 2.0f, 0.0f);
+    }
+    else if (pocketUI)
+    {
+        // No bottom anchor is applied here.
+    }
+    else
+    {
+        glTranslatef(0.0f, static_cast<float>(l - 48), 0.0f);
+    }
     drawChat(updateCounter);
     glPopMatrix();
 
@@ -536,21 +695,146 @@ void GuiIngame::renderBossHealth()
     RenderDragon::entityDragon = nullptr;
     FontRenderer* fontrenderer = mc->fontRenderer;
     ScaledResolution scaledresolution(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
-    int i = scaledresolution.getScaledWidth();
-    int c = 182; // Java: char c = '\266' (octal 266 = 182)
-    int j = i / 2 - c / 2;
-    int k = (int)(((float)entitydragon->func_41010_ax() / (float)entitydragon->getMaxHealth()) * (float)(c + 1));
-    int byte0 = 12;
-    drawTexturedModalRect(j, byte0, 0, 74, c, 5);
-    drawTexturedModalRect(j, byte0, 0, 74, c, 5);
-    if (k > 0)
+    const int i = scaledresolution.getScaledWidth();
+    const int l = scaledresolution.getScaledHeight();
+    const bool consoleUI = mc->gameSettings->uiTheme == 1;
+
+    const std::string s = "Ender Dragon";
+
+    if (consoleUI)
     {
-        drawTexturedModalRect(j, byte0, 0, 79, k, 5);
+        const int barW = 182;
+        const int barH = 5;
+        const int barX = i / 2 - barW / 2;
+        const int barY = (l * 72) / 720;
+        const float sceneScale = static_cast<float>(l) / 720.0f;
+        const float labelCellHeight = 36.0f * sceneScale;
+        const float labelTextHeight = 8.0f * consoleHudTextScale;
+        const float labelY = static_cast<float>(barY) - labelCellHeight + (labelCellHeight - labelTextHeight) * 0.5f;
+        const int fillW = static_cast<int>((static_cast<float>(entitydragon->func_41010_ax()) / static_cast<float>(entitydragon->getMaxHealth())) * static_cast<float>(barW + 1));
+        drawTexturedModalRect(barX, barY, 0, 74, barW, barH);
+        if (fillW > 0)
+        {
+            drawTexturedModalRect(barX, barY, 0, 79, (std::min)(fillW, barW), barH);
+        }
+
+        if (hudAlpha > 0.0f)
+        {
+            const int labelAlpha = std::max(4, static_cast<int>(0.8f * hudAlpha * 255.0f));
+            const int labelColor = (0xffeb0feb & 0x00ffffff) | (labelAlpha << 24);
+            const int labelWidth = static_cast<int>(static_cast<float>(fontrenderer->getStringWidth(s)) * consoleHudTextScale + 0.5f);
+            drawConsoleHudString(fontrenderer, s, static_cast<float>(i / 2 - labelWidth / 2), labelY, labelColor);
+        }
     }
-    const std::string s = "Ender Dragon"; // Boss health
-    fontrenderer->drawStringWithShadow(s, i / 2 - fontrenderer->getStringWidth(s) / 2, byte0 - 10, 0xff00ff);
-    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    else
+    {
+        const int c = 182; // Java: char c = '\266' (octal 266 = 182)
+        const int j = i / 2 - c / 2;
+        const int k = static_cast<int>((static_cast<float>(entitydragon->func_41010_ax()) / static_cast<float>(entitydragon->getMaxHealth())) * static_cast<float>(c + 1));
+        const int byte0 = 12;
+        drawTexturedModalRect(j, byte0, 0, 74, c, 5);
+        drawTexturedModalRect(j, byte0, 0, 74, c, 5);
+        if (k > 0)
+        {
+            drawTexturedModalRect(j, byte0, 0, 79, k, 5);
+        }
+        fontrenderer->drawStringWithShadow(s, i / 2 - fontrenderer->getStringWidth(s) / 2, byte0 - 10, 0xff00ff);
+    }
+    glColor4f(1.0f, 1.0f, 1.0f, hudAlpha);
     mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
+}
+
+void GuiIngame::renderAnimatedCharacter(int k, int l, float partialTicks)
+{
+    (void)k;
+    (void)l;
+    (void)partialTicks;
+    EntityPlayer* player = mc->thePlayer;
+    if (player == nullptr || !mc->gameSettings->animatedCharacter)
+    {
+        animatedCharacterTimer = 0;
+        return;
+    }
+
+    // Show the animated player model while the player is sneaking, sprinting or flying,
+    // and keep it on screen for a short linger once they stop.
+    const bool sneaking = player->isSneaking();
+    const bool sprinting = player->isSprinting();
+    const bool flying = player->capabilities != nullptr && player->capabilities->isFlying;
+    if (sneaking || sprinting)
+    {
+        animatedCharacterTimer = 30;
+    }
+    else if (flying)
+    {
+        animatedCharacterTimer = 5;
+    }
+    else if (animatedCharacterTimer > 0)
+    {
+        animatedCharacterTimer--;
+    }
+
+    if (!(sneaking || sprinting || flying || animatedCharacterTimer > 0))
+    {
+        return;
+    }
+    if (hudAlpha <= 0.0f)
+    {
+        return;
+    }
+
+    RenderManager* renderManager = RenderManager::getInstance();
+    renderManager->cacheActiveRenderInfo(mc->theWorld, mc->renderEngine, mc->fontRenderer, player, mc->gameSettings, partialTicks);
+
+    RenderHelper::beginHudAlphaBlend(hudAlpha);
+
+    glEnable(32826);
+    glEnable(2903);
+    glPushMatrix();
+
+    const float pocketDrop = (mc->gameSettings->uiTheme == 2) ? 20.0f : 0.0f;
+    glTranslatef(29.0f, 39.0f + pocketDrop, 50.0f);
+    const float scale = 12.0f;
+    glScalef(-scale, scale, scale);
+    glRotatef(180.0f, 0.0f, 0.0f, 1.0f);
+
+    const float savedRenderYawOffset = player->renderYawOffset;
+    const float savedRotationYaw = player->rotationYaw;
+    const float savedRotationPitch = player->rotationPitch;
+
+    const float xd = -40.0f;
+    const float yd = 10.0f;
+    const float bodyRot = savedRenderYawOffset;
+
+    glRotatef(135.0f, 0.0f, 1.0f, 0.0f);
+    RenderHelper::enableStandardItemLighting(mc->gameSettings->entityShading);
+    glRotatef(-135.0f, 0.0f, 1.0f, 0.0f);
+    glRotatef(-static_cast<float>(atan(yd / 40.0)) * 20.0f, 1.0f, 0.0f, 0.0f);
+    glRotatef(bodyRot - static_cast<float>(atan(xd / 40.0)) * 20.0f, 0.0f, 1.0f, 0.0f);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    OpenGlHelper::setLightmapTextureCoords(OpenGlHelper::lightmapEnabled, 240.0f, 240.0f);
+
+    // TU0 - TU11 locks the head to the body so the model faces a fixed forward direction.
+    player->renderYawOffset = bodyRot;
+    player->rotationYaw = bodyRot;
+    player->rotationPitch = -static_cast<float>(atan(yd / 40.0)) * 20.0f;
+
+    glTranslatef(0.0f, static_cast<float>(player->yOffset), 0.0f);
+    renderManager->playerViewY = 180.0f;
+    renderManager->guiRender = true;
+    renderManager->renderEntityWithPosYaw(player, 0.0, 0.0, 0.0, 0.0f, 1.0f);
+    renderManager->guiRender = false;
+
+    player->renderYawOffset = savedRenderYawOffset;
+    player->rotationYaw = savedRotationYaw;
+    player->rotationPitch = savedRotationPitch;
+
+    glPopMatrix();
+    RenderHelper::disableStandardItemLighting();
+    glDisable(2903);
+    glDisable(32826);
+    RenderHelper::endHudAlphaBlend();
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 }
 
 void GuiIngame::renderDebugInfo(int k, int l)
@@ -607,8 +891,23 @@ void GuiIngame::updateTick()
     }
     updateCounter++;
 
+    // Age the selection pulse before the swap check so a freshly selected
+    // slot renders at a full 100% on its first frame.
+    if (hudOpacityTimer > 0)
+    {
+        hudOpacityTimer--;
+    }
+
     if (mc->thePlayer != nullptr)
     {
+        // A hotbar scroll pulses the HUD even when the slot being selected is empty.
+        const int selectedSlot = mc->thePlayer->inventory->currentItem;
+        if (lastSelectedSlot >= 0 && selectedSlot != lastSelectedSlot)
+        {
+            hudOpacityTimer = 120;
+        }
+        lastSelectedSlot = selectedSlot;
+
         ItemStack* var1 = mc->thePlayer->inventory->getCurrentItem();
 
         if (var1 == nullptr)
@@ -626,10 +925,21 @@ void GuiIngame::updateTick()
         }
         else
         {
-            remainingHighlightTicks = 40;
+            // Console shows the selected-item name for 3 s (60 ticks);
+            // Java 1.5.2 uses 40 ticks. Selecting a slot also starts the
+            // 6s HUD-opacity pulse on both themes (Console sets a 120-tick countdown).
+            const bool consoleUI = mc->gameSettings->uiTheme == 1;
+            remainingHighlightTicks = consoleUI ? 60 : 40;
+            hudOpacityTimer = 120;
         }
 
         highlightingItemStack = var1;
+    }
+    else
+    {
+        // Re-joining a world must not count as a slot change and fire a
+        // spurious pulse on the first HUD frame.
+        lastSelectedSlot = -1;
     }
 
     // Java does NOT age chat lines here: ChatLine.updateCounterCreated is the
@@ -661,6 +971,8 @@ void GuiIngame::addChatMessage(const std::string& s)
     // Java GuiNewChat.func_96129_a: wrap to the chat width, insert each line
     // at the front of the display list, trim to 100, and keep the un-wrapped
     // original in chatLines so refreshChat can re-wrap after settings change.
+    // Console caps the chat history at 10 instead.
+    const int historyCap = (mc->gameSettings->uiTheme == 1) ? 10 : 100;
     const bool chatOpen = getChatOpen();
     const int width = getChatWidth();
     bool first = true;
@@ -682,14 +994,14 @@ void GuiIngame::addChatMessage(const std::string& s)
         chatMessageList.insert(chatMessageList.begin(), new ChatLine(getUpdateCounter(), text, 0));
     }
 
-    while (chatMessageList.size() > 100)
+    while (chatMessageList.size() > static_cast<std::size_t>(historyCap))
     {
         delete chatMessageList.back();
         chatMessageList.pop_back();
     }
 
     chatLines.insert(chatLines.begin(), new ChatLine(getUpdateCounter(), trimString(s), 0));
-    while (chatLines.size() > 100)
+    while (chatLines.size() > static_cast<std::size_t>(historyCap))
     {
         delete chatLines.back();
         chatLines.pop_back();
@@ -709,6 +1021,10 @@ void GuiIngame::renderInventorySlot(int slot, int x, int y, float partialTicks)
         return;
     }
     float f1 = static_cast<float>(itemstack->animationsToGo) - partialTicks;
+    if (!mc->gameSettings->itemSwapAnimation)
+    {
+        f1 = 0.0f;
+    }
     if (f1 > 0.0f)
     {
         glPushMatrix();
@@ -717,12 +1033,44 @@ void GuiIngame::renderInventorySlot(int slot, int x, int y, float partialTicks)
         glScalef(1.0f / f2, (f2 + 1.0f) / 2.0f, 1.0f);
         glTranslatef(static_cast<float>(-(x + 8)), static_cast<float>(-(y + 12)), 0.0f);
     }
-    itemRenderer.renderItemIntoGUI(mc->fontRenderer, mc->renderEngine, itemstack, x, y);
+    // The enchanted-item glint path disables blending; re-enable it each slot
+    // so the subsequent icons keep fading with "Interface Opacity".
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    itemRenderer.renderItemIntoGUI(mc->fontRenderer, mc->renderEngine, itemstack, x, y, true);
     if (f1 > 0.0f)
     {
         glPopMatrix();
     }
-    itemRenderer.renderItemOverlayIntoGUI(mc->fontRenderer, mc->renderEngine, itemstack, x, y);
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    // Console parity: the creative hotbar does not print stack counts, so
+    // suppress them when the console HUD theme is active in creative mode.
+    // Pocket draws its own (smaller, top-left) count below instead.
+    const bool creative = mc->thePlayer != nullptr && mc->thePlayer->capabilities != nullptr && mc->thePlayer->capabilities->depleteBuckets;
+    const bool pocketUI = mc->gameSettings->uiTheme == 2;
+    const bool renderCount = !pocketUI && !(mc->gameSettings->uiTheme == 1 && creative);
+    itemRenderer.renderItemOverlayIntoGUI(mc->fontRenderer, mc->renderEngine, itemstack, x, y, renderCount);
+    if (pocketUI && !creative && itemstack->stackSize > 1)
+    {
+        // Pocket: the stack count sits at the item's
+        // top-left in a half-size font, light grey with a shadow,
+        // caps at "99+", and is hidden entirely in creative.
+        std::string s = itemstack->stackSize >= 100 ? std::string("99+") : std::to_string(itemstack->stackSize);
+        const int countA = (hudAlpha <= 0.0f) ? 0 : std::max(4, static_cast<int>(hudAlpha * 255.0f));
+        if (countA > 0)
+        {
+            glDisable(2896);
+            glDisable(2929);
+            glPushMatrix();
+            glTranslatef(static_cast<float>(x), static_cast<float>(y), 0.0f);
+            glScalef(0.5f, 0.5f, 1.0f);
+            mc->fontRenderer->drawStringWithShadow(s, 0, 0, 0xCCCCCC | (countA << 24));
+            glPopMatrix();
+            glEnable(2896);
+            glEnable(2929);
+        }
+    }
 }
 
 void GuiIngame::setRecordPlayingMessage(const std::string& s)
@@ -773,7 +1121,8 @@ void GuiIngame::drawChat(int par1)
         return;
     }
 
-    const int var2 = getVisibleLineCount();
+    const bool pocketChat = mc->gameSettings->uiTheme == 2;
+    const int var2 = pocketChat ? 10 : getVisibleLineCount();
     const std::size_t var5 = chatMessageList.size();
     if (var5 == 0)
     {
@@ -832,23 +1181,47 @@ void GuiIngame::drawChat(int par1)
 
             if (var14 > 3)
             {
-                const int var15 = 0;
-                const int var16 = -var9 * 9;
-                drawRect(var15, var16 - 9, var15 + var8 + 4, var16, var14 / 2 << 24);
+                const bool consoleChat = mc->gameSettings->uiTheme == 1;
+                const int pitch = consoleChat ? 12 : 9;
+                const int var15 = consoleChat ? 22 : 0;
+                const int var16 = pocketChat ? static_cast<int>(40.0f / var7) + (pitch - 1) + var9 * pitch : -var9 * pitch;
+                int bandLeft = var15;
+                int bandRight = var15 + var8 + 4;
+                if (consoleChat || pocketChat)
+                {
+                    ScaledResolution chatScaled(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
+                    const int fullW = ceilingFloatInt(static_cast<float>(chatScaled.getScaledWidth()) / var7);
+                    // Pocket keeps Java's 2-unit left inset (bandLeft 0 lands at
+                    // screen x = 2 after the anchor translate); console runs the band flush to the left edge.
+                    bandLeft = consoleChat ? -2 : 0;
+                    bandRight = fullW - 2;
+                }
+                drawRect(bandLeft, var16 - pitch, bandRight, var16, var14 / 2 << 24);
                 glEnable(3042);
                 std::string var17 = var10->message;
                 if (!mc->gameSettings->chatColours)
                 {
                     var17 = FontRenderer::stripControlCodes(var17);
                 }
-                mc->fontRenderer->drawStringWithShadow(var17, var15, var16 - 8, 16777215 + (var14 << 24));
+                if (consoleChat)
+                {
+                    // Console chat is point size 20, so its glyphs are about 2/3 the
+                    // height of the 3x Java font. The selected-item name and the
+                    // boss health name use the same helper, which is what keeps
+                    // all three labels at one exact size.
+                    drawConsoleHudString(mc->fontRenderer, var17, static_cast<float>(var15), static_cast<float>(var16 - pitch + 2), 16777215 + (var14 << 24));
+                }
+                else
+                {
+                    mc->fontRenderer->drawStringWithShadow(var17, var15, var16 - pitch + 1, 16777215 + (var14 << 24));
+                }
             }
         }
     }
 
     if (var3)
     {
-        const int var9 = mc->fontRenderer->FONT_HEIGHT;
+        const int var9 = (mc->gameSettings->uiTheme == 1) ? 12 : mc->fontRenderer->FONT_HEIGHT;
         glTranslatef(-3.0f, 0.0f, 0.0f);
         const int var18 = static_cast<int>(var5) * var9 + static_cast<int>(var5);
         const int var11 = var4 * var9 + var4;
@@ -902,8 +1275,9 @@ void GuiIngame::refreshChat()
     }
 
     // Java caps the wrapped list at 100 inside func_96129_a during the
-    // re-wrap; do the same so a long history cannot overflow the display cap.
-    while (chatMessageList.size() > 100)
+    // re-wrap; the console theme caps at 10.
+    const std::size_t historyCap = (mc->gameSettings->uiTheme == 1) ? 10 : 100;
+    while (chatMessageList.size() > historyCap)
     {
         delete chatMessageList.back();
         chatMessageList.pop_back();
@@ -976,6 +1350,10 @@ float GuiIngame::getChatScale() const
 
 int GuiIngame::getVisibleLineCount()
 {
+    if (mc->gameSettings->uiTheme == 1)
+    {
+        return 10;
+    }
     return getChatHeight() / 9;
 }
 

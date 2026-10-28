@@ -28,12 +28,23 @@ public:
     void getMouseOver(float f);
     void disableLightmap(double d);
     void enableLightmap(double d);
+    void renderFrame(float f);
     void updateCameraAndRender(float f);
     void renderWorld(float f, long long l);
     void setupOverlayRendering();
 
+    void rotateDebugCam(float yawDelta, float pitchDelta);
+    void syncDebugCam(float yaw, float pitch);
+    void getDebugCamAngles(float& yaw, float& pitch) const;
+    void resetSmoothCamera();
+
+    void setPanoramaFovOverride(float fov);
+    bool panoramaCapture;
+
     ItemRenderer* itemRenderer;
     int emptyTexture;
+    int renderWidth;
+    int renderHeight;
     int debugViewDirection;
     float torchFlickerX;
     float torchFlickerDX;
@@ -52,11 +63,13 @@ protected:
 private:
     void updateFovModifierHand();
     float getFOVModifier(float f, bool flag);
+    double clipCameraDistance(float yaw, float pitch, double eyeX, double eyeY, double eyeZ, double distance);
     void hurtCameraEffect(float f);
     void setupViewBobbing(float f);
     void orientCamera(float f);
     void setupCameraTransform(float f, int i);
     void renderHand(float f, int i);
+    void upscaleLowResFrame(int rw, int rh);
     void updateTorchFlicker();
     void updateLightmap();
     void addRainParticles();
@@ -87,6 +100,8 @@ private:
     float smoothCamPartialTicks;
     float debugCamFOV;
     float prevDebugCamFOV;
+    // Exact vertical FOV for a panorama pass; 0 = use the normal game FOV.
+    float panoramaFovOverride;
     float camRoll;
     float prevCamRoll;
     int lightmapColors[256];
@@ -109,6 +124,9 @@ private:
     float rainYCoords[1024];
     float fogColor2;
     float fogColor1;
+    int viewportTexture;
+    int viewportTextureWidth;
+    int viewportTextureHeight;
 };
 
 } // namespace RevisionEngine

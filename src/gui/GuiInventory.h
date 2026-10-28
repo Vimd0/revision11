@@ -10,7 +10,7 @@ class EntityPlayer;
 class GuiInventory : public GuiContainer
 {
 public:
-    explicit GuiInventory(EntityPlayer* entityplayer);
+    explicit GuiInventory(EntityPlayer* entityplayer, bool forceSurvival = false);
 
     void initGui() override;
     void updateScreen() override;
@@ -24,6 +24,7 @@ private:
     EntityPlayer* player;
     float mouseX_f;
     float mouseY_f;
+    bool forceSurvival;
 };
 
 } // namespace RevisionEngine

@@ -20,7 +20,9 @@
 #include "network/Packet16BlockItemSwitch.h"
 #include "network/Packet7UseEntity.h"
 #include "renderer/RenderGlobal.h"
+#include "util/GameSettings.h"
 #include "world/World.h"
+#include "world/WorldProvider.h"
 
 #include <cmath>
 
@@ -81,7 +83,7 @@ void PlayerControllerMP::clickBlock(int i, int j, int k, int l)
     {
         netClientHandler->addToSendQueue(new Packet14BlockDig(0, i, j, k, l));
         PlayerControllerCreative::clickBlockCreative(mc, this, i, j, k, l);
-        blockHitDelay = 5;
+        blockHitDelay = (mc->gameSettings->interactionStyle == 1) ? 6 : 5;
     }
     else if (!isHittingBlock || i != currentBlockX || j != currentBlockY || k != currentblockZ)
     {
@@ -116,6 +118,11 @@ void PlayerControllerMP::resetBlockRemoving()
 
 void PlayerControllerMP::onPlayerDamageBlock(int i, int j, int k, int l)
 {
+    if (!mc->theWorld->isWithinWorldBounds(i, k))
+    {
+        resetBlockRemoving();
+        return;
+    }
     syncCurrentPlayItem();
     if (blockHitDelay > 0)
     {
@@ -124,7 +131,7 @@ void PlayerControllerMP::onPlayerDamageBlock(int i, int j, int k, int l)
     }
     if (creativeMode)
     {
-        blockHitDelay = 5;
+        blockHitDelay = (mc->gameSettings->interactionStyle == 1) ? 6 : 5;
         netClientHandler->addToSendQueue(new Packet14BlockDig(0, i, j, k, l));
         PlayerControllerCreative::clickBlockCreative(mc, this, i, j, k, l);
         return;
@@ -152,7 +159,7 @@ void PlayerControllerMP::onPlayerDamageBlock(int i, int j, int k, int l)
             curBlockDamageMP = 0.0f;
             prevBlockDamageMP = 0.0f;
             stepSoundTickCounter = 0.0f;
-            blockHitDelay = 5;
+            blockHitDelay = (mc->gameSettings->interactionStyle == 1) ? 6 : 5;
         }
     }
     else
@@ -190,7 +197,15 @@ void PlayerControllerMP::updateController()
 {
     syncCurrentPlayItem();
     prevBlockDamageMP = curBlockDamageMP;
-    mc->sndManager->playRandomMusicIfReady();
+    if (mc->sndManager != nullptr)
+    {
+        int dimension = 0;
+        if (mc->theWorld != nullptr && mc->theWorld->worldProvider != nullptr)
+        {
+            dimension = mc->theWorld->worldProvider->worldType;
+        }
+        mc->sndManager->playRandomMusicIfReady(dimension);
+    }
 }
 
 void PlayerControllerMP::syncCurrentPlayItem()
@@ -205,6 +220,10 @@ void PlayerControllerMP::syncCurrentPlayItem()
 
 bool PlayerControllerMP::onPlayerRightClick(EntityPlayer* entityplayer, World* world, ItemStack* itemstack, int i, int j, int k, int l)
 {
+    if (!world->isWithinWorldBounds(i, k))
+    {
+        return false;
+    }
     syncCurrentPlayItem();
     netClientHandler->addToSendQueue(new Packet15Place(i, j, k, l, entityplayer->inventory->getCurrentItem()));
     int i1 = world->getBlockId(i, j, k);

@@ -12,6 +12,7 @@
 #include "renderer/RenderEngine.h"
 #include "renderer/RenderHelper.h"
 #include "renderer/ScaledResolution.h"
+#include "renderer/EntityRenderer.h"
 #include "inventory/Slot.h"
 #include "common/StatCollector.h"
 #include "world/World.h"
@@ -85,7 +86,10 @@ void GuiEnchantment::drawGuiContainerBackgroundLayer(float f, int i, int j)
     glPushMatrix();
     glLoadIdentity();
     ScaledResolution scaledresolution(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
-    glViewport(((scaledresolution.getScaledWidth() - 320) / 2) * scaledresolution.scaleFactor, ((scaledresolution.getScaledHeight() - 240) / 2) * scaledresolution.scaleFactor, 320 * scaledresolution.scaleFactor, 240 * scaledresolution.scaleFactor);
+    // Stay inside the Pixel Density reduced pass: express the book viewport in
+    // the current (possibly downscaled) render buffer, not the full window.
+    const float renderScale = (mc->displayWidth > 0) ? static_cast<float>(mc->entityRenderer->renderWidth) / static_cast<float>(mc->displayWidth) : 1.0f;
+    glViewport(static_cast<int>(((scaledresolution.getScaledWidth() - 320) / 2) * scaledresolution.scaleFactor * renderScale), static_cast<int>(((scaledresolution.getScaledHeight() - 240) / 2) * scaledresolution.scaleFactor * renderScale), static_cast<int>(320 * scaledresolution.scaleFactor * renderScale), static_cast<int>(240 * scaledresolution.scaleFactor * renderScale));
     glTranslatef(-0.34f, 0.23f, 0.0f);
     platform::gluPerspective(90.0f, 1.333333f, 9.0f, 80.0f);
     float f1 = 1.0f;
@@ -116,7 +120,7 @@ void GuiEnchantment::drawGuiContainerBackgroundLayer(float f, int i, int j)
     glDisable(32826);
     RenderHelper::disableStandardItemLighting();
     glMatrixMode(5889);
-    glViewport(0, 0, mc->displayWidth, mc->displayHeight);
+    glViewport(0, 0, mc->entityRenderer->renderWidth, mc->entityRenderer->renderHeight);
     glPopMatrix();
     glMatrixMode(5888);
     glPopMatrix();
@@ -181,8 +185,8 @@ void GuiEnchantment::updateBook()
         do
         {
             field_40226_k += field_40230_x->nextInt(4) - field_40230_x->nextInt(4);
-        } while (field_40229_i <= field_40226_k + 1.0f &&
-                 field_40229_i >= field_40226_k - 1.0f);
+        }
+        while (field_40229_i <= field_40226_k + 1.0f && field_40229_i >= field_40226_k - 1.0f);
     }
     field_40227_h++;
     field_40225_j = field_40229_i;

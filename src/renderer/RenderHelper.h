@@ -9,8 +9,17 @@ class RenderHelper
 {
 public:
     static void disableStandardItemLighting();
-    static void enableStandardItemLighting();
+    static void enableStandardItemLighting(bool directionalShading = true);
     static void func_41089_c();
+
+    static bool guiItemShading;
+    static float guiItemFaceShade(float normalY);
+
+    static bool hudAlphaBlendActive;
+    static float hudAlphaValue;
+    static void beginHudAlphaBlend(float alpha);
+    static void endHudAlphaBlend();
+    static void restoreHudAlphaBlend();
 
 private:
     RenderHelper();

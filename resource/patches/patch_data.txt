@@ -1,0 +1,5 @@
+# Test
+terrain|0|0|example.png
+
+# Add music discs
+items|14|11|r_tamed.png

@@ -143,7 +143,7 @@ void EntityThrowable::onUpdate()
     }
     Vec3D* vec3d = Vec3D::createVector(posX, posY, posZ);
     Vec3D* vec3d1 = Vec3D::createVector(posX + motionX, posY + motionY, posZ + motionZ);
-    MovingObjectPosition* movingobjectposition = worldObj->rayTraceBlocks(vec3d, vec3d1);
+    MovingObjectPosition* movingobjectposition = worldObj->rayTraceBlocks(vec3d, vec3d1, collidesWithBorderContinuation());
     vec3d = Vec3D::createVector(posX, posY, posZ);
     vec3d1 = Vec3D::createVector(posX + motionX, posY + motionY, posZ + motionZ);
     if (movingobjectposition != nullptr)

@@ -1,7 +1,9 @@
 #include "renderer/RenderVillager.h"
 
+#include "client/Minecraft.h"
 #include "platform/GL.h"
 #include "renderer/ModelVillager.h"
+#include "util/GameSettings.h"
 
 namespace RevisionEngine
 {
@@ -22,6 +24,9 @@ void RenderVillager::preRenderCallback(EntityLiving* entityliving, float f)
 {
     (void)entityliving;
     (void)f;
+    // Restored hood.
+    ModelVillager* modelvillager = static_cast<ModelVillager*>(mainModel);
+    modelvillager->renderHood = client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr && client::Minecraft::theMinecraft->gameSettings->villagerHood;
     float f1 = 0.9375f;
     glScalef(f1, f1, f1);
 }

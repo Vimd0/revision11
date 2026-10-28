@@ -46,7 +46,7 @@ public:
     bool renderBlockMaximumAmbientOcclusion(Block* block, int i, int j, int k, float f, float f1, float f2);
     bool renderStandardBlockWithColorMultiplier(Block* block, int i, int j, int k, float f, float f1, float f2);
     static bool renderItemIn3d(int i);
-    void renderBlockAsItem(Block* block, int i, float f);
+    void renderBlockAsItem(Block* block, int i, float f, float fAlpha = 1.0f);
     void renderBlockFallingSand(Block* block, World* world, int i, int j, int k);
     void renderTorchAtAngle(Block* block, double d, double d1, double d2, double d3, double d4);
     void renderBlockStemSmall(Block* block, int i, double d, double d1, double d2, double d3);
@@ -81,6 +81,10 @@ public:
     static bool fancyGrass;
     bool useInventoryTint;
     bool glintOverride;
+    bool consoleItemShade;
+    int consoleTopColor;
+    int consoleBlockColor;
+    bool consoleGrassOverlay;
     std::array<bool, 256> catchesLight;
 
     double renderMinX;
@@ -103,6 +107,7 @@ public:
     double effMaxZ() const;
 
 private:
+    void applyConsoleFaceShade(float normalY, bool topFace);
     bool renderPistonBase(Block* block, int i, int j, int k, bool flag);
     void renderPistonRodUD(double d, double d1, double d2, double d3, double d4, double d5, float f, double d6);
     void renderPistonRodSN(double d, double d1, double d2, double d3, double d4, double d5, float f, double d6);

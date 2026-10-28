@@ -63,7 +63,7 @@ protected:
     float getSoundVolume() override;
     int getDropItemId() override;
     void updateEntityActionState() override;
-    float getSpeedModifier() override;
+    //float getSpeedModifier() override;
     bool isMovementCeased() override;
     void attackEntity(Entity* entity, float f) override;
     Entity* findPlayerToAttack() override;

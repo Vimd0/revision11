@@ -23,6 +23,7 @@ public:
     static void clickBlockCreative(client::Minecraft* minecraft, PlayerController* playercontroller, int i, int j, int k, int l);
 
     void func_6473_b(EntityPlayer* entityplayer) override;
+    void updateController() override;
     bool onPlayerRightClick(EntityPlayer* entityplayer, World* world, ItemStack* itemstack, int i, int j, int k, int l) override;
     void clickBlock(int i, int j, int k, int l) override;
     void onPlayerDamageBlock(int i, int j, int k, int l) override;

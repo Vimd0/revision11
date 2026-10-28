@@ -13,7 +13,7 @@ public:
     void registerWorldChunkManager() override;
     IChunkProvider* getChunkProvider() override;
     float calculateCelestialAngle(std::int64_t l, float f) override;
-    float* calcSunriseSunsetColors(float f, float f1) override;
+    float* calcSunriseSunsetColors(float f, float f1, bool consolePalette = true) override;
     RevisionEngine::util::Vec3D getFogColor(float f, float f1) override;
     bool func_28112_c() override;
     bool canRespawnHere() override;

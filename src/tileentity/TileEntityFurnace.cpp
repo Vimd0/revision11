@@ -204,6 +204,11 @@ void TileEntityFurnace::smeltItem()
     }
 }
 
+bool TileEntityFurnace::isItemFuel(ItemStack* itemstack)
+{
+    return getItemBurnTime(itemstack) > 0;
+}
+
 int TileEntityFurnace::getItemBurnTime(ItemStack* itemstack)
 {
     if (itemstack == nullptr)

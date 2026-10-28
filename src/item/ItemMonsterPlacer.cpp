@@ -6,6 +6,9 @@
 #include "common/StatCollector.h"
 #include "item/ItemStack.h"
 #include "entity/PlayerCapabilities.h"
+#include "entity/EntityAnimal.h"
+#include "entity/EntityLiving.h"
+#include "util/Random.h"
 
 namespace RevisionEngine
 {
@@ -78,6 +81,17 @@ bool ItemMonsterPlacer::onItemUse(ItemStack* itemstack, EntityPlayer* entityplay
             itemstack->stackSize--;
         }
         entity->setLocationAndAngles(static_cast<double>(i) + 0.5, j, static_cast<double>(k) + 0.5, 0.0f, 0.0f);
+        EntityLiving* entityliving = dynamic_cast<EntityLiving*>(entity);
+        if (entityliving != nullptr)
+        {
+            // Allow to spawn entities with varients.
+            entityliving->finalizeMobSpawn();
+            EntityAnimal* entityanimal = dynamic_cast<EntityAnimal*>(entityliving);
+            if (entityanimal != nullptr && world->rand->nextFloat() < 0.5f)
+            {
+                entityanimal->setDelay(-24000);
+            }
+        }
         world->spawnEntityInWorld(entity);
     }
     return true;

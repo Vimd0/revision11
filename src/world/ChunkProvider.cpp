@@ -13,12 +13,39 @@
 #include <algorithm>
 #include <cstdint>
 #include <exception>
+#include <unordered_set>
 
 namespace RevisionEngine
 {
 
 ChunkProvider::ChunkProvider(World* world, IChunkLoader* ichunkloader, IChunkProvider* ichunkprovider) : emptyChunk(new EmptyChunk(world, new std::uint8_t[256 * world->worldHeight], 0, 0)), chunkProvider(ichunkprovider), chunkLoader(ichunkloader), worldObj(world), field_35392_h(0)
 {
+}
+
+ChunkProvider::~ChunkProvider()
+{
+    // The provider owns every chunk it loaded from disk or generated.
+    // Without this, the system would exhaust memory and freeze.
+    std::unordered_set<Chunk*> seen;
+    seen.reserve(chunkList.size() + 1);
+    for (Chunk* chunk : chunkList)
+    {
+        if (chunk == nullptr || chunk == emptyChunk)
+        {
+            continue;
+        }
+        if (!seen.insert(chunk).second)
+        {
+            continue;
+        }
+        delete chunk;
+    }
+    delete emptyChunk;
+    emptyChunk = nullptr;
+    delete chunkProvider;
+    chunkProvider = nullptr;
+    delete chunkLoader;
+    chunkLoader = nullptr;
 }
 
 bool ChunkProvider::chunkExists(int i, int j)
@@ -50,7 +77,14 @@ Chunk* ChunkProvider::loadChunk(int i, int j)
         {
             return emptyChunk;
         }
-        chunk = loadChunkFromFile(i, j);
+        // A finite map never trusts chunks on disk outside its border: old
+        // saves (or a previously unbounded build) can contain ordinary terrain
+        // there, which would otherwise reappear behind the edge. Regenerate the
+        // stand-in chunk from the provider instead.
+        if (worldObj->isWithinWorldChunkBounds(i, j))
+        {
+            chunk = loadChunkFromFile(i, j);
+        }
         if (chunk == nullptr)
         {
             if (chunkProvider == nullptr)
@@ -127,7 +161,14 @@ void ChunkProvider::unloadAndSaveChunkData(Chunk* chunk)
 
 void ChunkProvider::unloadAndSaveChunk(Chunk* chunk)
 {
-    if (chunkLoader == nullptr)
+    if (chunkLoader == nullptr || chunk == nullptr)
+    {
+        return;
+    }
+    // EmptyChunk (void/ocean outside a finite map) has no block
+    // array at all, and neverSave chunks must not reach the serializer:
+    // it copies chunk->blocks, which would dereference null.
+    if (chunk->neverSave || chunk->blocks == nullptr)
     {
         return;
     }
@@ -203,6 +244,13 @@ bool ChunkProvider::unload100OldestChunks()
             droppedChunksSet.erase(long1);
             chunkMap.remove(long1);
             chunkList.erase(std::remove(chunkList.begin(), chunkList.end(), chunk1), chunkList.end());
+            // Dropping is the normal way chunks leave the map. Java lets them be
+            // collected; here the only owner has to free them or every chunk a
+            // player walks away from stays in memory for the rest of the session.
+            if (chunk1 != nullptr && chunk1 != emptyChunk)
+            {
+                delete chunk1;
+            }
         }
     }
     for (int j = 0; j < 10; j++)

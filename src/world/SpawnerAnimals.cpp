@@ -51,6 +51,12 @@ ChunkPosition getRandomSpawningPointInChunk(World* world, int chunkXBase, int ch
 
 bool canCreatureTypeSpawnAtLocation(EnumCreatureType* type, World* world, int x, int y, int z)
 {
+    // Console finite maps do not simulate the void beyond their border:
+    // nothing may be placed there either by the spawner or by the world generation.
+    if (!world->isWithinWorldBounds(x, z))
+    {
+        return false;
+    }
     if (type->getCreatureMaterial() == Material::water)
     {
         return world->getBlockMaterial(x, y, z)->getIsLiquid() && !world->isBlockNormalCube(x, y + 1, z);
@@ -128,6 +134,11 @@ int SpawnerAnimals::countEntities(World* world, EnumCreatureType* type)
 
 Entity* SpawnerAnimals::spawnCreature(World* world, const std::string& entityName, int x, int y, int z)
 {
+    // Finite maps never spawn anything in the continuation terrain beyond their border.
+    if (!world->isWithinWorldBounds(x, z))
+    {
+        return nullptr;
+    }
     Entity* entity = EntityList::createEntityInWorld(entityName, world);
     if (entity == nullptr)
     {
@@ -171,6 +182,11 @@ int SpawnerAnimals::performSpawning(World* world, bool spawnHostileMobs, bool sp
             {
                 bool border = dx == -8 || dx == 8 || dz == -8 || dz == 8;
                 ChunkCoordIntPair c(dx + playerChunkX, dz + playerChunkZ);
+                if (!world->isWithinWorldChunkBounds(c.chunkXPos, c.chunkZPos))
+                {
+                    // Finite worlds never spawn outside their border.
+                    continue;
+                }
                 if (!border)
                 {
                     eligibleChunksForSpawning[c] = false;
@@ -205,6 +221,10 @@ int SpawnerAnimals::performSpawning(World* world, bool spawnHostileMobs, bool sp
                 int x = randPoint.x;
                 int y = randPoint.y;
                 int z = randPoint.z;
+                if (!world->isWithinWorldBounds(x, z))
+                {
+                    continue;
+                }
                 if (!world->isBlockNormalCube(x, y, z) && world->getBlockMaterial(x, y, z) == type->getCreatureMaterial())
                 {
                     int innerCount = 0;

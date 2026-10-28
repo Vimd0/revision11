@@ -7,8 +7,11 @@
 #include "renderer/FontRenderer.h"
 #include "renderer/ModelBase.h"
 #include "renderer/OpenGlHelper.h"
+#include "renderer/RenderEngine.h"
+#include "renderer/RenderHelper.h"
 #include "renderer/RenderManager.h"
 #include "renderer/Tessellator.h"
+#include "util/GameSettings.h"
 #include "util/MathHelper.h"
 
 namespace RevisionEngine
@@ -81,10 +84,12 @@ void RenderLiving::doRenderLiving(EntityLiving* entityliving, double d, double d
             }
             renderPassModel->setLivingAnimations(entityliving, f8, f7, f1);
             renderPassModel->render(entityliving, f8, f7, f5, f3 - f2, f4, f6);
-            if (j == 15)
+            if ((j & 0xf) == 0xf)
             {
                 float f10 = static_cast<float>(entityliving->ticksExisted) + f1;
                 loadTexture("%blur%/misc/glint.png");
+                // Console loads the %blur% glint texture with GL_LINEAR (soft sheen).
+                renderManager->renderEngine->setBoundTextureFilter(false);
                 glEnable(3042);
                 float f12 = 0.5f;
                 glColor4f(f12, f12, f12, 1.0f);
@@ -113,10 +118,10 @@ void RenderLiving::doRenderLiving(EntityLiving* entityliving, double d, double d
                 glLoadIdentity();
                 glMatrixMode(5888);
                 glEnable(2896);
-                glDisable(3042);
+                RenderHelper::restoreHudAlphaBlend();
                 glDepthFunc(515);
             }
-            glDisable(3042);
+            RenderHelper::restoreHudAlphaBlend();
             glEnable(3008);
         }
 
@@ -164,7 +169,7 @@ void RenderLiving::doRenderLiving(EntityLiving* entityliving, double d, double d
                 }
             }
             glDepthFunc(515);
-            glDisable(3042);
+            RenderHelper::restoreHudAlphaBlend();
             glEnable(3008);
             glEnable(3553);
         }

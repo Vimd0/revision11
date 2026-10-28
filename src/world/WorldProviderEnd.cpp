@@ -35,9 +35,9 @@ float WorldProviderEnd::calculateCelestialAngle(std::int64_t l, float f)
     return 0.0f;
 }
 
-float* WorldProviderEnd::calcSunriseSunsetColors(float f, float f1)
+float* WorldProviderEnd::calcSunriseSunsetColors(float f, float f1, bool consolePalette)
 {
-    (void)f; (void)f1;
+    (void)f; (void)f1; (void)consolePalette;
     return nullptr;
 }
 

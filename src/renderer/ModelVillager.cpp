@@ -23,12 +23,17 @@ ModelVillager::ModelVillager(float f, float f1)
     field_40335_g = 0;
     field_40341_n = false;
     field_40342_o = false;
+    renderHood = false;
     const int byte0 = 64;
     const int byte1 = 64;
     field_40340_a = (new ModelRenderer(this))->setTextureSize(byte0, byte1);
     field_40340_a->setRotationPoint(0.0f, 0.0f + f1, 0.0f);
     field_40340_a->setTextureOffset(0, 0)->addBox(-4.0f, -10.0f, -4.0f, 8, 10, 8, f);
     field_40340_a->setTextureOffset(24, 0)->addBox(-1.0f, -3.0f, -6.0f, 2, 4, 2, f);
+    // texOffs 32,0, the unused layer beside the head UV.
+    villagerHood = (new ModelRenderer(this))->setTextureSize(byte0, byte1);
+    villagerHood->setRotationPoint(0.0f, 0.0f + f1, 0.0f);
+    villagerHood->setTextureOffset(32, 0)->addBox(-4.0f, -10.0f, -4.0f, 8, 12, 8, f + 0.5f);
     field_40338_b = (new ModelRenderer(this))->setTextureSize(byte0, byte1);
     field_40338_b->setRotationPoint(0.0f, 0.0f + f1, 0.0f);
     field_40338_b->setTextureOffset(16, 20)->addBox(-4.0f, 0.0f, -3.0f, 8, 12, 6, f);
@@ -52,6 +57,10 @@ void ModelVillager::render(Entity* entity, float f, float f1, float f2, float f3
     (void)entity;
     setRotationAngles(f, f1, f2, f3, f4, f5);
     field_40340_a->render(f5);
+    if (renderHood)
+    {
+        villagerHood->render(f5);
+    }
     field_40338_b->render(f5);
     field_40336_d->render(f5);
     field_40337_e->render(f5);
@@ -64,6 +73,8 @@ void ModelVillager::setRotationAngles(float f, float f1, float f2, float f3, flo
     (void)f5;
     field_40340_a->rotateAngleY = f3 / 57.29578f;
     field_40340_a->rotateAngleX = f4 / 57.29578f;
+    villagerHood->rotateAngleY = field_40340_a->rotateAngleY;
+    villagerHood->rotateAngleX = field_40340_a->rotateAngleX;
     field_40339_c->rotationPointY = 3.0f;
     field_40339_c->rotationPointZ = -1.0f;
     field_40339_c->rotateAngleX = -0.75f;

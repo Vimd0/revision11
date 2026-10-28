@@ -87,9 +87,32 @@ void StructureStart::func_40559_a(World* world, RevisionEngine::util::Random& ra
     }
 }
 
+void StructureStart::clipToWorldBounds(World* world)
+{
+    if (world == nullptr || !world->isFiniteWorld())
+    {
+        return;
+    }
+    const int minBlock = world->getWorldMinBlock() + 1;
+    const int maxBlock = world->getWorldMaxBlock() - 1;
+    for (auto iterator = components.begin(); iterator != components.end();)
+    {
+        const StructureBoundingBox& boundingbox = (*iterator)->getBoundingBox();
+        if (boundingbox.minX <= minBlock || boundingbox.minZ <= minBlock || boundingbox.maxX >= maxBlock || boundingbox.maxZ >= maxBlock)
+        {
+            iterator = components.erase(iterator);
+        }
+        else
+        {
+            ++iterator;
+        }
+    }
+    updateBoundingBox();
+}
+
 bool StructureStart::isSizeableStructure()
 {
-    return true;
+    return !components.empty();
 }
 
 } // namespace RevisionEngine

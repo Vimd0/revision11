@@ -14,6 +14,8 @@ class SlotBrewingStandPotion : public Slot
 public:
     SlotBrewingStandPotion(EntityPlayer* player, IInventory* inventory, int index, int x, int y);
 
+    static bool canHoldPotion(ItemStack* itemstack);
+
     bool isItemValid(ItemStack* itemstack) override;
     int getSlotStackLimit() override;
     void onPickupFromSlot(ItemStack* itemstack) override;

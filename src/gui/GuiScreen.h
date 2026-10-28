@@ -30,6 +30,7 @@ public:
     virtual void mouseClicked(int mouseX, int mouseY, int button);
     virtual void mouseMovedOrUp(int mouseX, int mouseY, int button);
     virtual void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick);
+    void getScaledMousePosition(int& x, int& y) const;
 
     int touchscreenClickCount = 0; // Java field_92018_d: touchscreen event debounce counter.
     virtual void actionPerformed(GuiButton* button);
@@ -43,6 +44,8 @@ public:
     virtual void drawDefaultBackground();
     void drawWorldBackground(int tint);
     void drawBackground(int tint);
+    static void setPanoramaNight(bool night);
+    static bool isPanoramaNight();
     virtual bool doesGuiPauseGame();
     virtual void deleteWorld(bool flag, int index);
     virtual void confirmClicked(bool flag, int id);
@@ -56,8 +59,11 @@ public:
     FontRenderer* fontRenderer;
     GuiParticle* guiParticles;
 
-private:
+protected:
     GuiButton* selectedButton;
+
+private:
+    void drawConsolePanorama();
 };
 
 } // namespace RevisionEngine

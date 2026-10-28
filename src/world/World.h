@@ -153,8 +153,10 @@ public:
     float getLightBrightness(int i, int j, int k) override;
     bool isDaytime();
     RevisionEngine::util::MovingObjectPosition* rayTraceBlocks(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1);
+    RevisionEngine::util::MovingObjectPosition* rayTraceBlocks(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1, bool hitOutsideBounds);
     RevisionEngine::util::MovingObjectPosition* rayTraceBlocks_do(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1, bool flag);
-    RevisionEngine::util::MovingObjectPosition* rayTraceBlocks_do_do(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1, bool flag, bool flag1);
+    RevisionEngine::util::MovingObjectPosition* rayTraceBlocks_do_do(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1, bool flag, bool flag1, bool skipIllusion = false, bool hitOutsideBounds = false);
+    RevisionEngine::util::MovingObjectPosition* rayTraceBlocksForPlayer(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1);
 
     void playSoundAtEntity(Entity* entity, const std::string& s, float f, float f1);
     void playSoundEffect(double d, double d1, double d2, const std::string& s, float f, float f1);
@@ -204,6 +206,8 @@ public:
     void saveWorldIndirectly(IProgressUpdate* iprogressupdate);
     void calculateInitialSkylight();
     void setAllowedMobSpawns(bool flag, bool flag1);
+    bool isTickingEnabled() const { return tickingEnabled; }
+    void setTickingEnabled(bool enabled) { tickingEnabled = enabled; }
     virtual void tick();
     bool func_40471_p(int i, int j, int k);
     bool func_40481_q(int i, int j, int k);
@@ -273,6 +277,18 @@ public:
     void playNoteAt(int i, int j, int k, int l, int i1);
     ISaveHandler* getSaveHandler();
     WorldInfo* getWorldInfo();
+    int getWorldSizeBlocks();
+    bool isFiniteWorld();
+    bool hasWorldFloor();
+    int getWorldMinBlock();
+    int getWorldMaxBlock();
+    int getWorldCenterBlock();
+    int getWorldMinChunk();
+    int getWorldMaxChunk();
+    bool isWithinWorldBounds(int i, int k);
+    bool isWithinWorldChunkBounds(int i, int k);
+    bool isIllusionBlock(int i, int k);
+    bool isUnbreakableBedrock(int i, int j, int k);
     void updateAllPlayersSleepingFlag();
     bool isAllPlayersFullyAsleep();
     float getWeightedThunderStrength(float f);
@@ -318,6 +334,7 @@ protected:
     std::vector<IWorldAccess*> worldAccesses;
     ISaveHandler* const saveHandler;
     bool spawnHostileMobs;
+    bool tickingEnabled = true;
     bool spawnPeacefulMobs;
 
 private:

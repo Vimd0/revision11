@@ -25,7 +25,7 @@ public:
     std::string field_40673_g;
 
     ModelBox(ModelRenderer* modelrenderer, int i, int j, float f, float f1, float f2, int k, int l, int i1, float f3);
-    void func_40670_a(Tessellator& tessellator, float f);
+    void func_40670_a(Tessellator& tessellator, float f, bool flipFaceNormalY = false);
     ModelBox* func_40671_a(const std::string& s);
 
     // Harness accessors for Java's private arrays.

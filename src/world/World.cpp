@@ -248,10 +248,14 @@ void World::createBonusChest()
 World::~World()
 {
     delete chunkProvider;
+    chunkProvider = nullptr;
     delete worldInfo;
+    worldInfo = nullptr;
     delete mapStorage;
+    mapStorage = nullptr;
     delete rand;
-    delete worldProvider;
+    rand = nullptr;
+    delete worldProvider; // worldProvider is a const pointer (it is never replaced), so it can be freed but not nulled.
 
     for (NextTickListEntry* nextticklistentry : scheduledTickSet)
     {
@@ -264,11 +268,45 @@ World::~World()
     }
     ownedTileEntities.clear();
 
+    // Every non-player entity that was alive in this world belongs to it.
+    // The client owns the local player (EntityPlayerSP), so players are skipped;
+    // everything else (mobs, items, weather, queued deletions) would otherwise leak 
+    // whenever a dimension or save is replaced, which is a lot of memory in console worlds.
+    std::unordered_set<Entity*> freedEntities;
+    auto freeEntity = [&freedEntities](Entity* entity)
+    {
+        if (entity == nullptr || dynamic_cast<EntityPlayer*>(entity) != nullptr)
+        {
+            return;
+        }
+        if (!freedEntities.insert(entity).second)
+        {
+            return;
+        }
+        delete entity;
+    };
+    for (Entity* entity : loadedEntityList)
+    {
+        freeEntity(entity);
+    }
+    for (Entity* entity : unloadedEntityList)
+    {
+        freeEntity(entity);
+    }
+    for (Entity* entity : weatherEffects)
+    {
+        freeEntity(entity);
+    }
     for (const PendingEntityDelete& pending : pendingEntityDeletions)
     {
-        delete pending.entity;
+        freeEntity(pending.entity);
     }
+    loadedEntityList.clear();
+    unloadedEntityList.clear();
+    weatherEffects.clear();
+    playerEntities.clear();
     pendingEntityDeletions.clear();
+    pendingDeleteSet.clear();
 }
 
 IChunkProvider* World::getChunkProvider()
@@ -288,7 +326,8 @@ void World::getInitialSpawnLocation()
     WorldChunkManager* worldchunkmanager = getWorldChunkManager();
     std::vector<BiomeGenBase*>& list = worldchunkmanager->getBiomesToSpawnIn();
     Random random(getWorldSeed());
-    ChunkPosition* chunkposition = worldchunkmanager->func_35556_a(0, 0, 256, list, random);
+    // Console maps search around the origin; pocket maps around block 128.
+    ChunkPosition* chunkposition = worldchunkmanager->func_35556_a(getWorldCenterBlock(), getWorldCenterBlock(), 256, list, random);
     int i = 0;
     int j = worldProvider->func_46066_g();
     int k = 0;
@@ -301,6 +340,22 @@ void World::getInitialSpawnLocation()
     {
         std::printf("Unable to find spawn biome\n");
     }
+    // Finite maps must spawn inside the generated area.
+    // Console clamps its spawn search to the map bounds.
+    const bool finite = isFiniteWorld();
+    const int spawnMin = getWorldMinBlock() + 16;
+    const int spawnMax = getWorldMaxBlock() - 16;
+    auto clampSpawn = [&](int& value)
+    {
+        if (!finite)
+        {
+            return;
+        }
+        if (value < spawnMin) value = spawnMin;
+        else if (value >= spawnMax) value = spawnMax - 1;
+    };
+    clampSpawn(i);
+    clampSpawn(k);
     int l = 0;
     do
     {
@@ -310,6 +365,8 @@ void World::getInitialSpawnLocation()
         }
         i += random.nextInt(64) - random.nextInt(64);
         k += random.nextInt(64) - random.nextInt(64);
+        clampSpawn(i);
+        clampSpawn(k);
     }
     while (++l != 1000);
     worldInfo->setSpawn(i, j, k);
@@ -329,6 +386,20 @@ void World::setSpawnLocation()
     }
     int i = worldInfo->getSpawnX();
     int j = worldInfo->getSpawnZ();
+    const bool finite = isFiniteWorld();
+    const int spawnMin = getWorldMinBlock() + 16;
+    const int spawnMax = getWorldMaxBlock() - 16;
+    auto clampSpawn = [&](int& value)
+    {
+        if (!finite)
+        {
+            return;
+        }
+        if (value < spawnMin) value = spawnMin;
+        else if (value >= spawnMax) value = spawnMax - 1;
+    };
+    clampSpawn(i);
+    clampSpawn(j);
     int k = 0;
     do
     {
@@ -338,6 +409,8 @@ void World::setSpawnLocation()
         }
         i += rand->nextInt(8) - rand->nextInt(8);
         j += rand->nextInt(8) - rand->nextInt(8);
+        clampSpawn(i);
+        clampSpawn(j);
     }
     while (++k != 10000);
     worldInfo->setSpawnX(i);
@@ -479,10 +552,15 @@ bool World::checkChunksExist(int i, int j, int k, int l, int i1, int j1)
     l >>= 4;
     i1 >>= 4;
     j1 >>= 4;
+    const bool finite = isFiniteWorld();
     for (int k1 = i; k1 <= l; k1++)
     {
         for (int l1 = k; l1 <= j1; l1++)
         {
+            if (finite && !isWithinWorldChunkBounds(k1, l1))
+            {
+                continue;
+            }
             if (!chunkExists(k1, l1))
             {
                 return false;
@@ -513,6 +591,14 @@ bool World::setBlockAndMetadata(int i, int j, int k, int l, int i1)
     {
         return false;
     }
+    // The edge of a finite world is sealed: nothing may be built beyond
+    // the map bounds. The console illusion ring is still simulated normally
+    // (ice forming or melting, water spreading, pistons pushing into it);
+    // only the player's ability to target it is restricted, in the ray trace.
+    if (!isWithinWorldBounds(i, k))
+    {
+        return false;
+    }
     if (j < 0)
     {
         return false;
@@ -530,6 +616,12 @@ bool World::setBlockAndMetadata(int i, int j, int k, int l, int i1)
 bool World::setBlock(int i, int j, int k, int l)
 {
     if (i < WORLD_COORD_MIN || k < WORLD_COORD_MIN || i >= WORLD_COORD_MAX || k >= WORLD_COORD_MAX)
+    {
+        return false;
+    }
+    // Same rule as setBlockAndMetadata: the illusion ring takes part in
+    // world simulation, it is only off limits to the player's crosshair.
+    if (!isWithinWorldBounds(i, k))
     {
         return false;
     }
@@ -596,6 +688,10 @@ void World::setBlockMetadataWithNotify(int i, int j, int k, int l)
 bool World::setBlockMetadata(int i, int j, int k, int l)
 {
     if (i < WORLD_COORD_MIN || k < WORLD_COORD_MIN || i >= WORLD_COORD_MAX || k >= WORLD_COORD_MAX)
+    {
+        return false;
+    }
+    if (!isWithinWorldBounds(i, k))
     {
         return false;
     }
@@ -711,6 +807,11 @@ bool World::canBlockSeeTheSky(int i, int j, int k)
 
 int World::getFullBlockLightValue(int i, int j, int k)
 {
+    // Block light beyond the border is not part of the finite world.
+    if (isFiniteWorld() && !isWithinWorldBounds(i, k))
+    {
+        return 0;
+    }
     if (j < 0)
     {
         return 0;
@@ -800,6 +901,12 @@ int World::getSkyBlockTypeBrightness(EnumSkyBlock enumskyblock, int i, int j, in
     {
         return 0;
     }
+    // The continuation terrain past a finite map's border is only a picture:
+    // light sources out there do not exist and must not illuminate the map.
+    if (enumskyblock == EnumSkyBlock::Block && isFiniteWorld() && !isWithinWorldBounds(i, k))
+    {
+        return 0;
+    }
     if (j < 0)
     {
         j = 0;
@@ -849,6 +956,10 @@ int World::getSkyBlockTypeBrightness(EnumSkyBlock enumskyblock, int i, int j, in
 
 int World::getSavedLightValue(EnumSkyBlock enumskyblock, int i, int j, int k)
 {
+    if (enumskyblock == EnumSkyBlock::Block && isFiniteWorld() && !isWithinWorldBounds(i, k))
+    {
+        return 0;
+    }
     if (j < 0)
     {
         j = 0;
@@ -873,6 +984,12 @@ int World::getSavedLightValue(EnumSkyBlock enumskyblock, int i, int j, int k)
 
 void World::setLightValue(EnumSkyBlock enumskyblock, int i, int j, int k, int l)
 {
+    // Finite maps have no simulated lighting beyond their border; the void
+    // discards light there, so writing it only dirties render chunks.
+    if (isFiniteWorld() && !isWithinWorldBounds(i, k))
+    {
+        return;
+    }
     if (i < WORLD_COORD_MIN || k < WORLD_COORD_MIN || i >= WORLD_COORD_MAX || k >= WORLD_COORD_MAX)
     {
         return;
@@ -933,12 +1050,57 @@ MovingObjectPosition* World::rayTraceBlocks(Vec3D* vec3d, Vec3D* vec3d1)
     return rayTraceBlocks_do_do(vec3d, vec3d1, false, false);
 }
 
+MovingObjectPosition* World::rayTraceBlocks(Vec3D* vec3d, Vec3D* vec3d1, bool hitOutsideBounds)
+{
+    return rayTraceBlocks_do_do(vec3d, vec3d1, false, false, false, hitOutsideBounds);
+}
+
 MovingObjectPosition* World::rayTraceBlocks_do(Vec3D* vec3d, Vec3D* vec3d1, bool flag)
 {
     return rayTraceBlocks_do_do(vec3d, vec3d1, flag, false);
 }
 
-MovingObjectPosition* World::rayTraceBlocks_do_do(Vec3D* vec3d, Vec3D* vec3d1, bool flag, bool flag1)
+MovingObjectPosition* World::rayTraceBlocksForPlayer(Vec3D* vec3d, Vec3D* vec3d1)
+{
+    MovingObjectPosition* hit = rayTraceBlocks_do_do(vec3d, vec3d1, false, false, true);
+    if (hit == nullptr || hit->typeOfHit != util::MovingObjectType::Tile ||
+        !isFiniteWorld() || worldInfo == nullptr ||
+        worldInfo->getWorldSize() != EnumWorldSize::CONSOLE)
+    {
+        return hit;
+    }
+    // Console: the outermost ring of the map  is not selectable at all, 
+    // and the ring's inward neighbours cannot be selected through the side face that points at the border.
+    const int minSelectable = getWorldMinBlock() + 1;
+    const int maxSelectable = getWorldMaxBlock() - 2;
+    int x = hit->blockX;
+    int z = hit->blockZ;
+    switch (hit->sideHit)
+    {
+        case 4: // WEST (-X)
+            if (x < 0) x -= 1;
+            break;
+        case 5: // EAST (+X)
+            if (x > 0) x += 1;
+            break;
+        case 2: // NORTH (-Z)
+            if (z < 0) z -= 1;
+            break;
+        case 3: // SOUTH (+Z)
+            if (z > 0) z += 1;
+            break;
+        default:
+            break;
+    }
+    if (x < minSelectable || x > maxSelectable || z < minSelectable || z > maxSelectable)
+    {
+        delete hit;
+        return nullptr;
+    }
+    return hit;
+}
+
+MovingObjectPosition* World::rayTraceBlocks_do_do(Vec3D* vec3d, Vec3D* vec3d1, bool flag, bool flag1, bool skipIllusion, bool hitOutsideBounds)
 {
     if (std::isnan(vec3d->xCoord) || std::isnan(vec3d->yCoord) || std::isnan(vec3d->zCoord))
     {
@@ -954,15 +1116,29 @@ MovingObjectPosition* World::rayTraceBlocks_do_do(Vec3D* vec3d, Vec3D* vec3d1, b
     int l = MathHelper::floor_double(vec3d->xCoord);
     int i1 = MathHelper::floor_double(vec3d->yCoord);
     int j1 = MathHelper::floor_double(vec3d->zCoord);
-    int k1 = getBlockId(l, i1, j1);
-    int i2 = getBlockMetadata(l, i1, j1);
-    Block* block = Block::blocksList[k1];
-    if ((!flag1 || block == nullptr || block->getCollisionBoundingBoxFromPool(this, l, i1, j1) != nullptr) && k1 > 0 && block->canCollideCheck(i2, flag))
+    const bool finite = isFiniteWorld();
+    const auto rayIgnoresBlock = [this, finite, skipIllusion, hitOutsideBounds](int x, int z)
     {
-        MovingObjectPosition* movingobjectposition = block->collisionRayTrace(this, l, i1, j1, vec3d, vec3d1);
-        if (movingobjectposition != nullptr)
+        if (finite && !isWithinWorldBounds(x, z))
         {
-            return movingobjectposition;
+            // The continuation chunks past a finite map's border are drawn, not played.
+            // Splash potions, ender pearls and experience bottles opt out and fly through.
+            return !hitOutsideBounds;
+        }
+        return finite && skipIllusion && isIllusionBlock(x, z);
+    };
+    if (!rayIgnoresBlock(l, j1))
+    {
+        int k1 = getBlockId(l, i1, j1);
+        int i2 = getBlockMetadata(l, i1, j1);
+        Block* block = Block::blocksList[k1];
+        if ((!flag1 || block == nullptr || block->getCollisionBoundingBoxFromPool(this, l, i1, j1) != nullptr) && k1 > 0 && block->canCollideCheck(i2, flag))
+        {
+            MovingObjectPosition* movingobjectposition = block->collisionRayTrace(this, l, i1, j1, vec3d, vec3d1);
+            if (movingobjectposition != nullptr)
+            {
+                return movingobjectposition;
+            }
         }
     }
     for (int l1 = 200; l1-- >= 0;)
@@ -1097,6 +1273,10 @@ MovingObjectPosition* World::rayTraceBlocks_do_do(Vec3D* vec3d, Vec3D* vec3d1, b
             j1--;
             vec3d2->zCoord++;
         }
+        if (rayIgnoresBlock(l, j1))
+        {
+            continue;
+        }
         int j2 = getBlockId(l, i1, j1);
         int k2 = getBlockMetadata(l, i1, j1);
         Block* block1 = Block::blocksList[j2];
@@ -1222,16 +1402,46 @@ void World::removeWorldAccess(IWorldAccess* iworldaccess)
 std::vector<AxisAlignedBB*>& World::getCollidingBoundingBoxes(Entity* entity, AxisAlignedBB* axisalignedbb)
 {
     collidingBoundingBoxes.clear();
-    int i = MathHelper::floor_double(axisalignedbb->minX);
-    int j = MathHelper::floor_double(axisalignedbb->maxX + 1.0);
-    int k = MathHelper::floor_double(axisalignedbb->minY);
-    int l = MathHelper::floor_double(axisalignedbb->maxY + 1.0);
-    int i1 = MathHelper::floor_double(axisalignedbb->minZ);
-    int j1 = MathHelper::floor_double(axisalignedbb->maxZ + 1.0);
-    for (int k1 = i; k1 < j; k1++)
+    const bool validBox = std::isfinite(axisalignedbb->minX) && std::isfinite(axisalignedbb->minY) && std::isfinite(axisalignedbb->minZ) && std::isfinite(axisalignedbb->maxX) && std::isfinite(axisalignedbb->maxY) && std::isfinite(axisalignedbb->maxZ);
+    int i = 0;
+    int j = 0;
+    int k = 0;
+    int l = 0;
+    int i1 = 0;
+    int j1 = 0;
+    if (validBox)
+    {
+        i = MathHelper::floor_double(axisalignedbb->minX);
+        j = MathHelper::floor_double(axisalignedbb->maxX + 1.0);
+        k = MathHelper::floor_double(axisalignedbb->minY);
+        l = MathHelper::floor_double(axisalignedbb->maxY + 1.0);
+        i1 = MathHelper::floor_double(axisalignedbb->minZ);
+        j1 = MathHelper::floor_double(axisalignedbb->maxZ + 1.0);
+    }
+    // Console/pocket editions seal the map with an invisible wall.
+    const bool finite = isFiniteWorld();
+    const int worldMin = getWorldMinBlock();
+    const int worldMax = getWorldMaxBlock();
+    for (int k1 = i; validBox && k1 < j; k1++)
     {
         for (int l1 = i1; l1 < j1; l1++)
         {
+            if (finite && (k1 < worldMin || k1 >= worldMax || l1 < worldMin || l1 >= worldMax))
+            {
+                // Outside the map every block position is treated as rock (stone).
+                if (entity != nullptr && entity->boundingBox != nullptr && entity->boundingBox->maxX > static_cast<double>(k1) && entity->boundingBox->minX < static_cast<double>(k1 + 1) && entity->boundingBox->maxZ > static_cast<double>(l1) && entity->boundingBox->minZ < static_cast<double>(l1 + 1))
+                {
+                    continue;
+                }
+                const bool consoleWall = worldInfo != nullptr && worldInfo->getWorldSize() == EnumWorldSize::CONSOLE;
+                const int borderYMin = std::max(k - 1, -1);
+                const int borderYMax = consoleWall ? l : std::min(l, worldHeight - 1);
+                for (int i2 = borderYMin; i2 < borderYMax; i2++)
+                {
+                    collidingBoundingBoxes.push_back(AxisAlignedBB::getBoundingBoxFromPool(k1, i2, l1, k1 + 1, i2 + 1, l1 + 1));
+                }
+                continue;
+            }
             if (!blockExists(k1, worldHeight / 2, l1))
             {
                 continue;
@@ -1255,6 +1465,18 @@ std::vector<AxisAlignedBB*>& World::getCollidingBoundingBoxes(Entity* entity, Ax
                 {
                     block->getCollidingBoundingBoxes(this, k1, i2, l1, axisalignedbb, collidingBoundingBoxes);
                 }
+            }
+        }
+    }
+    const bool finiteVoidSeal = hasWorldFloor();
+    if (validBox && finiteVoidSeal && (k - 1) < 0)
+    {
+        const int bottom = std::max(k - 1, -64);
+        for (int k1 = i; k1 < j; k1++)
+        {
+            for (int l1 = i1; l1 < j1; l1++)
+            {
+                collidingBoundingBoxes.push_back(AxisAlignedBB::getBoundingBoxFromPool(k1, bottom, l1, k1 + 1, 0, l1 + 1));
             }
         }
     }
@@ -1444,14 +1666,16 @@ int World::getTopSolidOrLiquidBlock(int i, int j)
     while (k > 0)
     {
         int l = chunk->getBlockID(i, k, j);
-        if (l == 0 || !Block::blocksList[l]->blockMaterial->getIsSolid() || Block::blocksList[l]->blockMaterial == Material::leaves)
+        if (l != 0 && Block::blocksList[l] != nullptr)
         {
-            k--;
+            // Java 1.5.2 stops at the first solid *or liquid* block.
+            Material* material = Block::blocksList[l]->blockMaterial;
+            if (material->getIsSolid() || material == Material::water || material == Material::lava)
+            {
+                return k + 1;
+            }
         }
-        else
-        {
-            return k + 1;
-        }
+        k--;
     }
     return -1;
 }
@@ -1520,10 +1744,13 @@ void World::updateEntities()
     sweepPendingEntityDeletions();
     Profiler::startSection("entities");
     Profiler::startSection("global");
-    for (int i = 0; i < static_cast<int>(weatherEffects.size()); i++)
+    if (tickingEnabled)
     {
-        Entity* entity = weatherEffects[i];
-        entity->onUpdate();
+        for (int i = 0; i < static_cast<int>(weatherEffects.size()); i++)
+        {
+            Entity* entity = weatherEffects[i];
+            entity->onUpdate();
+        }
     }
     // Compact the dead effects once instead of erasing mid-vector per frame
     // (the per-death erase was an O(n) shift of every later element). Dead
@@ -1596,7 +1823,14 @@ void World::updateEntities()
         }
         if (!entity2->isDead)
         {
-            updateEntity(entity2);
+            // /tick off: only players (and whatever a player is riding) still
+            // tick, so movement and interaction stay live while mobs freeze.
+            const bool isPlayer = dynamic_cast<EntityPlayer*>(entity2) != nullptr;
+            const bool riddenByPlayer = entity2->riddenByEntity != nullptr && dynamic_cast<EntityPlayer*>(entity2->riddenByEntity) != nullptr;
+            if (tickingEnabled || isPlayer || riddenByPlayer)
+            {
+                updateEntity(entity2);
+            }
         }
         Profiler::startSection("remove");
         if (entity2->isDead)
@@ -1638,7 +1872,7 @@ void World::updateEntities()
     while (tileIt != loadedTileEntityList.end())
     {
         TileEntity* tileentity = *tileIt;
-        if (!tileentity->isInvalid() && tileentity->worldObj != nullptr && blockExists(tileentity->xCoord, tileentity->yCoord, tileentity->zCoord))
+        if (tickingEnabled && !tileentity->isInvalid() && tileentity->worldObj != nullptr && blockExists(tileentity->xCoord, tileentity->yCoord, tileentity->zCoord))
         {
             tileentity->updateEntity();
         }
@@ -1763,6 +1997,18 @@ void World::updateEntityWithOptionalForce(Entity* entity, bool flag)
     if (std::isnan(entity->rotationYaw) || std::isinf(entity->rotationYaw))
     {
         entity->rotationYaw = entity->prevRotationYaw;
+    }
+    if (std::isnan(entity->motionX) || std::isinf(entity->motionX))
+    {
+        entity->motionX = 0.0;
+    }
+    if (std::isnan(entity->motionY) || std::isinf(entity->motionY))
+    {
+        entity->motionY = 0.0;
+    }
+    if (std::isnan(entity->motionZ) || std::isinf(entity->motionZ))
+    {
+        entity->motionZ = 0.0;
     }
     int k = MathHelper::floor_double(entity->posX / 16.0);
     int l = MathHelper::floor_double(entity->posY / 16.0);
@@ -2297,6 +2543,14 @@ void World::tick()
         difficultySetting = 3;
     }
     getWorldChunkManager()->cleanupCache();
+    // /tick off: keep chunks around the moving player alive, but stop weather,
+    // mob spawning, the daylight clock, scheduled block updates and random block ticks.
+    // Player movement/interaction lives in updateEntities().
+    if (!tickingEnabled)
+    {
+        chunkProvider->unload100OldestChunks();
+        return;
+    }
     updateWeather();
     if (isAllPlayersFullyAsleep())
     {
@@ -2721,6 +2975,18 @@ int World::computeBlockLightValue(int i, int j, int k, int l, int i1, int j1)
 
 void World::updateLightByType(EnumSkyBlock enumskyblock, int i, int j, int k)
 {
+    // Console lighting engine skips blocks outside the level.
+    const bool finite = isFiniteWorld();
+    if (finite && !isWithinWorldBounds(i, k))
+    {
+        return;
+    }
+    const int worldMinXZ = finite ? getWorldMinBlock() : 0;
+    const int worldMaxXZ = finite ? getWorldMaxBlock() : 0;
+    const auto insideWorld = [finite, worldMinXZ, worldMaxXZ](int x, int z)
+    {
+        return !finite || (x >= worldMinXZ && x < worldMaxXZ && z >= worldMinXZ && z < worldMaxXZ);
+    };
     if (!doChunksNearChunkExist(i, j, k, 17))
     {
         return;
@@ -2788,7 +3054,7 @@ void World::updateLightByType(EnumSkyBlock enumskyblock, int i, int j, int k)
                     {
                         k7 = -k7;
                     }
-                    if (k6 + i7 + k7 < 17)
+                    if (k6 + i7 + k7 < 17 && insideWorld(j3, l4))
                     {
                         int i8 = 0;
                         while (i8 < 6)
@@ -2862,7 +3128,7 @@ void World::updateLightByType(EnumSkyBlock enumskyblock, int i, int j, int k)
                 {
                     l7 = -l7;
                 }
-                if (l6 + j7 + l7 < 17 && i1 < static_cast<int>(lightUpdateBlockList.size()) - 6)
+                if (l6 + j7 + l7 < 17 && i1 < static_cast<int>(lightUpdateBlockList.size()) - 6 && insideWorld(i2, k3))
                 {
                     if (getSavedLightValue(enumskyblock, i2 - 1, l2, k3) < j6)
                     {
@@ -2991,10 +3257,30 @@ void World::randomDisplayUpdates(int i, int j, int k)
 std::vector<Entity*>& World::getEntitiesWithinAABBExcludingEntity(Entity* entity, AxisAlignedBB* axisalignedbb)
 {
     entitiesWithinAABBExcludingEntity.clear();
+    if (axisalignedbb == nullptr ||
+        !std::isfinite(axisalignedbb->minX) || !std::isfinite(axisalignedbb->minY) || !std::isfinite(axisalignedbb->minZ) ||
+        !std::isfinite(axisalignedbb->maxX) || !std::isfinite(axisalignedbb->maxY) || !std::isfinite(axisalignedbb->maxZ))
+    {
+        return entitiesWithinAABBExcludingEntity;
+    }
     int i = MathHelper::floor_double((axisalignedbb->minX - 2.0) / 16.0);
     int j = MathHelper::floor_double((axisalignedbb->maxX + 2.0) / 16.0);
     int k = MathHelper::floor_double((axisalignedbb->minZ - 2.0) / 16.0);
     int l = MathHelper::floor_double((axisalignedbb->maxZ + 2.0) / 16.0);
+    // A wild AABB must never make this walk a chunk range of millions and generate chunks
+    // until we run out of memory. Finite worlds are clamped to their own chunks too.
+    if (isFiniteWorld())
+    {
+        i = std::max(i, getWorldMinChunk());
+        k = std::max(k, getWorldMinChunk());
+        j = std::min(j, getWorldMaxChunk() - 1);
+        l = std::min(l, getWorldMaxChunk() - 1);
+    }
+    const std::int64_t maxChunks = 4096;
+    if (static_cast<std::int64_t>(j - i + 1) * static_cast<std::int64_t>(l - k + 1) > maxChunks)
+    {
+        return entitiesWithinAABBExcludingEntity;
+    }
     for (int i1 = i; i1 <= j; i1++)
     {
         for (int j1 = k; j1 <= l; j1++)
@@ -3048,6 +3334,10 @@ void World::dropOldChunks()
 
 bool World::canBlockBePlacedAt(int i, int j, int k, int l, bool flag, int i1)
 {
+    if (!isWithinWorldBounds(j, l))
+    {
+        return false;
+    }
     int j1 = getBlockId(j, k, l);
     Block* block = Block::blocksList[j1];
     Block* block1 = Block::blocksList[i];
@@ -3425,6 +3715,140 @@ ISaveHandler* World::getSaveHandler()
 WorldInfo* World::getWorldInfo()
 {
     return worldInfo;
+}
+
+int World::getWorldSizeBlocks()
+{
+    const EnumWorldSize size = worldInfo->getWorldSize();
+    if (!enumWorldSizeIsFinite(size))
+    {
+        return 0;
+    }
+    const int blocks = enumWorldSizeBlocks(size);
+    // Dimension -1 is the scaled-down Nether.
+    if (worldProvider != nullptr && worldProvider->isHellWorld)
+    {
+        return size == EnumWorldSize::CONSOLE ? blocks / CONSOLE_HELL_SCALE : blocks;
+    }
+    return blocks;
+}
+
+bool World::isFiniteWorld()
+{
+    return worldInfo != nullptr && enumWorldSizeIsFinite(worldInfo->getWorldSize());
+}
+
+bool World::hasWorldFloor()
+{
+    return isFiniteWorld() && worldProvider != nullptr && worldProvider->worldType != 1;
+}
+
+int World::getWorldMinBlock()
+{
+    if (!isFiniteWorld())
+    {
+        return WORLD_COORD_MIN;
+    }
+    return enumWorldSizeMinBlock(worldInfo->getWorldSize(), getWorldSizeBlocks());
+}
+
+int World::getWorldMaxBlock()
+{
+    if (!isFiniteWorld())
+    {
+        return WORLD_COORD_MAX;
+    }
+    return enumWorldSizeMaxBlock(worldInfo->getWorldSize(), getWorldSizeBlocks());
+}
+
+int World::getWorldCenterBlock()
+{
+    if (!isFiniteWorld())
+    {
+        return 0;
+    }
+    return getWorldMinBlock() + getWorldSizeBlocks() / 2;
+}
+
+int World::getWorldMinChunk()
+{
+    if (!isFiniteWorld())
+    {
+        return WORLD_COORD_MIN >> 4;
+    }
+    return getWorldMinBlock() >> 4;
+}
+
+int World::getWorldMaxChunk()
+{
+    if (!isFiniteWorld())
+    {
+        return WORLD_COORD_MAX >> 4;
+    }
+    return getWorldMaxBlock() >> 4;
+}
+
+bool World::isWithinWorldBounds(int i, int k)
+{
+    if (!isFiniteWorld())
+    {
+        return true;
+    }
+    return i >= getWorldMinBlock() && i < getWorldMaxBlock() && k >= getWorldMinBlock() && k < getWorldMaxBlock();
+}
+
+bool World::isWithinWorldChunkBounds(int i, int k)
+{
+    if (!isFiniteWorld())
+    {
+        return true;
+    }
+    return i >= getWorldMinChunk() && i < getWorldMaxChunk() && k >= getWorldMinChunk() && k < getWorldMaxChunk();
+}
+
+bool World::isIllusionBlock(int i, int k)
+{
+    if (!isFiniteWorld() || worldInfo == nullptr)
+    {
+        return false;
+    }
+    // Only the very outermost ring of a CONSOLE map is the visual shell that cannot be targeted, mined or built against.
+    // Pocket maps have no illusion ring: every one of their blocks behaves normally.
+    if (worldInfo->getWorldSize() != EnumWorldSize::CONSOLE)
+    {
+        return false;
+    }
+    const int minBlock = getWorldMinBlock();
+    const int maxBlock = getWorldMaxBlock() - 1;
+    return i == minBlock || i == maxBlock || k == minBlock || k == maxBlock;
+}
+
+bool World::isUnbreakableBedrock(int i, int j, int k)
+{
+    if (!isFiniteWorld() || worldInfo == nullptr || worldProvider == nullptr)
+    {
+        return false;
+    }
+    // This is a console-map rule only; pocket maps can still mine their shell.
+    if (worldInfo->getWorldSize() != EnumWorldSize::CONSOLE)
+    {
+        return false;
+    }
+    if (getBlockId(i, j, k) != Block::bedrock->blockID)
+    {
+        return false;
+    }
+    if (worldProvider->isHellWorld)
+    {
+        // The first layer of the Nether ceiling is part of the map shell.
+        return j == worldMaxY;
+    }
+    if (worldProvider->worldType == 0)
+    {
+        // The bottom layer of the Overworld.
+        return j == 0;
+    }
+    return false;
 }
 
 void World::updateAllPlayersSleepingFlag()

@@ -8,6 +8,7 @@
 #include "util/MathHelper.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <vector>
@@ -22,10 +23,14 @@ const char* const GameSettings::PARTICLES[3] = {"options.particles.all", "option
 const char* const GameSettings::LIMIT_FRAMERATES[3] = {"performance.max", "performance.balanced", "performance.powersaver"};
 const char* const GameSettings::CHAT_VISIBILITIES[3] = {"options.chat.visibility.full", "options.chat.visibility.system", "options.chat.visibility.hidden"};
 const char* const GameSettings::AMBIENT_OCCLUSIONS[3] = {"options.ao.off", "options.ao.min", "options.ao.max"};
-const char* const GameSettings::SKINS[9] = {"options.skin.auto", "options.skin.default", "options.skin.tennis", "options.skin.tuxedo", "options.skin.athlete", "options.skin.scottish", "options.skin.prisoner", "options.skin.cyclist", "options.skin.boxer"};
-const char* const GameSettings::LOGOS[2] = {"options.logo.java", "options.logo.revision11"};
+const char* const GameSettings::SKINS[10] = {"options.skin.auto", "options.skin.default", "options.skin.tennis", "options.skin.tuxedo", "options.skin.athlete", "options.skin.scottish", "options.skin.prisoner", "options.skin.cyclist", "options.skin.boxer", "options.skin.custom"};
+const char* const GameSettings::LOGOS[3] = {"options.logo.java", "options.logo.revision11", "options.logo.3d"};
+const char* const GameSettings::BACKGROUND_TYPES[3] = {"options.backgroundType.java", "options.backgroundType.console", "options.backgroundType.beta"};
 const char* const GameSettings::INTERACTION_STYLES[2] = {"options.interaction.java", "options.interaction.console"};
 const char* const GameSettings::FLIGHT_STYLES[2] = {"options.flight.java", "options.flight.console"};
+const char* const GameSettings::THIRD_PERSON_CAMERAS[2] = {"options.frontThirdPerson.java", "options.frontThirdPerson.console"};
+const char* const GameSettings::THIRD_PERSON_VIEWS[3] = {"options.thirdPerson.off", "options.thirdPerson.behind", "options.thirdPerson.front"};
+const char* const GameSettings::UI_THEMES[3] = {"options.uiTheme.java", "options.uiTheme.console", "options.uiTheme.pocket"};
 
 namespace
 {
@@ -90,7 +95,7 @@ void GameSettings::initDefaults()
     viewBobbing = true;
     anaglyph = false;
     advancedOpengl = false;
-    limitFramerate = 1;
+    limitFramerate = 0;
     fancyGraphics = true;
     ambientOcclusion = 2;
     clouds = true;
@@ -100,7 +105,8 @@ void GameSettings::initDefaults()
     keyBindBack = new KeyBinding("key.back", 31);
     keyBindRight = new KeyBinding("key.right", 32);
     keyBindJump = new KeyBinding("key.jump", 57);
-    keyBindInventory = new KeyBinding("key.inventory", 18);
+    keyBindCrafting = new KeyBinding("key.crafting", 18);
+    keyBindInventory = new KeyBinding("key.inventory", 23);
     keyBindDrop = new KeyBinding("key.drop", 16);
     keyBindChat = new KeyBinding("key.chat", 20);
     keyBindCommand = new KeyBinding("key.command", 53);
@@ -109,7 +115,8 @@ void GameSettings::initDefaults()
     keyBindUseItem = new KeyBinding("key.use", -99);
     keyBindPlayerList = new KeyBinding("key.playerlist", 15);
     keyBindPickBlock = new KeyBinding("key.pickItem", -98);
-    keyBindings = { keyBindAttack, keyBindUseItem, keyBindForward, keyBindLeft, keyBindBack, keyBindRight, keyBindJump, keyBindSneak, keyBindDrop, keyBindInventory, keyBindChat, keyBindPlayerList, keyBindPickBlock, keyBindCommand };
+    keyBindSmoothCamera = new KeyBinding("key.smoothCamera", 46);
+    keyBindings = { keyBindAttack, keyBindUseItem, keyBindForward, keyBindLeft, keyBindBack, keyBindRight, keyBindJump, keyBindSneak, keyBindDrop, keyBindCrafting, keyBindInventory, keyBindChat, keyBindPlayerList, keyBindPickBlock, keyBindCommand, keyBindSmoothCamera };
     difficulty = 2;
     hideGUI = false;
     thirdPersonView = 0;
@@ -146,6 +153,31 @@ void GameSettings::initDefaults()
     logo = 1;
     interactionStyle = 0;
     flightStyle = 0;
+    debugOverlay = false;
+    thirdPersonCamera = 0;
+    animatedCharacter = true;
+    itemSwapAnimation = true;
+    musicDelay = false;
+    dynamicHand = true;
+    entityShading = true;
+    entityShadows = true;
+    vignette = true;
+    items3D = true;
+    villagerHood = true;
+    hurtSound = true;
+    backgroundType = 0;
+    animatedTextures = true;
+    dynamicTextures = true;
+    customMusic = true;
+    blockOutline = 0;
+    fancyGrass = true;
+    biomeColors = 0;
+    uiTheme = 0;
+    clickSound = 0;
+    buttonHighlight = false;
+    interfaceOpacity = 1.0f;
+    brightness = 0.5f; // Console default: starts at 50/100.
+    pixelDensity = 1.0f;
 }
 
 std::string GameSettings::getKeyBindingDescription(int index) const
@@ -243,6 +275,30 @@ void GameSettings::setOptionFloatValue(EnumOptions option, float value)
         {
             mc->ingameGUI->refreshChat();
         }
+    }
+    if (option == EnumOptions::InterfaceOpacity)
+    {
+        interfaceOpacity = value;
+    }
+    if (option == EnumOptions::PixelDensity)
+    {
+        pixelDensity = value;
+        if (mc != nullptr)
+        {
+            mc->updatePixelCalc();
+        }
+    }
+    if (option == EnumOptions::Brightness)
+    {
+        brightness = std::round(std::max(0.0f, std::min(1.0f, value)) * 100.0f) / 100.0f;
+    }
+    if (option == EnumOptions::NoclipRate)
+    {
+        noclipRate = value;
+    }
+    if (option == EnumOptions::DebugCamRate)
+    {
+        debugCamRate = value;
     }
 }
 
@@ -362,7 +418,7 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     }
     if (option == EnumOptions::Skin)
     {
-        playerSkin = (playerSkin + dir + 9) % 9;
+        cycleSkin(dir);
         if (mc != nullptr && mc->thePlayer != nullptr)
         {
             mc->thePlayer->applySkin();
@@ -371,7 +427,7 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     }
     if (option == EnumOptions::Logo)
     {
-        logo = (logo + dir + 2) % 2;
+        logo = (logo + dir + 3) % 3;
     }
     if (option == EnumOptions::Interaction)
     {
@@ -381,7 +437,297 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     {
         flightStyle = (flightStyle + dir + 2) % 2;
     }
+    if (option == EnumOptions::DebugOverlay)
+    {
+        // Toggling the option directly toggles the debug overlay on/off
+        // (rather than merely gating the F3 key).
+        debugOverlay = !debugOverlay;
+        showDebugInfo = debugOverlay;
+    }
+    if (option == EnumOptions::HideGui)
+    {
+        // Same shape as Debug Overlay: the option toggles the live state that
+        // F1 flips, so the menu entry and the key stay in sync.
+        hideGUI = !hideGUI;
+    }
+    if (option == EnumOptions::ThirdPersonCamera)
+    {
+        thirdPersonCamera = (thirdPersonCamera + dir + 2) % 2;
+    }
+    if (option == EnumOptions::AnimatedCharacter)
+    {
+        animatedCharacter = !animatedCharacter;
+    }
+    if (option == EnumOptions::ItemSwapAnimation)
+    {
+        itemSwapAnimation = !itemSwapAnimation;
+    }
+    if (option == EnumOptions::MusicDelay)
+    {
+        musicDelay = !musicDelay;
+    }
+    if (option == EnumOptions::ThirdPerson)
+    {
+        thirdPersonView = (thirdPersonView + dir + 3) % 3;
+    }
+    if (option == EnumOptions::DynamicHand)
+    {
+        dynamicHand = !dynamicHand;
+    }
+    if (option == EnumOptions::EntityShading)
+    {
+        entityShading = !entityShading;
+    }
+    if (option == EnumOptions::EntityShadows)
+    {
+        entityShadows = !entityShadows;
+    }
+    if (option == EnumOptions::Vignette)
+    {
+        vignette = !vignette;
+    }
+    if (option == EnumOptions::Items3D)
+    {
+        items3D = !items3D;
+    }
+    if (option == EnumOptions::VillagerHood)
+    {
+        villagerHood = !villagerHood;
+    }
+    if (option == EnumOptions::HurtSound)
+    {
+        hurtSound = !hurtSound;
+    }
+    if (option == EnumOptions::BackgroundType)
+    {
+        backgroundType = (backgroundType + dir + 3) % 3;
+    }
+    if (option == EnumOptions::AnimatedTextures)
+    {
+        animatedTextures = !animatedTextures;
+    }
+    if (option == EnumOptions::DynamicTextures)
+    {
+        dynamicTextures = !dynamicTextures;
+        if (!dynamicTextures && mc != nullptr)
+        {
+            mc->refreshTextures();
+        }
+    }
+    if (option == EnumOptions::CustomMusic)
+    {
+        customMusic = !customMusic;
+    }
+    if (option == EnumOptions::BlockOutline)
+    {
+        blockOutline = (blockOutline + dir + 2) % 2;
+    }
+    if (option == EnumOptions::FancyGrass)
+    {
+        fancyGrass = !fancyGrass;
+        if (mc != nullptr)
+        {
+            // The overlay is baked into the chunk meshes.
+            mc->onRenderOptionsChanged();
+        }
+    }
+    if (option == EnumOptions::BiomeColors)
+    {
+        biomeColors = (biomeColors + dir + 2) % 2;
+        if (mc != nullptr)
+        {
+            // Block tinting is baked into the chunk meshes too.
+            mc->onRenderOptionsChanged();
+        }
+    }
+    if (option == EnumOptions::UITheme)
+    {
+        uiTheme = (uiTheme + dir + 3) % 3;
+    }
+    if (option == EnumOptions::ButtonHighlight)
+    {
+        buttonHighlight = !buttonHighlight;
+    }
+    if (option == EnumOptions::Noclip)
+    {
+        noclip = !noclip;
+    }
+    if (option == EnumOptions::DebugCamEnabled)
+    {
+        debugCamEnable = !debugCamEnable;
+    }
+    if (option == EnumOptions::SmoothCamera)
+    {
+        smoothCamera = !smoothCamera;
+    }
+    if (option == EnumOptions::ClickSound)
+    {
+        clickSound = (clickSound + dir + 2) % 2;
+    }
     saveOptions();
+}
+
+void GameSettings::cycleSkin(int dir)
+{
+    playerSkin = (playerSkin + dir + 10) % 10;
+}
+
+bool GameSettings::hasCustomSkin() const
+{
+    std::error_code ec;
+    return std::filesystem::exists(customSkinFile(), ec);
+}
+
+std::string GameSettings::getSkinTexturePath() const
+{
+    static const char* const builtIn[8] = {"/mob/char.png", "/mob/char1.png", "/mob/char2.png", "/mob/char3.png", "/mob/char4.png", "/mob/char5.png", "/mob/char6.png", "/mob/char7.png"};
+    if (playerSkin >= 1 && playerSkin <= 8)
+    {
+        return builtIn[playerSkin - 1];
+    }
+    if (playerSkin == 9)
+    {
+        std::error_code ec;
+        const std::filesystem::path file = customSkinFile();
+        if (std::filesystem::exists(file, ec))
+        {
+            return "%file%" + file.string();
+        }
+        return "";
+    }
+    return "";
+}
+
+void GameSettings::setOptionOrdinalValue(EnumOptions option, int value)
+{
+    // Sets an option to an exact ordinal value rather than cycling it,
+    // so presets can force a specific configuration in either direction.
+    if (option == EnumOptions::Logo)
+    {
+        logo = value;
+    }
+    if (option == EnumOptions::Interaction)
+    {
+        interactionStyle = value;
+    }
+    if (option == EnumOptions::Flight)
+    {
+        flightStyle = value;
+    }
+    if (option == EnumOptions::DebugOverlay)
+    {
+        debugOverlay = (value != 0);
+        showDebugInfo = debugOverlay;
+    }
+    if (option == EnumOptions::HideGui)
+    {
+        hideGUI = (value != 0);
+    }
+    if (option == EnumOptions::ThirdPersonCamera)
+    {
+        thirdPersonCamera = value;
+    }
+    if (option == EnumOptions::ThirdPerson)
+    {
+        thirdPersonView = value;
+    }
+    if (option == EnumOptions::AnimatedCharacter)
+    {
+        animatedCharacter = (value != 0);
+    }
+    if (option == EnumOptions::ItemSwapAnimation)
+    {
+        itemSwapAnimation = (value != 0);
+    }
+    if (option == EnumOptions::MusicDelay)
+    {
+        musicDelay = (value != 0);
+    }
+    if (option == EnumOptions::DynamicHand)
+    {
+        dynamicHand = (value != 0);
+    }
+    if (option == EnumOptions::EntityShading)
+    {
+        entityShading = (value != 0);
+    }
+    if (option == EnumOptions::EntityShadows)
+    {
+        entityShadows = (value != 0);
+    }
+    if (option == EnumOptions::Vignette)
+    {
+        vignette = (value != 0);
+    }
+    if (option == EnumOptions::Items3D)
+    {
+        items3D = (value != 0);
+    }
+    if (option == EnumOptions::VillagerHood)
+    {
+        villagerHood = (value != 0);
+    }
+    if (option == EnumOptions::HurtSound)
+    {
+        hurtSound = (value != 0);
+    }
+    if (option == EnumOptions::BackgroundType)
+    {
+        backgroundType = value;
+    }
+    if (option == EnumOptions::AnimatedTextures)
+    {
+        animatedTextures = (value != 0);
+    }
+    if (option == EnumOptions::DynamicTextures)
+    {
+        const bool wasEnabled = dynamicTextures;
+        dynamicTextures = (value != 0);
+        if (wasEnabled && !dynamicTextures && mc != nullptr)
+        {
+            mc->refreshTextures();
+        }
+    }
+    if (option == EnumOptions::CustomMusic)
+    {
+        customMusic = (value != 0);
+    }
+    if (option == EnumOptions::BlockOutline)
+    {
+        blockOutline = value;
+    }
+    if (option == EnumOptions::FancyGrass)
+    {
+        fancyGrass = (value != 0);
+    }
+    if (option == EnumOptions::BiomeColors)
+    {
+        biomeColors = value;
+    }
+    if (option == EnumOptions::UITheme)
+    {
+        uiTheme = value;
+    }
+    if (option == EnumOptions::ClickSound)
+    {
+        clickSound = (value != 0) ? 1 : 0;
+    }
+    if (option == EnumOptions::ButtonHighlight)
+    {
+        buttonHighlight = (value != 0);
+    }
+    if (option == EnumOptions::Noclip)
+    {
+        noclip = (value != 0);
+    }
+    if (option == EnumOptions::DebugCamEnabled)
+    {
+        debugCamEnable = (value != 0);
+    }
+    if (option == EnumOptions::SmoothCamera)
+    {
+        smoothCamera = (value != 0);
+    }
 }
 
 float GameSettings::getOptionFloatValue(EnumOptions option) const
@@ -426,6 +772,26 @@ float GameSettings::getOptionFloatValue(EnumOptions option) const
     {
         return chatWidth;
     }
+    if (option == EnumOptions::InterfaceOpacity)
+    {
+        return interfaceOpacity;
+    }
+    if (option == EnumOptions::PixelDensity)
+    {
+        return pixelDensity;
+    }
+    if (option == EnumOptions::Brightness)
+    {
+        return brightness;
+    }
+    if (option == EnumOptions::NoclipRate)
+    {
+        return noclipRate;
+    }
+    if (option == EnumOptions::DebugCamRate)
+    {
+        return debugCamRate;
+    }
     return 0.0f;
 }
 
@@ -461,6 +827,54 @@ bool GameSettings::getOptionOrdinalValue(EnumOptions option) const
             return showCape;
         case EnumOptions::Touchscreen:
             return touchscreen;
+        case EnumOptions::DebugOverlay:
+            return debugOverlay;
+        case EnumOptions::AnimatedCharacter:
+            return animatedCharacter;
+        case EnumOptions::ItemSwapAnimation:
+            return itemSwapAnimation;
+        case EnumOptions::MusicDelay:
+            return musicDelay;
+        case EnumOptions::DynamicHand:
+            return dynamicHand;
+        case EnumOptions::EntityShading:
+            return entityShading;
+        case EnumOptions::EntityShadows:
+            return entityShadows;
+        case EnumOptions::Vignette:
+            return vignette;
+        case EnumOptions::Items3D:
+            return items3D;
+        case EnumOptions::VillagerHood:
+            return villagerHood;
+        case EnumOptions::HurtSound:
+            return hurtSound;
+        case EnumOptions::BackgroundType:
+            return backgroundType != 0;
+        case EnumOptions::AnimatedTextures:
+            return animatedTextures;
+        case EnumOptions::DynamicTextures:
+            return dynamicTextures;
+        case EnumOptions::CustomMusic:
+            return customMusic;
+        case EnumOptions::ButtonHighlight:
+            return buttonHighlight;
+        case EnumOptions::Noclip:
+            return noclip;
+        case EnumOptions::DebugCamEnabled:
+            return debugCamEnable;
+        case EnumOptions::SmoothCamera:
+            return smoothCamera;
+        case EnumOptions::ClickSound:
+            return clickSound != 0;
+        case EnumOptions::HideGui:
+            return hideGUI;
+        case EnumOptions::BlockOutline:
+            return blockOutline != 0;
+        case EnumOptions::FancyGrass:
+            return fancyGrass;
+        case EnumOptions::BiomeColors:
+            return biomeColors != 0;
         default:
             return false;
     }
@@ -521,6 +935,27 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
         {
             return s + std::to_string(MathHelper::floor_float(f * (320.0f - 40.0f) + 40.0f)) + "px";
         }
+        if (option == EnumOptions::InterfaceOpacity)
+        {
+            return s + std::to_string(static_cast<int>(f * 100.0f)) + "%";
+        }
+        if (option == EnumOptions::Brightness)
+        {
+            // 0% is the darkest setting, not "off"; keep the percentage form.
+            return s + std::to_string(static_cast<int>(f * 100.0f + 0.5f)) + "%";
+        }
+        if (option == EnumOptions::PixelDensity)
+        {
+            char buffer[32];
+            std::snprintf(buffer, sizeof(buffer), "%.2f", 3.0f + f);
+            return s + buffer + " px/mm";
+        }
+        if (option == EnumOptions::NoclipRate || option == EnumOptions::DebugCamRate)
+        {
+            char buffer[32];
+            std::snprintf(buffer, sizeof(buffer), "%.2fx", static_cast<double>(f));
+            return s + buffer;
+        }
         if (f == 0.0f)
         {
             return s + stringtranslate->translateKey("options.off");
@@ -535,6 +970,31 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
             i = 0;
         }
         return s + stringtranslate->translateKey(AMBIENT_OCCLUSIONS[i]);
+    }
+    if (option == EnumOptions::HurtSound)
+    {
+        return s + stringtranslate->translateKey(getOptionOrdinalValue(option) ? "options.hurtSound.flesh" : "options.hurtSound.classic");
+    }
+    if (option == EnumOptions::ClickSound)
+    {
+        return s + stringtranslate->translateKey(clickSound != 0 ? "options.clickSound.wood" : "options.clickSound.click");
+    }
+    if (option == EnumOptions::BackgroundType)
+    {
+        int i = backgroundType;
+        if (i < 0 || i > 2)
+        {
+            i = 0;
+        }
+        return s + stringtranslate->translateKey(BACKGROUND_TYPES[i]);
+    }
+    if (option == EnumOptions::BlockOutline)
+    {
+        return s + stringtranslate->translateKey(blockOutline != 0 ? "options.blockOutline.pocket" : "options.blockOutline.java");
+    }
+    if (option == EnumOptions::BiomeColors)
+    {
+        return s + stringtranslate->translateKey(biomeColors != 0 ? "options.biomeColors.pocket" : "options.biomeColors.java");
     }
     if (isBooleanOption(option))
     {
@@ -583,6 +1043,28 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
     if (option == EnumOptions::Flight)
     {
         return s + stringtranslate->translateKey(FLIGHT_STYLES[flightStyle]);
+    }
+    if (option == EnumOptions::ThirdPersonCamera)
+    {
+        return s + stringtranslate->translateKey(THIRD_PERSON_CAMERAS[thirdPersonCamera]);
+    }
+    if (option == EnumOptions::ThirdPerson)
+    {
+        int i = thirdPersonView;
+        if (i < 0 || i > 2)
+        {
+            i = 0;
+        }
+        return s + stringtranslate->translateKey(THIRD_PERSON_VIEWS[i]);
+    }
+    if (option == EnumOptions::UITheme)
+    {
+        int i = uiTheme;
+        if (i < 0 || i > 2)
+        {
+            i = 0;
+        }
+        return s + stringtranslate->translateKey(UI_THEMES[i]);
     }
     if (option == EnumOptions::Graphics)
     {
@@ -753,11 +1235,11 @@ void GameSettings::loadOptions()
                 }
                 if (key == "playerSkin")
                 {
-                    playerSkin = std::max(0, std::min(8, std::stoi(value)));
+                    playerSkin = std::max(0, std::min(9, std::stoi(value)));
                 }
                 if (key == "logo")
                 {
-                    logo = std::max(0, std::min(1, std::stoi(value)));
+                    logo = std::max(0, std::min(2, std::stoi(value)));
                 }
                 if (key == "interactionStyle")
                 {
@@ -766,6 +1248,125 @@ void GameSettings::loadOptions()
                 if (key == "flightStyle")
                 {
                     flightStyle = std::max(0, std::min(1, std::stoi(value)));
+                }
+                if (key == "debugOverlay")
+                {
+                    debugOverlay = value == "true";
+                }
+                if (key == "hidegui" || key == "hideGUI")
+                {
+                    hideGUI = value == "true";
+                }
+                if (key == "thirdPersonCamera")
+                {
+                    thirdPersonCamera = std::max(0, std::min(1, std::stoi(value)));
+                }
+                if (key == "animatedCharacter")
+                {
+                    animatedCharacter = value == "true";
+                }
+                if (key == "itemSwapAnimation")
+                {
+                    itemSwapAnimation = value == "true";
+                }
+                if (key == "musicDelay")
+                {
+                    musicDelay = value == "true";
+                }
+                if (key == "thirdPersonView")
+                {
+                    thirdPersonView = std::max(0, std::min(2, std::stoi(value)));
+                }
+                if (key == "dynamicHand")
+                {
+                    dynamicHand = value == "true";
+                }
+                if (key == "entityShading")
+                {
+                    entityShading = value == "true";
+                }
+                if (key == "entityShadows")
+                {
+                    entityShadows = value == "true";
+                }
+                if (key == "vignette")
+                {
+                    vignette = value == "true";
+                }
+                if (key == "items3D")
+                {
+                    items3D = value == "true";
+                }
+                if (key == "villagerHood")
+                {
+                    villagerHood = value == "true";
+                }
+                if (key == "hurtSound")
+                {
+                    hurtSound = value == "true";
+                }
+                if (key == "backgroundType")
+                {
+                    if (value == "true")
+                    {
+                        backgroundType = 2; // Beta
+                    }
+                    else if (value == "false")
+                    {
+                        backgroundType = 0; // Java
+                    }
+                    else
+                    {
+                        backgroundType = std::max(0, std::min(2, std::stoi(value)));
+                    }
+                }
+                if (key == "animatedTextures")
+                {
+                    animatedTextures = value == "true";
+                }
+                if (key == "dynamicTextures")
+                {
+                    dynamicTextures = value == "true";
+                }
+                if (key == "customMusic")
+                {
+                    customMusic = value == "true";
+                }
+                if (key == "blockOutline")
+                {
+                    blockOutline = (value == "true") ? 1 : ((value == "false") ? 0 : std::max(0, std::min(1, std::stoi(value))));
+                }
+                if (key == "fancyGrass")
+                {
+                    fancyGrass = value == "true";
+                }
+                if (key == "biomeColors")
+                {
+                    biomeColors = (value == "true") ? 0 : ((value == "false") ? 1 : std::max(0, std::min(1, std::stoi(value))));
+                }
+                if (key == "uiTheme")
+                {
+                    uiTheme = std::max(0, std::min(2, std::stoi(value)));
+                }
+                if (key == "clickSound")
+                {
+                    clickSound = (value == "true") ? 1 : ((value == "false") ? 0 : std::max(0, std::min(1, std::stoi(value))));
+                }
+                if (key == "buttonHighlight")
+                {
+                    buttonHighlight = value == "true";
+                }
+                if (key == "interfaceOpacity")
+                {
+                    interfaceOpacity = parseFloat(value);
+                }
+                if (key == "pixelDensity")
+                {
+                    pixelDensity = parseFloat(value);
+                }
+                if (key == "brightness")
+                {
+                    brightness = std::round(std::max(0.0f, std::min(1.0f, parseFloat(value))) * 100.0f) / 100.0f;
                 }
                 if (key == "chatOpacity")
                 {
@@ -804,6 +1405,11 @@ void GameSettings::loadOptions()
         {
             std::printf("Skipping bad option: %s\n", line.c_str());
         }
+    }
+    // Restore the survival bind's default so the crafting key keeps working.
+    if (keyBindInventory->keyCode == keyBindCrafting->keyCode)
+    {
+        keyBindInventory->keyCode = 23;
     }
     KeyBinding::resetKeyBindingArrayAndHash();
 }
@@ -877,6 +1483,33 @@ void GameSettings::saveOptions() const
     out << "logo:" << logo << "\n";
     out << "interactionStyle:" << interactionStyle << "\n";
     out << "flightStyle:" << flightStyle << "\n";
+    out << "debugOverlay:" << (debugOverlay ? "true" : "false") << "\n";
+    out << "hidegui:" << (hideGUI ? "true" : "false") << "\n";
+    out << "thirdPersonCamera:" << thirdPersonCamera << "\n";
+    out << "animatedCharacter:" << (animatedCharacter ? "true" : "false") << "\n";
+    out << "itemSwapAnimation:" << (itemSwapAnimation ? "true" : "false") << "\n";
+    out << "musicDelay:" << (musicDelay ? "true" : "false") << "\n";
+    out << "thirdPersonView:" << thirdPersonView << "\n";
+    out << "dynamicHand:" << (dynamicHand ? "true" : "false") << "\n";
+    out << "entityShading:" << (entityShading ? "true" : "false") << "\n";
+    out << "entityShadows:" << (entityShadows ? "true" : "false") << "\n";
+    out << "vignette:" << (vignette ? "true" : "false") << "\n";
+    out << "items3D:" << (items3D ? "true" : "false") << "\n";
+    out << "villagerHood:" << (villagerHood ? "true" : "false") << "\n";
+    out << "hurtSound:" << (hurtSound ? "true" : "false") << "\n";
+    out << "backgroundType:" << backgroundType << "\n";
+    out << "animatedTextures:" << (animatedTextures ? "true" : "false") << "\n";
+    out << "dynamicTextures:" << (dynamicTextures ? "true" : "false") << "\n";
+    out << "customMusic:" << (customMusic ? "true" : "false") << "\n";
+    out << "blockOutline:" << blockOutline << "\n";
+    out << "fancyGrass:" << (fancyGrass ? "true" : "false") << "\n";
+    out << "biomeColors:" << biomeColors << "\n";
+    out << "uiTheme:" << uiTheme << "\n";
+    out << "clickSound:" << clickSound << "\n";
+    out << "buttonHighlight:" << (buttonHighlight ? "true" : "false") << "\n";
+    out << "interfaceOpacity:" << javaFloat(interfaceOpacity) << "\n";
+    out << "pixelDensity:" << javaFloat(pixelDensity) << "\n";
+    out << "brightness:" << javaFloat(brightness) << "\n";
     out << "lastServer:" << lastServer << "\n";
     out << "lang:" << language << "\n";
     out << "username:" << username << "\n";

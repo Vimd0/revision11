@@ -34,11 +34,27 @@ WorldClient::~WorldClient()
         delete worldblockpositiontype;
     }
     blocksToReceive.clear();
+    // Entities that arrived in the spawn queue but were never ticked into the
+    // world are not in loadedEntityList, so the base destructor does not know about them.
+    for (Entity* entity : entitySpawnQueue)
+    {
+        if (entity != nullptr && std::find(loadedEntityList.begin(), loadedEntityList.end(), entity) == loadedEntityList.end())
+        {
+            delete entity;
+        }
+    }
+    entitySpawnQueue.clear();
 }
 
 void WorldClient::tick()
 {
-    setWorldTime(getWorldTime() + 1);
+    // /tick off: keep pumping packets and applying incoming chunks so the
+    // player stays live, but do not advance the client's day/night clock.
+    // (World::tick, which owns the clock in singleplayer, is frozen too.)
+    if (tickingEnabled)
+    {
+        setWorldTime(getWorldTime() + 1);
+    }
     for (int i = 0; i < 10 && !entitySpawnQueue.empty(); i++)
     {
         Entity* entity = entitySpawnQueue.front();

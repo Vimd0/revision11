@@ -21,6 +21,7 @@
 #include "command/CommandServerTp.h"
 #include "command/CommandSetSpawnpoint.h"
 #include "command/CommandShowSeed.h"
+#include "command/CommandTick.h"
 #include "command/CommandTime.h"
 #include "command/CommandWeather.h" // includes CommandToggleDownfall
 #include "command/CommandXP.h"
@@ -68,6 +69,9 @@ ServerCommandManager::ServerCommandManager()
     registerCommand(new CommandServerList());
     registerCommand(new CommandServerWhitelist());
     registerCommand(new CommandServerPublishLocal());
+
+    // Custom
+    registerCommand(new CommandTick());
 }
 
 } // namespace RevisionEngine

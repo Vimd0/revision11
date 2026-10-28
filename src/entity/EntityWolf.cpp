@@ -214,9 +214,8 @@ void EntityWolf::updateEntityActionState()
     }
 }
 
-// The 2x fleeingTick panic speed boost that EntityCreature grants on hit, so it
-// chases at its constant 1.1F moveSpeed instead of briefly doubling (would be hell if kept).
-float EntityWolf::getSpeedModifier()
+// Fixes the fleeingTick panic when wolves are angry. Commented out for parity.
+/*float EntityWolf::getSpeedModifier()
 {
     float f = EntityLiving::getSpeedModifier();
     if (!isAngry() && fleeingTick > 0)
@@ -224,7 +223,7 @@ float EntityWolf::getSpeedModifier()
         f *= 2.0f;
     }
     return f;
-}
+}*/
 
 void EntityWolf::getPathOrWalkableBlock(Entity* entity, float f)
 {

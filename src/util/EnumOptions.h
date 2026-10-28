@@ -41,6 +41,38 @@ enum class EnumOptions
     Logo,
     Interaction,
     Flight,
+    DebugOverlay,
+    ThirdPersonCamera,
+    AnimatedCharacter,
+    MusicDelay,
+    ThirdPerson,
+    DynamicHand,
+    EntityShading,
+    EntityShadows,
+    Vignette,
+    Items3D,
+    UITheme,
+    InterfaceOpacity,
+    PixelDensity,
+    VillagerHood,
+    ItemSwapAnimation,
+    HurtSound,
+    BackgroundType,
+    AnimatedTextures,
+    DynamicTextures,
+    CustomMusic,
+    ButtonHighlight,
+    Noclip,
+    NoclipRate,
+    DebugCamEnabled,
+    DebugCamRate,
+    SmoothCamera,
+    ClickSound,
+    Brightness,
+    HideGui,
+    BlockOutline,
+    FancyGrass,
+    BiomeColors,
     Count
 };
 
@@ -120,6 +152,70 @@ inline const char* enumOptionString(EnumOptions option)
             return "options.interaction";
         case EnumOptions::Flight:
             return "options.flight";
+        case EnumOptions::DebugOverlay:
+            return "options.debugOverlay";
+        case EnumOptions::ThirdPersonCamera:
+            return "options.frontThirdPerson";
+        case EnumOptions::AnimatedCharacter:
+            return "options.animatedCharacter";
+        case EnumOptions::MusicDelay:
+            return "options.musicDelay";
+        case EnumOptions::ThirdPerson:
+            return "options.thirdPerson";
+        case EnumOptions::DynamicHand:
+            return "options.dynamicHand";
+        case EnumOptions::EntityShading:
+            return "options.entityShading";
+        case EnumOptions::EntityShadows:
+            return "options.entityShadows";
+        case EnumOptions::Vignette:
+            return "options.vignette";
+        case EnumOptions::Items3D:
+            return "options.items3D";
+        case EnumOptions::UITheme:
+            return "options.uiTheme";
+        case EnumOptions::InterfaceOpacity:
+            return "options.interfaceOpacity";
+        case EnumOptions::PixelDensity:
+            return "options.pixelDensity";
+        case EnumOptions::VillagerHood:
+            return "options.villagerHood";
+        case EnumOptions::ItemSwapAnimation:
+            return "options.itemSwapAnimation";
+        case EnumOptions::HurtSound:
+            return "options.hurtSound";
+        case EnumOptions::BackgroundType:
+            return "options.backgroundType";
+        case EnumOptions::AnimatedTextures:
+            return "options.animatedTextures";
+        case EnumOptions::DynamicTextures:
+            return "options.dynamicTextures";
+        case EnumOptions::CustomMusic:
+            return "options.customMusic";
+        case EnumOptions::ButtonHighlight:
+            return "options.buttonHighlight";
+        case EnumOptions::Noclip:
+            return "options.noclip";
+        case EnumOptions::NoclipRate:
+            return "options.noclipRate";
+        case EnumOptions::DebugCamEnabled:
+            return "options.debugCamEnabled";
+        case EnumOptions::DebugCamRate:
+            return "options.debugCamRate";
+        case EnumOptions::SmoothCamera:
+            return "options.smoothCamera";
+        case EnumOptions::ClickSound:
+            return "options.clickSound";
+        case EnumOptions::Brightness:
+            return "options.brightness";
+        case EnumOptions::HideGui:
+            return "options.hidegui";
+        case EnumOptions::BlockOutline:
+            return "options.blockOutline";
+        case EnumOptions::FancyGrass:
+            return "options.fancyGrass";
+        case EnumOptions::BiomeColors:
+            return "options.biomeColors";
         case EnumOptions::Count:
             break;
     }
@@ -128,12 +224,12 @@ inline const char* enumOptionString(EnumOptions option)
 
 inline bool isFloatOption(EnumOptions option)
 {
-    return option == EnumOptions::Music || option == EnumOptions::Sound || option == EnumOptions::Sensitivity || option == EnumOptions::Fov || option == EnumOptions::Gamma || option == EnumOptions::ChatOpacity || option == EnumOptions::ChatScale || option == EnumOptions::ChatWidth || option == EnumOptions::ChatHeightFocused || option == EnumOptions::ChatHeightUnfocused;
+    return option == EnumOptions::Music || option == EnumOptions::Sound || option == EnumOptions::Sensitivity || option == EnumOptions::Fov || option == EnumOptions::Gamma || option == EnumOptions::ChatOpacity || option == EnumOptions::ChatScale || option == EnumOptions::ChatWidth || option == EnumOptions::ChatHeightFocused || option == EnumOptions::ChatHeightUnfocused || option == EnumOptions::InterfaceOpacity || option == EnumOptions::PixelDensity || option == EnumOptions::NoclipRate || option == EnumOptions::DebugCamRate || option == EnumOptions::Brightness;
 }
 
 inline bool isBooleanOption(EnumOptions option)
 {
-    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::RenderClouds || option == EnumOptions::ChatColor || option == EnumOptions::ChatLinks || option == EnumOptions::ChatLinksPrompt || option == EnumOptions::SnooperEnabled || option == EnumOptions::Touchscreen || option == EnumOptions::ServerTextures || option == EnumOptions::FullScreen || option == EnumOptions::Vsync || option == EnumOptions::ShowCape;
+    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::RenderClouds || option == EnumOptions::ChatColor || option == EnumOptions::ChatLinks || option == EnumOptions::ChatLinksPrompt || option == EnumOptions::SnooperEnabled || option == EnumOptions::Touchscreen || option == EnumOptions::ServerTextures || option == EnumOptions::FullScreen || option == EnumOptions::Vsync || option == EnumOptions::ShowCape || option == EnumOptions::DebugOverlay || option == EnumOptions::AnimatedCharacter || option == EnumOptions::MusicDelay || option == EnumOptions::DynamicHand || option == EnumOptions::EntityShading || option == EnumOptions::EntityShadows || option == EnumOptions::Vignette || option == EnumOptions::Items3D || option == EnumOptions::VillagerHood || option == EnumOptions::ItemSwapAnimation || option == EnumOptions::HurtSound || option == EnumOptions::AnimatedTextures || option == EnumOptions::DynamicTextures || option == EnumOptions::CustomMusic || option == EnumOptions::ButtonHighlight || option == EnumOptions::Noclip || option == EnumOptions::DebugCamEnabled || option == EnumOptions::SmoothCamera || option == EnumOptions::ClickSound || option == EnumOptions::HideGui || option == EnumOptions::FancyGrass;
 }
 
 inline EnumOptions enumOptionsFromOrdinal(int ordinal)

@@ -10,6 +10,7 @@
 #include "stats/StatList.h"
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
+#include "util/BiomePalette.h"
 #include "util/ColorizerFoliage.h"
 #include "util/Random.h"
 
@@ -23,6 +24,10 @@ BlockLeaves::BlockLeaves(int i, int j) : BlockLeavesBase(i, j, Material::leaves,
 
 int BlockLeaves::getBlockColor()
 {
+    if (RevisionEngine::util::BiomePalette::usePocketPalette())
+    {
+        return RevisionEngine::util::BiomePalette::FOLIAGE;
+    }
     double d = 0.5;
     double d1 = 1.0;
     return RevisionEngine::util::ColorizerFoliage::getFoliageColor(d, d1);
@@ -47,6 +52,11 @@ int BlockLeaves::getRenderColor(int i)
 int BlockLeaves::colorMultiplier(IBlockAccess* iblockaccess, int i, int j, int k)
 {
     int l = iblockaccess->getBlockMetadata(i, j, k);
+    if (RevisionEngine::util::BiomePalette::usePocketPalette())
+    {
+        // Same global foliage palette the item/GUI path already uses.
+        return getRenderColor(l);
+    }
     if ((l & 1) == 1)
     {
         return RevisionEngine::util::ColorizerFoliage::getFoliageColorPine();

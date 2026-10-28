@@ -35,6 +35,10 @@ WorldInfo::WorldInfo(RevisionEngine::nbt::NBTTagCompound* nbttagcompound)
             field_46134_b = EnumWorldType::DEFAULT;
         }
     }
+    if (nbttagcompound->hasKey("WorldSize"))
+    {
+        worldSize = worldSizeFromName(nbttagcompound->getString("WorldSize"));
+    }
     gameType = nbttagcompound->getInteger("GameType");
     if (nbttagcompound->hasKey("MapFeatures"))
     {
@@ -80,6 +84,7 @@ WorldInfo::WorldInfo(const WorldSettings& worldsettings, const std::string& s)
     hardcore = worldsettings.getHardcoreEnabled();
     allowCommands = worldsettings.areCommandsEnabled();
     field_46134_b = worldsettings.func_46107_e();
+    worldSize = worldsettings.getWorldSize();
 }
 
 WorldInfo::WorldInfo(const WorldInfo& worldinfo)
@@ -88,6 +93,7 @@ WorldInfo::WorldInfo(const WorldInfo& worldinfo)
     hardcore = false;
     randomSeed = worldinfo.randomSeed;
     field_46134_b = worldinfo.field_46134_b;
+    worldSize = worldinfo.worldSize;
     gameType = worldinfo.gameType;
     mapFeaturesEnabled = worldinfo.mapFeaturesEnabled;
     spawnX = worldinfo.spawnX;
@@ -137,6 +143,7 @@ void WorldInfo::updateTagCompound(RevisionEngine::nbt::NBTTagCompound* nbttagcom
 {
     nbttagcompound->setLong("RandomSeed", randomSeed);
     nbttagcompound->setString("generatorName", enumWorldTypeName(field_46134_b));
+    nbttagcompound->setString("WorldSize", enumWorldSizeName(worldSize));
     nbttagcompound->setInteger("GameType", gameType);
     nbttagcompound->setBoolean("MapFeatures", mapFeaturesEnabled);
     nbttagcompound->setInteger("SpawnX", spawnX);
@@ -325,6 +332,11 @@ bool WorldInfo::isHardcoreModeEnabled() const
 EnumWorldType WorldInfo::func_46133_t() const
 {
     return field_46134_b;
+}
+
+EnumWorldSize WorldInfo::getWorldSize() const
+{
+    return worldSize;
 }
 
 bool WorldInfo::areCommandsAllowed() const

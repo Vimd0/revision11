@@ -3,7 +3,7 @@
 #include "renderer/FontRenderer.h"
 #include "GuiControls.h"
 #include "GuiLanguage.h"
-#include "GuiMiscellaneous.h"
+#include "GuiAdvancedOptions.h"
 #include "ScreenChatOptions.h"
 #include "GuiSnooper.h"
 #include "GuiTexturePacks.h"
@@ -65,7 +65,7 @@ void GuiOptions::initGui()
     controlList.push_back(new GuiButton(103, (width / 2 - 155) + 160, (height / 6 + 120) - 6, 150, 20, stringtranslate->translateKey("options.multiplayer.title")));
     controlList.push_back(new GuiButton(105, width / 2 - 155, (height / 6 + 144) - 6, 150, 20, stringtranslate->translateKey("options.texture.pack")));
     controlList.push_back(new GuiButton(104, (width / 2 - 155) + 160, (height / 6 + 144) - 6, 150, 20, stringtranslate->translateKey("options.snooper.view")));
-    controlList.push_back(new GuiButton(106, (width / 2 - 155) + 160, height / 6 - 12 + 24 * 3, 150, 20, stringtranslate->translateKey("options.miscellaneous")));
+    controlList.push_back(new GuiButton(106, (width / 2 - 155) + 160, height / 6 - 12 + 24 * 3, 150, 20, stringtranslate->translateKey("options.advanced")));
     controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + 168, stringtranslate->translateKey("gui.done")));
 }
 
@@ -120,9 +120,9 @@ void GuiOptions::actionPerformed(GuiButton* guibutton)
     }
     if (guibutton->id == 106)
     {
-        // Miscellaneous Settings
+        // Advanced Settings
         mc->gameSettings->saveOptions();
-        mc->displayGuiScreen(new GuiMiscellaneous(this, options));
+        mc->displayGuiScreen(new GuiAdvancedOptions(this, options));
     }
     if (guibutton->id == 200)
     {

@@ -5,6 +5,7 @@
 #include "common/J_JsonRootNode.h"
 
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -51,7 +52,7 @@ bool hasWideChar(const std::string& value)
 
 } // namespace
 
-std::string StringTranslate::resourceRoot = "resource";
+std::vector<std::string> StringTranslate::resourceRootList = {"resource"};
 
 StringTranslate* StringTranslate::getInstance()
 {
@@ -61,7 +62,21 @@ StringTranslate* StringTranslate::getInstance()
 
 void StringTranslate::setResourceRoot(const std::string& root)
 {
-    resourceRoot = root;
+    setResourceRoots({root});
+}
+
+void StringTranslate::setResourceRoots(const std::vector<std::string>& roots)
+{
+    resourceRootList = roots;
+    if (resourceRootList.empty())
+    {
+        resourceRootList.push_back("resource");
+    }
+}
+
+const std::vector<std::string>& StringTranslate::resourceRoots()
+{
+    return resourceRootList;
 }
 
 StringTranslate::StringTranslate()
@@ -72,7 +87,33 @@ StringTranslate::StringTranslate()
 
 std::string StringTranslate::resourcePath(const std::string& resource)
 {
-    return resourceRoot + "/" + resource;
+    std::error_code ec;
+    for (const std::string& root : resourceRootList)
+    {
+        const std::string candidate = root + "/" + resource;
+        if (std::filesystem::exists(candidate, ec) && !ec)
+        {
+            return candidate;
+        }
+    }
+    // Nothing found: return the highest-priority location so callers that expect
+    // a concrete path (and open it themselves) still behave as before.
+    return resourceRootList.front() + "/" + resource;
+}
+
+std::vector<std::string> StringTranslate::resourceSearchDirs(const std::string& subdir)
+{
+    std::vector<std::string> dirs;
+    std::error_code ec;
+    for (const std::string& root : resourceRootList)
+    {
+        const std::string candidate = root + "/" + subdir;
+        if (std::filesystem::is_directory(candidate, ec) && !ec)
+        {
+            dirs.push_back(candidate);
+        }
+    }
+    return dirs;
 }
 
 namespace

@@ -307,6 +307,33 @@ void Window::setWindowedSize(int w, int h)
     windowedHeight = h;
 }
 
+void Window::setSize(int w, int h)
+{
+    if (window == nullptr || w <= 0 || h <= 0)
+    {
+        return;
+    }
+    SDL_SetWindowSize(window, w, h);
+    SDL_GetWindowSize(window, &width, &height);
+    // Fullscreen keeps its own drawable resolution; recording this as the
+    // windowed size would make leaving fullscreen restore the temporary size.
+    if (!fullscreen)
+    {
+        windowedWidth = width;
+        windowedHeight = height;
+    }
+}
+
+void Window::getDrawableSize(int& w, int& h) const
+{
+    w = width;
+    h = height;
+    if (window != nullptr)
+    {
+        SDL_GL_GetDrawableSize(window, &w, &h);
+    }
+}
+
 std::string Window::getClipboardString() const
 {
     const char* text = SDL_GetClipboardText();

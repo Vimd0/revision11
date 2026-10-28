@@ -28,6 +28,9 @@ protected:
 
 private:
     std::vector<SpawnListEntry*> field_40486_a;
+    bool fortressSpotSelected = false;
+    int fortressChunkX = 0;
+    int fortressChunkZ = 0;
 };
 
 } // namespace RevisionEngine

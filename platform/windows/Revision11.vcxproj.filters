@@ -138,6 +138,9 @@
     <ClInclude Include="..\..\src\command\CommandShowSeed.h">
       <Filter>src\command</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\command\CommandTick.h">
+      <Filter>src\command</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\command\CommandTime.h">
       <Filter>src\command</Filter>
     </ClInclude>
@@ -228,10 +231,16 @@
     <ClInclude Include="..\..\src\gui\GuiStats.h">
       <Filter>src\gui</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\gui\GuiProfileScreen.h">
+      <Filter>src\gui</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\gui\ScreenChatOptions.h">
       <Filter>src\gui</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\gui\GuiMiscellaneous.h">
+    <ClInclude Include="..\..\src\gui\GuiAdvancedOptions.h">
+      <Filter>src\gui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\gui\GuiIntro.h">
       <Filter>src\gui</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\inventory\ContainerBrewingStand.h">
@@ -953,6 +962,9 @@
     <ClCompile Include="..\..\src\command\CommandShowSeed.cpp">
       <Filter>src\command</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\command\CommandTick.cpp">
+      <Filter>src\command</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\command\CommandTime.cpp">
       <Filter>src\command</Filter>
     </ClCompile>
@@ -1511,13 +1523,19 @@
     <ClCompile Include="..\..\src\gui\GuiMainMenu.cpp">
       <Filter>src\gui</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\gui\GuiMiscellaneous.cpp">
+    <ClCompile Include="..\..\src\gui\GuiIntro.cpp">
+      <Filter>src\gui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\gui\GuiAdvancedOptions.cpp">
       <Filter>src\gui</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\gui\GuiMultiplayer.cpp">
       <Filter>src\gui</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\gui\GuiOptions.cpp">
+      <Filter>src\gui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\gui\GuiProfileScreen.cpp">
       <Filter>src\gui</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\gui\GuiParticle.cpp">
@@ -2142,6 +2160,9 @@
       <Filter>src\platform</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\platform\Window.cpp">
+      <Filter>src\platform</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\platform\AppPlatform.cpp">
       <Filter>src\platform</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\potion\Potion.cpp">

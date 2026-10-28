@@ -7,7 +7,9 @@
 #include "renderer/ModelDragon.h"
 #include "renderer/OpenGlHelper.h"
 #include "renderer/RenderHelper.h"
+#include "renderer/RenderManager.h"
 #include "renderer/Tessellator.h"
+#include "util/GameSettings.h"
 #include "util/MathHelper.h"
 #include "util/Random.h"
 
@@ -106,21 +108,36 @@ void RenderDragon::renderDragon(EntityDragon* entitydragon, double d, double d1,
         float f6 = (float)(entitydragon->healingEnderCrystal->posZ - entitydragon->posZ - (entitydragon->prevPosZ - entitydragon->posZ) * (double)(1.0f - f1));
         float f7 = RevisionEngine::util::MathHelper::sqrt_float(f4 * f4 + f6 * f6);
         float f8 = RevisionEngine::util::MathHelper::sqrt_float(f4 * f4 + f5 * f5 + f6 * f6);
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         glPushMatrix();
         glTranslatef((float)d, (float)d1 + 2.0f, (float)d2);
         glRotatef(((float)(-RevisionEngine::util::MathHelper::atan2(f6, f4)) * 180.0f) / 3.141593f - 90.0f, 0.0f, 1.0f, 0.0f);
         glRotatef(((float)(-RevisionEngine::util::MathHelper::atan2(f7, f5)) * 180.0f) / 3.141593f - 90.0f, 1.0f, 0.0f, 0.0f);
+        static float beamRotation = 0.0f;
+        glRotatef(beamRotation, 0.0f, 0.0f, 1.0f);
+        beamRotation += 0.5f;
+        if (beamRotation >= 360.0f)
+        {
+            beamRotation = 0.0f;
+        }
         Tessellator* tessellator = &Tessellator::instance;
         RenderHelper::disableStandardItemLighting();
         glDisable(2884);
+        glEnable(3042);
+        // (SRC_ALPHA, DST_ALPHA) as on Console. The window's pixel format has no
+        // alpha channel, so the destination factor reads as 1 and the blend is effectively additive.
+        glBlendFunc(770, 772);
+        // Console draws the beam with no brightness modulation and has no Java-style
+        // lightmap stage, so the beam is its raw texture colour.
+        // Turn the stage off for the beam and restore it
+        // afterwards so the following passes keep their lightmap.
+        OpenGlHelper::setActiveTexture(OpenGlHelper::lightmapEnabled);
+        glDisable(3553);
+        OpenGlHelper::setActiveTexture(OpenGlHelper::lightmapDisabled);
         loadTexture("/mob/enderdragon/beam.png");
         glShadeModel(7425);
-        int beamBrightness = 61680;
-        int k2 = beamBrightness % 0x10000;
-        int l2 = beamBrightness / 0x10000;
-        OpenGlHelper::setLightmapTextureCoords(OpenGlHelper::lightmapEnabled, static_cast<float>(k2) / 1.0f, static_cast<float>(l2) / 1.0f);
-        float f9 = 0.0f - ((float)entitydragon->ticksExisted + f1) * 0.01f;
-        float f10 = RevisionEngine::util::MathHelper::sqrt_float(f4 * f4 + f5 * f5 + f6 * f6) / 32.0f - ((float)entitydragon->ticksExisted + f1) * 0.01f;
+        float f9 = 0.0f - ((float)entitydragon->ticksExisted + f1) * 0.005f;
+        float f10 = RevisionEngine::util::MathHelper::sqrt_float(f4 * f4 + f5 * f5 + f6 * f6) / 32.0f - ((float)entitydragon->ticksExisted + f1) * 0.005f;
         tessellator->startDrawing(5);
         int i = 8;
         for (int j = 0; j <= i; j++)
@@ -128,16 +145,20 @@ void RenderDragon::renderDragon(EntityDragon* entitydragon, double d, double d1,
             float f11 = RevisionEngine::util::MathHelper::sin(((float)(j % i) * 3.141593f * 2.0f) / (float)i) * 0.75f;
             float f12 = RevisionEngine::util::MathHelper::cos(((float)(j % i) * 3.141593f * 2.0f) / (float)i) * 0.75f;
             float f13 = ((float)(j % i) * 1.0f) / (float)i;
-            tessellator->setColorOpaque_I(0);
+            tessellator->setColorOpaque_I(0xffffff);
             tessellator->addVertexWithUV(f11 * 0.2f, f12 * 0.2f, 0.0, f13, f10);
             tessellator->setColorOpaque_I(0xffffff);
             tessellator->addVertexWithUV(f11, f12, f8, f13, f9);
         }
 
         tessellator->draw();
+        OpenGlHelper::setActiveTexture(OpenGlHelper::lightmapEnabled);
+        glEnable(3553);
+        OpenGlHelper::setActiveTexture(OpenGlHelper::lightmapDisabled);
         glEnable(2884);
         glShadeModel(7424);
-        RenderHelper::enableStandardItemLighting();
+        glDisable(3042);
+        RenderHelper::enableStandardItemLighting(renderManager->options->entityShading);
         glPopMatrix();
     }
 }
@@ -194,7 +215,7 @@ void RenderDragon::renderDragonDying(EntityDragon* entitydragon, float f)
         glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         glEnable(3553);
         glEnable(3008);
-        RenderHelper::enableStandardItemLighting();
+        RenderHelper::enableStandardItemLighting(renderManager->options->entityShading);
     }
 }
 

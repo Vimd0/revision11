@@ -1,5 +1,6 @@
 #pragma once
 
+#include "world/EnumWorldSize.h"
 #include "world/IChunkProvider.h"
 
 #include <cstdint>
@@ -51,7 +52,11 @@ private:
     void generateTerrain(int i, int j, std::uint8_t* abyte0);
     void replaceBlocksForBiome(int i, int j, std::uint8_t* abyte0, BiomeGenBase** abiomegenbase);
     double* initializeNoiseField(double* ad, int i, int j, int k, int l, int i1, int j1);
+    void generateOceanChunk(std::uint8_t* abyte0);
+    bool isOutsideWorld(int i, int j) const;
 
+    EnumWorldSize worldSize;
+    int m_XZSize;
     RevisionEngine::util::Random* rand;
     NoiseGeneratorOctaves* noiseGen1;
     NoiseGeneratorOctaves* noiseGen2;

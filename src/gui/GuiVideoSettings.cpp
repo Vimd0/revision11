@@ -103,6 +103,7 @@ void GuiVideoSettings::actionPerformed(GuiButton* guibutton)
     {
         ScaledResolution scaledresolution(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
         setWorldAndResolution(mc, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
+        mc->updatePixelCalc();
     }
 }
 

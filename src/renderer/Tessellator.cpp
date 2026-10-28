@@ -51,6 +51,7 @@ int floatToRawIntBits(float f)
 
 bool Tessellator::convertQuadsToTriangles = false;
 bool Tessellator::tryVBO = false;
+float Tessellator::colorAlphaMultiplier = 1.0f;
 Tessellator Tessellator::instance(0x200000);
 
 Tessellator::Tessellator(int i)
@@ -265,11 +266,20 @@ void Tessellator::setColorOpaque(int i, int j, int k)
     setColorRGBA(i, j, k, 255);
 }
 
+void Tessellator::setColorAlphaMultiplier(float f)
+{
+    colorAlphaMultiplier = f;
+}
+
 void Tessellator::setColorRGBA(int i, int j, int k, int l)
 {
     if (isColorDisabled)
     {
         return;
+    }
+    if (colorAlphaMultiplier != 1.0f)
+    {
+        l = static_cast<int>(static_cast<float>(l) * colorAlphaMultiplier);
     }
     if (i > 255)
     {

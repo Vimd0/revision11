@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "block/Block.h"
+#include "entity/EntityVillager.h"
 #include "world/ComponentVillageStartPiece.h"
 #include "world/StructureBoundingBox.h"
 #include "world/StructureComponent.h"
@@ -14,7 +15,7 @@
 namespace RevisionEngine
 {
 
-ComponentVillagePathGen::ComponentVillagePathGen(int i, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox, int j) : ComponentVillageRoadPiece(i), averageGroundLevel(0)
+ComponentVillagePathGen::ComponentVillagePathGen(int i, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox, int j) : ComponentVillageRoadPiece(i), averageGroundLevel(0), rolledForVillager(false)
 {
     (void)random;
     coordBaseMode = j;
@@ -106,7 +107,6 @@ StructureBoundingBox* ComponentVillagePathGen::func_35087_a(ComponentVillageStar
 
 bool ComponentVillagePathGen::addComponentParts(World* world, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox)
 {
-    (void)random;
     for (int i = boundingBox.minX; i <= boundingBox.maxX; i++)
     {
         for (int j = boundingBox.minZ; j <= boundingBox.maxZ; j++)
@@ -115,6 +115,27 @@ bool ComponentVillagePathGen::addComponentParts(World* world, RevisionEngine::ut
             {
                 int k = world->getTopSolidOrLiquidBlock(i, j) - 1;
                 world->setBlock(i, k, j, Block::gravel->blockID);
+            }
+        }
+    }
+
+    // Custom feature: one in six village path pieces spawns a villager
+    // (profession -1, the otherwise-unused default texture) at a random
+    // spot on its gravel. addComponentParts runs once per intersecting chunk, so
+    // a member flag keeps the roll to a single 1/6 chance per piece.
+    if (!rolledForVillager)
+    {
+        rolledForVillager = true;
+        if (random.nextInt(6) == 0)
+        {
+            int i = boundingBox.minX + random.nextInt(boundingBox.getXSize());
+            int k = boundingBox.minZ + random.nextInt(boundingBox.getZSize());
+            if (structureboundingbox.isVecInside(i, 64, k))
+            {
+                int j = world->getTopSolidOrLiquidBlock(i, k);
+                EntityVillager* entityvillager = new EntityVillager(world, -1);
+                entityvillager->setLocationAndAngles(i + 0.5, j, k + 0.5, 0.0f, 0.0f);
+                world->spawnEntityInWorld(entityvillager);
             }
         }
     }

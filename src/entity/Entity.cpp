@@ -124,6 +124,20 @@ void Entity::preparePlayerToSpawn()
     {
         return;
     }
+    // Spawn placement must stay inside a finite map; the columns outside the
+    // border are solid, so an out-of-bounds spawn could never find
+    // free space and the search below would climb forever.
+    if (worldObj->isFiniteWorld())
+    {
+        const double margin = static_cast<double>(width) / 2.0 + 0.05;
+        const double minXZ = static_cast<double>(worldObj->getWorldMinBlock()) + margin;
+        const double maxXZ = static_cast<double>(worldObj->getWorldMaxBlock()) - margin;
+        if (posX < minXZ) posX = minXZ;
+        else if (posX > maxXZ) posX = maxXZ;
+        if (posZ < minXZ) posZ = minXZ;
+        else if (posZ > maxXZ) posZ = maxXZ;
+    }
+    int attempts = 0;
     do
     {
         if (posY <= 0.0)
@@ -131,13 +145,13 @@ void Entity::preparePlayerToSpawn()
             break;
         }
         setPosition(posX, posY, posZ);
-        if (worldObj->getCollidingBoundingBoxes(this, boundingBox).size() == 0)
+        if (worldObj->getCollidingBoundingBoxes(this, boundingBox).empty())
         {
             break;
         }
-        posY++;
+        posY += 1.0;
     }
-    while (true);
+    while (++attempts < 128);
     motionX = motionY = motionZ = 0.0;
     rotationPitch = 0.0f;
 }
@@ -161,10 +175,14 @@ void Entity::setRotation(float f, float f1)
 
 void Entity::setPosition(double d, double d1, double d2)
 {
+    float f = width / 2.0f;
+    // Deliberately no world-bound clamp here. The console border is a wall of
+    // invisible blocks resolved by collision only, so brute-force entries
+    // (noclip, an ender pearl thrown against the wall) still get the player
+    // outside - where they are then wedged inside those solid columns.
     posX = d;
     posY = d1;
     posZ = d2;
-    float f = width / 2.0f;
     float f1 = height;
     boundingBox->setBounds(d - (double)f, (d1 - (double)yOffset) + (double)ySize, d2 - (double)f, d + (double)f, (d1 - (double)yOffset) + (double)ySize + (double)f1, d2 + (double)f);
 }
@@ -329,6 +347,14 @@ bool Entity::isOffsetPositionInLiquid(double d, double d1, double d2)
 
 void Entity::moveEntity(double d, double d1, double d2)
 {
+    if (!std::isfinite(d) || !std::isfinite(d1) || !std::isfinite(d2))
+    {
+        d = 0.0;
+        d1 = 0.0;
+        d2 = 0.0;
+    }
+    // Finite worlds (console/pocket) are sealed by World::getCollidingBoundingBoxes,
+    // which reports the columns outside the map as solid rock.
     if (noClip)
     {
         boundingBox->offset(d, d1, d2);
@@ -485,6 +511,21 @@ void Entity::moveEntity(double d, double d1, double d2)
             {
                 ySize += (float)(d14 + 0.01);
             }
+        }
+    }
+    // Console: the whole finite map - including the invisible border
+    // columns outside it - sits on a bedrock floor at y=0 and has no void
+    // underneath. An entity that is wedged inside the border shell
+    // (or is otherwise pushed under the map) is put back on that floor here
+    // instead of falling forever. The End (worldType 1) deliberately has no floor.
+    if (worldObj != nullptr && worldObj->hasWorldFloor() && boundingBox->minY < 0.0)
+    {
+        const double lift = -boundingBox->minY;
+        boundingBox->offset(0.0, lift, 0.0);
+        d1 += lift;
+        if (motionY < 0.0)
+        {
+            motionY = 0.0;
         }
     }
     posX = (boundingBox->minX + boundingBox->maxX) / 2.0;

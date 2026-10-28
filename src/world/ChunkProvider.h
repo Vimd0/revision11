@@ -23,6 +23,7 @@ class ChunkProvider : public IChunkProvider
 {
 public:
     ChunkProvider(World* world, IChunkLoader* ichunkloader, IChunkProvider* ichunkprovider);
+    ~ChunkProvider() override;
 
     bool chunkExists(int i, int j) override;
     void dropChunk(int i, int j);

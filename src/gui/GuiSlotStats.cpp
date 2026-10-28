@@ -1,4 +1,5 @@
 #include "GuiSlotStats.h"
+#include "Gui.h"
 #include "GuiStats.h"
 #include "stats/StatCrafting.h"
 #include "stats/StatFileWriter.h"
@@ -105,10 +106,7 @@ void GuiSlotStats::func_27255_a(int i, int)
     if (field_27268_b >= 0)
     {
         func_27266_c(field_27268_b);
-        if (mc->sndManager != nullptr)
-        {
-            mc->sndManager->playSoundFX("random.click", 1.0f, 1.0f);
-        }
+        playMenuClickSound(mc);
     }
 }
 

@@ -34,6 +34,45 @@ int decodeUtf8At(const std::string& s, std::size_t i, std::size_t* advance)
     return utf8::codePointAt(s, i, advance);
 }
 
+std::size_t sectionSignLength(const std::string& s, std::size_t i)
+{
+    if (i >= s.size())
+    {
+        return 0;
+    }
+    const unsigned char c = static_cast<unsigned char>(s[i]);
+    if (c == 0xA7)
+    {
+        return 1;
+    }
+    if (c == 0xC2 && i + 1 < s.size() && static_cast<unsigned char>(s[i + 1]) == 0xA7)
+    {
+        return 2;
+    }
+    return 0;
+}
+
+// Reads a "section sign + code" pair at i. total covers both the sign and the
+// code character. Returns false when there is no complete pair.
+bool readFormatCode(const std::string& s, std::size_t i, char& code, std::size_t& total)
+{
+    const std::size_t sign = sectionSignLength(s, i);
+    if (sign == 0 || i + sign >= s.size())
+    {
+        return false;
+    }
+    std::size_t advance = 1;
+    const int cp = decodeUtf8At(s, i + sign, &advance);
+    code = (cp >= 0 && cp < 128) ? static_cast<char>(cp) : '\0';
+    total = sign + advance;
+    return true;
+}
+
+char lowerFormatCode(char c)
+{
+    return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
+}
+
 } // namespace
 
 FontRenderer::FontRenderer(util::GameSettings* gamesettings, const std::string& s, RenderEngine* renderengine, bool flag) : fontTextureName(0), FONT_HEIGHT(9), field_41064_c(), fontTexturePath(s), renderEngine(renderengine), posX(0.0f), posY(0.0f), unicodeFlag(flag), bidiFlag(false), red(0.0f), green(0.0f), blue(0.0f), alpha(0.0f), textColor(0), randomStyle(false), boldStyle(false), italicStyle(false), underlineStyle(false), strikethroughStyle(false)
@@ -210,7 +249,8 @@ void FontRenderer::loadGlyphTexture(int par1)
 
 float FontRenderer::renderUnicodeChar(int par1, bool par2)
 {
-    if (glyphWidth[par1] == 0)
+    // Java's char is 16-bit.
+    if (par1 < 0 || par1 > 0xFFFF || glyphWidth[par1] == 0)
     {
         return 0.0f;
     }
@@ -406,23 +446,16 @@ void FontRenderer::renderStringAtPos(const std::string& par1Str, bool par2)
     std::size_t var3 = 0;
     while (var3 < par1Str.size())
     {
-        std::size_t charAdvance = 1;
-        const int var4 = decodeUtf8At(par1Str, var3, &charAdvance);
+        char formatChar = 0;
+        std::size_t formatLength = 0;
+        const bool isFormat = readFormatCode(par1Str, var3, formatChar, formatLength);
 
-        if (var4 == 167 && var3 + 1 < par1Str.size())
+        if (isFormat)
         {
-            // Java consumes the whole format code char (UTF-16); decode the
-            // code point so multi-byte chars don't leak their continuation
-            // bytes into the stream.
-            std::size_t codeAdvance = 1;
-            const int codeChar = decodeUtf8At(par1Str, var3 + 1, &codeAdvance);
-            char lowered = (codeChar >= 0 && codeChar < 128) ? static_cast<char>(codeChar) : '\0';
-            if (lowered >= 'A' && lowered <= 'Z')
-            {
-                lowered = static_cast<char>(lowered - 'A' + 'a');
-            }
+            const char lowered = lowerFormatCode(formatChar);
             static const std::string formatChars = "0123456789abcdefklmnor";
-            int var5 = static_cast<int>(formatChars.find(lowered));
+            const std::size_t found = formatChars.find(lowered);
+            int var5 = (found == std::string::npos) ? -1 : static_cast<int>(found);
 
             if (var5 < 16)
             {
@@ -476,10 +509,12 @@ void FontRenderer::renderStringAtPos(const std::string& par1Str, bool par2)
                 glColor4f(red, blue, green, alpha);
             }
 
-            var3 += 1 + codeAdvance;
+            var3 += formatLength;
         }
         else
         {
+            std::size_t charAdvance = 1;
+            const int var4 = decodeUtf8At(par1Str, var3, &charAdvance);
             int var5 = -1;
             if (var4 > 0 && var4 <= 0xFF)
             {
@@ -621,33 +656,27 @@ int FontRenderer::getStringWidth(const std::string& par1Str)
     std::size_t var4 = 0;
     while (var4 < par1Str.size())
     {
-        std::size_t advance = 1;
-        const int cp = decodeUtf8At(par1Str, var4, &advance);
-        var4 += advance;
-        int var6 = getCharWidth(cp);
-
-        if (var6 < 0 && var4 < par1Str.size())
+        char formatChar = 0;
+        std::size_t formatLength = 0;
+        if (readFormatCode(par1Str, var4, formatChar, formatLength))
         {
-            std::size_t nextAdvance = 1;
-            const int next = decodeUtf8At(par1Str, var4, &nextAdvance);
-            var4 += nextAdvance;
-
-            if (next != 108 && next != 76)
-            {
-                if (next == 114 || next == 82)
-                {
-                    var3 = false;
-                }
-            }
-            else
+            const char lowered = lowerFormatCode(formatChar);
+            if (lowered == 'l')
             {
                 var3 = true;
             }
-
-            var6 = 0;
+            else if (lowered == 'r')
+            {
+                var3 = false;
+            }
+            var4 += formatLength;
+            continue;
         }
 
-        var2 += var6;
+        std::size_t advance = 1;
+        const int cp = decodeUtf8At(par1Str, var4, &advance);
+        var4 += advance;
+        var2 += getCharWidth(cp);
 
         if (var3)
         {
@@ -856,6 +885,14 @@ void FontRenderer::func_40609_a(const std::string& s, int i, int j, int k, int l
 std::vector<std::string> FontRenderer::listFormattedStringToWidth(const std::string& par1Str, int par2)
 {
     const std::string wrapped = wrapFormattedStringToWidth(par1Str, par2);
+    // Java String.split("\n") on an empty string returns one empty element,
+    // not zero. Callers rely on that for blank lines (the ending poem and the
+    // credits are mostly blank-line separated), so an empty input has to keep
+    // its single empty line.
+    if (wrapped.empty())
+    {
+        return std::vector<std::string>{std::string()};
+    }
     std::vector<std::string> lines;
     std::size_t start = 0;
     for (std::size_t i = 0; i <= wrapped.size(); i++)
@@ -972,17 +1009,16 @@ bool FontRenderer::isFormatSpecial(char par0)
 std::string FontRenderer::getFormatFromString(const std::string& par0Str)
 {
     std::string var1;
-    const std::size_t var3 = par0Str.size();
 
-    for (std::size_t var2 = 0; var2 + 2 < var3; ++var2)
+    for (std::size_t i = 0; i < par0Str.size();)
     {
-        if (static_cast<unsigned char>(par0Str[var2]) != 0xC2 ||
-            static_cast<unsigned char>(par0Str[var2 + 1]) != 0xA7)
+        char var4 = 0;
+        std::size_t total = 0;
+        if (!readFormatCode(par0Str, i, var4, total))
         {
+            i++;
             continue;
         }
-
-        const char var4 = par0Str[var2 + 2];
 
         if (isFormatColor(var4))
         {
@@ -993,7 +1029,7 @@ std::string FontRenderer::getFormatFromString(const std::string& par0Str)
             var1 = var1 + "\xc2\xa7" + var4;
         }
 
-        var2 += 2;
+        i += total;
     }
 
     return var1;
@@ -1005,10 +1041,11 @@ std::string FontRenderer::stripControlCodes(const std::string& s)
     out.reserve(s.size());
     for (std::size_t i = 0; i < s.size();)
     {
-        if (static_cast<unsigned char>(s[i]) == 0xC2 && i + 2 < s.size() &&
-            static_cast<unsigned char>(s[i + 1]) == 0xA7)
+        char code = 0;
+        std::size_t total = 0;
+        if (readFormatCode(s, i, code, total))
         {
-            i += 3;
+            i += total;
             continue;
         }
         out.push_back(s[i]);

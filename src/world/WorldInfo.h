@@ -64,6 +64,7 @@ public:
     bool isMapFeaturesEnabled() const;
     bool isHardcoreModeEnabled() const;
     EnumWorldType func_46133_t() const;
+    EnumWorldSize getWorldSize() const;
     bool areCommandsAllowed() const;
     void setCommandsAllowed(bool flag);
 
@@ -78,6 +79,7 @@ private:
 
     std::int64_t randomSeed = 0;
     EnumWorldType field_46134_b = EnumWorldType::DEFAULT;
+    EnumWorldSize worldSize = EnumWorldSize::INFINITE;
     int spawnX = 0;
     int spawnY = 0;
     int spawnZ = 0;

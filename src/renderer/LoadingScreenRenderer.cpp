@@ -1,5 +1,6 @@
 #include "renderer/LoadingScreenRenderer.h"
 #include "client/Minecraft.h"
+#include "gui/Gui.h"
 #include "renderer/FontRenderer.h"
 #include "renderer/ScaledResolution.h"
 #include "renderer/Tessellator.h"
@@ -127,19 +128,31 @@ void LoadingScreenRenderer::setLoadingProgress(int i)
     glMatrixMode(5888);
     glLoadIdentity();
     glTranslatef(0.0f, 0.0f, -200.0f);
+    glDisable(3042); // GL_BLEND
+    glColorMask(true, true, true, true);
+    glEnable(2929); // GL_DEPTH_TEST
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(16640);
+    mc->markFrameRepainted();
 
     Tessellator& tessellator = Tessellator::instance;
-    int tex = mc->renderEngine->getTexture("/gui/background.png");
-    mc->renderEngine->bindTexture(tex);
-    float f = 32.0f;
-    tessellator.startDrawingQuads();
-    tessellator.setColorOpaque_I(0x404040);
-    tessellator.addVertexWithUV(0.0, k, 0.0, 0.0, static_cast<double>(k) / f);
-    tessellator.addVertexWithUV(j, k, 0.0, static_cast<double>(j) / f, static_cast<double>(k) / f);
-    tessellator.addVertexWithUV(j, 0.0, 0.0, static_cast<double>(j) / f, 0.0);
-    tessellator.addVertexWithUV(0.0, 0.0, 0.0, 0.0, 0.0);
-    tessellator.draw();
+    if (usesConsoleBackground(mc))
+    {
+        drawConsolePanoramaBackground(mc, j, k, 0.0f);
+    }
+    else
+    {
+        int tex = mc->renderEngine->getTexture("/gui/background.png");
+        mc->renderEngine->bindTexture(tex);
+        float f = 32.0f;
+        tessellator.startDrawingQuads();
+        tessellator.setColorOpaque_I(0x404040);
+        tessellator.addVertexWithUV(0.0, k, 0.0, 0.0, static_cast<double>(k) / f);
+        tessellator.addVertexWithUV(j, k, 0.0, static_cast<double>(j) / f, static_cast<double>(k) / f);
+        tessellator.addVertexWithUV(j, 0.0, 0.0, static_cast<double>(j) / f, 0.0);
+        tessellator.addVertexWithUV(0.0, 0.0, 0.0, 0.0, 0.0);
+        tessellator.draw();
+    }
 
     if (i >= 0)
     {

@@ -1,6 +1,8 @@
 #include "entity/EntityLiving.h"
 
 #include "block/Block.h"
+#include "client/Minecraft.h"
+#include "util/GameSettings.h"
 #include "entity/CombatEntry.h"
 #include "entity/CombatTracker.h"
 #include "entity/DamageSource.h"
@@ -13,6 +15,7 @@
 #include "entity/EntityLookHelper.h"
 #include "entity/EntityMoveHelper.h"
 #include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
 #include "entity/EntityWolf.h"
 #include "entity/EntityXPOrb.h"
 #include "entity/EnumCreatureAttribute.h"
@@ -673,11 +676,19 @@ std::string EntityLiving::getLivingSound()
 
 std::string EntityLiving::getHurtSound()
 {
+    if (client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr && !client::Minecraft::theMinecraft->gameSettings->hurtSound)
+    {
+        return "random.hurt";
+    }
     return "damage.hurtflesh";
 }
 
 std::string EntityLiving::getDeathSound()
 {
+    if (client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr && !client::Minecraft::theMinecraft->gameSettings->hurtSound)
+    {
+        return "random.hurt";
+    }
     return "damage.hurtflesh";
 }
 
@@ -805,7 +816,12 @@ void EntityLiving::fall(float f)
 
 void EntityLiving::moveEntityWithHeading(float f, float f1)
 {
-    if (isInWater())
+    bool flyingPlayer = false;
+    if (EntityPlayer* player = dynamic_cast<EntityPlayer*>(this))
+    {
+        flyingPlayer = player->capabilities != nullptr && player->capabilities->isFlying;
+    }
+    if (isInWater() && !flyingPlayer)
     {
         double d = posY;
         moveFlying(f, f1, 0.02f);
@@ -819,7 +835,7 @@ void EntityLiving::moveEntityWithHeading(float f, float f1)
             motionY = 0.30000001192092896;
         }
     }
-    else if (handleLavaMovement())
+    else if (handleLavaMovement() && !flyingPlayer)
     {
         double d1 = posY;
         moveFlying(f, f1, 0.02f);
@@ -1287,7 +1303,17 @@ void EntityLiving::onEntityDeath()
 
 bool EntityLiving::getCanSpawnHere()
 {
+    // Finite console/pocket maps do not simulate anything beyond their border:
+    // a spawn attempt that lands in the continuation terrain is discarded.
+    if (!worldObj->isWithinWorldBounds(util::MathHelper::floor_double(posX), util::MathHelper::floor_double(posZ)))
+    {
+        return false;
+    }
     return worldObj->checkIfAABBIsClear(boundingBox) && worldObj->getCollidingBoundingBoxes(this, boundingBox).size() == 0 && !worldObj->getIsAnyLiquid(boundingBox);
+}
+
+void EntityLiving::finalizeMobSpawn()
+{
 }
 
 void EntityLiving::kill()
@@ -1357,7 +1383,9 @@ RevisionEngine::util::MovingObjectPosition* EntityLiving::rayTrace(double d, flo
     RevisionEngine::util::Vec3D* vec3d = getPosition(f);
     RevisionEngine::util::Vec3D* vec3d1 = getLook(f);
     RevisionEngine::util::Vec3D* vec3d2 = vec3d->addVector(vec3d1->xCoord * d, vec3d1->yCoord * d, vec3d1->zCoord * d);
-    return worldObj->rayTraceBlocks(vec3d, vec3d2);
+    // This is the camera/crosshair ray (EntityRenderer::getMouseOver).
+    // It must not select the console illusion ring or the fake continuation blocks.
+    return worldObj->rayTraceBlocksForPlayer(vec3d, vec3d2);
 }
 
 int EntityLiving::getMaxSpawnedInChunk()

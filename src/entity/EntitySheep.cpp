@@ -95,6 +95,11 @@ void EntitySheep::onLivingUpdate()
     }
 }
 
+void EntitySheep::finalizeMobSpawn()
+{
+    setFleeceColor(getRandomFleeceColor(rand));
+}
+
 void EntitySheep::handleHealthUpdate(std::int8_t byte0)
 {
     if (byte0 == 10)

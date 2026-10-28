@@ -86,8 +86,7 @@ void RenderMinecart::func_152_a(EntityMinecart* entityminecart, double d, double
     }
     else if (entityminecart->minecartType == 2)
     {
-        block = Block::stoneOvenActive;
-        i = 2;
+        block = Block::stoneOvenIdle;
     }
     if (block != nullptr)
     {
@@ -102,7 +101,8 @@ void RenderMinecart::func_152_a(EntityMinecart* entityminecart, double d, double
     }
     loadTexture("/item/cart.png");
     glScalef(-1.0f, -1.0f, 1.0f);
-    modelMinecart->render(entityminecart, 0.0f, 0.0f, -0.1f, 0.0f, 0.0f, 0.0625f);
+    // The underside plate is raised when the cart carries a chest or furnace. This was unused.
+    modelMinecart->render(entityminecart, 0.0f, 0.0f, entityminecart->minecartType != 0 ? 0.5f : -0.1f, 0.0f, 0.0f, 0.0625f);
     glPopMatrix();
 }
 

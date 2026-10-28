@@ -28,6 +28,7 @@
 #include "renderer/RenderPlayer.h"
 #include "renderer/Tessellator.h"
 #include "world/World.h"
+#include "util/GameSettings.h"
 #include "util/MathHelper.h"
 
 namespace RevisionEngine
@@ -136,29 +137,32 @@ void ItemRenderer::renderGlintBox(RenderEngine* renderengine, RenderBlocks* rend
         return;
     }
 
-    glDepthFunc(515);
+    glDepthFunc(514);
     glDisable(2896);
     renderengine->bindTexture(renderengine->getTexture("%blur%/misc/glint.png"));
+    // Console loads the %blur% glint texture with GL_LINEAR.
+    renderengine->setBoundTextureFilter(false);
     glEnable(3042);
     glBlendFunc(768, 1);
-    float f = 0.76f;
+    const float glintScale = 0.125f;
+    const float f = 0.76f;
     glColor4f(0.5f * f, 0.25f * f, 0.8f * f, 1.0f);
     glMatrixMode(5890);
 
     for (int pass = 0; pass < 2; pass++)
     {
         glPushMatrix();
-        glScalef(0.125f, 0.125f, 0.125f);
+        glScalef(glintScale, glintScale, glintScale);
 
         if (pass == 0)
         {
-            float f1 = (static_cast<float>(currentTimeMillis() % 3000LL) / 3000.0f) * 8.0f;
+            float f1 = (static_cast<float>(currentTimeMillis() % 3000LL) / 3000.0f) / glintScale;
             glTranslatef(f1, 0.0f, 0.0f);
             glRotatef(-50.0f, 0.0f, 0.0f, 1.0f);
         }
         else
         {
-            float f1 = (static_cast<float>(currentTimeMillis() % 4873LL) / 4873.0f) * 8.0f;
+            float f1 = (static_cast<float>(currentTimeMillis() % 4873LL) / 4873.0f) / glintScale;
             glTranslatef(-f1, 0.0f, 0.0f);
             glRotatef(10.0f, 0.0f, 0.0f, 1.0f);
         }
@@ -170,7 +174,7 @@ void ItemRenderer::renderGlintBox(RenderEngine* renderengine, RenderBlocks* rend
     }
 
     glMatrixMode(5888);
-    glDisable(3042);
+    RenderHelper::restoreHudAlphaBlend();
     glEnable(2896);
     glDepthFunc(515);
 }
@@ -230,28 +234,31 @@ void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, 
             glDepthFunc(514);
             glDisable(2896);
             mc->renderEngine->bindTexture(mc->renderEngine->getTexture("%blur%/misc/glint.png"));
+            // Console uses GL_LINEAR for the soft %blur% sheen.
+            mc->renderEngine->setBoundTextureFilter(false);
             glEnable(3042);
             glBlendFunc(768, 1);
-            float f7 = 0.76f;
+            const float glintScale = 0.125f;
+            const float f7 = 0.76f;
             glColor4f(0.5f * f7, 0.25f * f7, 0.8f * f7, 1.0f);
             glMatrixMode(5890);
             glPushMatrix();
-            float f8 = 0.125f;
+            float f8 = glintScale;
             glScalef(f8, f8, f8);
-            float f9 = (static_cast<float>(currentTimeMillis() % 3000LL) / 3000.0f) * 8.0f;
+            float f9 = (static_cast<float>(currentTimeMillis() % 3000LL) / 3000.0f) / f8;
             glTranslatef(f9, 0.0f, 0.0f);
             glRotatef(-50.0f, 0.0f, 0.0f, 1.0f);
             renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, 0.0625f);
             glPopMatrix();
             glPushMatrix();
             glScalef(f8, f8, f8);
-            f9 = (static_cast<float>(currentTimeMillis() % 4873LL) / 4873.0f) * 8.0f;
+            f9 = (static_cast<float>(currentTimeMillis() % 4873LL) / 4873.0f) / f8;
             glTranslatef(-f9, 0.0f, 0.0f);
             glRotatef(10.0f, 0.0f, 0.0f, 1.0f);
             renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, 0.0625f);
             glPopMatrix();
             glMatrixMode(5888);
-            glDisable(3042);
+            RenderHelper::restoreHudAlphaBlend();
             glEnable(2896);
             glDepthFunc(515);
         }
@@ -268,10 +275,10 @@ void ItemRenderer::renderItemInFirstPerson(float f)
     glPushMatrix();
     glRotatef(f2, 1.0f, 0.0f, 0.0f);
     glRotatef(entityplayer->prevRotationYaw + (entityplayer->rotationYaw - entityplayer->prevRotationYaw) * f, 0.0f, 1.0f, 0.0f);
-    RenderHelper::enableStandardItemLighting();
+    RenderHelper::enableStandardItemLighting(mc->gameSettings->entityShading);
     glPopMatrix();
     EntityPlayerSP* entityplayersp = dynamic_cast<EntityPlayerSP*>(entityplayer);
-    if (entityplayersp != nullptr)
+    if (entityplayersp != nullptr && mc->gameSettings->dynamicHand)
     {
         float f3 = entityplayersp->prevRenderArmPitch + (entityplayersp->renderArmPitch - entityplayersp->prevRenderArmPitch) * f;
         float f5 = entityplayersp->prevRenderArmYaw + (entityplayersp->renderArmYaw - entityplayersp->prevRenderArmYaw) * f;
@@ -656,6 +663,14 @@ void ItemRenderer::updateEquippedItem()
     prevEquippedProgress = equippedProgress;
     EntityPlayer* entityplayer = mc->thePlayer;
     ItemStack* itemstack = entityplayer->inventory->getCurrentItem();
+    if (!mc->gameSettings->itemSwapAnimation)
+    {
+        equippedProgress = 1.0f;
+        prevEquippedProgress = 1.0f;
+        itemToRender = itemstack;
+        field_20099_f = entityplayer->inventory->currentItem;
+        return;
+    }
     ItemStack* itemstack1 = itemstack;
     bool flag = field_20099_f == entityplayer->inventory->currentItem && itemstack1 == itemToRender;
     if (itemToRender == nullptr && itemstack1 == nullptr)

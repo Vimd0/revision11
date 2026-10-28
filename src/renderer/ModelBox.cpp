@@ -61,11 +61,11 @@ ModelBox::ModelBox(ModelRenderer* modelrenderer, int i, int j, float f, float f1
     }
 }
 
-void ModelBox::func_40670_a(Tessellator& tessellator, float f)
+void ModelBox::func_40670_a(Tessellator& tessellator, float f, bool flipFaceNormalY)
 {
     for (std::size_t i = 0; i < field_40680_i.size(); i++)
     {
-        field_40680_i[i]->draw(tessellator, f);
+        field_40680_i[i]->draw(tessellator, f, flipFaceNormalY);
     }
 }
 

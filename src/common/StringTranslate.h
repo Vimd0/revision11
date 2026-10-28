@@ -13,6 +13,8 @@ public:
     static StringTranslate* getInstance();
 
     static void setResourceRoot(const std::string& root);
+    static void setResourceRoots(const std::vector<std::string>& roots);
+    static const std::vector<std::string>& resourceRoots();
 
     static std::string formatString(const std::string& format, const std::vector<std::string>& args);
 
@@ -31,6 +33,8 @@ public:
 
     static std::string resourcePath(const std::string& resource);
 
+    static std::vector<std::string> resourceSearchDirs(const std::string& subdir);
+
     static bool loadJsonStringList(const std::string& path, std::vector<std::string>& list);
 
 private:
@@ -39,7 +43,7 @@ private:
     void func_44021_d();
     void func_44025_a(std::map<std::string, std::string>& table, const std::string& lang);
 
-    static std::string resourceRoot;
+    static std::vector<std::string> resourceRootList;
 
     std::map<std::string, std::string> translateTable;
     std::map<std::string, std::string> field_44027_c;

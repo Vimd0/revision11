@@ -19,6 +19,15 @@ bool SlotBrewingStandPotion::isItemValid(ItemStack* itemstack)
     return itemstack != nullptr && (itemstack->getItem()->shiftedIndex == Item::potion->shiftedIndex || itemstack->getItem()->shiftedIndex == Item::glassBottle->shiftedIndex);
 }
 
+bool SlotBrewingStandPotion::canHoldPotion(ItemStack* itemstack)
+{
+    if (itemstack == nullptr)
+    {
+        return false;
+    }
+    return itemstack->getItem()->shiftedIndex == Item::potion->shiftedIndex || itemstack->getItem()->shiftedIndex == Item::glassBottle->shiftedIndex;
+}
+
 int SlotBrewingStandPotion::getSlotStackLimit()
 {
     return 1;

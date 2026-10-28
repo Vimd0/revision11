@@ -29,7 +29,7 @@ int ItemArmor::func_94602_b(int armorType)
         case 1:
         case 2:
         case 3:
-            return 9 * 16 + armorType;
+            return 15 + armorType * 16;
         default:
             return -1;
     }

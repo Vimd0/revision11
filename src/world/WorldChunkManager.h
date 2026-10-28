@@ -26,6 +26,7 @@ public:
     float* temperatureCache;
 
     WorldChunkManager(World* world);
+    virtual ~WorldChunkManager();
 
     std::vector<BiomeGenBase*>& getBiomesToSpawnIn();
     virtual BiomeGenBase* getBiomeGenAtChunkCoord(ChunkCoordIntPair* chunkcoordintpair);

@@ -19,7 +19,7 @@ public:
     TexturedQuad(const std::vector<PositionTextureVertex*>& apositiontexturevertex);
     TexturedQuad(std::vector<PositionTextureVertex*>& apositiontexturevertex, int i, int j, int k, int l, float f, float f1);
     void flipFace();
-    void draw(Tessellator& tessellator, float f);
+    void draw(Tessellator& tessellator, float f, bool flipFaceNormalY = false);
 
     bool getInvertNormal() const
     {

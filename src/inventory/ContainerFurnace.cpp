@@ -1,7 +1,9 @@
 #include "inventory/ContainerFurnace.h"
 #include "entity/EntityPlayer.h"
+#include "inventory/FurnaceRecipes.h"
 #include "inventory/ICrafting.h"
 #include "inventory/InventoryPlayer.h"
+#include "item/Item.h"
 #include "item/ItemStack.h"
 #include "inventory/Slot.h"
 #include "inventory/SlotFurnace.h"
@@ -77,13 +79,26 @@ ItemStack* ContainerFurnace::transferStackInSlot(int i)
             if (!mergeItemStack(itemstack1, 3, 39, true)) return nullptr;
             slot->onSlotChange(itemstack1, itemstack);
         }
-        else if (i >= 3 && i < 30)
+        else if (i != 1 && i != 0)
         {
-            if (!mergeItemStack(itemstack1, 30, 39, false)) return nullptr;
-        }
-        else if (i >= 30 && i < 39)
-        {
-            if (!mergeItemStack(itemstack1, 3, 30, false)) return nullptr;
+            // From the player inventory: route smeltables into the ingredient
+            // slot and fuels into the fuel slot, otherwise shuffle stacks.
+            if (FurnaceRecipes::smelting()->getSmeltingResult(itemstack1->getItem()->shiftedIndex) != nullptr)
+            {
+                if (!mergeItemStack(itemstack1, 0, 1, false)) return nullptr;
+            }
+            else if (TileEntityFurnace::isItemFuel(itemstack1))
+            {
+                if (!mergeItemStack(itemstack1, 1, 2, false)) return nullptr;
+            }
+            else if (i >= 3 && i < 30)
+            {
+                if (!mergeItemStack(itemstack1, 30, 39, false)) return nullptr;
+            }
+            else if (i >= 30 && i < 39 && !mergeItemStack(itemstack1, 3, 30, false))
+            {
+                return nullptr;
+            }
         }
         else if (!mergeItemStack(itemstack1, 3, 39, false))
         {

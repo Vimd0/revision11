@@ -23,6 +23,7 @@ public:
     bool interact(EntityPlayer* entityplayer) override;
     int getProfession();
     void setProfession(int i);
+    void finalizeMobSpawn() override;
 
 protected:
     void entityInit() override;

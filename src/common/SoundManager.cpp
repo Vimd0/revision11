@@ -12,6 +12,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 
 // stb_vorbis: OGG Vorbis decoder (single-file library).
 // Vendored third-party code is compiled verbatim; silence the known /W4
@@ -117,7 +118,7 @@ float distanceScalerForSound(const std::string& name)
 
 } // anonymous namespace
 
-SoundManager::SoundManager() : alDevice(nullptr), alContext(nullptr), initialized(false), soundPoolSounds(new SoundPool()), soundPoolStreaming(new SoundPool()), soundPoolMusic(new SoundPool()), options(nullptr), latestSoundID(0), nextSoundSource(0), ticksBeforeMusic(0), sourceSerial(0)
+SoundManager::SoundManager() : alDevice(nullptr), alContext(nullptr), initialized(false), soundPoolSounds(new SoundPool()), soundPoolStreaming(new SoundPool()), soundPoolMusic(new SoundPool()), options(nullptr), latestSoundID(0), nextSoundSource(0), ticksBeforeMusic(0), currentMusicDimension(0), sourceSerial(0)
 {
     rand = util::Random();
     ticksBeforeMusic = rand.nextInt(20 * 60 * 3);
@@ -234,9 +235,9 @@ void SoundManager::shutdownOpenAL()
     initialized = false;
 }
 
-void SoundManager::addSound(const std::string& name, const std::filesystem::path& file)
+void SoundManager::addSound(const std::string& name, const std::filesystem::path& file, int dimension)
 {
-    soundPoolSounds->addSound(name, file);
+    soundPoolSounds->addSound(name, file, dimension);
 }
 
 void SoundManager::addStreaming(const std::string& name, const std::filesystem::path& file)
@@ -244,12 +245,24 @@ void SoundManager::addStreaming(const std::string& name, const std::filesystem::
     soundPoolStreaming->addSound(name, file);
 }
 
-void SoundManager::addMusic(const std::string& name, const std::filesystem::path& file)
+void SoundManager::addMusic(const std::string& name, const std::filesystem::path& file, int dimension, bool custom)
 {
-    soundPoolMusic->addSound(name, file);
+    soundPoolMusic->addSound(name, file, dimension, custom);
 }
 
-void SoundManager::loadSoundsFromDirectory(const std::filesystem::path& soundDir)
+static bool isAllowedMusicTrack(const std::string& stem, std::initializer_list<const char*> allowed)
+{
+    for (const char* name : allowed)
+    {
+        if (stem == name)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void SoundManager::loadSoundsFromDirectory(const std::filesystem::path& soundDir, std::unordered_set<std::string>* seen)
 {
     if (!std::filesystem::exists(soundDir) || !std::filesystem::is_directory(soundDir))
     {
@@ -280,11 +293,66 @@ void SoundManager::loadSoundsFromDirectory(const std::filesystem::path& soundDir
         {
             relPath = entry.path().filename().generic_string();
         }
+        // Across resource roots, a higher-priority root wins: skip files whose
+        // relative path was already registered from an earlier root.
+        if (seen != nullptr)
+        {
+            if (!seen->insert(relPath).second)
+            {
+                continue;
+            }
+        }
         if (relPath.rfind("music/game/", 0) == 0)
         {
-            std::string musicName = relPath.substr(11);
-            addMusic(musicName, entry.path());
-            musicCount++;
+            const std::string musicName = relPath.substr(11);
+            // Music tracks are whitelisted: only the known overworld / nether /
+            // end tracks below are loaded. Any other file in music/game (including
+            // anything in an unexpected subfolder) is skipped completely.
+            const std::filesystem::path rest(musicName);
+            const std::string stem = rest.stem().string();
+            const std::string folder = rest.parent_path().generic_string();
+
+            // Tag the track with its dimension so each dimension can play its
+            // own playlist: nether/ -> -1, end/ -> 1, everything else -> 0.
+            // Vimdo tracks are custom content: they only enter the queue while
+            // the "Custom Music" option is on (enforced at selection time).
+            int dimension = 0;
+            bool custom = false;
+            bool allowed;
+            if (folder.empty())
+            {
+                // Overworld
+                allowed = isAllowedMusicTrack(stem, {"calm1", "calm2", "calm3", "hal1", "hal2", "hal3", "hal4", "nuance1", "nuance2", "piano1", "piano2", "piano3"});
+            }
+            else if (folder == "nether")
+            {
+                // Nether
+                dimension = -1;
+                allowed = isAllowedMusicTrack(stem, {"nether1", "nether2"});
+            }
+            else if (folder == "end")
+            {
+                // End
+                dimension = 1;
+                allowed = isAllowedMusicTrack(stem, {"end"});
+            }
+            else if (folder == "vimdo")
+            {
+                // Vimdo
+                dimension = 0;
+                custom = true;
+                allowed = isAllowedMusicTrack(stem, {"vimcalm1", "vimhal1", "vimhal2", "vimhal3", "vimpiano1", "vimpiano2"});
+            }
+            else
+            {
+                allowed = false;
+            }
+
+            if (allowed)
+            {
+                addMusic(musicName, entry.path(), dimension, custom);
+                musicCount++;
+            }
         }
         else if (relPath.rfind("records/", 0) == 0)
         {
@@ -317,8 +385,13 @@ void SoundManager::loadSoundSettings(util::GameSettings* opts)
     {
         initOpenAL();
     }
-    // After OpenAL is up, scan the resource/audio/ directory for .ogg files.
-    loadSoundsFromDirectory(StringTranslate::resourcePath("audio"));
+    // After OpenAL is up, scan the audio/ directories across every resource root
+    // (bundled custom resources first, then the AppData game assets).
+    std::unordered_set<std::string> seenSoundPaths;
+    for (const std::string& audioDir : StringTranslate::resourceSearchDirs("audio"))
+    {
+        loadSoundsFromDirectory(audioDir, &seenSoundPaths);
+    }
 }
 
 void SoundManager::onSoundOptionsChanged()
@@ -645,26 +718,41 @@ void SoundManager::playSoundFX(const std::string& name, float volume, float pitc
     alSourcePlay(src);
 }
 
-void SoundManager::playRandomMusicIfReady()
+void SoundManager::playRandomMusicIfReady(int dimension)
 {
     if (!initialized || options == nullptr || options->musicVolume == 0.0f) return;
+
+    // When the player changes dimension, stop the current track
+    // so the new dimension's playlist can take over.
+    if (dimension != currentMusicDimension)
+    {
+        currentMusicDimension = dimension;
+        if (isSourcePlaying(BGMUSIC_SOURCE))
+        {
+            stopSource(BGMUSIC_SOURCE);
+        }
+        // Let the new dimension's playlist start promptly instead of 
+        // waiting out the previous track's delay timer.
+        ticksBeforeMusic = 0;
+    }
 
     // Don't start new music if music or streaming is already playing
     if (isSourcePlaying(BGMUSIC_SOURCE) || isSourcePlaying(STREAMING_SOURCE)) return;
 
-    if (ticksBeforeMusic > 0)
+    if (options->musicDelay && ticksBeforeMusic > 0)
     {
         ticksBeforeMusic--;
         return;
     }
 
-    SoundPoolEntry* entry = soundPoolMusic->getRandomSound();
+    SoundPoolEntry* entry = soundPoolMusic->getRandomSoundForDimension(dimension, options->customMusic);
     if (entry == nullptr) return;
 
     std::fprintf(stderr, "Playing music %s\n", entry->soundName.c_str());
 
     // Reset the music timer to a random value between 0 and 3 minutes (20 ticks per second).
-    ticksBeforeMusic = rand.nextInt(20 * 60 * 3);
+    // When the Music Delay setting is off, the next track is scheduled immediately.
+    ticksBeforeMusic = options->musicDelay ? rand.nextInt(20 * 60 * 3) : 0;
 
     const std::string* filePath = static_cast<const std::string*>(entry->soundUrl);
     if (filePath == nullptr || filePath->empty()) return;

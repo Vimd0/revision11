@@ -13,7 +13,7 @@ class StructureStart;
     class MapGenVillage : public MapGenStructure
 {
     public:
-        MapGenVillage(int i);
+        MapGenVillage(int i, int worldSizeBlocks = 0); // worldSizeBlocks is the side length of a finite world (0 = unbounded).
 
         static std::vector<BiomeGenBase*>& villageSpawnBiomes();
 
@@ -23,6 +23,7 @@ protected:
 
 private:
     const int field_46060_f;
+    const int worldSizeBlocks;
 };
 
 } // namespace RevisionEngine

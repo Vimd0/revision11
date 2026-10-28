@@ -16,4 +16,11 @@ float MouseFilter::smooth(float delta, float smoothing)
     return f;
 }
 
+void MouseFilter::reset()
+{
+    field_22388_a = 0.0f;
+    field_22387_b = 0.0f;
+    field_22389_c = 0.0f;
+}
+
 } // namespace RevisionEngine::util

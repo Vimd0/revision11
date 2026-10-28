@@ -4,12 +4,14 @@
 #include "item/Item.h"
 #include "world/BiomeGenBase.h"
 #include "common/StringTranslate.h"
+#include "platform/AppPlatform.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -25,28 +27,70 @@ using RevisionEngine::client::Minecraft;
 namespace
 {
 
+bool isProjectRoot(const std::filesystem::path& dir)
+{
+    std::error_code ec;
+    return std::filesystem::is_directory(dir / "src", ec) && std::filesystem::is_directory(dir / "platform", ec);
+}
+
 std::string findResourceRoot(const char* argv0)
 {
-    std::filesystem::path dir = std::filesystem::absolute(argv0).parent_path();
-    for (int i = 0; i < 8; ++i)
+    const std::filesystem::path exeDir = std::filesystem::absolute(argv0).parent_path();
+
+    // The bundled "resource" folder ships next to the executable.
     {
+        const std::filesystem::path candidate = exeDir / "resource";
+        if (std::filesystem::is_directory(candidate))
+        {
+            return candidate.string();
+        }
+    }
+
+    for (std::filesystem::path dir = exeDir;;)
+    {
+        const std::filesystem::path parent = dir.parent_path();
+        if (parent == dir || parent.empty())
+        {
+            break;
+        }
+        dir = parent;
+
         const std::filesystem::path candidate = dir / "resource";
         if (std::filesystem::is_directory(candidate))
         {
             return candidate.string();
         }
-        if (dir == dir.parent_path())
+        if (isProjectRoot(dir))
         {
             break;
         }
-        dir = dir.parent_path();
     }
-    return "resource";
+
+    // Returning an empty string signals "not found": the caller shows a native error dialog and exits.
+    return std::string();
 }
 
 int runGame([[maybe_unused]] int argc, char* argv[])
 {
-    RevisionEngine::StringTranslate::setResourceRoot(findResourceRoot(argv[0]));
+    std::vector<std::string> resourceRoots;
+
+    const std::string bundledRoot = findResourceRoot(argv[0]);
+    if (bundledRoot.empty())
+    {
+        RevisionEngine::platform::showErrorDialog("Revision11", "The required bundled resources were either removed or are missing.\n\n" "The \"resource\" folder could not be found next to the executable.\n\n" "Please restore the bundled resource folder (reinstall Revision11 from a trusted copy) and try again.");
+        return 1;
+    }
+    resourceRoots.push_back(bundledRoot);
+
+    const std::filesystem::path gameResources = RevisionEngine::platform::gameResourcesDir();
+    if (!std::filesystem::is_directory(gameResources))
+    {
+        RevisionEngine::platform::showErrorDialog("Revision11", "Resource folder is missing.\n\n" "The game assets folder could not be found or created:\n    " + gameResources.string() + "\n\n" "Did you follow the obtaining resources steps to get the required game assets?");
+        return 1;
+    }
+    resourceRoots.push_back(gameResources.string());
+
+    RevisionEngine::StringTranslate::setResourceRoots(resourceRoots);
 
     RevisionEngine::Block::initializeBlocks();
     RevisionEngine::Item::initializeItems();

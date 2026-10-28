@@ -69,7 +69,7 @@ RevisionEngine::util::Vec3D* ActiveRenderInfo::projectViewFromEntity(EntityLivin
 int ActiveRenderInfo::getBlockIdAtEntityViewpoint(World* world, EntityLiving* entityliving, float f)
 {
     RevisionEngine::util::Vec3D* vec3d = projectViewFromEntity(entityliving, f);
-    ChunkPosition chunkposition(static_cast<int>(vec3d->xCoord), static_cast<int>(vec3d->yCoord), static_cast<int>(vec3d->zCoord));
+    ChunkPosition chunkposition(RevisionEngine::util::MathHelper::floor_double(vec3d->xCoord), RevisionEngine::util::MathHelper::floor_double(vec3d->yCoord), RevisionEngine::util::MathHelper::floor_double(vec3d->zCoord));
     int i = world->getBlockId(chunkposition.x, chunkposition.y, chunkposition.z);
     if (i != 0 && Block::blocksList[static_cast<std::size_t>(i)]->blockMaterial->getIsLiquid())
     {

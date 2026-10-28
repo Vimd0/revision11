@@ -26,6 +26,8 @@ public:
     ModelRenderer* field_40339_c;
     ModelRenderer* field_40336_d;
     ModelRenderer* field_40337_e;
+    ModelRenderer* villagerHood;
+    bool renderHood;
     int field_40334_f;
     int field_40335_g;
     bool field_40341_n;

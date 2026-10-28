@@ -400,25 +400,28 @@ std::string J_SajParser::stringToken(J_PositionTrackingPushbackReader& j_positio
 
             case 92:
             {
-                const char c2 = escapedStringChar(j_positiontrackingpushbackreader);
-                const int uc = static_cast<unsigned char>(c2);
+                const int uc = escapedStringChar(j_positiontrackingpushbackreader);
                 if (uc < 0x80)
                 {
-                    stringbuilder.append(1, c2);
+                    stringbuilder.append(1, static_cast<char>(uc));
+                }
+                else if (uc < 0x800)
+                {
+                    stringbuilder.append(1, static_cast<char>(0xC0 | (uc >> 6)));
+                    stringbuilder.append(1, static_cast<char>(0x80 | (uc & 0x3F)));
+                }
+                else if (uc < 0x10000)
+                {
+                    stringbuilder.append(1, static_cast<char>(0xE0 | (uc >> 12)));
+                    stringbuilder.append(1, static_cast<char>(0x80 | ((uc >> 6) & 0x3F)));
+                    stringbuilder.append(1, static_cast<char>(0x80 | (uc & 0x3F)));
                 }
                 else
                 {
-                    if (uc < 0xE0)
-                    {
-                        stringbuilder.append(1, static_cast<char>(0xC0 | (uc >> 6)));
-                        stringbuilder.append(1, static_cast<char>(0x80 | (uc & 0x3F)));
-                    }
-                    else
-                    {
-                        stringbuilder.append(1, static_cast<char>(0xE0 | (uc >> 12)));
-                        stringbuilder.append(1, static_cast<char>(0x80 | ((uc >> 6) & 0x3F)));
-                        stringbuilder.append(1, static_cast<char>(0x80 | (uc & 0x3F)));
-                    }
+                    stringbuilder.append(1, static_cast<char>(0xF0 | (uc >> 18)));
+                    stringbuilder.append(1, static_cast<char>(0x80 | ((uc >> 12) & 0x3F)));
+                    stringbuilder.append(1, static_cast<char>(0x80 | ((uc >> 6) & 0x3F)));
+                    stringbuilder.append(1, static_cast<char>(0x80 | (uc & 0x3F)));
                 }
                 break;
             }
@@ -431,10 +434,10 @@ std::string J_SajParser::stringToken(J_PositionTrackingPushbackReader& j_positio
     return stringbuilder;
 }
 
-char J_SajParser::escapedStringChar(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader)
+int J_SajParser::escapedStringChar(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader)
 {
     char c1 = static_cast<char>(j_positiontrackingpushbackreader.read());
-    char c = 0;
+    int c = 0;
     switch (c1)
     {
         case 34:
@@ -470,7 +473,7 @@ char J_SajParser::escapedStringChar(J_PositionTrackingPushbackReader& j_position
             break;
 
         case 117:
-            c = static_cast<char>(hexadecimalNumber(j_positiontrackingpushbackreader));
+            c = hexadecimalNumber(j_positiontrackingpushbackreader);
             break;
 
         default:
@@ -481,7 +484,7 @@ char J_SajParser::escapedStringChar(J_PositionTrackingPushbackReader& j_position
 
 int J_SajParser::hexadecimalNumber(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader)
 {
-    char ac[4] = { 0 };
+    char ac[5] = { 0 };
     int i = j_positiontrackingpushbackreader.read(ac, 4);
     if (i != 4)
     {
@@ -489,7 +492,7 @@ int J_SajParser::hexadecimalNumber(J_PositionTrackingPushbackReader& j_positiont
     }
     char* end = nullptr;
     long j = std::strtol(ac, &end, 16);
-    if (end != ac + 4)
+    if (end != ac + 4 || j < 0 || j > 0xFFFF)
     {
         j_positiontrackingpushbackreader.uncount(ac, 4);
         throw J_InvalidSyntaxException("Unable to parse [" + std::string(ac, 4) + "] as a hexidecimal number.", j_positiontrackingpushbackreader);
@@ -516,7 +519,8 @@ int J_SajParser::readNextNonWhitespaceChar(J_PositionTrackingPushbackReader& j_p
             case 32:
                 break;
         }
-    } while (!flag);
+    }
+    while (!flag);
     return i;
 }
 

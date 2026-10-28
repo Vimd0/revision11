@@ -51,7 +51,7 @@ public:
         return new std::string(file.string());
     }
 
-    SoundPoolEntry* addSound(std::string s, const std::filesystem::path& file)
+    SoundPoolEntry* addSound(std::string s, const std::filesystem::path& file, int dimension = 0, bool custom = false)
     {
         std::string s1 = s;
         const size_t dotIndex = s.find('.');
@@ -72,7 +72,7 @@ public:
         {
             nameToSoundPoolEntriesMapping[s] = std::vector<SoundPoolEntry*>();
         }
-        SoundPoolEntry* soundpoolentry = new SoundPoolEntry(s1, toURL(file));
+        SoundPoolEntry* soundpoolentry = new SoundPoolEntry(s1, toURL(file), dimension, custom);
         nameToSoundPoolEntriesMapping[s].push_back(soundpoolentry);
         allSoundPoolEntries.push_back(soundpoolentry);
         numberOfSoundPoolEntries++;
@@ -102,6 +102,43 @@ public:
         {
             return allSoundPoolEntries[rand.nextInt(static_cast<int>(allSoundPoolEntries.size()))];
         }
+    }
+
+    SoundPoolEntry* getRandomSoundForDimension(int dimension, bool includeCustom = true)
+    {
+        int count = 0;
+        for (SoundPoolEntry* entry : allSoundPoolEntries)
+        {
+            if (entry->dimension == dimension && (includeCustom || !entry->custom))
+            {
+                count++;
+            }
+        }
+        if (count == 0)
+        {
+            // No music for this dimension: fall back to the Overworld pool.
+            dimension = 0;
+            for (SoundPoolEntry* entry : allSoundPoolEntries)
+            {
+                if (entry->dimension == 0 && (includeCustom || !entry->custom))
+                {
+                    count++;
+                }
+            }
+        }
+        if (count == 0)
+        {
+            return NULL;
+        }
+        int pick = rand.nextInt(count);
+        for (SoundPoolEntry* entry : allSoundPoolEntries)
+        {
+            if (entry->dimension == dimension && (includeCustom || !entry->custom) && pick-- == 0)
+            {
+                return entry;
+            }
+        }
+        return NULL;
     }
 };
 

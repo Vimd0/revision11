@@ -20,6 +20,32 @@ namespace RevisionEngine
 
 bool RenderEngine::useMipmaps = false;
 
+namespace
+{
+std::shared_ptr<std::vector<unsigned char>> readFileBytes(const std::string& path)
+{
+    std::ifstream in(std::filesystem::path(path), std::ios::binary | std::ios::ate);
+    if (!in)
+    {
+        return nullptr;
+    }
+    const std::streamoff size = in.tellg();
+    if (size <= 0)
+    {
+        return nullptr;
+    }
+    in.seekg(0, std::ios::beg);
+    std::shared_ptr<std::vector<unsigned char>> bytes = std::make_shared<std::vector<unsigned char>>(static_cast<std::size_t>(size));
+    in.read(reinterpret_cast<char*>(bytes->data()), size);
+    if (!in)
+    {
+        return nullptr;
+    }
+    return bytes;
+}
+} // namespace
+
+
 RenderEngine::RenderEngine(TexturePackList* texturepacklist, util::GameSettings* gamesettings) : clampTexture(false), blurTexture(false), boundTexture(-1), textureMap(), textureContentsMap(), textureNameToImageMap(), singleIntBuffer(), imageData(), textureList(), options(gamesettings), texturePack(texturepacklist), missingTextureImage()
 {
     singleIntBuffer = GLAllocation::createDirectIntBuffer(1);
@@ -167,6 +193,24 @@ int RenderEngine::getTexture(const std::string& s)
             setupTexture(bufferedimage, i);
             blurTexture = false;
             clampTexture = false;
+        }
+        else if (s.rfind("%file%", 0) == 0)
+        {
+            std::shared_ptr<std::vector<unsigned char>> inputstream = readFileBytes(s.substr(6));
+            std::shared_ptr<ImageData> bufferedimage;
+            if (inputstream == nullptr)
+            {
+                bufferedimage = missingTextureImage;
+            }
+            else
+            {
+                bufferedimage = readTextureImage(inputstream);
+                if (bufferedimage == nullptr)
+                {
+                    bufferedimage = missingTextureImage;
+                }
+            }
+            setupTexture(bufferedimage, i);
         }
         else
         {
@@ -376,14 +420,38 @@ void RenderEngine::deleteTexture(int i)
     RevisionEngine::platform::glDeleteTextures(singleIntBuffer);
 }
 
+void RenderEngine::deleteTexture(const std::string& s)
+{
+    std::map<std::string, int>::iterator it = textureMap.find(s);
+    if (it != textureMap.end())
+    {
+        deleteTexture(it->second);
+        textureMap.erase(it);
+    }
+    textureContentsMap.erase(s);
+}
+
 void RenderEngine::registerTextureFX(TextureFX* texturefx)
 {
     textureList.push_back(texturefx);
-    texturefx->onTick();
+    // The first tick writes the effect image over the stock terrain/items tile.
+    // With dynamic textures disabled those tiles have to stay untouched, so the
+    // first upload waits until updateDynamicTextures runs (option turned on).
+    if (options == nullptr || options->dynamicTextures)
+    {
+        texturefx->onTick();
+    }
 }
 
 void RenderEngine::updateDynamicTextures()
 {
+    // Dynamic textures off: never upload an effect image, so the blocks keep
+    // the stock terrain.png tiles. Animated textures off: the single frame
+    // uploaded at registration stays on screen but is no longer advanced.
+    if (options != nullptr && (!options->dynamicTextures || !options->animatedTextures))
+    {
+        return;
+    }
     int i = -1;
     for (TextureFX* texturefx : textureList)
     {
@@ -474,11 +542,14 @@ void RenderEngine::refreshTextures()
                 clampTexture = true;
                 bufferedimage1 = readTextureImage(texturepackbase->getResourceAsStream(s.substr(11)));
             }
+            else if (s.rfind("%file%", 0) == 0)
+            {
+                bufferedimage1 = readTextureImage(readFileBytes(s.substr(6)));
+            }
             else
             {
                 bufferedimage1 = readTextureImage(texturepackbase->getResourceAsStream(s));
-            }
-            int j = textureMap[s];
+            }            int j = textureMap[s];
             if (bufferedimage1 != nullptr)
             {
                 setupTexture(bufferedimage1, j);
@@ -539,6 +610,16 @@ std::shared_ptr<ImageData> RenderEngine::readTextureImage(const std::shared_ptr<
     return ImageData::load(inputstream->data(), inputstream->size());
 }
 
+std::shared_ptr<ImageData> RenderEngine::loadTextureImage(const std::string& s)
+{
+    if (s.rfind("%file%", 0) == 0)
+    {
+        return readTextureImage(readFileBytes(s.substr(6)));
+    }
+    TexturePackBase* texturepackbase = texturePack->selectedTexturePack;
+    return readTextureImage(texturepackbase->getResourceAsStream(s));
+}
+
 void RenderEngine::bindTexture(int i)
 {
     if (i < 0)
@@ -557,6 +638,14 @@ void RenderEngine::resetBoundTexture()
     // Java: invalidates the cache after a raw glBindTexture of a texture the
     // engine does not own (lightmap, framebuffers, skins, maps).
     boundTexture = -1;
+}
+
+void RenderEngine::setBoundTextureFilter(bool nearest)
+{
+    // 9728 = GL_NEAREST, 9729 = GL_LINEAR, 10241/10240 = MIN/MAG filter.
+    const int filter = nearest ? 9728 : 9729;
+    glTexParameteri(3553, 10241, filter);
+    glTexParameteri(3553, 10240, filter);
 }
 
 } // namespace RevisionEngine

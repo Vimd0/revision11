@@ -1,5 +1,6 @@
 #include "renderer/TexturedQuad.h"
 
+#include "renderer/RenderHelper.h"
 #include "renderer/Tessellator.h"
 #include "util/Vec3D.h"
 
@@ -38,7 +39,7 @@ void TexturedQuad::flipFace()
     vertexPositions = apositiontexturevertex;
 }
 
-void TexturedQuad::draw(Tessellator& tessellator, float f)
+void TexturedQuad::draw(Tessellator& tessellator, float f, bool flipFaceNormalY)
 {
     RevisionEngine::util::Vec3D* vec3d = vertexPositions[1]->vector3D->subtract(*vertexPositions[0]->vector3D);
     RevisionEngine::util::Vec3D* vec3d1 = vertexPositions[1]->vector3D->subtract(*vertexPositions[2]->vector3D);
@@ -51,6 +52,17 @@ void TexturedQuad::draw(Tessellator& tessellator, float f)
     else
     {
         tessellator.setNormal(static_cast<float>(vec3d2->xCoord), static_cast<float>(vec3d2->yCoord), static_cast<float>(vec3d2->zCoord));
+    }
+    if (RenderHelper::guiItemShading)
+    {
+        // Console: chests and other model shapes take the same per-face split as the block cubes.
+        float faceY = static_cast<float>(vec3d2->yCoord) * (invertNormal ? -1.0f : 1.0f);
+        if (flipFaceNormalY)
+        {
+            faceY = -faceY;
+        }
+        const float shade = RenderHelper::guiItemFaceShade(faceY);
+        tessellator.setColorOpaque_F(shade, shade, shade);
     }
     for (int i = 0; i < 4; i++)
     {

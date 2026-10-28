@@ -9,6 +9,7 @@
 #include "stats/StatList.h"
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
+#include "util/BiomePalette.h"
 #include "util/ColorizerFoliage.h"
 #include "util/ColorizerGrass.h"
 #include "util/Random.h"
@@ -45,6 +46,10 @@ int BlockTallGrass::getBlockTextureFromSideAndMetadata(int i, int j)
 
 int BlockTallGrass::getBlockColor()
 {
+    if (RevisionEngine::util::BiomePalette::usePocketPalette())
+    {
+        return RevisionEngine::util::BiomePalette::GRASS;
+    }
     double d = 0.5;
     double d1 = 1.0;
     return RevisionEngine::util::ColorizerGrass::getGrassColor(d, d1);
@@ -68,6 +73,10 @@ int BlockTallGrass::colorMultiplier(IBlockAccess* iblockaccess, int i, int j, in
     if (l == 0)
     {
         return 0xffffff;
+    }
+    if (RevisionEngine::util::BiomePalette::usePocketPalette())
+    {
+        return RevisionEngine::util::BiomePalette::GRASS;
     }
     else
     {

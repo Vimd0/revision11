@@ -29,12 +29,15 @@ EntityExpBottle::EntityExpBottle(World* world, double d, double d1, double d2) :
 
 float EntityExpBottle::func_40077_c()
 {
-    return 0.7f;
+    // Console quirk: Throwable's constructor calls getThrowPower()/getThrowUpAngleOffset()
+    // before the ThrownExpBottle part is constructed, so virtual dispatch resolves
+    // to the base Throwable values (1.5 / 0) rather than the overridden 0.7 / -20.
+    return 1.5f;
 }
 
 float EntityExpBottle::func_40074_d()
 {
-    return -20.0f;
+    return 0.0f;
 }
 
 float EntityExpBottle::func_40075_e()

@@ -245,6 +245,10 @@ int WorldRenderer::getGLCallListForPass(int i)
 void WorldRenderer::updateInFrustrum(ICamera* icamera)
 {
     isInFrustum = icamera->isBoundingBoxInFrustum(*rendererBoundingBox);
+    if (!isInFrustum)
+    {
+        isVisible = true;
+    }
 }
 
 void WorldRenderer::callOcclusionQueryList()
@@ -264,6 +268,7 @@ bool WorldRenderer::skipAllRenderPasses()
 void WorldRenderer::markDirty()
 {
     needsUpdate = true;
+    isVisible = true;
 }
 
 } // namespace RevisionEngine

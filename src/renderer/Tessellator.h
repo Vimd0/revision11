@@ -40,6 +40,7 @@ public:
 
     static void setTryVBOHarness(bool v);
     static void setConvertQuadsToTrianglesHarness(bool v);
+    static void setColorAlphaMultiplier(float f);
     static bool getConvertQuadsToTriangles();
     bool getUseVBO() const;
     bool getIsDrawing() const;
@@ -74,6 +75,7 @@ public:
 private:
     static bool convertQuadsToTriangles;
     static bool tryVBO;
+    static float colorAlphaMultiplier;
 
     RevisionEngine::platform::GLByteBuffer byteBuffer;
     RevisionEngine::platform::GLIntBuffer intBuffer;

@@ -17,6 +17,7 @@
 #include "gui/GuiInventory.h"
 #include "gui/GuiGameOver.h"
 #include "gui/GuiMainMenu.h"
+#include "gui/GuiIntro.h"
 #include "gui/GuiParticle.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
@@ -30,6 +31,7 @@
 #include "renderer/OpenGlCapsChecker.h"
 #include "entity/PlayerController.h"
 #include "entity/PlayerControllerSP.h"
+#include "entity/PlayerControllerCreative.h"
 #include "renderer/RenderBlocks.h"
 #include "renderer/RenderEngine.h"
 #include "renderer/RenderGlobal.h"
@@ -81,6 +83,7 @@
 
 #include "platform/GL.h"
 #include "platform/Window.h"
+#include "platform/AppPlatform.h"
 #include "util/ColorizerFoliage.h"
 #include "util/ColorizerGrass.h"
 #include "util/ColorizerWater.h"
@@ -95,6 +98,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <filesystem>
 #include <vector>
@@ -133,54 +137,7 @@ enum CreativeClickState
 
 std::filesystem::path defaultAppDataDir()
 {
-    std::filesystem::path base;
-#ifdef _WIN32
-    wchar_t appDataPath[MAX_PATH];
-    if (SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, appDataPath) == S_OK)
-    {
-        base = appDataPath;
-    }
-    else
-    {
-        base = std::filesystem::temp_directory_path();
-    }
-#elif defined(__APPLE__)
-    const char* home = std::getenv("HOME");
-    if (home != nullptr && home[0] != '\0')
-    {
-        base = std::filesystem::path(home) / "Library" / "Application Support";
-    }
-    else
-    {
-        base = std::filesystem::temp_directory_path();
-    }
-#else
-    if (const char* xdg = std::getenv("XDG_DATA_HOME"))
-    {
-        if (xdg[0] != '\0')
-        {
-            base = xdg;
-        }
-    }
-    if (base.empty())
-    {
-        if (const char* home = std::getenv("HOME"))
-        {
-            if (home[0] != '\0')
-            {
-                base = std::filesystem::path(home) / ".local" / "share";
-            }
-        }
-    }
-    if (base.empty())
-    {
-        base = std::filesystem::temp_directory_path();
-    }
-#endif
-    const std::filesystem::path dir = base / "Revision11";
-    std::error_code ec;
-    std::filesystem::create_directories(dir, ec);
-    return dir;
+    return RevisionEngine::platform::appDataDir();
 }
 
 std::int64_t nowNanos()
@@ -301,7 +258,7 @@ int sdlScancodeFromLwjglKey(int lwjglKeyCode)
 
 Minecraft* Minecraft::theMinecraft = nullptr;
 
-Minecraft::Minecraft() : running_(false), width(0), height(0), gameSettings(nullptr), texturePackList(nullptr), renderEngine(nullptr), fontRenderer(nullptr), theWorld(nullptr), thePlayer(nullptr), renderViewEntity(nullptr), renderGlobal(nullptr), effectRenderer(nullptr), playerController(nullptr), statFileWriter(nullptr), session(nullptr), mouseHelper(nullptr), objectMouseOver(nullptr), displayWidth(0), displayHeight(0), inGameHasFocus(false), skipRenderWorld(false), currentScreen(nullptr), guiParticles(nullptr), loadingScreen(nullptr), glCapabilities(nullptr), ingameGUI(nullptr), guiAchievement(nullptr), sndManager(nullptr), hideQuitButton(false), isGamePaused(false), isTakingScreenshot(false), attackRepeatTimer(0), useKeyWasDown(false), creativeClickRepeatState(0), creativeRepeatX(0.0f), creativeRepeatY(0.0f), creativeRepeatZ(0.0f), creativeRepeatDX(0.0f), creativeRepeatDY(0.0f), creativeRepeatDZ(0.0f), creativeRepeatTolerance(0.0f), frameTimes{}, tickTimes{}, numRecordedFrameTimes(0), prevFrameTime(-1), lastTickNanos(0), debugProfilerName("root"), enableProfiling(false), debug(""), fpsCounter(0), debugUpdateTime(0), saveLoader(nullptr), saveHandler(nullptr), prevKeys{}, prevMouseButtons{}, window(std::make_unique<platform::Window>())
+Minecraft::Minecraft() : running_(false), width(0), height(0), gameSettings(nullptr), texturePackList(nullptr), renderEngine(nullptr), fontRenderer(nullptr), theWorld(nullptr), thePlayer(nullptr), renderViewEntity(nullptr), renderGlobal(nullptr), effectRenderer(nullptr), playerController(nullptr), statFileWriter(nullptr), session(nullptr), mouseHelper(nullptr), objectMouseOver(nullptr), displayWidth(0), displayHeight(0), inGameHasFocus(false), skipRenderWorld(false), currentScreen(nullptr), guiParticles(nullptr), loadingScreen(nullptr), glCapabilities(nullptr), ingameGUI(nullptr), guiAchievement(nullptr), sndManager(nullptr), hideQuitButton(false), isGamePaused(false), isTakingScreenshot(false), panoramaRequested(false), attackRepeatTimer(0), useKeyWasDown(false), creativeClickRepeatState(0), creativeRepeatX(0.0f), creativeRepeatY(0.0f), creativeRepeatZ(0.0f), creativeRepeatDX(0.0f), creativeRepeatDY(0.0f), creativeRepeatDZ(0.0f), creativeRepeatTolerance(0.0f), frameTimes{}, tickTimes{}, numRecordedFrameTimes(0), prevFrameTime(-1), lastTickNanos(0), debugProfilerName("root"), enableProfiling(false), debug(""), fpsCounter(0), debugUpdateTime(0), saveLoader(nullptr), saveHandler(nullptr), prevKeys{}, prevMouseButtons{}, window(std::make_unique<platform::Window>())
 {
     theMinecraft = this;
     commandManager = std::make_unique<ServerCommandManager>();
@@ -398,6 +355,7 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
         const std::filesystem::path appDir = defaultAppDataDir();
         dataDir = appDir.string();
         gameSettings = new util::GameSettings(this, appDir);
+        updatePixelCalc();
         texturePackList = new RevisionEngine::TexturePackList(this, appDir);
         renderEngine = new RevisionEngine::RenderEngine(texturePackList, gameSettings);
         loadScreen();
@@ -497,10 +455,10 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
 
     checkGLError("Post startup");
 
-    // Show the main menu on startup.
-    displayGuiScreen(new RevisionEngine::GuiMainMenu());
-
     running_ = true;
+
+    // Start intro sequence.
+    displayGuiScreen(new RevisionEngine::GuiIntro());
     return true;
 }
 
@@ -520,6 +478,7 @@ void Minecraft::scaledTessellator(int i, int j, int k, int l, int i1, int j1)
 void Minecraft::loadScreen()
 {
     RevisionEngine::ScaledResolution scaledresolution(*gameSettings, displayWidth, displayHeight);
+    glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
     glClear(16640);
     glMatrixMode(5889);
     glLoadIdentity();
@@ -529,27 +488,8 @@ void Minecraft::loadScreen()
     glTranslatef(0.0f, 0.0f, -2000.0f);
     glViewport(0, 0, displayWidth, displayHeight);
     glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-    RevisionEngine::Tessellator& tessellator = RevisionEngine::Tessellator::instance;
-    glDisable(2896);
-    glEnable(3553);
-    glDisable(2912);
-    glBindTexture(3553, renderEngine->getTexture("/title/mojang.png"));
-    tessellator.startDrawingQuads();
-    tessellator.setColorOpaque_I(0xffffff);
-    tessellator.addVertexWithUV(0.0, displayHeight, 0.0, 0.0, 0.0);
-    tessellator.addVertexWithUV(displayWidth, displayHeight, 0.0, 0.0, 0.0);
-    tessellator.addVertexWithUV(displayWidth, 0.0, 0.0, 0.0, 0.0);
-    tessellator.addVertexWithUV(0.0, 0.0, 0.0, 0.0, 0.0);
-    tessellator.draw();
-    const int c = 256;
-    const int c1 = 256;
-    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    tessellator.setColorOpaque_I(0xffffff);
-    scaledTessellator((scaledresolution.getScaledWidth() - c) / 2, (scaledresolution.getScaledHeight() - c1) / 2, 0, 0, c, c1);
     glDisable(2896);
     glDisable(2912);
-    glEnable(3008);
-    glAlphaFunc(516, 0.1f);
     window->swapBuffers();
 }
 
@@ -758,11 +698,34 @@ void Minecraft::changeWorld(RevisionEngine::World* world, const std::string& mes
     {
         sndManager->playStreaming("", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     }
+    // Console 2D panorama: latch the day/night variant when leaving a world.
+    if (theWorld != nullptr)
+    {
+        GuiScreen::setPanoramaNight(!theWorld->isDaytime());
+    }
     // Save the old world pointer so we can free it after the assignment.
     RevisionEngine::World* oldWorld = theWorld;
     theWorld = world;
     if (world != nullptr)
     {
+        GuiScreen::setPanoramaNight(!world->isDaytime());
+
+        if (!world->multiplayerWorld && world->getWorldInfo() != nullptr)
+        {
+            const bool wantCreative = world->getWorldInfo()->getGameType() == 1;
+            const bool haveCreative = dynamic_cast<RevisionEngine::PlayerControllerCreative*>(playerController) != nullptr;
+            if (wantCreative && !haveCreative)
+            {
+                delete playerController;
+                playerController = new RevisionEngine::PlayerControllerCreative(this);
+            }
+            else if (!wantCreative && haveCreative)
+            {
+                delete playerController;
+                playerController = new RevisionEngine::PlayerControllerSP(this);
+            }
+        }
+
         if (playerController != nullptr)
         {
             playerController->onWorldChange(world);
@@ -813,6 +776,10 @@ void Minecraft::changeWorld(RevisionEngine::World* world, const std::string& mes
             world->saveWorldIndirectly(loadingScreen);
         }
         renderViewEntity = thePlayer;
+        if (oldWorld != nullptr && oldWorld != world && !oldWorld->multiplayerWorld)
+        {
+            pendingWorldDelete.push_back(oldWorld);
+        }
     }
     else
     {
@@ -849,6 +816,18 @@ void Minecraft::changeWorld(RevisionEngine::World* world, const std::string& mes
     systemTime = 0L;
 }
 
+void Minecraft::releasePendingWorlds()
+{
+    for (RevisionEngine::World* world : pendingWorldDelete)
+    {
+        if (world != nullptr && world != theWorld)
+        {
+            delete world;
+        }
+    }
+    pendingWorldDelete.clear();
+}
+
 void Minecraft::preloadWorld(const std::string& message)
 {
     if (loadingScreen == nullptr)
@@ -880,6 +859,12 @@ void Minecraft::preloadWorld(const std::string& message)
             if (loadingScreen != nullptr)
             {
                 loadingScreen->setLoadingProgress((totalChunks++ * 100) / totalChunkCount);
+            }
+            // A finite map has nothing to preload outside its border; asking
+            // for those columns only built throw-away continuation chunks.
+            if (theWorld->isFiniteWorld() && !theWorld->isWithinWorldBounds(spawn.posX + x, spawn.posZ + z))
+            {
+                continue;
             }
             theWorld->getBlockId(spawn.posX + x, 64, spawn.posZ + z);
             if (playerController != nullptr && playerController->func_35643_e())
@@ -1120,6 +1105,7 @@ void Minecraft::stop()
         mcLanServer->terminate();
         mcLanServer.reset();
     }
+    releasePendingWorlds();
     delete renderGlobal;
     delete theWorld;
     delete thePlayer;
@@ -1225,6 +1211,7 @@ void Minecraft::toggleFullscreen()
     {
         displayHeight = 1;
     }
+    updatePixelCalc();
     if (currentScreen != nullptr)
     {
         resize(displayWidth, displayHeight);
@@ -1258,6 +1245,18 @@ void Minecraft::resize(int w, int h)
         RevisionEngine::ScaledResolution scaledresolution(*gameSettings, w, h);
         currentScreen->setWorldAndResolution(this, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
     }
+    updatePixelCalc();
+}
+
+void Minecraft::updatePixelCalc()
+{
+    // Pocket Edition Minecraft::transformResolution: keep pixelCalc in raw
+    // screen pixels and pixelCalcUi in scaled GUI pixels so touch UI can be
+    // laid out in physical millimetres.
+    const float pixelsPerMillimeter = gameSettings->getPixelsPerMillimeter();
+    pixelCalc.setPixelsPerMillimeter(pixelsPerMillimeter);
+    RevisionEngine::ScaledResolution scaledresolution(*gameSettings, displayWidth, displayHeight);
+    pixelCalcUi.setPixelsPerMillimeter(pixelsPerMillimeter / static_cast<float>(scaledresolution.scaleFactor));
 }
 
 void Minecraft::pollMouseAndKeyboard()
@@ -1470,6 +1469,32 @@ void Minecraft::handleKeyboardInput(int lwjglKeyCode, const std::string& typedTe
     {
         displayInGameMenu();
     }
+    // Debug camera
+    if (gameSettings->debugCamEnable && entityRenderer != nullptr)
+    {
+        if (lwjglKeyCode == 203 || lwjglKeyCode == 205)
+        {
+            entityRenderer->rotateDebugCam(lwjglKeyCode == 203 ? -90.0f : 90.0f, 0.0f);
+        }
+        else if (lwjglKeyCode == 200 || lwjglKeyCode == 208)
+        {
+            entityRenderer->rotateDebugCam(0.0f, lwjglKeyCode == 200 ? -90.0f : 90.0f);
+        }
+    }
+    // Panorama request
+    if (lwjglKeyCode == 25 && gameSettings->debugCamEnable)
+    {
+        panoramaRequested = true;
+    }
+    // Debug camera
+    if (lwjglKeyCode == 47)
+    {
+        gameSettings->debugCamEnable = !gameSettings->debugCamEnable;
+        if (gameSettings->debugCamEnable && entityRenderer != nullptr && thePlayer != nullptr)
+        {
+            entityRenderer->syncDebugCam(thePlayer->rotationYaw, thePlayer->rotationPitch);
+        }
+    }
     const bool f3Down = window->isKeyPressed(sdlScancodeFromLwjglKey(61));
     const bool shiftDown = window->isKeyPressed(sdlScancodeFromLwjglKey(42)) || window->isKeyPressed(sdlScancodeFromLwjglKey(54));
     if (lwjglKeyCode == 31 && f3Down)
@@ -1495,6 +1520,7 @@ void Minecraft::handleKeyboardInput(int lwjglKeyCode, const std::string& typedTe
     if (lwjglKeyCode == 61)
     {
         gameSettings->showDebugInfo = !gameSettings->showDebugInfo;
+        gameSettings->debugOverlay = gameSettings->showDebugInfo;
     }
     if (lwjglKeyCode == 63)
     {
@@ -1503,10 +1529,6 @@ void Minecraft::handleKeyboardInput(int lwjglKeyCode, const std::string& typedTe
         {
             gameSettings->thirdPersonView = 0;
         }
-    }
-    if (lwjglKeyCode == 66)
-    {
-        gameSettings->smoothCamera = !gameSettings->smoothCamera;
     }
     if (lwjglKeyCode >= 2 && lwjglKeyCode <= 10 && thePlayer != nullptr)
     {
@@ -1556,6 +1578,9 @@ void Minecraft::processPendingDisconnects()
 
 void Minecraft::runTick()
 {
+    // The previous frame's tick stack is fully unwound here, so dimensions
+    // replaced by a portal can finally be freed (see changeWorld).
+    releasePendingWorlds();
     processPendingDisconnects();
     if (rightClickDelayTimer > 0)
     {
@@ -1589,6 +1614,14 @@ void Minecraft::runTick()
     {
         playerController->updateController();
     }
+    else if (theWorld == nullptr)
+    {
+        // Console plays background music outside of a world too.
+        if (sndManager != nullptr)
+        {
+            sndManager->playRandomMusicIfReady(0);
+        }
+    }
     renderEngine->bindTexture(renderEngine->getTexture("/terrain.png"));
     util::Profiler::endStartSection("textures");
     if (!isGamePaused)
@@ -1616,11 +1649,17 @@ void Minecraft::runTick()
     util::Profiler::endStartSection("keyboard");
     if (thePlayer != nullptr && thePlayer->inPortal)
     {
+        while (gameSettings->keyBindCrafting->isPressed())
+        {
+        }
         while (gameSettings->keyBindInventory->isPressed())
         {
         }
     }
-    for (; currentScreen == nullptr && gameSettings->keyBindInventory->isPressed(); displayGuiScreen(new RevisionEngine::GuiInventory(thePlayer)))
+    for (; currentScreen == nullptr && gameSettings->keyBindCrafting->isPressed(); displayGuiScreen(new RevisionEngine::GuiInventory(thePlayer)))
+    {
+    }
+    for (; currentScreen == nullptr && gameSettings->keyBindInventory->isPressed(); displayGuiScreen(new RevisionEngine::GuiInventory(thePlayer, true)))
     {
     }
     if (thePlayer != nullptr)
@@ -1638,13 +1677,24 @@ void Minecraft::runTick()
     {
         displayGuiScreen(new RevisionEngine::GuiChat("/"));
     }
+    // Smooth Camera is a rebindable toggle (Controls screen; C by default)
+    // rather than the old hard-coded F9. isPressed() is a one-shot edge, so
+    // holding the key cannot flap the option.
+    if (currentScreen == nullptr && gameSettings->keyBindSmoothCamera->isPressed())
+    {
+        gameSettings->smoothCamera = !gameSettings->smoothCamera;
+        if (gameSettings->smoothCamera)
+        {
+            entityRenderer->resetSmoothCamera();
+        }
+    }
     if (thePlayer != nullptr && thePlayer->usesConsoleInteractions())
     {
         // Attack always works (even while using an item) and swings/attacks on a
         // quarter-second auto-repeat while held (ticksPerSecond / 4);
         // use is gated on "using an item", and creative mode routes placement
         // through LocalPlayer::creativeModeHandleMouseClick so blocks repeat as the player sweeps the crosshair.
-        // This is heavily remnescent of beta 1.7.3's input handling.
+        // This is heavily remnescent of beta 1.6.6's input handling.
         const bool attackDown = gameSettings->keyBindAttack->pressed;
         const bool useDown = gameSettings->keyBindUseItem->pressed;
         while (gameSettings->keyBindAttack->isPressed());
@@ -1768,7 +1818,7 @@ void Minecraft::runTick()
             mcLanServer->tick();
         }
         util::Profiler::endStartSection("animateTick");
-        if (!isGamePaused && theWorld != nullptr)
+        if (!isGamePaused && theWorld != nullptr && theWorld->isTickingEnabled())
         {
             theWorld->randomDisplayUpdates(util::MathHelper::floor_double(thePlayer->posX), util::MathHelper::floor_double(thePlayer->posY), util::MathHelper::floor_double(thePlayer->posZ));
         }
@@ -2171,8 +2221,179 @@ bool Minecraft::isWindowFocused() const
     return window->hasFocus();
 }
 
+namespace
+{
+const char* const kBrightnessVertexShader =
+    "#version 120\n"
+    "void main()\n"
+    "{\n"
+    "    gl_TexCoord[0] = gl_MultiTexCoord0;\n"
+    "    gl_Position = ftransform();\n"
+    "}\n";
+
+const char* const kBrightnessFragmentShader =
+    "#version 120\n"
+    "uniform sampler2D screenTex;\n"
+    "uniform float gammaExponent;\n"
+    "void main()\n"
+    "{\n"
+    "    vec4 texel = texture2D(screenTex, gl_TexCoord[0].xy);\n"
+    "    gl_FragColor = vec4(pow(clamp(texel.rgb, 0.0, 1.0), vec3(gammaExponent)), 1.0);\n"
+    "}\n";
+
+// Builds the gamma pass once. Returns false, after reporting the compiler log,
+// when the driver cannot provide GLSL; brightness is then left at the frame's
+// own values rather than replaced by a different (additive) transfer.
+bool buildBrightnessProgram(unsigned int& program, int& exponentLocation)
+{
+    const GLBuint shaders[2] = {glCreateShader(0x8B31), glCreateShader(0x8B30)}; // vertex, fragment
+    const char* const sources[2] = {kBrightnessVertexShader, kBrightnessFragmentShader};
+    char log[1024] = {0};
+
+    for (int i = 0; i < 2; i++)
+    {
+        glShaderSource(shaders[i], 1, &sources[i], nullptr);
+        glCompileShader(shaders[i]);
+        int compiled = 0;
+        glGetShaderiv(shaders[i], 0x8B81, &compiled); // GL_COMPILE_STATUS
+        if (compiled == 0)
+        {
+            glGetShaderInfoLog(shaders[i], sizeof(log), nullptr, log);
+            std::fprintf(stderr, "Minecraft: brightness %s shader failed: %s\n", i == 0 ? "vertex" : "fragment", log);
+            return false;
+        }
+    }
+
+    program = glCreateProgram();
+    glAttachShader(program, shaders[0]);
+    glAttachShader(program, shaders[1]);
+    glLinkProgram(program);
+    int linked = 0;
+    glGetProgramiv(program, 0x8B82, &linked); // GL_LINK_STATUS
+    if (linked == 0)
+    {
+        glGetProgramInfoLog(program, sizeof(log), nullptr, log);
+        std::fprintf(stderr, "Minecraft: brightness program failed: %s\n", log);
+        return false;
+    }
+    exponentLocation = glGetUniformLocation(program, "gammaExponent");
+    return exponentLocation >= 0;
+}
+} // namespace
+
+void Minecraft::applyScreenBrightness() const
+{
+    if (gameSettings == nullptr || displayWidth <= 0 || displayHeight <= 0)
+    {
+        return;
+    }
+    // Only correct pixels that were painted for this frame.
+    if (!frameRepainted)
+    {
+        return;
+    }
+    frameRepainted = false;
+    // Console "Gamma" is an integer 0-100% with a 50% midpoint.
+    const float exponent = 1.25f / (1.5f * gameSettings->brightness + 0.5f);
+    if (exponent > 0.9995f && exponent < 1.0005f)
+    {
+        return;
+    }
+
+    if (brightnessShaderState == 0)
+    {
+        brightnessShaderState =
+            (renderEngine != nullptr && buildBrightnessProgram(brightnessProgram, brightnessExponentLocation)) ? 1 : 2;
+    }
+    if (brightnessShaderState != 1 || renderEngine == nullptr)
+    {
+        return;
+    }
+
+    // The pass samples the frame it has just drawn, one texel per pixel, so the
+    // copy texture follows the window size.
+    if (brightnessTexture == 0 || brightnessTextureWidth != displayWidth || brightnessTextureHeight != displayHeight)
+    {
+        if (brightnessTexture != 0)
+        {
+            renderEngine->deleteTexture(static_cast<int>(brightnessTexture));
+        }
+        brightnessTexture =
+            static_cast<unsigned int>(renderEngine->allocateAndSetupTexture(ImageData::create(displayWidth, displayHeight)));
+        renderEngine->bindTexture(static_cast<int>(brightnessTexture));
+        renderEngine->setBoundTextureFilter(true);
+        brightnessTextureWidth = displayWidth;
+        brightnessTextureHeight = displayHeight;
+    }
+
+    glMatrixMode(5889); // GL_PROJECTION
+    glPushMatrix();
+    glLoadIdentity();
+    glOrtho(0.0, static_cast<double>(displayWidth), static_cast<double>(displayHeight), 0.0, 1000.0, 3000.0);
+    glMatrixMode(5890); // GL_TEXTURE
+    glPushMatrix();
+    glLoadIdentity();
+    glMatrixMode(5888); // GL_MODELVIEW
+    glPushMatrix();
+    glLoadIdentity();
+    glTranslatef(0.0f, 0.0f, -2000.0f);
+    glDisable(2929); // depth test
+    glDisable(2896); // lighting
+    glDisable(2884); // cull face
+    glDisable(3008); // alpha test
+    glDisable(2912); // fog
+    glDisable(3042); // blend: the pass replaces the frame rather than mixing
+    glEnable(3553);  // texture
+    // Only RGB is written. The HUD, text and screens composite with per-pixel
+    // alpha, and replacing the frame's alpha channel made every translucent
+    // layer read as black.
+    glColorMask(true, true, true, false);
+
+    glActiveTexture(33984); // GL_TEXTURE0
+    glBindTexture(3553, brightnessTexture);
+    renderEngine->resetBoundTexture();
+    glCopyTexSubImage2D(3553, 0, 0, 0, 0, 0, displayWidth, displayHeight);
+
+    glUseProgram(brightnessProgram);
+    glUniform1f(brightnessExponentLocation, exponent);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    glBegin(7); // GL_QUADS
+    // Texture v grows upwards from the copied frame's bottom row, so v = 1 is
+    // the top of the screen.
+    glTexCoord2f(0.0f, 1.0f);
+    glVertex2f(0.0f, 0.0f);
+    glTexCoord2f(1.0f, 1.0f);
+    glVertex2f(static_cast<GLBfloat>(displayWidth), 0.0f);
+    glTexCoord2f(1.0f, 0.0f);
+    glVertex2f(static_cast<GLBfloat>(displayWidth), static_cast<GLBfloat>(displayHeight));
+    glTexCoord2f(0.0f, 0.0f);
+    glVertex2f(0.0f, static_cast<GLBfloat>(displayHeight));
+    glEnd();
+    glUseProgram(0);
+
+    glBlendFunc(770, 771);
+    glColorMask(true, true, true, true);
+    glPopMatrix();
+    glMatrixMode(5890);
+    glPopMatrix();
+    glMatrixMode(5889);
+    glPopMatrix();
+    glMatrixMode(5888);
+
+    // The pass turns alpha test, blend, culling and depth off so it covers the
+    // whole window. A normal frame leaves them the other way round, and the
+    // next frame's world pass runs before anything re-enables alpha test, so
+    // without this cutout textures (leaves, glass, tall grass) would draw their
+    // transparent texels as black whenever the brightness is off 50%.
+    glEnable(2884);
+    glEnable(2929);
+    glEnable(3008);
+    glDisable(3042);
+}
+
 void Minecraft::swapBuffers() const
 {
+    applyScreenBrightness();
     window->swapBuffers();
 }
 
@@ -2552,7 +2773,9 @@ void Minecraft::render(float partialTicks)
     // around the frame; the F3 pie/piano browses these.
     util::Profiler::startSection("root");
 
-    RevisionEngine::RenderBlocks::fancyGrass = gameSettings->fancyGraphics;
+    // Fancy Grass is a sub-option of Fancy Graphics: when the global setting is
+    // off the side overlay is suppressed regardless of the fancyGrass toggle.
+    RevisionEngine::RenderBlocks::fancyGrass = gameSettings->fancyGraphics && gameSettings->fancyGrass;
 
     // from the player entity every frame, under Profiler "sound".
     util::Profiler::startSection("sound");
@@ -2565,11 +2788,16 @@ void Minecraft::render(float partialTicks)
     {
         playerController->setPartialTime(timer.renderPartialTicks);
     }
+    if (panoramaRequested)
+    {
+        panoramaRequested = false;
+        capturePanorama(partialTicks);
+    }
     if (!skipRenderWorld)
     {
         util::Profiler::startSection("render");
         util::Profiler::startSection("gameRenderer");
-        entityRenderer->updateCameraAndRender(partialTicks);
+        entityRenderer->renderFrame(partialTicks);
         util::Profiler::endSection();
         util::Profiler::endSection();
     }
@@ -2581,6 +2809,7 @@ void Minecraft::render(float partialTicks)
     {
         guiAchievement->updateAchievementWindow();
     }
+    applyScreenBrightness();
     screenshotListener();
 
     fpsCounter++;
@@ -2594,6 +2823,247 @@ void Minecraft::render(float partialTicks)
 
     window->swapBuffers();
     util::Profiler::endSection(); // root
+}
+
+void Minecraft::capturePanorama(float partialTicks)
+{
+    // Creates an clean strip panorama of our current world position.
+    // The strip is an equirectangular band: 360 x 63.22 degrees with
+    // the horizon at row 48 (the 90-degree art's rows 128..465).
+
+    if (!gameSettings->debugCamEnable || entityRenderer == nullptr || renderEngine == nullptr ||
+        theWorld == nullptr || thePlayer == nullptr || renderViewEntity == nullptr || window == nullptr)
+    {
+        return;
+    }
+
+    constexpr int kStripWidth = 820;
+    constexpr int kStripHeight = 144;
+    constexpr int kFaceCount = 4;
+    constexpr int kSupersample = 3;
+    constexpr double kPi = 3.14159265358979323846;
+    constexpr double kRadPerDeg = kPi / 180.0;
+    // 360 degrees over 820 px horizontally and the same scale vertically, so
+    // 144 rows cover 63.22 degrees.
+    constexpr double kPixelsPerDegree = kStripWidth / 360.0;
+    // Horizon row: 21.07 degrees of sky above, 42.14 degrees of ground below.
+    constexpr double kHorizonRow = 48.0;
+    // Height/width of a 90-degree-wide face. 110 degrees of vertical FOV is
+    // needed because at its left/right border a face only reaches -45.3
+    // degrees of elevation, just inside the band's -42.1 degree bottom edge.
+    constexpr double kFaceHeightPerWidth = 1.4297;
+
+    const int oldDisplayWidth = displayWidth;
+    const int oldDisplayHeight = displayHeight;
+    const int oldWindowWidth = window->getWidth();
+    const int oldWindowHeight = window->getHeight();
+    const bool wasFullscreen = window->isFullscreen();
+
+    // Resize the application (windowed) so one face can be rendered at 512 px
+    // wide, about twice the strip's angular resolution.
+    if (!wasFullscreen)
+    {
+        window->setSize(512, static_cast<int>(std::lround(512.0 * kFaceHeightPerWidth)));
+    }
+    int drawableWidth = 0;
+    int drawableHeight = 0;
+    window->getDrawableSize(drawableWidth, drawableHeight);
+
+    int faceWidth = drawableWidth < 512 ? drawableWidth : 512;
+    int faceHeight = static_cast<int>(std::lround(faceWidth * kFaceHeightPerWidth));
+    if (faceHeight > drawableHeight)
+    {
+        faceHeight = drawableHeight;
+        faceWidth = static_cast<int>(std::lround(faceHeight / kFaceHeightPerWidth));
+    }
+    if (faceWidth < 128 || faceHeight < 128)
+    {
+        if (!wasFullscreen)
+        {
+            window->setSize(oldWindowWidth, oldWindowHeight);
+        }
+        if (ingameGUI != nullptr)
+        {
+            ingameGUI->addChatMessage("Panorama failed: window too small");
+        }
+        return;
+    }
+
+    // gluPerspective takes a vertical FOV; with tan(vfov/2) = height/width the
+    // horizontal FOV comes out at exactly 90 degrees.
+    const double faceFov = 2.0 * std::atan(static_cast<double>(faceHeight) / faceWidth) * 180.0 / kPi;
+    const double tanHalfV = static_cast<double>(faceHeight) / faceWidth;
+
+    const int oldThirdPersonView = gameSettings->thirdPersonView;
+    const bool oldAnaglyph = gameSettings->anaglyph;
+    float oldYaw = 0.0f;
+    float oldPitch = 0.0f;
+    entityRenderer->getDebugCamAngles(oldYaw, oldPitch);
+
+    gameSettings->thirdPersonView = 0;
+    gameSettings->anaglyph = false;
+    entityRenderer->panoramaCapture = true;
+    entityRenderer->setPanoramaFovOverride(static_cast<float>(faceFov));
+    displayWidth = faceWidth;
+    displayHeight = faceHeight;
+    entityRenderer->renderWidth = faceWidth;
+    entityRenderer->renderHeight = faceHeight;
+
+    const std::size_t faceBytes = static_cast<std::size_t>(faceWidth) * faceHeight * 3;
+    std::vector<unsigned char> faces(faceBytes * kFaceCount);
+    std::vector<unsigned char> readBuffer(faceBytes);
+
+    glPixelStorei(0x0D05, 1); // GL_PACK_ALIGNMENT
+    for (int face = 0; face < kFaceCount; face++)
+    {
+        // Same position, same tick and the same partial time for every face:
+        // only yaw changes, so all four come from one instant.
+        entityRenderer->syncDebugCam(oldYaw + 90.0f * static_cast<float>(face), 0.0f);
+        entityRenderer->renderWorld(partialTicks, 0LL);
+        glReadPixels(0, 0, faceWidth, faceHeight, 0x1907, 0x1401, readBuffer.data());
+        // glReadPixels rows run bottom-up; flip once so the resampler can index
+        // each face like a top-down image.
+        unsigned char* facePixels = faces.data() + faceBytes * static_cast<std::size_t>(face);
+        for (int y = 0; y < faceHeight; y++)
+        {
+            std::memcpy(facePixels + static_cast<std::size_t>(y) * faceWidth * 3, readBuffer.data() + static_cast<std::size_t>(faceHeight - 1 - y) * faceWidth * 3, static_cast<std::size_t>(faceWidth) * 3);
+        }
+    }
+
+    // Restore camera, projection and application dimensions before the normal
+    // frame draws on top of this one.
+    entityRenderer->setPanoramaFovOverride(0.0f);
+    entityRenderer->panoramaCapture = false;
+    entityRenderer->syncDebugCam(oldYaw, oldPitch);
+    gameSettings->thirdPersonView = oldThirdPersonView;
+    gameSettings->anaglyph = oldAnaglyph;
+    displayWidth = oldDisplayWidth;
+    displayHeight = oldDisplayHeight;
+    entityRenderer->renderWidth = oldDisplayWidth;
+    entityRenderer->renderHeight = oldDisplayHeight;
+    if (!wasFullscreen)
+    {
+        window->setSize(oldWindowWidth, oldWindowHeight);
+    }
+    glViewport(0, 0, oldDisplayWidth, oldDisplayHeight);
+
+    // Resample onto the equirectangular band. Each sample is a direction:
+    // azimuth is linear in x and elevation linear in y, so the four cube faces
+    // collapse into one constant angular scale with no edge magnification. The
+    // nearest face centre is within +-45 degrees, so exactly one face supplies
+    // the sample. A 3x3 box filter per output pixel handles the joins.
+    struct ColumnSample
+    {
+        int face;
+        int x0;
+        int x1;
+        double fx;
+        double invCosDelta;
+    };
+    std::vector<ColumnSample> columns(static_cast<std::size_t>(kStripWidth) * kSupersample);
+    for (int x = 0; x < kStripWidth; x++)
+    {
+        for (int s = 0; s < kSupersample; s++)
+        {
+            const double relative = (static_cast<double>(x) + (s + 0.5) / kSupersample) * (360.0 / kStripWidth);
+            const int faceIndex = static_cast<int>(std::llround(relative / 90.0));
+            const double delta = relative - 90.0 * faceIndex;
+            const double tanDelta = std::tan(delta * kRadPerDeg);
+            double px = faceWidth * 0.5 * (1.0 + tanDelta);
+            if (px < 0.0)
+            {
+                px = 0.0;
+            }
+            if (px > faceWidth - 1.0)
+            {
+                px = faceWidth - 1.0;
+            }
+            const int x0 = static_cast<int>(px);
+            ColumnSample& column = columns[static_cast<std::size_t>(x) * kSupersample + s];
+            column.face = ((faceIndex % kFaceCount) + kFaceCount) % kFaceCount;
+            column.x0 = x0;
+            column.x1 = x0 + 1 < faceWidth ? x0 + 1 : faceWidth - 1;
+            column.fx = px - x0;
+            column.invCosDelta = 1.0 / std::cos(delta * kRadPerDeg);
+        }
+    }
+
+    std::vector<double> rowTan(static_cast<std::size_t>(kStripHeight) * kSupersample);
+    for (int y = 0; y < kStripHeight; y++)
+    {
+        for (int s = 0; s < kSupersample; s++)
+        {
+            const double elevation = (kHorizonRow - (static_cast<double>(y) + (s + 0.5) / kSupersample)) / kPixelsPerDegree;
+            rowTan[static_cast<std::size_t>(y) * kSupersample + s] = std::tan(elevation * kRadPerDeg);
+        }
+    }
+
+    std::vector<unsigned char> strip(static_cast<std::size_t>(kStripWidth) * kStripHeight * 3);
+    constexpr int kSampleCount = kSupersample * kSupersample;
+    for (int y = 0; y < kStripHeight; y++)
+    {
+        for (int x = 0; x < kStripWidth; x++)
+        {
+            int r = 0;
+            int g = 0;
+            int b = 0;
+            for (int sy = 0; sy < kSupersample; sy++)
+            {
+                const double tanPhi = rowTan[static_cast<std::size_t>(y) * kSupersample + sy];
+                for (int sx = 0; sx < kSupersample; sx++)
+                {
+                    const ColumnSample& column = columns[static_cast<std::size_t>(x) * kSupersample + sx];
+                    const unsigned char* facePixels = faces.data() + faceBytes * static_cast<std::size_t>(column.face);
+                    // Perspective projection inside the face: y_ndc = tan(phi) / cos(delta).
+                    const double ndcY = tanPhi * column.invCosDelta;
+                    double py = faceHeight * 0.5 * (1.0 - ndcY / tanHalfV);
+                    if (py < 0.0)
+                    {
+                        py = 0.0;
+                    }
+                    if (py > faceHeight - 1.0)
+                    {
+                        py = faceHeight - 1.0;
+                    }
+                    const int y0 = static_cast<int>(py);
+                    const int y1 = y0 + 1 < faceHeight ? y0 + 1 : faceHeight - 1;
+                    const double fy = py - y0;
+                    const unsigned char* row0 = facePixels + static_cast<std::size_t>(y0) * faceWidth * 3;
+                    const unsigned char* row1 = facePixels + static_cast<std::size_t>(y1) * faceWidth * 3;
+                    for (int c = 0; c < 3; c++)
+                    {
+                        const double top = row0[static_cast<std::size_t>(column.x0) * 3 + c] * (1.0 - column.fx) +
+                                           row0[static_cast<std::size_t>(column.x1) * 3 + c] * column.fx;
+                        const double bottom = row1[static_cast<std::size_t>(column.x0) * 3 + c] * (1.0 - column.fx) +
+                                              row1[static_cast<std::size_t>(column.x1) * 3 + c] * column.fx;
+                        const int value = static_cast<int>(top + (bottom - top) * fy + 0.5);
+                        if (c == 0)
+                        {
+                            r += value;
+                        }
+                        else if (c == 1)
+                        {
+                            g += value;
+                        }
+                        else
+                        {
+                            b += value;
+                        }
+                    }
+                }
+            }
+            unsigned char* out = strip.data() + (static_cast<std::size_t>(y) * kStripWidth + x) * 3;
+            out[0] = static_cast<unsigned char>(r / kSampleCount);
+            out[1] = static_cast<unsigned char>(g / kSampleCount);
+            out[2] = static_cast<unsigned char>(b / kSampleCount);
+        }
+    }
+
+    const std::string result = RevisionEngine::ScreenShotHelper::savePanorama(dataDir, strip.data(), kStripWidth, kStripHeight);
+    if (ingameGUI != nullptr)
+    {
+        ingameGUI->addChatMessage(result + " (360x63 deg equirect)");
+    }
 }
 
 void Minecraft::screenshotListener()

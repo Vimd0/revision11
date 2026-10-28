@@ -37,16 +37,19 @@ public:
     const std::vector<int>& getTextureContents(const std::string& s);
 
     int getTexture(const std::string& s);
+    std::shared_ptr<ImageData> loadTextureImage(const std::string& s);
     int allocateAndSetupTexture(const std::shared_ptr<ImageData>& bufferedimage);
     void setupTexture(const std::shared_ptr<ImageData>& bufferedimage, int i);
     void createTextureFromBytes(int ai[], int i, int j, int k);
     void deleteTexture(int i);
+    void deleteTexture(const std::string& s);
 
     void registerTextureFX(TextureFX* texturefx);
     void updateDynamicTextures();
     void refreshTextures();
     void bindTexture(int i);
     void resetBoundTexture();
+    void setBoundTextureFilter(bool nearest);
 
 private:
     RenderEngine(const RenderEngine&) = delete;

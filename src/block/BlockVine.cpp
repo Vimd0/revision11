@@ -12,6 +12,7 @@
 #include "stats/StatList.h"
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
+#include "util/BiomePalette.h"
 #include "util/ColorizerFoliage.h"
 #include "util/Random.h"
 
@@ -185,6 +186,10 @@ int BlockVine::getRenderColor(int i)
 
 int BlockVine::colorMultiplier(IBlockAccess* iblockaccess, int i, int j, int k)
 {
+    if (RevisionEngine::util::BiomePalette::usePocketPalette())
+    {
+        return RevisionEngine::util::BiomePalette::FOLIAGE;
+    }
     return iblockaccess->getWorldChunkManager()->getBiomeGenAt(i, k)->getFoliageColorAtCoords(iblockaccess, i, j, k);
 }
 

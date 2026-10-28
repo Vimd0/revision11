@@ -41,6 +41,7 @@ protected:
     virtual float func_40077_c();
     virtual float func_40074_d();
     virtual float func_40075_e();
+    virtual bool collidesWithBorderContinuation() const { return true; } // Whether the projectile collides with the fake continuation blocks
     virtual void onThrowableCollision(RevisionEngine::util::MovingObjectPosition* movingobjectposition) = 0;
     void launch();
 

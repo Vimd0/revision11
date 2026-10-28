@@ -33,6 +33,7 @@ public:
     int worldType;
 
     WorldProvider();
+    virtual ~WorldProvider();
 
     void registerWorld(World* world);
     virtual void generateLightBrightnessTable();
@@ -41,7 +42,7 @@ public:
     virtual bool canCoordinateBeSpawn(int i, int j);
     virtual float calculateCelestialAngle(std::int64_t l, float f);
     virtual int func_40470_b(std::int64_t l, float f);
-    virtual float* calcSunriseSunsetColors(float f, float f1);
+    virtual float* calcSunriseSunsetColors(float f, float f1, bool consolePalette = true);
     virtual RevisionEngine::util::Vec3D getFogColor(float f, float f1);
     virtual bool canRespawnHere();
     static WorldProvider* getProviderForDimension(int i);

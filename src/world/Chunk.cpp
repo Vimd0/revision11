@@ -144,6 +144,12 @@ void Chunk::propagateSkylightOcclusion(int i, int j)
 
 void Chunk::updateSkylight_do()
 {
+    // Console: an empty chunk's heightmap is all zero, so its column heights 
+    // must never be used to decide where to relight - that would light fake areas against real terrain.
+    if (isEmpty())
+    {
+        return;
+    }
     if (worldObj->doChunksNearChunkExist(xPosition * 16 + 8, worldObj->worldHeight / 2, zPosition * 16 + 8, 16))
     {
         for (int i = 0; i < 16; i++)
@@ -158,27 +164,61 @@ void Chunk::updateSkylight_do()
                 int k = getHeightValue(i, j);
                 int l = xPosition * 16 + i;
                 int i1 = zPosition * 16 + j;
-                int j1 = worldObj->getHeightValue(l - 1, i1);
-                int k1 = worldObj->getHeightValue(l + 1, i1);
-                int l1 = worldObj->getHeightValue(l, i1 - 1);
-                int i2 = worldObj->getHeightValue(l, i1 + 1);
-                if (k1 < j1)
+                // Console: columns beyond the edge of a finite world have no terrain,
+                // so they report a height of 0. Using them here would fake a area
+                // from y=0 up to the terrain height and relight the whole column 
+                // once per block change, which stalls the game whenever a block is
+                // placed near the border. Only in-world neighbours take part.
+                int j1 = k;
+                if (worldObj->isWithinWorldBounds(l - 1, i1))
                 {
-                    j1 = k1;
+                    int k1 = worldObj->getHeightValue(l - 1, i1);
+                    if (k1 < j1)
+                    {
+                        j1 = k1;
+                    }
                 }
-                if (l1 < j1)
+                if (worldObj->isWithinWorldBounds(l + 1, i1))
                 {
-                    j1 = l1;
+                    int k1 = worldObj->getHeightValue(l + 1, i1);
+                    if (k1 < j1)
+                    {
+                        j1 = k1;
+                    }
                 }
-                if (i2 < j1)
+                if (worldObj->isWithinWorldBounds(l, i1 - 1))
                 {
-                    j1 = i2;
+                    int k1 = worldObj->getHeightValue(l, i1 - 1);
+                    if (k1 < j1)
+                    {
+                        j1 = k1;
+                    }
+                }
+                if (worldObj->isWithinWorldBounds(l, i1 + 1))
+                {
+                    int k1 = worldObj->getHeightValue(l, i1 + 1);
+                    if (k1 < j1)
+                    {
+                        j1 = k1;
+                    }
                 }
                 checkSkylightNeighborHeight(l, i1, j1);
-                checkSkylightNeighborHeight(l - 1, i1, k);
-                checkSkylightNeighborHeight(l + 1, i1, k);
-                checkSkylightNeighborHeight(l, i1 - 1, k);
-                checkSkylightNeighborHeight(l, i1 + 1, k);
+                if (worldObj->isWithinWorldBounds(l - 1, i1))
+                {
+                    checkSkylightNeighborHeight(l - 1, i1, k);
+                }
+                if (worldObj->isWithinWorldBounds(l + 1, i1))
+                {
+                    checkSkylightNeighborHeight(l + 1, i1, k);
+                }
+                if (worldObj->isWithinWorldBounds(l, i1 - 1))
+                {
+                    checkSkylightNeighborHeight(l, i1 - 1, k);
+                }
+                if (worldObj->isWithinWorldBounds(l, i1 + 1))
+                {
+                    checkSkylightNeighborHeight(l, i1 + 1, k);
+                }
                 field_40741_v = false;
             }
         }
@@ -200,7 +240,10 @@ void Chunk::checkSkylightNeighborHeight(int i, int j, int k)
 
 void Chunk::updateSkylightNeighborHeight(int i, int j, int k, int l)
 {
-    if (l > k && worldObj->doChunksNearChunkExist(i, worldObj->worldHeight / 2, j, 16))
+    // Columns outside a finite world carry no terrain;
+    // relighting them would walk the whole y range for nothing.
+    if (l > k && worldObj->isWithinWorldBounds(i, j) &&
+        worldObj->doChunksNearChunkExist(i, worldObj->worldHeight / 2, j, 16))
     {
         for (int i1 = k; i1 < l; i1++)
         {

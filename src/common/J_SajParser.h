@@ -30,7 +30,7 @@ private:
     std::string possibleExponent(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader);
     std::string possibleSign(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader);
     std::string stringToken(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader);
-    char escapedStringChar(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader);
+    int escapedStringChar(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader);
     int hexadecimalNumber(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader);
     int readNextNonWhitespaceChar(J_PositionTrackingPushbackReader& j_positiontrackingpushbackreader);
 

@@ -27,6 +27,7 @@ public:
 
 private:
     int averageGroundLevel;
+    bool rolledForVillager;
 };
 
 } // namespace RevisionEngine

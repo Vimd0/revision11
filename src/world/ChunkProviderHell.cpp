@@ -6,6 +6,7 @@
 #include "block/BlockSand.h"
 #include "world/Chunk.h"
 #include "world/ChunkCoordIntPair.h"
+#include "world/EmptyChunk.h"
 #include "entity/EnumCreatureType.h"
 #include "world/MapGenBase.h"
 #include "world/MapGenCavesHell.h"
@@ -14,6 +15,7 @@
 #include "world/SpawnListEntry.h"
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
+#include "world/WorldInfo.h"
 #include "world/WorldGenFire.h"
 #include "world/WorldGenFlowers.h"
 #include "world/WorldGenGlowStone1.h"
@@ -29,8 +31,18 @@
 namespace RevisionEngine
 {
 
-ChunkProviderHell::ChunkProviderHell(World* world, std::int64_t l) : hellRNG(new RevisionEngine::util::Random(l)), field_4169_i(nullptr), field_4168_j(nullptr), field_4167_k(nullptr), field_4166_l(nullptr), field_4165_m(nullptr), worldObj(world), field_4163_o(nullptr), field_4162_p(new double[256]), gravelNoise(new double[256]), field_4160_r(new double[256]), netherCaveGenerator(new MapGenCavesHell()), field_4175_c(nullptr), field_4174_d(nullptr), field_4173_e(nullptr), field_4172_f(nullptr), field_4171_g(nullptr)
+ChunkProviderHell::ChunkProviderHell(World* world, std::int64_t l) : m_XZSize(0), flatNether(false), hellRNG(new RevisionEngine::util::Random(l)), field_4169_i(nullptr), field_4168_j(nullptr), field_4167_k(nullptr), field_4166_l(nullptr), field_4165_m(nullptr), worldObj(world), field_4163_o(nullptr), field_4162_p(new double[256]), gravelNoise(new double[256]), field_4160_r(new double[256]), netherCaveGenerator(new MapGenCavesHell()), field_4175_c(nullptr), field_4174_d(nullptr), field_4173_e(nullptr), field_4172_f(nullptr), field_4171_g(nullptr)
 {
+    flatNether = world->getWorldInfo()->func_46133_t() == EnumWorldType::FLAT;
+    if (world->getWorldInfo()->getWorldSize() == EnumWorldSize::CONSOLE)
+    {
+        // Console Nether: 864 / 3 = 288 blocks (18 chunks) with bedrock walls.
+        m_XZSize = CONSOLE_HELL_CHUNKS;
+    }
+    else if (world->getWorldInfo()->getWorldSize() == EnumWorldSize::POCKET)
+    {
+        m_XZSize = POCKET_WORLD_CHUNKS;
+    }
     genNetherBridge = new MapGenNetherBridge();
     field_4169_i = new NoiseGeneratorOctaves(*hellRNG, 16);
     field_4168_j = new NoiseGeneratorOctaves(*hellRNG, 16);
@@ -39,6 +51,49 @@ ChunkProviderHell::ChunkProviderHell(World* world, std::int64_t l) : hellRNG(new
     field_4165_m = new NoiseGeneratorOctaves(*hellRNG, 4);
     field_4177_a = new NoiseGeneratorOctaves(*hellRNG, 10);
     field_4176_b = new NoiseGeneratorOctaves(*hellRNG, 16);
+}
+
+bool ChunkProviderHell::isBedrockWall(int chunkX, int chunkZ, int localX, int localZ)
+{
+    // The thickness of the wall is redrawn from the surface RNG for every Y level,
+    // so the face is ragged vertically as well as along its length and
+    // every side of the map gets its own pattern. The X walls thicken along
+    // local X, and the Z walls along local Z, so all four sides face inward.
+    if (m_XZSize <= 0)
+    {
+        return false;
+    }
+    const int half = m_XZSize / 2;
+    bool blockSet = false;
+    if (chunkX <= -half)
+    {
+        if (localX - hellRNG->nextInt(4) <= 0 || chunkX < -half)
+        {
+            blockSet = true;
+        }
+    }
+    if (chunkZ <= -half)
+    {
+        if (localZ - hellRNG->nextInt(4) <= 0 || chunkZ < -half)
+        {
+            blockSet = true;
+        }
+    }
+    if (chunkX >= half - 1)
+    {
+        if (localX + hellRNG->nextInt(4) >= 15 || chunkX > half)
+        {
+            blockSet = true;
+        }
+    }
+    if (chunkZ >= half - 1)
+    {
+        if (localZ + hellRNG->nextInt(4) >= 15 || chunkZ > half)
+        {
+            blockSet = true;
+        }
+    }
+    return blockSet;
 }
 
 void ChunkProviderHell::generateNetherTerrain(int i, int j, std::uint8_t* abyte0)
@@ -126,12 +181,19 @@ void ChunkProviderHell::func_4058_b(int i, int j, std::uint8_t* abyte0)
             for (int l1 = worldObj->worldMaxY; l1 >= 0; l1--)
             {
                 int i2 = (i1 * 16 + l) * worldObj->worldHeight + l1;
-                if (l1 >= worldObj->worldMaxY - hellRNG->nextInt(5))
+
+                // Console builds a jagged bedrock wall around the finite Nether
+                // The surface pass runs with i1 as local X and l as local Z.
+                if (worldObj->getWorldInfo()->getWorldSize() == EnumWorldSize::CONSOLE &&
+                    isBedrockWall(i, j, i1, l))
                 {
                     abyte0[i2] = static_cast<std::uint8_t>(Block::bedrock->blockID);
                     continue;
                 }
-                if (l1 <= 0 + hellRNG->nextInt(5))
+
+                // Console uses one short-circuiting test:
+                // the floor draw is only made when the ceiling test failed.
+                if (l1 >= worldObj->worldMaxY - hellRNG->nextInt(5) || l1 <= 0 + hellRNG->nextInt(5))
                 {
                     abyte0[i2] = static_cast<std::uint8_t>(Block::bedrock->blockID);
                     continue;
@@ -319,13 +381,110 @@ Chunk* ChunkProviderHell::loadChunk(int i, int j)
 
 Chunk* ChunkProviderHell::provideChunk(int i, int j)
 {
+    if (m_XZSize > 0)
+    {
+        const EnumWorldSize size = worldObj->getWorldInfo()->getWorldSize();
+        const int minChunk = enumWorldSizeMinChunk(size, m_XZSize);
+        const int maxChunk = enumWorldSizeMaxChunk(size, m_XZSize);
+        if (i < minChunk || i >= maxChunk || j < minChunk || j >= maxChunk)
+        {
+            // Outside the finite Nether the console edition hands out empty
+            // chunks; there is no endless hell terrain behind the walls.
+            return new EmptyChunk(worldObj, i, j);
+        }
+    }
     hellRNG->setSeed(static_cast<std::int64_t>(i) * 341873128712LL + static_cast<std::int64_t>(j) * 132897987541LL);
     std::uint8_t* abyte0 = new std::uint8_t[16 * worldObj->worldHeight * 16]();
-    generateNetherTerrain(i, j, abyte0);
-    func_4058_b(i, j, abyte0);
-    netherCaveGenerator->generate(this, worldObj, i, j, abyte0);
-    genNetherBridge->generate(this, worldObj, i, j, abyte0);
+    if (flatNether)
+    {
+        // Generate the Nether shell, then place the Nether fortress so the
+        // flat dimension still has its landmark structure.
+        generateFlatNether(i, j, abyte0);
+        genNetherBridge->generate(this, worldObj, i, j, abyte0);
+    }
+    else
+    {
+        generateNetherTerrain(i, j, abyte0);
+        func_4058_b(i, j, abyte0);
+        netherCaveGenerator->generate(this, worldObj, i, j, abyte0);
+        genNetherBridge->generate(this, worldObj, i, j, abyte0);
+    }
     return new Chunk(worldObj, abyte0, i, j);
+}
+
+void ChunkProviderHell::generateFlatNether(int i, int j, std::uint8_t* abyte0)
+{
+    const int height = worldObj->worldHeight;
+    const int ceiling = height - 7;
+    const bool console = worldObj->getWorldInfo()->getWorldSize() == EnumWorldSize::CONSOLE;
+    for (int x = 0; x < 16; x++)
+    {
+        for (int z = 0; z < 16; z++)
+        {
+            // Netherrack shell, the space between it stays open.
+            for (int y = 0; y < height; y++)
+            {
+                if (y <= 6 || y >= ceiling)
+                {
+                    abyte0[(z * 16 + x) * height + y] = static_cast<std::uint8_t>(Block::netherrack->blockID);
+                }
+            }
+
+            // The wall test runs per block in the y loop (with its own RNG draws),
+            // exactly like the console, which is what gives the wall its jagged edge.
+            for (int y = height - 1; y >= 0; y--)
+            {
+                const int offs = (z * 16 + x) * height + y;
+                if (console && isBedrockWall(i, j, z, x))
+                {
+                    abyte0[offs] = static_cast<std::uint8_t>(Block::bedrock->blockID);
+                    continue;
+                }
+
+                // Use an else-if here (top first).
+                if (y >= height - 1 - hellRNG->nextInt(5))
+                {
+                    abyte0[offs] = static_cast<std::uint8_t>(Block::bedrock->blockID);
+                }
+                else if (y <= 0 + hellRNG->nextInt(5))
+                {
+                    abyte0[offs] = static_cast<std::uint8_t>(Block::bedrock->blockID);
+                }
+            }
+        }
+    }
+}
+
+void ChunkProviderHell::decorateFlatNether(int i, int j)
+{
+    // Fire and glowstone only, no caves or fortresses.
+    BlockSand::fallInstantly = true;
+    hellRNG->setSeed(worldObj->getWorldSeed());
+    const std::int64_t xScale = (hellRNG->nextLong() / 2L) * 2L + 1L;
+    const std::int64_t zScale = (hellRNG->nextLong() / 2L) * 2L + 1L;
+    hellRNG->setSeed((static_cast<std::int64_t>(i) * xScale + static_cast<std::int64_t>(j) * zScale) ^ worldObj->getWorldSeed());
+    const int xo = i * 16;
+    const int zo = j * 16;
+
+    int count = hellRNG->nextInt(hellRNG->nextInt(10) + 1) + 1;
+    for (int n = 0; n < count; n++)
+    {
+        const int x = xo + hellRNG->nextInt(16) + 8;
+        const int y = hellRNG->nextInt(worldObj->worldHeight - 8) + 4;
+        const int z = zo + hellRNG->nextInt(16) + 8;
+        (void)(new WorldGenFire())->generate(worldObj, *hellRNG, x, y, z);
+    }
+
+    count = hellRNG->nextInt(hellRNG->nextInt(10) + 1);
+    for (int n = 0; n < count; n++)
+    {
+        const int x = xo + hellRNG->nextInt(16) + 8;
+        const int y = hellRNG->nextInt(worldObj->worldHeight - 8) + 4;
+        const int z = zo + hellRNG->nextInt(16) + 8;
+        (void)(new WorldGenGlowStone1())->generate(worldObj, *hellRNG, x, y, z);
+    }
+
+    BlockSand::fallInstantly = false;
 }
 
 bool ChunkProviderHell::chunkExists(int i, int j)
@@ -338,6 +497,24 @@ bool ChunkProviderHell::chunkExists(int i, int j)
 void ChunkProviderHell::populate(IChunkProvider* ichunkprovider, int i, int j)
 {
     (void)ichunkprovider;
+    if (m_XZSize > 0)
+    {
+        const EnumWorldSize size = worldObj->getWorldInfo()->getWorldSize();
+        const int minChunk = enumWorldSizeMinChunk(size, m_XZSize);
+        const int maxChunk = enumWorldSizeMaxChunk(size, m_XZSize);
+        if (i < minChunk || i >= maxChunk || j < minChunk || j >= maxChunk)
+        {
+            return;
+        }
+    }
+    if (flatNether)
+    {
+        BlockSand::fallInstantly = true;
+        decorateFlatNether(i, j);
+        genNetherBridge->generateStructuresInChunk(worldObj, *hellRNG, i, j);
+        BlockSand::fallInstantly = false;
+        return;
+    }
     BlockSand::fallInstantly = true;
     int k = i * 16;
     int l = j * 16;

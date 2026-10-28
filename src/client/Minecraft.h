@@ -1,5 +1,6 @@
 #pragma once
 
+#include "renderer/PixelCalc.h"
 #include "util/Timer.h"
 
 #include <array>
@@ -87,6 +88,9 @@ public:
     float getRenderPartialTicks() const { return timer.renderPartialTicks; }
 
     void swapBuffers() const;
+   
+    void applyScreenBrightness() const;
+    void markFrameRepainted() const { frameRepainted = true; }
     bool isWindowFocused() const;
     void getMousePosition(int& x, int& y) const;
     bool isMouseButtonDown(int button) const;
@@ -179,6 +183,9 @@ public:
     bool skipRenderWorld;
     bool isGamePaused;
 
+    RevisionEngine::PixelCalc pixelCalc;
+    RevisionEngine::PixelCalc pixelCalcUi;
+
     RevisionEngine::GuiScreen* currentScreen;
     RevisionEngine::GuiParticle* guiParticles;
     RevisionEngine::LoadingScreenRenderer* loadingScreen;
@@ -190,12 +197,15 @@ public:
     void installResource(const std::string& name, const std::filesystem::path& file);
     void onSoundOptionsChanged();
     void onRenderOptionsChanged();
+    void updatePixelCalc();
     void refreshTextures();
     void displayInGameMenu();
     void displayGuiScreen(RevisionEngine::GuiScreen* screen);
     void setIngameFocus();
 
 private:
+    void releasePendingWorlds();
+
     void loadScreen();
     void scaledTessellator(int i, int j, int k, int l, int i1, int j1);
     void checkGLError(const char* label);
@@ -209,12 +219,14 @@ private:
     void handleKeyboardInput(int lwjglKeyCode, const std::string& typedText);
     void forceReload();
     void screenshotListener();
+    void capturePanorama(float partialTicks);
     void updateDebugProfilerName(int i);
     void displayDebugInfo(std::int64_t l);
     void updateApplicationIcon();
 
     util::Timer timer{20.0f};
     bool isTakingScreenshot;
+    bool panoramaRequested;
     int ticksRan;
     int leftClickCounter;
     int rightClickDelayTimer;
@@ -245,6 +257,14 @@ private:
     std::array<std::int64_t, 256> keyRepeatLastEmitMs{};
     std::array<std::string, 256> keyRepeatChar{};
 
+    mutable bool frameRepainted = false;
+    mutable unsigned int brightnessTexture = 0;
+    mutable unsigned int brightnessProgram = 0;
+    mutable int brightnessExponentLocation = -1;
+    mutable int brightnessTextureWidth = 0;
+    mutable int brightnessTextureHeight = 0;
+    mutable int brightnessShaderState = 0;
+
     bool running_;
     int width;
     int height;
@@ -254,6 +274,8 @@ private:
     RevisionEngine::ISaveFormat* saveLoader;
     RevisionEngine::ISaveHandler* saveHandler;
     std::unique_ptr<RevisionEngine::LanServerManager> mcLanServer;
+
+    std::vector<RevisionEngine::World*> pendingWorldDelete;
 
     bool pendingDisconnect = false;
     std::string pendingScreenTitleKey;

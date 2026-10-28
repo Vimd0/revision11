@@ -1,5 +1,6 @@
 #pragma once
 
+#include "world/EnumWorldSize.h"
 #include "world/EnumWorldType.h"
 
 #include <cstdint>
@@ -10,7 +11,7 @@ namespace RevisionEngine
 class WorldSettings
 {
 public:
-    WorldSettings(std::int64_t l, int i, bool flag, bool flag1, EnumWorldType enumworldtype) : seed(l), gameType(i), mapFeaturesEnabled(flag), hardcoreEnabled(flag1), field_46108_e(enumworldtype)
+    WorldSettings(std::int64_t l, int i, bool flag, bool flag1, EnumWorldType enumworldtype, EnumWorldSize enumworldsize = EnumWorldSize::INFINITE) : seed(l), gameType(i), mapFeaturesEnabled(flag), hardcoreEnabled(flag1), field_46108_e(enumworldtype), field_46109_f(enumworldsize)
     {
     }
 
@@ -39,6 +40,11 @@ public:
         return field_46108_e;
     }
 
+    EnumWorldSize getWorldSize() const
+    {
+        return field_46109_f;
+    }
+
     void enableBonusChest()
     {
         bonusChestEnabled = true;
@@ -65,6 +71,7 @@ private:
     const bool mapFeaturesEnabled;
     const bool hardcoreEnabled;
     const EnumWorldType field_46108_e;
+    const EnumWorldSize field_46109_f;
     bool bonusChestEnabled = false;
     bool commandsAllowed = false;
 };

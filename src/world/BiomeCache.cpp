@@ -5,6 +5,7 @@
 #include "world/WorldChunkManager.h"
 
 #include <chrono>
+#include <unordered_set>
 
 namespace RevisionEngine
 {
@@ -19,6 +20,19 @@ std::int64_t currentTimeMillis()
 
 BiomeCache::BiomeCache(WorldChunkManager* worldchunkmanager) : chunkmanager(worldchunkmanager), lastCleanupTime(0L)
 {
+}
+
+BiomeCache::~BiomeCache()
+{
+    std::unordered_set<BiomeCacheBlock*> seen;
+    for (BiomeCacheBlock* block : cache)
+    {
+        if (block != nullptr && seen.insert(block).second)
+        {
+            delete block;
+        }
+    }
+    cache.clear();
 }
 
 BiomeCacheBlock* BiomeCache::getBiomeCacheBlock(int i, int j)

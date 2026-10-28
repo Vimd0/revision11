@@ -24,7 +24,9 @@ void RenderArrow::doRender(Entity* entity, double d, double d1, double d2, float
     glRotatef((entityarrow->prevRotationYaw + (entityarrow->rotationYaw - entityarrow->prevRotationYaw) * f1) - 90.0f, 0.0f, 1.0f, 0.0f);
     glRotatef(entityarrow->prevRotationPitch + (entityarrow->rotationPitch - entityarrow->prevRotationPitch) * f1, 0.0f, 0.0f, 1.0f);
     Tessellator& tessellator = Tessellator::instance;
-    int i = 0;
+    // Arrows shot by another player (or otherwise not owned by the local player)
+    // use the second texture variant. Java draws variant 0; the alternate ten-pixel strip was unused.
+    int i = entityarrow->doesArrowBelongToPlayer ? 0 : 1;
     float f2 = 0.0f;
     float f3 = 0.5f;
     float f4 = static_cast<float>(0 + i * 10) / 32.0f;

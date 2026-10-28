@@ -13,7 +13,7 @@
 namespace RevisionEngine
 {
 
-StructureVillageStart::StructureVillageStart(World* world, RevisionEngine::util::Random& random, int i, int j, int k) : StructureStart(), hasMoreThanTwoComponents(false)
+StructureVillageStart::StructureVillageStart(World* world, RevisionEngine::util::Random& random, int i, int j, int k, int worldSizeBlocks) : StructureStart(), hasMoreThanTwoComponents(false)
 {
     int l = k;
     std::vector<StructureVillagePieceWeight*>* arraylist = StructureVillagePieces::getStructureVillageWeightedPieceList(random, l);
@@ -41,6 +41,21 @@ StructureVillageStart::StructureVillageStart(World* world, RevisionEngine::util:
     }
 
     updateBoundingBox();
+
+    // A village may not spill over the edge of a finite world.
+    // Console drops starts whose bounding box leaves the map.
+    // Pocket should start at block 0, console maps are centred on the origin.
+    if (worldSizeBlocks > 0)
+    {
+        const int minBlock = world->getWorldMinBlock();
+        const int maxBlock = world->getWorldMaxBlock() - 1;
+        if (boundingBox.minX < minBlock || boundingBox.maxX > maxBlock || boundingBox.minZ < minBlock || boundingBox.maxZ > maxBlock)
+        {
+            hasMoreThanTwoComponents = false;
+            return;
+        }
+    }
+
     int k1 = 0;
     for (auto* structurecomponent2 : components)
     {

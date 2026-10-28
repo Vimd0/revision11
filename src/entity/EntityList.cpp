@@ -96,7 +96,7 @@ static struct EntityListRegistrar
         EntityList::func_46152_a("Silverfish", 60, 7237230, 3158064, [](World* w) -> Entity* {return new EntitySilverfish(w);});
         EntityList::func_46152_a("Blaze", 61, 16167425, 16775294, [](World* w) -> Entity* {return new EntityBlaze(w);});
         EntityList::func_46152_a("LavaSlime", 62, 3407872, 16579584, [](World* w) -> Entity* {return new EntityMagmaCube(w);});
-        EntityList::addMapping("EnderDragon", 63, /*1842204, 14711290,*/ [](World* w) -> Entity* {return new EntityDragon(w);});  // Spawn egg colors from 22w44a
+        EntityList::func_46152_a("EnderDragon", 63, 1842204, 14711290, [](World* w) -> Entity* {return new EntityDragon(w);});  // Spawn egg colors from 22w44a
         // Friendlies
         EntityList::func_46152_a("Pig", 90, 15771042, 14377823, [](World* w) -> Entity* {return new EntityPig(w);});
         EntityList::func_46152_a("Sheep", 91, 15198183, 16758197, [](World* w) -> Entity* {return new EntitySheep(w);});

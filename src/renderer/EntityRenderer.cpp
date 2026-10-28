@@ -100,6 +100,13 @@ EntityRenderer::EntityRenderer(client::Minecraft* minecraft)
     prevDebugCamPitch = 0.0f;
     debugCamFOV = 0.0f;
     prevDebugCamFOV = 0.0f;
+    panoramaCapture = false;
+    panoramaFovOverride = 0.0f;
+    smoothCamYaw = 0.0f;
+    smoothCamPitch = 0.0f;
+    smoothCamFilterX = 0.0f;
+    smoothCamFilterY = 0.0f;
+    smoothCamPartialTicks = 0.0f;
     camRoll = 0.0f;
     prevCamRoll = 0.0f;
     cloudFog = false;
@@ -134,6 +141,11 @@ EntityRenderer::EntityRenderer(client::Minecraft* minecraft)
     fogColorGreen = 0.0f;
     fogColorBlue = 0.0f;
     rainCoordsInitialized = false;
+    renderWidth = 0;
+    renderHeight = 0;
+    viewportTexture = -1;
+    viewportTextureWidth = 0;
+    viewportTextureHeight = 0;
 }
 
 void EntityRenderer::updateRenderer()
@@ -268,6 +280,12 @@ float EntityRenderer::getFOVModifier(float f, bool flag)
     {
         return 90.0f;
     }
+    if (panoramaFovOverride > 0.0f)
+    {
+        // A panorama face is an exact 90 degree cube face; the game's FOV
+        // setting (plus sprint/water/death modifiers) must not change it.
+        return panoramaFovOverride;
+    }
     if (mc->renderViewEntity == nullptr)
     {
         return 70.0f;
@@ -367,16 +385,66 @@ void EntityRenderer::orientCamera(float f)
             glRotatef(entityliving->prevRotationPitch + (entityliving->rotationPitch - entityliving->prevRotationPitch) * f, -1.0f, 0.0f, 0.0f);
         }
     }
+    else if (mc->gameSettings->debugCamEnable)
+    {
+        float f2 = prevDebugCamYaw + (debugCamYaw - prevDebugCamYaw) * f;
+        float f4 = prevDebugCamPitch + (debugCamPitch - prevDebugCamPitch) * f;
+        if (mc->gameSettings->thirdPersonView > 0)
+        {
+            double d3 = static_cast<double>(thirdPersonDistanceTemp + (thirdPersonDistance - thirdPersonDistanceTemp) * f);
+            d3 = clipCameraDistance(f2, f4, d, d1, d2, d3);
+            glTranslatef(0.0f, 0.0f, static_cast<float>(-d3));
+        }
+        else
+        {
+            glTranslatef(0.0f, 0.0f, -0.1f);
+        }
+        glRotatef(f4, 1.0f, 0.0f, 0.0f);
+        glRotatef(f2 + 180.0f, 0.0f, 1.0f, 0.0f);
+    }
     else if (mc->gameSettings->thirdPersonView > 0)
     {
         double d3 = static_cast<double>(thirdPersonDistanceTemp + (thirdPersonDistance - thirdPersonDistanceTemp) * f);
-        if (mc->gameSettings->debugCamEnable)
+        if (mc->gameSettings->thirdPersonCamera == 0)
         {
-            float f2 = prevDebugCamYaw + (debugCamYaw - prevDebugCamYaw) * f;
-            float f4 = prevDebugCamPitch + (debugCamPitch - prevDebugCamPitch) * f;
+            float f3 = entityliving->rotationYaw;
+            float f5 = entityliving->rotationPitch;
+            if (mc->gameSettings->thirdPersonView == 2)
+            {
+                f5 += 180.0f;
+            }
+            double d4 = static_cast<double>(-RevisionEngine::util::MathHelper::sin((f3 / 180.0f) * 3.141593f) * RevisionEngine::util::MathHelper::cos((f5 / 180.0f) * 3.141593f)) * d3;
+            double d5 = static_cast<double>(RevisionEngine::util::MathHelper::cos((f3 / 180.0f) * 3.141593f) * RevisionEngine::util::MathHelper::cos((f5 / 180.0f) * 3.141593f)) * d3;
+            double d6 = static_cast<double>(-RevisionEngine::util::MathHelper::sin((f5 / 180.0f) * 3.141593f)) * d3;
+            for (int l = 0; l < 8; l++)
+            {
+                float f6 = static_cast<float>((l & 1) * 2 - 1);
+                float f7 = static_cast<float>((l >> 1 & 1) * 2 - 1);
+                float f8 = static_cast<float>((l >> 2 & 1) * 2 - 1);
+                f6 *= 0.1f;
+                f7 *= 0.1f;
+                f8 *= 0.1f;
+                RevisionEngine::util::MovingObjectPosition* movingobjectposition = mc->theWorld->rayTraceBlocks(RevisionEngine::util::Vec3D::createVector(d + static_cast<double>(f6), d1 + static_cast<double>(f7), d2 + static_cast<double>(f8)), RevisionEngine::util::Vec3D::createVector((d - d4) + static_cast<double>(f6) + static_cast<double>(f8), (d1 - d6) + static_cast<double>(f7), (d2 - d5) + static_cast<double>(f8)));
+                if (movingobjectposition == nullptr)
+                {
+                    continue;
+                }
+                double d7 = movingobjectposition->hitVec->distanceTo(*RevisionEngine::util::Vec3D::createVector(d, d1, d2));
+                if (d7 < d3)
+                {
+                    d3 = d7;
+                }
+            }
+
+            if (mc->gameSettings->thirdPersonView == 2)
+            {
+                glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
+            }
+            glRotatef(entityliving->rotationPitch - f5, 1.0f, 0.0f, 0.0f);
+            glRotatef(entityliving->rotationYaw - f3, 0.0f, 1.0f, 0.0f);
             glTranslatef(0.0f, 0.0f, static_cast<float>(-d3));
-            glRotatef(f4, 1.0f, 0.0f, 0.0f);
-            glRotatef(f2, 0.0f, 1.0f, 0.0f);
+            glRotatef(f3 - entityliving->rotationYaw, 0.0f, 1.0f, 0.0f);
+            glRotatef(f5 - entityliving->rotationPitch, 1.0f, 0.0f, 0.0f);
         }
         else
         {
@@ -419,7 +487,11 @@ void EntityRenderer::orientCamera(float f)
     if (!mc->gameSettings->debugCamEnable)
     {
         glRotatef(entityliving->prevRotationPitch + (entityliving->rotationPitch - entityliving->prevRotationPitch) * f, 1.0f, 0.0f, 0.0f);
-        if (mc->gameSettings->thirdPersonView == 2)
+        if (mc->gameSettings->thirdPersonCamera == 0)
+        {
+            glRotatef(entityliving->prevRotationYaw + (entityliving->rotationYaw - entityliving->prevRotationYaw) * f + 180.0f, 0.0f, 1.0f, 0.0f);
+        }
+        else if (mc->gameSettings->thirdPersonView == 2)
         {
             glRotatef(entityliving->prevRotationYaw + (entityliving->rotationYaw - entityliving->prevRotationYaw) * f, 0.0f, 1.0f, 0.0f);
         }
@@ -433,6 +505,95 @@ void EntityRenderer::orientCamera(float f)
     d1 = (entityliving->prevPosY + (entityliving->posY - entityliving->prevPosY) * static_cast<double>(f)) - static_cast<double>(f1);
     d2 = entityliving->prevPosZ + (entityliving->posZ - entityliving->prevPosZ) * static_cast<double>(f);
     cloudFog = mc->renderGlobal != nullptr && mc->renderGlobal->func_27307_a(d, d1, d2, f);
+}
+
+double EntityRenderer::clipCameraDistance(float yaw, float pitch, double eyeX, double eyeY, double eyeZ, double distance)
+{
+    double d4 = static_cast<double>(-RevisionEngine::util::MathHelper::sin((yaw / 180.0f) * 3.141593f) * RevisionEngine::util::MathHelper::cos((pitch / 180.0f) * 3.141593f)) * distance;
+    double d5 = static_cast<double>(RevisionEngine::util::MathHelper::cos((yaw / 180.0f) * 3.141593f) * RevisionEngine::util::MathHelper::cos((pitch / 180.0f) * 3.141593f)) * distance;
+    double d6 = static_cast<double>(-RevisionEngine::util::MathHelper::sin((pitch / 180.0f) * 3.141593f)) * distance;
+    for (int l = 0; l < 8; l++)
+    {
+        float f6 = static_cast<float>((l & 1) * 2 - 1);
+        float f7 = static_cast<float>((l >> 1 & 1) * 2 - 1);
+        float f8 = static_cast<float>((l >> 2 & 1) * 2 - 1);
+        f6 *= 0.1f;
+        f7 *= 0.1f;
+        f8 *= 0.1f;
+        RevisionEngine::util::MovingObjectPosition* movingobjectposition = mc->theWorld->rayTraceBlocks(RevisionEngine::util::Vec3D::createVector(eyeX + static_cast<double>(f6), eyeY + static_cast<double>(f7), eyeZ + static_cast<double>(f8)), RevisionEngine::util::Vec3D::createVector((eyeX - d4) + static_cast<double>(f6) + static_cast<double>(f8), (eyeY - d6) + static_cast<double>(f7), (eyeZ - d5) + static_cast<double>(f8)));
+        if (movingobjectposition == nullptr)
+        {
+            continue;
+        }
+        double d7 = movingobjectposition->hitVec->distanceTo(*RevisionEngine::util::Vec3D::createVector(eyeX, eyeY, eyeZ));
+        if (d7 < distance)
+        {
+            distance = d7;
+        }
+    }
+    return distance;
+}
+
+void EntityRenderer::getDebugCamAngles(float& yaw, float& pitch) const
+{
+    yaw = debugCamYaw;
+    pitch = debugCamPitch;
+}
+
+void EntityRenderer::setPanoramaFovOverride(float fov)
+{
+    panoramaFovOverride = fov > 0.0f ? fov : 0.0f;
+}
+
+void EntityRenderer::rotateDebugCam(float yawDelta, float pitchDelta)
+{
+    debugCamYaw = std::fmod(debugCamYaw + yawDelta, 360.0f);
+    if (debugCamYaw < 0.0f)
+    {
+        debugCamYaw += 360.0f;
+    }
+    debugCamPitch += pitchDelta;
+    if (debugCamPitch > 90.0f)
+    {
+        debugCamPitch = 90.0f;
+    }
+    if (debugCamPitch < -90.0f)
+    {
+        debugCamPitch = -90.0f;
+    }
+    prevDebugCamYaw = debugCamYaw;
+    prevDebugCamPitch = debugCamPitch;
+}
+
+void EntityRenderer::syncDebugCam(float yaw, float pitch)
+{
+    debugCamYaw = std::fmod(yaw, 360.0f);
+    if (debugCamYaw < 0.0f)
+    {
+        debugCamYaw += 360.0f;
+    }
+    debugCamPitch = pitch;
+    if (debugCamPitch > 90.0f)
+    {
+        debugCamPitch = 90.0f;
+    }
+    if (debugCamPitch < -90.0f)
+    {
+        debugCamPitch = -90.0f;
+    }
+    prevDebugCamYaw = debugCamYaw;
+    prevDebugCamPitch = debugCamPitch;
+}
+
+void EntityRenderer::resetSmoothCamera()
+{
+    smoothCamYaw = 0.0f;
+    smoothCamPitch = 0.0f;
+    smoothCamFilterX = 0.0f;
+    smoothCamFilterY = 0.0f;
+    smoothCamPartialTicks = 0.0f;
+    mouseFilterXAxis.reset();
+    mouseFilterYAxis.reset();
 }
 
 void EntityRenderer::setupCameraTransform(float f, int i)
@@ -466,12 +627,15 @@ void EntityRenderer::setupCameraTransform(float f, int i)
     {
         glTranslatef(static_cast<float>(i * 2 - 1) * 0.1f, 0.0f, 0.0f);
     }
-    hurtCameraEffect(f);
-    if (mc->gameSettings->viewBobbing)
+    if (!panoramaCapture)
+    {
+        hurtCameraEffect(f);
+    }
+    if (mc->gameSettings->viewBobbing && !panoramaCapture)
     {
         setupViewBobbing(f);
     }
-    if (mc->thePlayer != nullptr)
+    if (mc->thePlayer != nullptr && !panoramaCapture)
     {
         float f3 = mc->thePlayer->prevTimeInPortal + (mc->thePlayer->timeInPortal - mc->thePlayer->prevTimeInPortal) * f;
         if (f3 > 0.0f)
@@ -517,7 +681,7 @@ void EntityRenderer::setupCameraTransform(float f, int i)
 
 void EntityRenderer::renderHand(float f, int i)
 {
-    if (debugViewDirection > 0)
+    if (debugViewDirection > 0 || panoramaCapture)
     {
         return;
     }
@@ -555,7 +719,10 @@ void EntityRenderer::renderHand(float f, int i)
     {
         setupViewBobbing(f);
     }
-    if (mc->renderViewEntity != nullptr && mc->gameSettings->thirdPersonView == 0 && !mc->renderViewEntity->isPlayerSleeping() && !mc->gameSettings->hideGUI && !mc->playerController->func_35643_e())
+    // The debug camera aims independently of the body, so the first-person
+    // hand would point wherever the player's yaw points instead of into the
+    // view. Hide it while the debug camera is driving the view.
+    if (mc->renderViewEntity != nullptr && mc->gameSettings->thirdPersonView == 0 && !mc->gameSettings->debugCamEnable && !mc->renderViewEntity->isPlayerSleeping() && !mc->gameSettings->hideGUI && !mc->playerController->func_35643_e())
     {
         enableLightmap(f);
         itemRenderer->renderItemInFirstPerson(f);
@@ -707,8 +874,87 @@ void EntityRenderer::updateLightmap()
     mc->renderEngine->createTextureFromBytes(lightmapColors, 16, 16, emptyTexture);
 }
 
+void EntityRenderer::renderFrame(float f)
+{
+    // Pixel Density is applied inside updateCameraAndRender
+    // so the HUD and screens stay at native resolution.
+    updateCameraAndRender(f);
+}
+
+void EntityRenderer::upscaleLowResFrame(int rw, int rh)
+{
+    int tw = 1;
+    while (tw < rw)
+    {
+        tw <<= 1;
+    }
+    int th = 1;
+    while (th < rh)
+    {
+        th <<= 1;
+    }
+    if (viewportTexture < 0 || viewportTextureWidth != tw || viewportTextureHeight != th)
+    {
+        if (viewportTexture >= 0)
+        {
+            mc->renderEngine->deleteTexture(viewportTexture);
+        }
+        viewportTexture = mc->renderEngine->allocateAndSetupTexture(RevisionEngine::ImageData::create(tw, th));
+        viewportTextureWidth = tw;
+        viewportTextureHeight = th;
+    }
+
+    glBindTexture(3553, static_cast<GLBuint>(viewportTexture));
+    mc->renderEngine->resetBoundTexture();
+    glCopyTexSubImage2D(3553, 0, 0, 0, 0, 0, rw, rh);
+    glTexParameteri(3553, 10241, 9728);
+    glTexParameteri(3553, 10240, 9728);
+
+    // Blit the capture across the whole window. With depth/culling/blend off the
+    // quad overwrites everything; NEAREST gives the enlarged pixels hard edges.
+    glMatrixMode(5889);
+    glPushMatrix();
+    glLoadIdentity();
+    glOrtho(0.0, static_cast<double>(mc->displayWidth), static_cast<double>(mc->displayHeight), 0.0, 1000.0, 3000.0);
+    glMatrixMode(5888);
+    glPushMatrix();
+    glLoadIdentity();
+    glTranslatef(0.0f, 0.0f, -2000.0f);
+    glDisable(2929);
+    glDisable(2896);
+    glDisable(2884);
+    glDisable(3008);
+    glDisable(3042);
+    glEnable(3553);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    const double uMax = static_cast<double>(rw) / static_cast<double>(tw);
+    const double vMax = static_cast<double>(rh) / static_cast<double>(th);
+    RevisionEngine::Tessellator& tessellator = RevisionEngine::Tessellator::instance;
+    tessellator.startDrawingQuads();
+    tessellator.setColorRGBA_F(1.0f, 1.0f, 1.0f, 1.0f);
+    tessellator.addVertexWithUV(0.0, 0.0, 0.0, 0.0, vMax);
+    tessellator.addVertexWithUV(static_cast<double>(mc->displayWidth), 0.0, 0.0, uMax, vMax);
+    tessellator.addVertexWithUV(static_cast<double>(mc->displayWidth), static_cast<double>(mc->displayHeight), 0.0, uMax, 0.0);
+    tessellator.addVertexWithUV(0.0, static_cast<double>(mc->displayHeight), 0.0, 0.0, 0.0);
+    tessellator.draw();
+    glMatrixMode(5889);
+    glPopMatrix();
+    glMatrixMode(5888);
+    glPopMatrix();
+
+    glEnable(2884);
+    glEnable(2929);
+    glEnable(3008);
+    glDisable(3042);
+}
+
 void EntityRenderer::updateCameraAndRender(float f)
 {
+    if (renderWidth <= 0 || renderHeight <= 0)
+    {
+        renderWidth = mc->displayWidth;
+        renderHeight = mc->displayHeight;
+    }
     RevisionEngine::util::Profiler::startSection("lightTex");
     if (lightmapUpdateNeeded)
     {
@@ -777,13 +1023,30 @@ void EntityRenderer::updateCameraAndRender(float f)
     if (mc->theWorld != nullptr)
     {
         RevisionEngine::util::Profiler::startSection("level");
-        if (mc->gameSettings->limitFramerate == 0)
+        // Pixel Density: only the 3D world renders at the reduced internal resolution.
+        // It is captured and upscaled before the HUD and any open
+        // screen, which then draw at native resolution on top.
+        const float pixelDensityScale = 0.25f + mc->gameSettings->pixelDensity * 0.75f;
+        int lowW = static_cast<int>(static_cast<float>(mc->displayWidth) * pixelDensityScale + 0.5f);
+        int lowH = static_cast<int>(static_cast<float>(mc->displayHeight) * pixelDensityScale + 0.5f);
+        const bool lowRes = lowW >= 1 && lowH >= 1 && lowW < mc->displayWidth && lowH < mc->displayHeight;
+        const long long renderLimit = (mc->gameSettings->limitFramerate == 0) ? 0LL : (renderEndNanoTime + (0x3b9aca00LL / c));
+        if (lowRes)
         {
-            renderWorld(f, 0LL);
+            renderWidth = lowW;
+            renderHeight = lowH;
+            glViewport(0, 0, lowW, lowH);
+            renderWorld(f, renderLimit);
+            glViewport(0, 0, mc->displayWidth, mc->displayHeight);
+            renderWidth = mc->displayWidth;
+            renderHeight = mc->displayHeight;
+            upscaleLowResFrame(lowW, lowH);
         }
         else
         {
-            renderWorld(f, renderEndNanoTime + (0x3b9aca00LL / c));
+            renderWidth = mc->displayWidth;
+            renderHeight = mc->displayHeight;
+            renderWorld(f, renderLimit);
         }
         RevisionEngine::util::Profiler::endStartSection("sleep");
         if (mc->gameSettings->limitFramerate == 2)
@@ -806,7 +1069,9 @@ void EntityRenderer::updateCameraAndRender(float f)
     }
     else
     {
-        glViewport(0, 0, mc->displayWidth, mc->displayHeight);
+        renderWidth = mc->displayWidth;
+        renderHeight = mc->displayHeight;
+        glViewport(0, 0, renderWidth, renderHeight);
         glMatrixMode(5889);
         glLoadIdentity();
         glMatrixMode(5888);
@@ -832,6 +1097,9 @@ void EntityRenderer::updateCameraAndRender(float f)
     glClear(256);
     if (mc->currentScreen != nullptr)
     {
+        // A screen normally paints its own background over the whole frame, so
+        // the brightness pass must treat the buffer as fresh again.
+        mc->markFrameRepainted();
         int rawMx, rawMy;
         mc->getMousePosition(rawMx, rawMy);
         mc->currentScreen->drawScreen(
@@ -856,6 +1124,7 @@ void EntityRenderer::renderWorld(float f, long long l)
     }
     glEnable(2884);
     glEnable(2929);
+    RevisionEngine::RenderHelper::disableStandardItemLighting();
     if (mc->renderViewEntity == nullptr)
     {
         mc->renderViewEntity = mc->thePlayer;
@@ -876,7 +1145,7 @@ void EntityRenderer::renderWorld(float f, long long l)
         RevisionEngine::ChunkProviderLoadOrGenerate* cp = dynamic_cast<RevisionEngine::ChunkProviderLoadOrGenerate*>(mc->theWorld->chunkProvider);
         if (cp != nullptr)
         {
-            cp->setCurrentChunkOver(static_cast<int>(entityliving->posX) >> 4, static_cast<int>(entityliving->posZ) >> 4);
+            cp->setCurrentChunkOver(RevisionEngine::util::MathHelper::floor_double(entityliving->posX) >> 4, RevisionEngine::util::MathHelper::floor_double(entityliving->posZ) >> 4);
         }
     }
     RevisionEngine::util::Profiler::endStartSection("center");
@@ -895,9 +1164,10 @@ void EntityRenderer::renderWorld(float f, long long l)
             }
         }
         RevisionEngine::util::Profiler::endStartSection("clear");
-        glViewport(0, 0, mc->displayWidth, mc->displayHeight);
+        glViewport(0, 0, renderWidth, renderHeight);
         updateFogColor(f);
         glClear(16640);
+        mc->markFrameRepainted();
         glEnable(2884);
         RevisionEngine::util::Profiler::endStartSection("camera");
         setupCameraTransform(f, i);
@@ -943,7 +1213,7 @@ void EntityRenderer::renderWorld(float f, long long l)
         glShadeModel(7424);
         if (debugViewDirection == 0)
         {
-            RevisionEngine::RenderHelper::enableStandardItemLighting();
+            RevisionEngine::RenderHelper::enableStandardItemLighting(mc->gameSettings->entityShading);
             // Java: `renderglobal.renderEntities(entityliving.getPosition(f),
             // Vec3D::createVector, which returns a Vec3D owned by the Vec3D pool
             // (vectorList); it must NOT be deleted here.
@@ -952,6 +1222,10 @@ void EntityRenderer::renderWorld(float f, long long l)
             enableLightmap(f);
             if (mc->effectRenderer != nullptr)
             {
+                // The tile-entity pass (RenderGlobal::renderEntities) resets the
+                // lighting to the default directional setup, so re-apply the
+                // entity shading option for lit layer-3 effects like the item pickup particle.
+                RevisionEngine::RenderHelper::enableStandardItemLighting(mc->gameSettings->entityShading);
                 mc->effectRenderer->func_1187_b(entityliving, f);
             }
             RevisionEngine::RenderHelper::disableStandardItemLighting();
@@ -961,7 +1235,7 @@ void EntityRenderer::renderWorld(float f, long long l)
                 mc->effectRenderer->renderParticles(entityliving, f);
             }
             disableLightmap(f);
-            if (mc->objectMouseOver != nullptr && entityliving->isInsideOfMaterial(RevisionEngine::Material::water) && dynamic_cast<EntityPlayer*>(entityliving) != nullptr)
+            if (mc->objectMouseOver != nullptr && !panoramaCapture && entityliving->isInsideOfMaterial(RevisionEngine::Material::water) && dynamic_cast<EntityPlayer*>(entityliving) != nullptr)
             {
                 EntityPlayer* entityplayer = static_cast<EntityPlayer*>(entityliving);
                 glDisable(3008);
@@ -1017,7 +1291,7 @@ void EntityRenderer::renderWorld(float f, long long l)
         glDepthMask(true);
         glEnable(2884);
         glDisable(3042);
-        if (cameraZoom == 1.0 && dynamic_cast<EntityPlayer*>(entityliving) != nullptr && mc->objectMouseOver != nullptr && !entityliving->isInsideOfMaterial(RevisionEngine::Material::water))
+        if (cameraZoom == 1.0 && !panoramaCapture && dynamic_cast<EntityPlayer*>(entityliving) != nullptr && mc->objectMouseOver != nullptr && !entityliving->isInsideOfMaterial(RevisionEngine::Material::water))
         {
             EntityPlayer* entityplayer1 = static_cast<EntityPlayer*>(entityliving);
             glDisable(3008);
@@ -1342,7 +1616,8 @@ void EntityRenderer::updateFogColor(float f)
         }
         if (f6 > 0.0f)
         {
-            float* af = world->worldProvider->calcSunriseSunsetColors(world->getCelestialAngle(f), f);
+            // The console colour-table palette is a pane-only quirk.
+            float* af = world->worldProvider->calcSunriseSunsetColors(world->getCelestialAngle(f), f, false);
             if (af != nullptr)
             {
                 f6 *= af[3];

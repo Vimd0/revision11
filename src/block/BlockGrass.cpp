@@ -5,6 +5,7 @@
 #include "block/Material.h"
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
+#include "util/BiomePalette.h"
 #include "util/ColorizerGrass.h"
 #include "util/Random.h"
 
@@ -43,6 +44,10 @@ int BlockGrass::getBlockTexture(IBlockAccess* iblockaccess, int i, int j, int k,
 
 int BlockGrass::colorMultiplier(IBlockAccess* iblockaccess, int i, int j, int k)
 {
+    if (RevisionEngine::util::BiomePalette::usePocketPalette())
+    {
+        return RevisionEngine::util::BiomePalette::GRASS;
+    }
     int l = 0;
     int i1 = 0;
     int j1 = 0;
@@ -61,6 +66,10 @@ int BlockGrass::colorMultiplier(IBlockAccess* iblockaccess, int i, int j, int k)
 
 int BlockGrass::getBlockColor()
 {
+    if (RevisionEngine::util::BiomePalette::usePocketPalette())
+    {
+        return RevisionEngine::util::BiomePalette::GRASS;
+    }
     double d = 0.5;
     double d1 = 1.0;
     return RevisionEngine::util::ColorizerGrass::getGrassColor(d, d1);

@@ -5,11 +5,13 @@
 #include "world/Chunk.h"
 #include "world/ChunkCoordIntPair.h"
 #include "world/ChunkPosition.h"
+#include "world/EmptyChunk.h"
 #include "entity/EnumCreatureType.h"
 #include "world/MapGenVillage.h"
 #include "world/SpawnListEntry.h"
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
+#include "world/WorldInfo.h"
 
 #include <cstdint>
 #include <string>
@@ -18,7 +20,7 @@
 namespace RevisionEngine
 {
 
-ChunkProviderFlat::ChunkProviderFlat(World* world, std::int64_t l, bool flag) : field_46055_a(world), field_46053_b(new RevisionEngine::util::Random(l)), field_46054_c(flag), field_46052_d(new MapGenVillage(1))
+ChunkProviderFlat::ChunkProviderFlat(World* world, std::int64_t l, bool flag) : field_46055_a(world), field_46053_b(new RevisionEngine::util::Random(l)), field_46054_c(flag), field_46052_d(new MapGenVillage(1, world->getWorldSizeBlocks()))
 {
 }
 
@@ -62,6 +64,22 @@ Chunk* ChunkProviderFlat::loadChunk(int i, int j)
 
 Chunk* ChunkProviderFlat::provideChunk(int i, int j)
 {
+    if (field_46055_a->isFiniteWorld() && !field_46055_a->isWithinWorldChunkBounds(i, j))
+    {
+        if (field_46055_a->getWorldInfo()->getWorldSize() == EnumWorldSize::POCKET)
+        {
+            // Pocket flat worlds stop dead at the border.
+            return new EmptyChunk(field_46055_a, i, j);
+        }
+        // Console flat maps continue the same grass plain outside the map, so the horizon still looks endless.
+        std::uint8_t* outsideBlocks = new std::uint8_t[16 * field_46055_a->worldHeight * 16]();
+        Chunk* outsideChunk = new Chunk(field_46055_a, outsideBlocks, i, j);
+        func_46051_a(outsideBlocks);
+        outsideChunk->generateSkylightMap();
+        // Visual-only continuation past the border, never persisted.
+        outsideChunk->neverSave = true;
+        return outsideChunk;
+    }
     std::uint8_t* abyte0 = new std::uint8_t[16 * field_46055_a->worldHeight * 16]();
     Chunk* chunk = new Chunk(field_46055_a, abyte0, i, j);
     func_46051_a(abyte0);
@@ -83,6 +101,10 @@ bool ChunkProviderFlat::chunkExists(int i, int j)
 void ChunkProviderFlat::populate(IChunkProvider* ichunkprovider, int i, int j)
 {
     (void)ichunkprovider;
+    if (field_46055_a->isFiniteWorld() && !field_46055_a->isWithinWorldChunkBounds(i, j))
+    {
+        return;
+    }
     field_46053_b->setSeed(field_46055_a->getWorldSeed());
     std::int64_t l = (field_46053_b->nextLong() / 2L) * 2L + 1L;
     std::int64_t l1 = (field_46053_b->nextLong() / 2L) * 2L + 1L;

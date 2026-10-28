@@ -4,6 +4,7 @@
 #include "entity/EntityChicken.h"
 #include "entity/EntityLiving.h"
 #include "world/World.h"
+#include "util/MathHelper.h"
 #include "util/MovingObjectPosition.h"
 #include "util/Random.h"
 
@@ -46,7 +47,10 @@ void EntityEgg::onThrowableCollision(MovingObjectPosition* movingobjectposition)
             movingobjectposition->entityHit->attackEntityFrom((new EntityDamageSourceIndirect("thrown", this, throwingEntity))->setProjectile(), 0);
         }
     }
-    if (!worldObj->multiplayerWorld && rand->nextInt(8) == 0)
+    // A thrown egg that breaks beyond the border must not hatch.
+    // Console ignores every spawn attempt that originates outside the map.
+    const bool insideMap = worldObj->isWithinWorldBounds(util::MathHelper::floor_double(posX), util::MathHelper::floor_double(posZ));
+    if (insideMap && !worldObj->multiplayerWorld && rand->nextInt(8) == 0)
     {
         int i = 1;
         if (rand->nextInt(32) == 0)

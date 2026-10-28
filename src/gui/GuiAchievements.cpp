@@ -64,7 +64,7 @@ void GuiAchievements::actionPerformed(GuiButton* guibutton)
 
 void GuiAchievements::keyTyped(const std::string& c, int i)
 {
-    if (i == mc->gameSettings->keyBindInventory->keyCode)
+    if (i == mc->gameSettings->keyBindCrafting->keyCode)
     {
         mc->displayGuiScreen(nullptr);
         mc->setIngameFocus();

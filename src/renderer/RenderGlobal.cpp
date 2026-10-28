@@ -91,7 +91,13 @@ RenderGlobal::RenderGlobal(client::Minecraft* minecraft, RevisionEngine::RenderE
     // too; the buffer is never read by the ported subset.)
     occlusionResult = GLAllocation::createDirectIntBuffer(64);
     int byte0 = 34;
-    int byte1 = 8;
+    // One entry per renderer column, not per 8-block slice. renderChunksTall
+    // is worldHeight / 16 (16), so loadRenderers can create up to
+    // 34 * 34 * 16 renderers; the old 8 here left the last ~1600 of them at the
+    // far render distances reading occlusion query ids and display list names
+    // past the end of their pools. The garbage ids made exactly those chunk
+    // coordinates flicker or stay invisible while Advanced OpenGL was on.
+    int byte1 = 16;
     glRenderListBase = GLAllocation::generateDisplayLists(byte0 * byte0 * byte1 * 3);
     occlusionEnabled = OpenGlCapsChecker::checkARBOcclusion();
     if (occlusionEnabled)
@@ -563,6 +569,7 @@ int RenderGlobal::renderSortedRenderers(int i, int j, int k, double d)
 {
     glRenderLists.clear();
     int l = 0;
+    const bool cullOccluded = occlusionEnabled && mc->gameSettings->advancedOpengl && !mc->gameSettings->anaglyph;
     for (int i1 = i; i1 < j; i1++)
     {
         WorldRenderer* worldrenderer = sortedWorldRenderers[static_cast<std::size_t>(i1)];
@@ -577,7 +584,7 @@ int RenderGlobal::renderSortedRenderers(int i, int j, int k, double d)
             {
                 renderersBeingClipped++;
             }
-            else if (occlusionEnabled && !worldrenderer->isVisible)
+            else if (cullOccluded && !worldrenderer->isVisible)
             {
                 renderersBeingOccluded++;
             }
@@ -586,7 +593,7 @@ int RenderGlobal::renderSortedRenderers(int i, int j, int k, double d)
                 renderersBeingRendered++;
             }
         }
-        if (worldrenderer->skipRenderPass[static_cast<std::size_t>(k)] || !worldrenderer->isInFrustum || (occlusionEnabled && !worldrenderer->isVisible))
+        if (worldrenderer->skipRenderPass[static_cast<std::size_t>(k)] || !worldrenderer->isInFrustum || (cullOccluded && !worldrenderer->isVisible))
         {
             continue;
         }
@@ -731,7 +738,8 @@ void RenderGlobal::renderSky(float f)
     glEnable(3042);
     glBlendFunc(770, 771);
     RenderHelper::disableStandardItemLighting();
-    float* af = worldObj->worldProvider->calcSunriseSunsetColors(worldObj->getCelestialAngle(f), f);
+    const bool consoleSunrise = mc->gameSettings->uiTheme == 1;
+    float* af = worldObj->worldProvider->calcSunriseSunsetColors(worldObj->getCelestialAngle(f), f, consoleSunrise);
     if (af != nullptr)
     {
         glDisable(3553);
@@ -743,6 +751,12 @@ void RenderGlobal::renderSky(float f)
         float f7 = af[0];
         float f9 = af[1];
         float f12 = af[2];
+        // The fan has two colour components: the bright centre and the faded
+        // outer ring. The console lightmap variance has to reach both, or the
+        // rim stays Java-orange around the brown centre.
+        float ringRed = af[0];
+        float ringGreen = af[1];
+        float ringBlue = af[2];
         if (mc->gameSettings->anaglyph)
         {
             float f15 = (f7 * 30.0f + f9 * 59.0f + f12 * 11.0f) / 100.0f;
@@ -752,11 +766,30 @@ void RenderGlobal::renderSky(float f)
             f9 = f18;
             f12 = f21;
         }
+        if (consoleSunrise)
+        {
+            // Console bug: the console Tesselator leaves the second
+            // texture stage's UVs unset for this untextured fan
+            // so the pane samples the terrain lightmap at the player's position.
+            // At dawn/dusk that sky-light sample is ~0.6, which multiplies
+            // the orange palette into the blackish brown color.
+            const float skyBrightness = worldObj->func_35464_b(1.0f);
+            const float skyLight = worldObj->worldProvider->lightBrightnessTable[15] * (skyBrightness * 0.95f + 0.05f);
+            float redGreenShade = skyLight * (skyBrightness * 0.65f + 0.35f);
+            redGreenShade = redGreenShade * 0.96f + 0.03f;
+            float blueShade = skyLight * 0.96f + 0.03f;
+            f7 *= redGreenShade;
+            f9 *= redGreenShade;
+            f12 *= blueShade;
+            ringRed *= redGreenShade;
+            ringGreen *= redGreenShade;
+            ringBlue *= blueShade;
+        }
         tessellator1.startDrawing(6);
         tessellator1.setColorRGBA_F(f7, f9, f12, af[3]);
         tessellator1.addVertex(0.0, 100.0, 0.0);
         int j = 16;
-        tessellator1.setColorRGBA_F(af[0], af[1], af[2], 0.0f);
+        tessellator1.setColorRGBA_F(ringRed, ringGreen, ringBlue, 0.0f);
         for (int k = 0; k <= j; k++)
         {
             float f22 = (static_cast<float>(k) * 3.141593f * 2.0f) / static_cast<float>(j);
@@ -1145,23 +1178,12 @@ bool RenderGlobal::updateRenderers(EntityLiving* entityliving, bool flag)
                     return rendersorter.doCompare(a, b) < 0;
                 });
         }
-        // Port divergence: time-slice near-set compile per call
-        // (kMaxCompilePerCall / kCompileBudgetNs) instead of Java's
-        // single-frame burst, which can stall during chunk generation.
-        constexpr std::int64_t kCompileBudgetNs = std::int64_t(8) * 1000000LL;
-        constexpr int kMaxCompilePerCall = 8;
-        auto compileDeadline = std::chrono::steady_clock::now() + std::chrono::nanoseconds(kCompileBudgetNs);
-        int k1 = static_cast<int>(arraylist->size()) - 1;
-        for (; k1 >= 0 && nearCompiled < kMaxCompilePerCall && std::chrono::steady_clock::now() < compileDeadline; k1--)
+        for (int k1 = static_cast<int>(arraylist->size()) - 1; k1 >= 0; k1--)
         {
             WorldRenderer* worldrenderer2 = (*arraylist)[static_cast<std::size_t>(k1)];
             worldrenderer2->updateRenderer();
             worldrenderer2->needsUpdate = false;
             nearCompiled++;
-        }
-        for (; k1 >= 0; k1--)
-        {
-            worldRenderersToUpdate.push_back((*arraylist)[static_cast<std::size_t>(k1)]);
         }
         delete arraylist;
     }
@@ -1217,11 +1239,8 @@ bool RenderGlobal::updateRenderers(EntityLiving* entityliving, bool flag)
     {
         worldRenderersToUpdate.erase(worldRenderersToUpdate.begin() + j2);
     }
-    // Java: `return l == i1 + l1;` (true iff every queued renderer was handled
-    // in this call). With the time-sliced near compile above we additionally
-    // report false until the near set is fully compiled, so the caller's budget
-    // loop keeps progressing the deferred remainder.
-    return i1 == nearCompiled && l == i1 + l1;
+    // Java: true iff every queued renderer was handled in this call.
+    return l == i1 + l1;
 }
 
 void RenderGlobal::drawBlockBreaking(EntityPlayer* entityplayer, RevisionEngine::util::MovingObjectPosition* movingobjectposition, int i, ItemStack* itemstack, float f)
@@ -1313,28 +1332,71 @@ void RenderGlobal::drawBlockBreaking(EntityPlayer* entityplayer, RevisionEngine:
 
 void RenderGlobal::drawSelectionBox(EntityPlayer* entityplayer, RevisionEngine::util::MovingObjectPosition* movingobjectposition, int i, ItemStack* itemstack, float f)
 {
-    if (i == 0 && movingobjectposition->typeOfHit == RevisionEngine::util::MovingObjectType::Tile)
+    if (i != 0 || movingobjectposition->typeOfHit != RevisionEngine::util::MovingObjectType::Tile)
     {
+        (void)itemstack;
+        return;
+    }
+
+    const int j = worldObj->getBlockId(movingobjectposition->blockX, movingobjectposition->blockY, movingobjectposition->blockZ);
+    if (j <= 0)
+    {
+        (void)itemstack;
+        return;
+    }
+
+    Block* block = Block::blocksList[static_cast<std::size_t>(j)];
+    block->setBlockBoundsBasedOnState(worldObj, movingobjectposition->blockX, movingobjectposition->blockY, movingobjectposition->blockZ);
+    const double d = entityplayer->lastTickPosX + (entityplayer->posX - entityplayer->lastTickPosX) * static_cast<double>(f);
+    const double d1 = entityplayer->lastTickPosY + (entityplayer->posY - entityplayer->lastTickPosY) * static_cast<double>(f);
+    const double d2 = entityplayer->lastTickPosZ + (entityplayer->posZ - entityplayer->lastTickPosZ) * static_cast<double>(f);
+
+    if (mc->gameSettings->blockOutline != 0)
+    {
+        // Pocket highlight: redraw the block's own geometry
+        // as a flat 0.65 quad set, instead of Java's black wireframe.
+        Tessellator& tessellator = Tessellator::instance;
         glEnable(3042);
-        glBlendFunc(770, 771);
-        glColor4f(0.0f, 0.0f, 0.0f, 0.4f);
-        glLineWidth(2.0f);
-        glDisable(3553);
-        glDepthMask(false);
-        float f1 = 0.002f;
-        int j = worldObj->getBlockId(movingobjectposition->blockX, movingobjectposition->blockY, movingobjectposition->blockZ);
-        if (j > 0)
-        {
-            Block::blocksList[static_cast<std::size_t>(j)]->setBlockBoundsBasedOnState(worldObj, movingobjectposition->blockX, movingobjectposition->blockY, movingobjectposition->blockZ);
-            double d = entityplayer->lastTickPosX + (entityplayer->posX - entityplayer->lastTickPosX) * static_cast<double>(f);
-            double d1 = entityplayer->lastTickPosY + (entityplayer->posY - entityplayer->lastTickPosY) * static_cast<double>(f);
-            double d2 = entityplayer->lastTickPosZ + (entityplayer->posZ - entityplayer->lastTickPosZ) * static_cast<double>(f);
-            drawOutlinedBoundingBox(*Block::blocksList[static_cast<std::size_t>(j)]->getSelectedBoundingBoxFromPool(worldObj, movingobjectposition->blockX, movingobjectposition->blockY, movingobjectposition->blockZ)->expand(f1, f1, f1)->getOffsetBoundingBox(-d, -d1, -d2));
-        }
+        glBlendFunc(774, 768); // GL_DST_COLOR, GL_SRC_COLOR
+        glColor4f(0.65f, 0.65f, 0.65f, 0.65f);
         glDepthMask(true);
+        glDisable(3553);
+        glDisable(3008);
+        glPolygonOffset(-1.0f, -1.0f);
+        glEnable(32823); // GL_POLYGON_OFFSET_FILL
+        tessellator.startDrawingQuads();
+        tessellator.setTranslationD(-d, -d1, -d2);
+        tessellator.disableColor();
+        globalRenderBlocks->renderBlockByRenderType(block, movingobjectposition->blockX, movingobjectposition->blockY, movingobjectposition->blockZ);
+        tessellator.draw();
+        tessellator.setTranslationD(0.0, 0.0, 0.0);
+        glPolygonOffset(0.0f, 0.0f);
+        glDisable(32823);
+        glDepthMask(true);
+        // Callers disable the alpha test around the outline and restore it
+        // afterwards; leave it the way they passed it in.
+        glDisable(3008);
         glEnable(3553);
         glDisable(3042);
+        // Restore the standard blend function the rest of the frame expects;
+        // the Java wireframe branch below also leaves it at SRC_ALPHA/ONE_MINUS.
+        glBlendFunc(770, 771);
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        (void)itemstack;
+        return;
     }
+
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    glColor4f(0.0f, 0.0f, 0.0f, 0.4f);
+    glLineWidth(2.0f);
+    glDisable(3553);
+    glDepthMask(false);
+    float f1 = 0.002f;
+    drawOutlinedBoundingBox(*block->getSelectedBoundingBoxFromPool(worldObj, movingobjectposition->blockX, movingobjectposition->blockY, movingobjectposition->blockZ)->expand(f1, f1, f1)->getOffsetBoundingBox(-d, -d1, -d2));
+    glDepthMask(true);
+    glEnable(3553);
+    glDisable(3042);
     (void)itemstack;
 }
 

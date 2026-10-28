@@ -24,6 +24,7 @@ public:
     bool mirror;
     bool showModel;
     bool isHidden;
+    bool flipFaceNormalY;
     std::vector<ModelBox*> cubeList;
     std::vector<ModelRenderer*> childModels;
     const std::string boxName;
@@ -39,6 +40,7 @@ public:
     void addBox(float f, float f1, float f2, int i, int j, int k, float f3);
     void setRotationPoint(float f, float f1, float f2);
     void render(float f);
+    void drawBoxes(float f);
     void renderWithRotation(float f);
     void postRender(float f);
     ModelRenderer* setTextureSize(int i, int j);

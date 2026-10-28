@@ -1,11 +1,13 @@
 #include "renderer/MapItemRenderer.h"
 
 #include "platform/GL.h"
+#include "entity/EntityPlayer.h"
 #include "renderer/FontRenderer.h"
 #include "common/ImageData.h"
 #include "block/MapColor.h"
 #include "world/MapCoord.h"
 #include "world/MapData.h"
+#include "world/World.h"
 #include "renderer/RenderEngine.h"
 #include "renderer/Tessellator.h"
 #include "util/GameSettings.h"
@@ -24,7 +26,7 @@ MapItemRenderer::MapItemRenderer(FontRenderer* fontrenderer, util::GameSettings*
     }
 }
 
-void MapItemRenderer::renderMap(EntityPlayer*, RenderEngine* renderengine, MapData* mapdata)
+void MapItemRenderer::renderMap(EntityPlayer* entityplayer, RenderEngine* renderengine, MapData* mapdata)
 {
     for (int i = 0; i < 16384; i++)
     {
@@ -65,16 +67,39 @@ void MapItemRenderer::renderMap(EntityPlayer*, RenderEngine* renderengine, MapDa
     int k = 0;
     Tessellator& tessellator = Tessellator::instance;
     float f = 0.0f;
+    // Finite maps stop at their world boundary: crop the 128x128 texture to
+    // the pixels that the world actually covers and stretch that crop over the
+    // whole item, instead of showing beyond the border.
+    float u0 = 0.0f;
+    float v0 = 0.0f;
+    float u1 = 1.0f;
+    float v1 = 1.0f;
+    float iconScale = 1.0f;
+    World* world = entityplayer != nullptr ? entityplayer->worldObj : nullptr;
+    if (world != nullptr && world->isFiniteWorld())
+    {
+        const int blocksPerPixel = 1 << mapdata->scale;
+        const int worldPixels = world->getWorldSizeBlocks() / blocksPerPixel;
+        const int margin = (128 - worldPixels) / 2;
+        if (margin > 0 && margin < 64)
+        {
+            u0 = static_cast<float>(margin) / 128.0f;
+            v0 = u0;
+            u1 = static_cast<float>(128 - margin) / 128.0f;
+            v1 = u1;
+            iconScale = 128.0f / static_cast<float>(128 - 2 * margin);
+        }
+    }
     renderengine->bindTexture(bufferedImage);
     renderengine->resetBoundTexture();
     glEnable(3042);
     glBlendFunc(1, 771);
     glDisable(3008);
     tessellator.startDrawingQuads();
-    tessellator.addVertexWithUV((float)(j + 0) + f, (float)(k + 128) - f, -0.0099999997764825821, 0.0, 1.0);
-    tessellator.addVertexWithUV((float)(j + 128) - f, (float)(k + 128) - f, -0.0099999997764825821, 1.0, 1.0);
-    tessellator.addVertexWithUV((float)(j + 128) - f, (float)(k + 0) + f, -0.0099999997764825821, 1.0, 0.0);
-    tessellator.addVertexWithUV((float)(j + 0) + f, (float)(k + 0) + f, -0.0099999997764825821, 0.0, 0.0);
+    tessellator.addVertexWithUV((float)(j + 0) + f, (float)(k + 128) - f, -0.0099999997764825821, u0, v1);
+    tessellator.addVertexWithUV((float)(j + 128) - f, (float)(k + 128) - f, -0.0099999997764825821, u1, v1);
+    tessellator.addVertexWithUV((float)(j + 128) - f, (float)(k + 0) + f, -0.0099999997764825821, u1, v0);
+    tessellator.addVertexWithUV((float)(j + 0) + f, (float)(k + 0) + f, -0.0099999997764825821, u0, v0);
     tessellator.draw();
     glEnable(3008);
     glDisable(3042);
@@ -82,10 +107,12 @@ void MapItemRenderer::renderMap(EntityPlayer*, RenderEngine* renderengine, MapDa
     for (std::size_t idx = 0; idx < mapdata->playersVisibleOnMap.size(); ++idx)
     {
         MapCoord* mapcoord = mapdata->playersVisibleOnMap[idx];
+        const float iconX = (64.0f + static_cast<float>(mapcoord->field_28216_b) / 2.0f - u0 * 128.0f) * iconScale;
+        const float iconY = (64.0f + static_cast<float>(mapcoord->field_28220_c) / 2.0f - v0 * 128.0f) * iconScale;
         glPushMatrix();
-        glTranslatef((float)j + (float)mapcoord->field_28216_b / 2.0f + 64.0f, (float)k + (float)mapcoord->field_28220_c / 2.0f + 64.0f, -0.02f);
+        glTranslatef((float)j + iconX, (float)k + iconY, -0.02f);
         glRotatef((float)(mapcoord->field_28219_d * 360) / 16.0f, 0.0f, 0.0f, 1.0f);
-        glScalef(4.0f, 4.0f, 3.0f);
+        glScalef(4.0f * iconScale, 4.0f * iconScale, 3.0f);
         glTranslatef(-0.125f, 0.125f, 0.0f);
         float f1 = (float)(mapcoord->field_28217_a % 4 + 0) / 4.0f;
         float f2 = (float)(mapcoord->field_28217_a / 4 + 0) / 4.0f;

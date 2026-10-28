@@ -22,7 +22,7 @@
 namespace RevisionEngine
 {
 
-GuiInventory::GuiInventory(EntityPlayer* entityplayer) : GuiContainer(entityplayer->inventorySlots), player(entityplayer), mouseX_f(0.0f), mouseY_f(0.0f)
+GuiInventory::GuiInventory(EntityPlayer* entityplayer, bool forceSurvival) : GuiContainer(entityplayer->inventorySlots), player(entityplayer), mouseX_f(0.0f), mouseY_f(0.0f), forceSurvival(forceSurvival)
 {
     ownsContainer = false;
     allowUserInput = true;
@@ -31,7 +31,7 @@ GuiInventory::GuiInventory(EntityPlayer* entityplayer) : GuiContainer(entityplay
 
 void GuiInventory::initGui()
 {
-    if (mc->playerController->isInCreativeMode())
+    if (!forceSurvival && mc->playerController->isInCreativeMode())
     {
         mc->displayGuiScreen(new GuiContainerCreative(mc->thePlayer));
         return;
@@ -46,7 +46,7 @@ void GuiInventory::initGui()
 
 void GuiInventory::updateScreen()
 {
-    if (mc->playerController->isInCreativeMode())
+    if (!forceSurvival && mc->playerController->isInCreativeMode())
     {
         mc->displayGuiScreen(new GuiContainerCreative(mc->thePlayer));
     }
@@ -91,7 +91,7 @@ void GuiInventory::drawGuiContainerBackgroundLayer(float, int, int)
     float f6 = static_cast<float>((i1 + 75) - 50) - mouseY_f;
 
     glRotatef(135.0f, 0.0f, 1.0f, 0.0f);
-    RenderHelper::enableStandardItemLighting();
+    RenderHelper::enableStandardItemLighting(mc->gameSettings->entityShading);
     glRotatef(-135.0f, 0.0f, 1.0f, 0.0f);
     glRotatef(-(static_cast<float>(atan(f6 / 40.0)) * 20.0f), 1.0f, 0.0f, 0.0f);
 
@@ -101,8 +101,11 @@ void GuiInventory::drawGuiContainerBackgroundLayer(float, int, int)
     player->rotationPitch = -(static_cast<float>(atan(f6 / 40.0)) * 20.0f);
 
     glTranslatef(0.0f, static_cast<float>(player->yOffset), 0.0f);
-    RenderManager::getInstance()->playerViewY = 180.0f;
-    RenderManager::getInstance()->renderEntityWithPosYaw(player, 0.0, 0.0, 0.0, 0.0f, 1.0f);
+    RenderManager* renderManager = RenderManager::getInstance();
+    renderManager->playerViewY = 180.0f;
+    renderManager->guiRender = true;
+    renderManager->renderEntityWithPosYaw(player, 0.0, 0.0, 0.0, 0.0f, 1.0f);
+    renderManager->guiRender = false;
 
     // Restore entity rotation
     player->renderYawOffset = savedRenderYawOffset;
@@ -116,7 +119,7 @@ void GuiInventory::drawGuiContainerBackgroundLayer(float, int, int)
 
 void GuiInventory::drawGuiContainerForegroundLayer(int, int)
 {
-    fontRenderer->drawString("Crafting", 86, 16, 0x404040);
+    fontRenderer->drawString(forceSurvival ? "Inventory" : "Crafting", 86, 16, 0x404040);
 }
 
 void GuiInventory::func_40218_g()

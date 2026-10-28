@@ -38,6 +38,7 @@ public:
     double field_1222_l;
     double field_1221_m;
     double field_1220_n;
+    bool guiRender = false;
 
     Render* getEntityClassRenderObject(const std::type_index& class1);
     Render* getEntityRenderObject(Entity* entity);

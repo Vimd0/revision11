@@ -42,10 +42,13 @@ public:
     int getBurnTimeRemainingScaled(int i);
     bool isBurning();
 
+    // Java 1.5.2 TileEntityFurnace.isItemFuel: an item is fuel when it has a non-zero burn time.
+    static bool isItemFuel(ItemStack* itemstack);
+
 private:
     bool canSmelt();
     void smeltItem();
-    int getItemBurnTime(ItemStack* itemstack);
+    static int getItemBurnTime(ItemStack* itemstack);
 };
 
 } // namespace RevisionEngine

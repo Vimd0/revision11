@@ -18,6 +18,29 @@
 namespace RevisionEngine
 {
 
+namespace
+{
+
+// Console maps use scale 3 (1024 blocks across the 128 pixel texture).
+// The fade finite maps such as pocket worlds pick the smallest scale that still covers
+// the whole map, so the border lands inside the item instead of far outside.
+int mapScaleForWorld(World* world)
+{
+    if (world == nullptr || !world->isFiniteWorld())
+    {
+        return 3;
+    }
+    const int blocks = world->getWorldSizeBlocks();
+    int scale = 0;
+    while (scale < 4 && (128 << scale) < blocks)
+    {
+        ++scale;
+    }
+    return scale;
+}
+
+} // namespace
+
 ItemMap::ItemMap(int i) : ItemMapBase(i)
 {
     setMaxStackSize(1);
@@ -46,9 +69,20 @@ MapData* ItemMap::getMapData(ItemStack* itemstack, World* world)
         itemstack->setItemDamage(world->getUniqueDataId("map"));
         std::string s1 = "map_" + std::to_string(itemstack->getItemDamage());
         mapdata = new MapData(s1);
-        mapdata->xCenter = world->getWorldInfo()->getSpawnX();
-        mapdata->zCenter = world->getWorldInfo()->getSpawnZ();
-        mapdata->scale = 3;
+        // Console maps are centred on the world origin, 
+        // pocket map starts at block 0, so its centre is half the map size.
+        // Scale 3 (8 blocks per pixel) fits either map.
+        if (world->isFiniteWorld())
+        {
+            mapdata->xCenter = world->getWorldCenterBlock();
+            mapdata->zCenter = world->getWorldCenterBlock();
+        }
+        else
+        {
+            mapdata->xCenter = world->getWorldInfo()->getSpawnX();
+            mapdata->zCenter = world->getWorldInfo()->getSpawnZ();
+        }
+        mapdata->scale = static_cast<std::int8_t>(mapScaleForWorld(world));
         mapdata->dimension = static_cast<std::int8_t>(world->worldProvider->worldType);
         mapdata->markDirty();
         world->setItemData(s1, mapdata);
@@ -95,11 +129,22 @@ void ItemMap::updateMapData(World* world, Entity* entity, MapData* mapdata)
             bool flag = k2 * k2 + l2 * l2 > (j1 - 2) * (j1 - 2);
             int i3 = ((j / i + k1) - c / 2) * i;
             int j3 = ((k / i + j2) - c1 / 2) * i;
+            // Do not draw outside a finite map: console edition skips
+            // empty chunks here, while our ocean/void continuation chunks
+            // would otherwise paint sea or black beyond the border.
+            if (world->isFiniteWorld() && !world->isWithinWorldBounds(i3, j3))
+            {
+                continue;
+            }
             int k3 = 0;
             int l3 = 0;
             int i4 = 0;
             int ai[256] = {0};
             Chunk* chunk = world->getChunkFromBlockCoords(i3, j3);
+            if (chunk == nullptr || chunk->isEmpty())
+            {
+                continue;
+            }
             int j4 = i3 & 0xf;
             int k4 = j3 & 0xf;
             int l4 = 0;
@@ -261,9 +306,17 @@ void ItemMap::onCreated(ItemStack* itemstack, World* world, EntityPlayer* entity
     std::string s = "map_" + std::to_string(itemstack->getItemDamage());
     MapData* mapdata = new MapData(s);
     world->setItemData(s, mapdata);
-    mapdata->xCenter = RevisionEngine::util::MathHelper::floor_double(entityplayer->posX);
-    mapdata->zCenter = RevisionEngine::util::MathHelper::floor_double(entityplayer->posZ);
-    mapdata->scale = 3;
+    if (world->isFiniteWorld())
+    {
+        mapdata->xCenter = world->getWorldCenterBlock();
+        mapdata->zCenter = world->getWorldCenterBlock();
+    }
+    else
+    {
+        mapdata->xCenter = RevisionEngine::util::MathHelper::floor_double(entityplayer->posX);
+        mapdata->zCenter = RevisionEngine::util::MathHelper::floor_double(entityplayer->posZ);
+    }
+    mapdata->scale = static_cast<std::int8_t>(mapScaleForWorld(world));
     mapdata->dimension = static_cast<std::int8_t>(world->worldProvider->worldType);
     mapdata->markDirty();
 }

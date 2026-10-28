@@ -36,6 +36,8 @@ protected:
     float func_40075_e() override;
     float func_40077_c() override;
     float func_40074_d() override;
+    // A splash potion passes straight through the border continuation layer.
+    bool collidesWithBorderContinuation() const override { return false; }
     void onThrowableCollision(RevisionEngine::util::MovingObjectPosition* movingobjectposition) override;
 
 private:

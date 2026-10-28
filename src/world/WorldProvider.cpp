@@ -1,4 +1,7 @@
 #include "world/WorldProvider.h"
+#include "client/Minecraft.h"
+#include "util/GameSettings.h"
+#include "util/ConsoleColours.h"
 #include "world/BiomeGenBase.h"
 #include "block/Block.h"
 #include "block/BlockGrass.h"
@@ -24,6 +27,12 @@ namespace RevisionEngine
 
 WorldProvider::WorldProvider() : worldObj(nullptr), field_46067_b(EnumWorldType::DEFAULT), worldChunkMgr(nullptr), isAlternateDimension(false), isHellWorld(false), hasNoSky(false), lightBrightnessTable({}), worldType(0), colorsSunriseSunset({})
 {
+}
+
+WorldProvider::~WorldProvider()
+{
+    delete worldChunkMgr;
+    worldChunkMgr = nullptr;
 }
 
 void WorldProvider::registerWorld(World* world)
@@ -98,7 +107,7 @@ int WorldProvider::func_40470_b(std::int64_t l, float f)
     return (int)(l / 24000L) % 8;
 }
 
-float* WorldProvider::calcSunriseSunsetColors(float f, float f1)
+float* WorldProvider::calcSunriseSunsetColors(float f, float f1, bool consolePalette)
 {
     (void)f1;
     float f2 = 0.4f;
@@ -109,10 +118,31 @@ float* WorldProvider::calcSunriseSunsetColors(float f, float f1)
         float f5 = ((f3 - f4) / f2) * 0.5f + 0.5f;
         float f6 = 1.0f - (1.0f - RevisionEngine::util::MathHelper::sin(f5 * 3.141593f)) * 0.99f;
         f6 *= f6;
-        colorsSunriseSunset[0] = f5 * 0.3f + 0.7f;
-        colorsSunriseSunset[1] = f5 * f5 * 0.7f + 0.2f;
-        colorsSunriseSunset[2] = f5 * f5 * 0.0f + 0.2f;
-        colorsSunriseSunset[3] = f6;
+        if (consolePalette)
+        {
+            const int dark = util::ConsoleColours::SKY_DAWN_DARK;
+            const int bright = util::ConsoleColours::SKY_DAWN_BRIGHT;
+            const float r1 = static_cast<float>((dark >> 16) & 0xff) / 255.0f;
+            const float g1 = static_cast<float>((dark >> 8) & 0xff) / 255.0f;
+            const float b1 = static_cast<float>(dark & 0xff) / 255.0f;
+            const float r2 = static_cast<float>((bright >> 16) & 0xff) / 255.0f;
+            const float g2 = static_cast<float>((bright >> 8) & 0xff) / 255.0f;
+            const float b2 = static_cast<float>(bright & 0xff) / 255.0f;
+            float red = f5 * (r2 - r1) + r1;
+            float green = f5 * (g2 - g1) + g1;
+            float blue = f5 * (b2 - b1) + b1;
+            colorsSunriseSunset[0] = red;
+            colorsSunriseSunset[1] = green;
+            colorsSunriseSunset[2] = blue;
+            colorsSunriseSunset[3] = f6;
+        }
+        else
+        {
+            colorsSunriseSunset[0] = f5 * 0.3f + 0.7f;
+            colorsSunriseSunset[1] = f5 * f5 * 0.7f + 0.2f;
+            colorsSunriseSunset[2] = f5 * f5 * 0.0f + 0.2f;
+            colorsSunriseSunset[3] = f6;
+        }
         return colorsSunriseSunset.data();
     }
     else

@@ -76,7 +76,7 @@ void GuiWinGame::initGui()
     std::vector<std::string> winLines;
     StringTranslate::loadJsonStringList(StringTranslate::resourcePath("title/win.json"), winLines);
 
-    std::string obfChars = "\247f\247k\247a\247b";
+    const std::string obfChars = "\xc2\xa7" "f\xc2\xa7" "k\xc2\xa7" "a\xc2\xa7" "b";
     util::Random random(0x7bf7d3L);
 
     for (size_t idx = 0; idx < winLines.size(); idx++)
@@ -98,17 +98,15 @@ void GuiWinGame::initGui()
             int count = random.nextInt(4) + 3;
             std::string randomStr = "XXXXXXXX";
             randomStr = randomStr.substr(0, count);
-            line = s2 + "\247f\247k" + randomStr + s3;
+            line = s2 + "\xc2\xa7" "f\xc2\xa7" "k" + randomStr + s3;
         }
 
-        if (line.length() == 0)
-        {
-            field_41044_b.push_back(line);
-        }
-        field_41044_b.push_back(line);
+        const std::vector<std::string> wrapped = fontRenderer->listFormattedStringToWidth(line, 274);
+        field_41044_b.insert(field_41044_b.end(), wrapped.begin(), wrapped.end());
+        field_41044_b.push_back("");
     }
 
-    for (int j = 0; j < 16; j++)
+    for (int j = 0; j < 8; j++)
     {
         field_41044_b.push_back("");
     }
@@ -132,11 +130,9 @@ void GuiWinGame::initGui()
             line.replace(pos, 1, "    ");
         }
 
-        if (line.length() == 0)
-        {
-            field_41044_b.push_back(line);
-        }
-        field_41044_b.push_back(line);
+        const std::vector<std::string> wrapped = fontRenderer->listFormattedStringToWidth(line, 274);
+        field_41044_b.insert(field_41044_b.end(), wrapped.begin(), wrapped.end());
+        field_41044_b.push_back("");
     }
 
     // Calculate wrapped line heights
@@ -148,7 +144,7 @@ void GuiWinGame::initGui()
         field_41045_c[k] = fontRenderer->splitStringWidth(field_41044_b[k], wrapWidth);
         field_41042_d += field_41045_c[k];
     }
-    fontRenderer->FONT_HEIGHT = 8;
+    fontRenderer->FONT_HEIGHT = 9;
 }
 
 void GuiWinGame::func_41040_b(int, int, float partialTicks)
@@ -220,15 +216,17 @@ void GuiWinGame::drawScreen(int mouseX, int mouseY, float partialTicks)
             }
             else
             {
+                // Java sets the seed once per line per update and lets the
+                // shadow pass consume the random obfuscation stream before the
+                // normal pass, so both passes shimmer together.
                 fontRenderer->field_41064_c.setSeed((long)j1 * 0xfca99533L + (long)(updateCounter / 4));
                 fontRenderer->func_40609_a(s, k + 1, i1 + 1, wrapWidth, 0xffffff, true);
-                fontRenderer->field_41064_c.setSeed((long)j1 * 0xfca99533L + (long)(updateCounter / 4));
                 fontRenderer->func_40609_a(s, k, i1, wrapWidth, 0xffffff, false);
             }
         }
         i1 += l1;
     }
-    fontRenderer->FONT_HEIGHT = 8;
+    fontRenderer->FONT_HEIGHT = 9;
     glPopMatrix();
 
     mc->renderEngine->bindTexture(mc->renderEngine->getTexture("%blur%/misc/vignette.png"));

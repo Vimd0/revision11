@@ -134,6 +134,7 @@ public:
     void setCurrentTarget(Entity* entity);
     void onEntityDeath();
     virtual bool getCanSpawnHere();
+    virtual void finalizeMobSpawn(); // console: run after a spawn egg creates the mob
     float getSwingProgress(float f);
     RevisionEngine::util::Vec3D* getPosition(float f);
     RevisionEngine::util::Vec3D* getLookVec() override;

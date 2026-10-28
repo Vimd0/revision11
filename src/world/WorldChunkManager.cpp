@@ -60,6 +60,12 @@ WorldChunkManager::WorldChunkManager() : rendererBiomeGenCache(nullptr), tempera
     biomesToSpawnIn.push_back(BiomeGenBase::field_46048_t);
 }
 
+WorldChunkManager::~WorldChunkManager()
+{
+    delete biomeCache;
+    biomeCache = nullptr;
+}
+
 WorldChunkManager::WorldChunkManager(World* world) : WorldChunkManager()
 {
     std::array<GenLayer*, 5> agenlayer = GenLayer::func_35497_a(world->getWorldSeed(), world->getWorldInfo()->func_46133_t());

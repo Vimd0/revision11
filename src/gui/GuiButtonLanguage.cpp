@@ -20,7 +20,7 @@ void GuiButtonLanguage::drawButton(client::Minecraft* minecraft, int mouseX, int
     }
 
     minecraft->renderEngine->bindTexture(minecraft->renderEngine->getTexture("/gui/gui.png"));
-    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    glColor4f(1.0f, 1.0f, 1.0f, getGuiAlpha());
 
     bool mouseOver = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width && mouseY < yPosition + height;
 

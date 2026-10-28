@@ -15,7 +15,7 @@ class World;
 class StructureVillageStart : public StructureStart
 {
 public:
-    StructureVillageStart(World* world, RevisionEngine::util::Random& random, int i, int j, int k);
+    StructureVillageStart(World* world, RevisionEngine::util::Random& random, int i, int j, int k, int worldSizeBlocks = 0);
 
     bool isSizeableStructure() override;
 

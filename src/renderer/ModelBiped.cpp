@@ -145,6 +145,7 @@ void ModelBiped::setRotationAngles(float f, float f1, float f2, float f3, float 
         bipedRightLeg->rotationPointY = 9.0f;
         bipedLeftLeg->rotationPointY = 9.0f;
         bipedHead->rotationPointY = 1.0f;
+        bipedHeadwear->rotationPointY = 1.0f;
     }
     else
     {
@@ -154,6 +155,7 @@ void ModelBiped::setRotationAngles(float f, float f1, float f2, float f3, float 
         bipedRightLeg->rotationPointY = 12.0f;
         bipedLeftLeg->rotationPointY = 12.0f;
         bipedHead->rotationPointY = 0.0f;
+        bipedHeadwear->rotationPointY = 0.0f;
     }
     bipedRightArm->rotateAngleZ += RevisionEngine::util::MathHelper::cos(f2 * 0.09f) * 0.05f + 0.05f;
     bipedLeftArm->rotateAngleZ -= RevisionEngine::util::MathHelper::cos(f2 * 0.09f) * 0.05f + 0.05f;

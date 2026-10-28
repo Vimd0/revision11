@@ -2,15 +2,22 @@
 
 #include "renderer/FontRenderer.h"
 #include "renderer/GLAllocation.h"
+#include "renderer/ModelBiped.h"
+#include "renderer/RenderBlocks.h"
+#include "renderer/RenderEngine.h"
+#include "renderer/RenderHelper.h"
+#include "renderer/ScaledResolution.h"
+#include "renderer/Tessellator.h"
+#include "block/Block.h"
 #include "GuiButton.h"
 #include "GuiButtonLanguage.h"
 #include "GuiLanguage.h"
 #include "GuiMultiplayer.h"
 #include "GuiOptions.h"
+#include "GuiProfileScreen.h"
 #include "GuiSelectWorld.h"
 #include "GuiTexturePacks.h"
 #include "common/ImageData.h"
-#include "renderer/RenderEngine.h"
 #include "common/StatCollector.h"
 #include "common/StringTranslate.h"
 #include "util/GameSettings.h"
@@ -18,20 +25,78 @@
 
 #include "client/Minecraft.h"
 #include "platform/GL.h"
-#include "renderer/Tessellator.h"
-
-#define SDL_MAIN_HANDLED
-#include <SDL2/SDL.h>
 
 #include <chrono>
+#include <cstring>
 #include <ctime>
 
 namespace RevisionEngine
 {
 
+namespace
+{
+constexpr int kLogoHeight = 5;
+constexpr float kIdleFadeDelayTicks = 30.0f * 20.0f;
+constexpr float kIdleFadeSeconds = 1.0f;
+constexpr int kLogoY = 30;
+constexpr int kLogoPixelHeight = 44;
+
+const char* const kMinecraftLogo[kLogoHeight] =
+{
+    " *   * * *   * *** *** *** *** *** ***",
+    " ** ** * **  * *   *   * * * * *    * ",
+    " * * * * * * * **  *   **  *** **   * ",
+    " *   * * *  ** *   *   * * * * *    * ",
+    " *   * * *   * *** *** * * * * *    * "
+};
+
+// The 1%-chance rare variant (from b1.2_02-20110517).
+const char* const kMinecraftLogoRare[kLogoHeight] =
+{
+    " *   * * *   * *** *** *** *** *** ***",
+    " ** ** * **  * *   *   * * * * *    * ",
+    " * * * * * * * **  *   **  *** **   * ",
+    " *   * * *  ** *   *   * * * * *    * ",
+    " *   * * *   * *   *** * * * * *    * "
+};
+
+// Draws a single textured cube (centred on the origin) as part of the logo.
+void renderLogoCube(RenderBlocks& renderBlocks, Block* block, float alpha)
+{
+    Tessellator& tessellator = Tessellator::instance;
+    renderBlocks.setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
+
+    const bool cobble = (block == Block::cobblestone);
+    const float sd = cobble ? 0.5f : 1.0f;
+    const float su = cobble ? 1.0f : 0.5f;
+    const float sns = 0.8f;
+    const float sew = 0.6f;
+
+    glPushMatrix();
+    glTranslatef(-0.5f, -0.5f, -0.5f);
+
+    tessellator.startDrawingQuads();
+    tessellator.setColorRGBA_F(su, su, su, alpha);
+    renderBlocks.renderBottomFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(0));
+    tessellator.setColorRGBA_F(sd, sd, sd, alpha);
+    renderBlocks.renderTopFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(1));
+    tessellator.setColorRGBA_F(sns, sns, sns, alpha);
+    renderBlocks.renderNorthFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(2));
+    tessellator.setColorRGBA_F(sns, sns, sns, alpha);
+    renderBlocks.renderSouthFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(3));
+    tessellator.setColorRGBA_F(sew, sew, sew, alpha);
+    renderBlocks.renderWestFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(4));
+    tessellator.setColorRGBA_F(sew, sew, sew, alpha);
+    renderBlocks.renderEastFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(5));
+    tessellator.draw();
+
+    glPopMatrix();
+}
+}
+
 std::mt19937 GuiMainMenu::rand(static_cast<unsigned>(std::chrono::system_clock::now().time_since_epoch().count()));
 
-GuiMainMenu::GuiMainMenu() : updateCounter(0.0f), splashText("missingno"), multiplayerButton(nullptr), field_35357_f(0), viewportTexture(0)
+GuiMainMenu::GuiMainMenu() : updateCounter(0.0f), splashText("missingno"), multiplayerButton(nullptr), field_35357_f(0), viewportTexture(0), logoWidth(0), rareLogo(false), rotatingPreview(false), lastPreviewMouseX(0), idleTicks(0.0f), idleFade(0.0f), lastIdleFrameTime(-1.0), hasLastMouse(false), lastMouseX(0), lastMouseY(0)
 {
     std::vector<std::string> splashes;
     StringTranslate::loadJsonStringList(StringTranslate::resourcePath("title/splashes.json"), splashes);
@@ -45,11 +110,116 @@ GuiMainMenu::GuiMainMenu() : updateCounter(0.0f), splashText("missingno"), multi
         while (splashText == "missingno");
     }
     updateCounter = static_cast<float>(rand()) / static_cast<float>(rand.max());
+
+    logoWidth = static_cast<int>(std::strlen(kMinecraftLogo[0]));
+    rareLogo = std::uniform_int_distribution<int>(0, 99)(rand) == 0;
 }
 
 void GuiMainMenu::updateScreen()
 {
     field_35357_f++;
+    tickLogo();
+
+    if (idleTicks < kIdleFadeDelayTicks)
+    {
+        idleTicks++;
+    }
+}
+
+void GuiMainMenu::resetIdleTimer()
+{
+    idleTicks = 0.0f;
+}
+
+float GuiMainMenu::idleLogoEase() const
+{
+    if (idleFade <= 0.0f)
+    {
+        return 0.0f;
+    }
+    // Sine ease so the logo accelerates out of its resting spot and settles
+    // into the middle of the screen instead of snapping.
+    return 0.5f - 0.5f * util::MathHelper::cos(idleFade * 3.1415927f);
+}
+
+float GuiMainMenu::idleLogoShift() const
+{
+    const float eased = idleLogoEase();
+    if (eased <= 0.0f)
+    {
+        return 0.0f;
+    }
+    float target = (static_cast<float>(height) / 2.0f) - static_cast<float>(kLogoPixelHeight) / 2.0f;
+    float shift = (target - static_cast<float>(kLogoY)) * eased;
+    if (shift < 0.0f)
+    {
+        shift = 0.0f;
+    }
+    return shift;
+}
+
+bool GuiMainMenu::isInsidePreview(int mouseX, int mouseY) const
+{
+    for (GuiButton* button : controlList)
+    {
+        if (button->id != 8)
+        {
+            continue;
+        }
+        const int centerX = button->xPosition + button->width / 2;
+        const int centerY = button->yPosition - 5;
+        return mouseX >= centerX - 30 && mouseX <= centerX + 30 && mouseY >= centerY - 85 && mouseY <= centerY;
+    }
+    return false;
+}
+
+void GuiMainMenu::mouseClicked(int mouseX, int mouseY, int button)
+{
+    resetIdleTimer();
+    if (idleFade > 0.01f)
+    {
+        // While the menu is faded the click only brings it back; it must not
+        // press a button the player cannot see.
+        return;
+    }
+    GuiScreen::mouseClicked(mouseX, mouseY, button);
+    if (button == 0 && isInsidePreview(mouseX, mouseY))
+    {
+        rotatingPreview = true;
+        lastPreviewMouseX = mouseX;
+    }
+}
+
+void GuiMainMenu::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    resetIdleTimer();
+    GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
+    if (button == 0)
+    {
+        rotatingPreview = false;
+    }
+}
+
+void GuiMainMenu::tickLogo()
+{
+    for (std::vector<LetterBlock>& column : letterBlocks)
+    {
+        for (LetterBlock& block : column)
+        {
+            block.yO = block.y;
+            if (block.y > 0.0f)
+            {
+                block.ya -= 0.6f;
+            }
+            block.y += block.ya;
+            block.ya *= 0.9f;
+            if (block.y < 0.0f)
+            {
+                block.y = 0.0f;
+                block.ya = 0.0f;
+            }
+        }
+    }
 }
 
 bool GuiMainMenu::doesGuiPauseGame()
@@ -57,12 +227,32 @@ bool GuiMainMenu::doesGuiPauseGame()
     return false;
 }
 
-void GuiMainMenu::keyTyped(const std::string&, int)
+void GuiMainMenu::keyTyped(const std::string&, int keyCode)
 {
+    resetIdleTimer();
+    if (idleFade > 0.01f)
+    {
+        // A key press only wakes the faded menu up.
+        return;
+    }
+    // W / UP cycles forward, S / DOWN cycles backward.
+    if (keyCode == 200 || keyCode == 17)
+    {
+        preview.cycleAnimation(1);
+    }
+    else if (keyCode == 208 || keyCode == 31)
+    {
+        preview.cycleAnimation(-1);
+    }
 }
 
 void GuiMainMenu::initGui()
 {
+    // Entering the screen (or resizing it) starts the idle countdown over.
+    idleTicks = 0.0f;
+    idleFade = 0.0f;
+    Gui::setGuiAlpha(1.0f);
+
     // calendar-based splash overrides
     std::time_t now = std::time(nullptr);
     std::tm* calendar = std::localtime(&now);
@@ -90,19 +280,35 @@ void GuiMainMenu::initGui()
     // every frame with the rendered skybox.
     viewportTexture = mc->renderEngine->allocateAndSetupTexture(ImageData::create(256, 256));
 
+    // Seed the falling 3D logo blocks (they drop into place when the screen first appears).
+    letterBlocks.assign(static_cast<std::size_t>(logoWidth), std::vector<LetterBlock>(kLogoHeight));
+    {
+        std::uniform_real_distribution<float> dist(0.0f, 1.0f);
+        for (int x = 0; x < logoWidth; x++)
+        {
+            for (int y = 0; y < kLogoHeight; y++)
+            {
+                LetterBlock& lb = letterBlocks[x][y];
+                lb.y = lb.yO = (10.0f + static_cast<float>(y)) + dist(rand) * 32.0f + static_cast<float>(x);
+                lb.ya = 0.0f;
+            }
+        }
+    }
+
     StringTranslate* stringtranslate = StringTranslate::getInstance();
     int i = height / 4 + 48;
     controlList.push_back(new GuiButton(1, width / 2 - 100, i, stringtranslate->translateKey("menu.singleplayer")));
     multiplayerButton = new GuiButton(2, width / 2 - 100, i + 24, stringtranslate->translateKey("menu.multiplayer"));
     controlList.push_back(multiplayerButton);
 
-    // Custom buttons for Revision11: GitHub and Discord links
-    controlList.push_back(new GuiButton(6, width / 2 - 100, i + 48, 98, 20, stringtranslate->translateKey("menu.github")));
-    controlList.push_back(new GuiButton(7, width / 2 + 2, i + 48, 98, 20, stringtranslate->translateKey("menu.discord")));
-
     // Java 1.5.2 doesn't have the "Texture Packs" (menu.mods) button from
     // the main menu; texture packs are reachable from Options instead.
     // Button id 3 is reserved for the realms button in 1.5.2.
+
+    // Disabled because there is no tutorial to launch yet.
+    GuiButton* tutorialButton = new GuiButton(6, width / 2 - 100, i + 48, stringtranslate->translateKey("menu.tutorial"));
+    tutorialButton->enabled = false;
+    controlList.push_back(tutorialButton);
 
     if (mc->hideQuitButton)
     {
@@ -114,6 +320,14 @@ void GuiMainMenu::initGui()
         controlList.push_back(new GuiButton(4, width / 2 + 2, i + 72 + 12, 98, 20, stringtranslate->translateKey("menu.quit")));
     }
     controlList.push_back(new GuiButtonLanguage(5, width / 2 - 124, i + 72 + 12));
+
+    // Taken form Cobble Edition.
+    {
+        const int profileWidth = 52;
+        const int profileX = (width + (width / 2 + 100)) / 2 - profileWidth / 2;
+        controlList.push_back(new GuiButton(8, profileX, i + 72 + 12, profileWidth, 20, stringtranslate->translateKey("menu.profile")));
+    }
+
     if (mc->session == nullptr)
     {
         multiplayerButton->enabled = false;
@@ -142,21 +356,9 @@ void GuiMainMenu::actionPerformed(GuiButton* guibutton)
     {
         mc->shutdown();
     }
-    if (guibutton->id == 6)
+    if (guibutton->id == 8)
     {
-        // GitHub
-        if (SDL_OpenURL("https://github.com/Vimd0/revision11") != 0)
-        {
-            // Java logs the failure; keep the game running either way.
-        }
-    }
-    if (guibutton->id == 7)
-    {
-        // Discord
-        if (SDL_OpenURL("https://discord.gg/E6XwUDYvsz") != 0)
-        {
-            // Java logs the failure; keep the game running either way.
-        }
+        mc->displayGuiScreen(new GuiProfileScreen(this));
     }
 }
 
@@ -289,37 +491,106 @@ void GuiMainMenu::renderSkybox(int mouseX, int mouseY, float f)
 
 void GuiMainMenu::drawScreen(int mouseX, int mouseY, float f)
 {
-    renderSkybox(mouseX, mouseY, f);
-
-    // Gradient overlays
-    drawGradientRect(0, 0, width, height, 0x80ffffff, 0xffffff);
-    drawGradientRect(0, 0, width, height, 0, 0x80000000);
-
-    // Title logo
-    static const char* const logoTextures[2] = {"/title/mclogo.png", "/title/revlogo.png"};
-    const bool revision11Logo = mc->gameSettings->logo > 0;
-    const char* logoTexture = logoTextures[revision11Logo ? 1 : 0];
-    const int logoLeftOffset = revision11Logo ? 2 : 0;
-    const int logoRightOffset = revision11Logo ? -11 : 0;
-    int c = 274;
-    int k = width / 2 - c / 2;
-    int kLeft = k + logoLeftOffset;
-    int logoY = 30;
-    mc->renderEngine->bindTexture(mc->renderEngine->getTexture(logoTexture));
-    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    if (static_cast<double>(updateCounter) < 0.0001)
+    if (mc->gameSettings->backgroundType == 0)
     {
-        drawTexturedModalRect(kLeft + 0, logoY + 0, 0, 0, 99, 44);
-        drawTexturedModalRect(kLeft + 99, logoY + 0, 129, 0, 27, 44);
-        drawTexturedModalRect(kLeft + 99 + 26, logoY + 0, 126, 0, 3, 44);
-        drawTexturedModalRect(kLeft + 99 + 26 + 3, logoY + 0, 99, 0, 26, 44);
-        drawTexturedModalRect(k + 155 + logoRightOffset, logoY + 0, 0, 45, 155, 44);
+        // Java: the 3D-cube panorama with its gradient overlays.
+        renderSkybox(mouseX, mouseY, f);
+        drawGradientRect(0, 0, width, height, 0x80ffffff, 0xffffff);
+        drawGradientRect(0, 0, width, height, 0, 0x80000000);
+    }
+    else if (usesConsoleBackground(mc))
+    {
+        // Console: the scrolling 2D panorama.
+        drawConsolePanoramaBackground(mc, width, height, zLevel);
     }
     else
     {
-        drawTexturedModalRect(kLeft + 0, logoY + 0, 0, 0, 155, 44);
-        drawTexturedModalRect(k + 155 + logoRightOffset, logoY + 0, 0, 45, 155, 44);
+        // Beta: tiled dirt grid.
+        drawBackground(0);
     }
+
+    // Mouse movement counts as interaction: it restarts the idle countdown and wakes a faded menu up.
+    if (hasLastMouse && (mouseX != lastMouseX || mouseY != lastMouseY))
+    {
+        resetIdleTimer();
+    }
+    lastMouseX = mouseX;
+    lastMouseY = mouseY;
+    hasLastMouse = true;
+
+    // Everything except the logo fades out while the menu is idle.
+    // The fade runs off wall-clock time so it is not quantised to the 20 Hz tick.
+    const double nowSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    if (lastIdleFrameTime < 0.0)
+    {
+        lastIdleFrameTime = nowSeconds;
+    }
+    double frameSeconds = nowSeconds - lastIdleFrameTime;
+    lastIdleFrameTime = nowSeconds;
+    if (frameSeconds < 0.0)
+    {
+        frameSeconds = 0.0;
+    }
+    else if (frameSeconds > 0.1)
+    {
+        // Do not let a stalled frame (world load, alt-tab) snap the fade.
+        frameSeconds = 0.1;
+    }
+    const bool idle = idleTicks >= kIdleFadeDelayTicks;
+    const float fadeStep = static_cast<float>(frameSeconds) / kIdleFadeSeconds;
+    idleFade += idle ? fadeStep : -fadeStep;
+    if (idleFade < 0.0f)
+    {
+        idleFade = 0.0f;
+    }
+    else if (idleFade > 1.0f)
+    {
+        idleFade = 1.0f;
+    }
+
+    const float idleAlpha = 1.0f - idleFade;
+    const float logoShift = idleLogoShift();
+
+    // Title logo (stays fully opaque, drifting to the middle of the screen).
+    setGuiAlpha(1.0f);
+    if (mc->gameSettings->logo == 2)
+    {
+        // Render the 3D block logo.
+        renderMinecraftLogo(f, idleLogoEase());
+    }
+    else
+    {
+        static const char* const logoTextures[2] = {"/title/mclogo.png", "/title/revlogo.png"};
+        const bool revision11Logo = mc->gameSettings->logo == 1;
+        const char* logoTexture = logoTextures[revision11Logo ? 1 : 0];
+        const int logoLeftOffset = revision11Logo ? 2 : 0;
+        const int logoRightOffset = revision11Logo ? -11 : 0;
+        int c = 274;
+        int k = width / 2 - c / 2;
+        int kLeft = k + logoLeftOffset;
+        int logoY = kLogoY;
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture(logoTexture));
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        glPushMatrix();
+        glTranslatef(0.0f, logoShift, 0.0f);
+        if (static_cast<double>(updateCounter) < 0.0001)
+        {
+            drawTexturedModalRect(kLeft + 0, logoY + 0, 0, 0, 99, 44);
+            drawTexturedModalRect(kLeft + 99, logoY + 0, 129, 0, 27, 44);
+            drawTexturedModalRect(kLeft + 99 + 26, logoY + 0, 126, 0, 3, 44);
+            drawTexturedModalRect(kLeft + 99 + 26 + 3, logoY + 0, 99, 0, 26, 44);
+            drawTexturedModalRect(k + 155 + logoRightOffset, logoY + 0, 0, 45, 155, 44);
+        }
+        else
+        {
+            drawTexturedModalRect(kLeft + 0, logoY + 0, 0, 0, 155, 44);
+            drawTexturedModalRect(k + 155 + logoRightOffset, logoY + 0, 0, 45, 155, 44);
+        }
+        glPopMatrix();
+    }
+
+    // The rest of the menu fades with the idle timer.
+    setGuiAlpha(idleAlpha);
 
     // Splash text with sine-wave scale animation
     Tessellator& tessellator = Tessellator::instance;
@@ -339,7 +610,115 @@ void GuiMainMenu::drawScreen(int mouseX, int mouseY, float f)
     std::string copyright = "Not affiliated with Mojang AB"; // Copyright Mojang AB. Do not distribute!
     drawString(fontRenderer, copyright, width - fontRenderer->getStringWidth(copyright) - 2, height - 10, 0xffffff);
 
+    // Profile skin preview.
+    for (GuiButton* button : controlList)
+    {
+        if (button->id != 8)
+        {
+            continue;
+        }
+        const int centerX = button->xPosition + button->width / 2;
+        const int centerY = button->yPosition - 5;
+
+        // Manual rotation: polled every render frame.
+        if (rotatingPreview)
+        {
+            preview.rotateBy(static_cast<float>(mouseX - lastPreviewMouseX));
+            lastPreviewMouseX = mouseX;
+        }
+        preview.render(mc, centerX, centerY, 35.0f, 24.0f, f, idleAlpha);
+
+        const std::string& name = mc->gameSettings->username;
+        const int nameWidth = fontRenderer->getStringWidth(name);
+        const int nameY = centerY - 85;
+        drawRect(centerX - nameWidth / 2 - 3, nameY - 2, centerX + nameWidth / 2 + 3, nameY + 10, 0x90000000);
+        drawCenteredString(fontRenderer, name, centerX, nameY, 0xffffff);
+        break;
+    }
+
     GuiScreen::drawScreen(mouseX, mouseY, f);
+
+    setGuiAlpha(1.0f);
+}
+
+void GuiMainMenu::renderMinecraftLogo(float a, float idleEase)
+{
+    using RevisionEngine::platform::gluPerspective;
+
+    // The logo is drawn into a separate, shorter viewport pinned to the top of
+    // the screen, with its own perspective projection.
+    ScaledResolution scaled(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
+    int h = static_cast<int>(120.0f * static_cast<float>(scaled.scaleFactor));
+    if (h < 1)
+    {
+        h = 1;
+    }
+    if (h > mc->displayHeight)
+    {
+        h = mc->displayHeight;
+    }
+
+    glMatrixMode(5889); // GL_PROJECTION
+    glPushMatrix();
+    glLoadIdentity();
+    gluPerspective(70.0f, static_cast<float>(mc->displayWidth) / static_cast<float>(h), 0.05f, 100.0f);
+    // Idle fade: the viewport slides down so the logo comes to rest in the
+    // middle of the screen instead of hugging the top edge.
+    const int idleShift = static_cast<int>(static_cast<float>(mc->displayHeight - h) / 2.0f * idleEase);
+    glViewport(0, mc->displayHeight - h - idleShift, mc->displayWidth, h);
+
+    glMatrixMode(5888); // GL_MODELVIEW
+    glPushMatrix();
+    glLoadIdentity();
+
+    glDisable(2884); // GL_CULL_FACE
+    glDisable(2896); // GL_LIGHTING
+    glEnable(3553);  // GL_TEXTURE_2D
+    glEnable(2929);  // GL_DEPTH_TEST
+    glDepthMask(true);
+    glClear(0x100);  // GL_DEPTH_BUFFER_BIT
+
+    const char* const* logo = rareLogo ? kMinecraftLogoRare : kMinecraftLogo;
+
+    RenderBlocks renderBlocks;
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/terrain.png"));
+
+    glPushMatrix();
+    glTranslatef(0.4f, 0.6f, -13.0f);
+    glScalef(1.0f, -1.0f, 1.0f);
+    glRotatef(15.0f, 1.0f, 0.0f, 0.0f);
+    glScalef(0.89f, 1.0f, 0.4f);
+    glTranslatef(-static_cast<float>(logoWidth) * 0.5f, -static_cast<float>(kLogoHeight) * 0.5f, 0.0f);
+
+    for (int y = 0; y < kLogoHeight; y++)
+    {
+        for (int x = 0; x < logoWidth; x++)
+        {
+            if (x >= static_cast<int>(std::strlen(logo[y])) || logo[y][x] == ' ')
+            {
+                continue;
+            }
+
+            const LetterBlock& lb = letterBlocks[x][y];
+            const float z = lb.yO + (lb.y - lb.yO) * a;
+
+            glPushMatrix();
+            glTranslatef(static_cast<float>(x), static_cast<float>(y), z);
+            renderLogoCube(renderBlocks, Block::stone, 1.0f);
+            glPopMatrix();
+        }
+    }
+    glPopMatrix();
+
+    glDepthMask(true);
+    glDisable(2929);
+    glEnable(2884);
+
+    glMatrixMode(5888);
+    glPopMatrix();
+    glMatrixMode(5889);
+    glPopMatrix();
+    glViewport(0, 0, mc->displayWidth, mc->displayHeight);
 }
 
 } // namespace RevisionEngine

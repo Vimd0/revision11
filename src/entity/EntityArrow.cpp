@@ -169,7 +169,8 @@ void EntityArrow::onUpdate()
     ticksInAir++;
     Vec3D* vec3d = Vec3D::createVector(posX, posY, posZ);
     Vec3D* vec3d1 = Vec3D::createVector(posX + motionX, posY + motionY, posZ + motionZ);
-    MovingObjectPosition* movingobjectposition = worldObj->rayTraceBlocks_do_do(vec3d, vec3d1, false, true);
+    // true: an arrow sticks into the continuation blocks past a finite border.
+    MovingObjectPosition* movingobjectposition = worldObj->rayTraceBlocks_do_do(vec3d, vec3d1, false, true, false, true);
     vec3d = Vec3D::createVector(posX, posY, posZ);
     vec3d1 = Vec3D::createVector(posX + motionX, posY + motionY, posZ + motionZ);
     if (movingobjectposition != nullptr)

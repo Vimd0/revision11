@@ -22,6 +22,8 @@ protected:
     float func_40077_c() override;
     float func_40074_d() override;
     float func_40075_e() override;
+    // An experience bottle passes straight through the border continuation layer.
+    bool collidesWithBorderContinuation() const override { return false; }
     void onThrowableCollision(RevisionEngine::util::MovingObjectPosition* movingobjectposition) override;
 };
 

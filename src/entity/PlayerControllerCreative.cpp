@@ -6,7 +6,10 @@
 #include "item/ItemStack.h"
 #include "entity/PlayerCapabilities.h"
 #include "common/Session.h"
+#include "common/SoundManager.h"
+#include "util/GameSettings.h"
 #include "world/World.h"
+#include "world/WorldProvider.h"
 
 #include "client/Minecraft.h"
 
@@ -38,30 +41,50 @@ void PlayerControllerCreative::disableAbilities(EntityPlayer* entityplayer)
     // only adventure mode would ever clear it.
 }
 
+void PlayerControllerCreative::updateController()
+{
+    if (mc->sndManager != nullptr)
+    {
+        int dimension = 0;
+        if (mc->theWorld != nullptr && mc->theWorld->worldProvider != nullptr)
+        {
+            dimension = mc->theWorld->worldProvider->worldType;
+        }
+        mc->sndManager->playRandomMusicIfReady(dimension);
+    }
+}
+
 void PlayerControllerCreative::func_6473_b(EntityPlayer* entityplayer)
 {
     enableAbilities(entityplayer);
-    for (int i = 0; i < 9; i++)
+    /*for (int i = 0; i < 9; i++)
     {
         if (entityplayer->inventory->mainInventory[i] == nullptr)
         {
-            if (static_cast<std::size_t>(i) < Session::registeredBlocksList.size() &&
-                Session::registeredBlocksList[i] != nullptr)
+            if (static_cast<std::size_t>(i) < Session::registeredBlocksList.size() && Session::registeredBlocksList[i] != nullptr)
             {
                 entityplayer->inventory->mainInventory[i] = new ItemStack(Session::registeredBlocksList[i]);
             }
         }
-    }
+    }*/
 }
 
 void PlayerControllerCreative::clickBlockCreative(client::Minecraft* minecraft, PlayerController* playercontroller, int i, int j, int k, int l)
 {
+    if (!minecraft->theWorld->isWithinWorldBounds(i, k))
+    {
+        return;
+    }
     minecraft->theWorld->onBlockHit(minecraft->thePlayer, i, j, k, l);
     playercontroller->onPlayerDestroyBlock(i, j, k, l);
 }
 
 bool PlayerControllerCreative::onPlayerRightClick(EntityPlayer* entityplayer, World* world, ItemStack* itemstack, int i, int j, int k, int l)
 {
+    if (!world->isWithinWorldBounds(i, k))
+    {
+        return false;
+    }
     int i1 = world->getBlockId(i, j, k);
     if (i1 > 0 && Block::blocksList[static_cast<std::size_t>(i1)] != nullptr &&
         Block::blocksList[static_cast<std::size_t>(i1)]->blockActivated(world, i, j, k, entityplayer))
@@ -83,18 +106,17 @@ bool PlayerControllerCreative::onPlayerRightClick(EntityPlayer* entityplayer, Wo
 void PlayerControllerCreative::clickBlock(int i, int j, int k, int l)
 {
     clickBlockCreative(mc, this, i, j, k, l);
-    field_35647_c = 5;
+    field_35647_c = (mc->gameSettings->interactionStyle == 1) ? 6 : 5;
 }
 
 void PlayerControllerCreative::onPlayerDamageBlock(int i, int j, int k, int l)
 {
-    if (field_35647_c > 0)
+    field_35647_c--;
+    if (field_35647_c <= 0)
     {
-        field_35647_c--;
-        return;
+        field_35647_c = (mc->gameSettings->interactionStyle == 1) ? 6 : 5;
+        clickBlockCreative(mc, this, i, j, k, l);
     }
-    field_35647_c = 5;
-    clickBlockCreative(mc, this, i, j, k, l);
 }
 
 void PlayerControllerCreative::resetBlockRemoving()

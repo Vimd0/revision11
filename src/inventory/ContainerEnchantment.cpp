@@ -211,7 +211,23 @@ ItemStack* ContainerEnchantment::transferStackInSlot(int i)
         }
         else
         {
-            return nullptr;
+            // Shift-clicking from the inventory moves one valid item into the
+            // enchantment input slot (slot 0), preserving its NBT compound.
+            Slot* enchantSlot = inventorySlots[0];
+            if (enchantSlot->getHasStack() || !enchantSlot->isItemValid(itemstack1))
+            {
+                return nullptr;
+            }
+            if (itemstack1->hasTagCompound() && itemstack1->stackSize == 1)
+            {
+                enchantSlot->putStack(itemstack1->copy());
+                itemstack1->stackSize = 0;
+            }
+            else if (itemstack1->stackSize >= 1)
+            {
+                enchantSlot->putStack(new ItemStack(itemstack1->itemID, 1, itemstack1->getItemDamage()));
+                --itemstack1->stackSize;
+            }
         }
         if (itemstack1->stackSize == 0)
         {

@@ -16,14 +16,15 @@ std::vector<BiomeGenBase*>& MapGenVillage::villageSpawnBiomes()
     return list;
 }
 
-MapGenVillage::MapGenVillage(int i) : MapGenStructure(), field_46060_f(i)
+MapGenVillage::MapGenVillage(int i, int worldSizeBlocks) : MapGenStructure(), field_46060_f(i), worldSizeBlocks(worldSizeBlocks)
 {
 }
 
 bool MapGenVillage::canSpawnStructureAtCoords(int i, int j)
 {
-    // Java declares these as `byte` (32 and 8).
-    int byte0 = 32;
+    // Console tightens village spacing inside its small finite maps; superflat keeps 32.
+    const bool superflat = field_46060_f != 0;
+    int byte0 = (worldSizeBlocks > 0 && !superflat) ? 16 : 32;
     int byte1 = 8;
     int k = i;
     int l = j;
@@ -57,7 +58,7 @@ bool MapGenVillage::canSpawnStructureAtCoords(int i, int j)
 
 StructureStart* MapGenVillage::getStructureStart(int i, int j)
 {
-    return new StructureVillageStart(worldObj, rand, i, j, field_46060_f);
+    return new StructureVillageStart(worldObj, rand, i, j, field_46060_f, worldSizeBlocks);
 }
 
 } // namespace RevisionEngine

@@ -56,6 +56,14 @@ void EntityVillager::setProfession(int i)
     setTextureByProfession();
 }
 
+void EntityVillager::finalizeMobSpawn()
+{
+    // Rolls a random profession for mobs created by a spawn egg.
+    // The roll is widened by one so a villager with no profession
+    // (the otherwise-unused villager.png texture) can also appear.
+    setProfession(rand->nextInt(6) - 1);
+}
+
 std::string EntityVillager::getLivingSound()
 {
     return "mob.villager.default";

@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "util/Random.h"
@@ -40,13 +41,16 @@ public:
     void closeMinecraft();
 
     // register sound files by category.
-    void addSound(const std::string& name, const std::filesystem::path& file);
+    void addSound(const std::string& name, const std::filesystem::path& file, int dimension = 0);
     void addStreaming(const std::string& name, const std::filesystem::path& file);
-    void addMusic(const std::string& name, const std::filesystem::path& file);
+    void addMusic(const std::string& name, const std::filesystem::path& file, int dimension = 0, bool custom = false);
 
-    void loadSoundsFromDirectory(const std::filesystem::path& soundDir);
+    // Registers every .ogg under soundDir. When scanning several resource roots
+    // (bundled first, AppData second), pass the same `seen` set so a sound with
+    // the same relative path is only registered from the highest-priority root.
+    void loadSoundsFromDirectory(const std::filesystem::path& soundDir, std::unordered_set<std::string>* seen = nullptr);
 
-    void playRandomMusicIfReady();
+    void playRandomMusicIfReady(int dimension = 0);
 
     // from the player entity. Called every frame in the render loop under
     // Profiler "sound".
@@ -113,6 +117,7 @@ private:
 
     // Music scheduler
     int ticksBeforeMusic;
+    int currentMusicDimension;
     util::Random rand;
 };
 

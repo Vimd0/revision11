@@ -48,6 +48,10 @@ public:
     bool toggleFullscreen();
     bool isFullscreen() const { return fullscreen; }
     void setWindowedSize(int w, int h);
+    // Resize the window now. getDrawableSize reports the actual framebuffer in
+    // pixels, which can differ from the logical window size under OS scaling.
+    void setSize(int w, int h);
+    void getDrawableSize(int& w, int& h) const;
 
     std::string getClipboardString() const;
 

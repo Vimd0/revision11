@@ -14,7 +14,7 @@ std::string StatStringFormatKeyInv::formatString(const std::string& s)
 {
     try
     {
-        std::string keyName = util::GameSettings::getKeyDisplayString(mc->gameSettings->keyBindInventory->keyCode);
+        std::string keyName = util::GameSettings::getKeyDisplayString(mc->gameSettings->keyBindCrafting->keyCode);
         const std::string needle = "%1$s";
         std::string out;
         std::size_t searchFrom = 0;

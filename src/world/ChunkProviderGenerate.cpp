@@ -6,6 +6,7 @@
 #include "world/Chunk.h"
 #include "world/ChunkCoordIntPair.h"
 #include "world/ChunkPosition.h"
+#include "world/EmptyChunk.h"
 #include "entity/EnumCreatureType.h"
 #include "world/MapGenBase.h"
 #include "world/MapGenCaves.h"
@@ -20,6 +21,7 @@
 #include "world/WorldChunkManager.h"
 #include "world/WorldGenDungeons.h"
 #include "world/WorldGenLakes.h"
+#include "world/WorldInfo.h"
 #include "util/MathHelper.h"
 #include "util/Random.h"
 
@@ -30,9 +32,11 @@
 namespace RevisionEngine
 {
 
-ChunkProviderGenerate::ChunkProviderGenerate(World* world, std::int64_t l, bool flag) : rand(new RevisionEngine::util::Random(l)), worldObj(world), mapFeaturesEnabled(flag), field_4180_q(nullptr), stoneNoise(new double[256]), caveGenerator(new MapGenCaves()), strongholdGenerator(new MapGenStronghold()), villageGenerator(new MapGenVillage(0)), mineshaftGenerator(new MapGenMineshaft()), ravineGenerator(new MapGenRavine()), biomesForGeneration(nullptr), noise3(nullptr), noise1(nullptr), noise2(nullptr), noise5(nullptr), noise6(nullptr), field_35388_l(nullptr)
+ChunkProviderGenerate::ChunkProviderGenerate(World* world, std::int64_t l, bool flag) : worldSize(EnumWorldSize::INFINITE), m_XZSize(0), rand(new RevisionEngine::util::Random(l)), worldObj(world), mapFeaturesEnabled(flag), field_4180_q(nullptr), stoneNoise(new double[256]), caveGenerator(new MapGenCaves()), strongholdGenerator(new MapGenStronghold()), villageGenerator(new MapGenVillage(0, world->getWorldSizeBlocks())), mineshaftGenerator(new MapGenMineshaft()), ravineGenerator(new MapGenRavine()), biomesForGeneration(nullptr), noise3(nullptr), noise1(nullptr), noise2(nullptr), noise5(nullptr), noise6(nullptr), field_35388_l(nullptr)
 {
     (void)unusedIntArray32x32;
+    worldSize = world->getWorldInfo()->getWorldSize();
+    m_XZSize = worldSize == EnumWorldSize::CONSOLE ? CONSOLE_WORLD_CHUNKS : worldSize == EnumWorldSize::POCKET ? POCKET_WORLD_CHUNKS : 0;
     noiseGen1 = new NoiseGeneratorOctaves(*rand, 16);
     noiseGen2 = new NoiseGeneratorOctaves(*rand, 16);
     noiseGen3 = new NoiseGeneratorOctaves(*rand, 8);
@@ -86,21 +90,63 @@ void ChunkProviderGenerate::generateTerrain(int i, int j, std::uint8_t* abyte0)
                         for (int k3 = 0; k3 < 4; k3++)
                         {
                             d15 += d16;
-                            if (d15 > 0.0)
+                            // Console: land falls away towards the edge of the finite map and the outermost column
+                            // is rock/water, so the world ends in the ocean that continues beyond it.
+                            const int blockY = j2 * 8 + k2;
+                            int edgeDistance = 0;
+                            float falloff = 0.0f;
+                            if (worldSize == EnumWorldSize::CONSOLE)
                             {
-                                i3 += j3;
-                                abyte0[i3] = static_cast<std::uint8_t>(Block::stone->blockID);
-                                continue;
+                                const int blockX = i * 16 + l1 * 4 + l2;
+                                const int blockZ = j * 16 + i2 * 4 + k3;
+                                const int worldSizeBlocks = m_XZSize * 16;
+                                const int falloffStart = 32;
+                                const float falloffMax = 128.0f;
+
+                                int x0 = blockX + worldSizeBlocks / 2;
+                                if (x0 < 0) x0 = 0;
+                                int x1 = (worldSizeBlocks / 2 - 1) - blockX;
+                                if (x1 < 0) x1 = 0;
+                                int z0 = blockZ + worldSizeBlocks / 2;
+                                if (z0 < 0) z0 = 0;
+                                int z1 = (worldSizeBlocks / 2 - 1) - blockZ;
+                                if (z1 < 0) z1 = 0;
+
+                                edgeDistance = x0;
+                                if (x1 < edgeDistance) edgeDistance = x1;
+                                if (z0 < edgeDistance) edgeDistance = z0;
+                                if (z1 < edgeDistance) edgeDistance = z1;
+
+                                if (edgeDistance < falloffStart)
+                                {
+                                    falloff = static_cast<float>(falloffStart - edgeDistance) / static_cast<float>(falloffStart) * falloffMax;
+                                }
                             }
+
+                            int tileId = 0;
+                            if (d15 > static_cast<double>(falloff))
+                            {
+                                tileId = Block::stone->blockID;
+                            }
+                            else if (blockY < l)
+                            {
+                                tileId = Block::waterStill->blockID;
+                            }
+
+                            if (worldSize == EnumWorldSize::CONSOLE && edgeDistance == 0)
+                            {
+                                if (blockY <= worldObj->seaLevel - 10)
+                                {
+                                    tileId = Block::stone->blockID;
+                                }
+                                else if (blockY < worldObj->seaLevel)
+                                {
+                                    tileId = Block::waterStill->blockID;
+                                }
+                            }
+
                             i3 += j3;
-                            if (j2 * 8 + k2 < l)
-                            {
-                                abyte0[i3] = static_cast<std::uint8_t>(Block::waterStill->blockID);
-                            }
-                            else
-                            {
-                                abyte0[i3] = 0;
-                            }
+                            abyte0[i3] = static_cast<std::uint8_t>(tileId);
                         }
 
                         d10 += d12;
@@ -206,8 +252,63 @@ Chunk* ChunkProviderGenerate::loadChunk(int i, int j)
     return provideChunk(i, j);
 }
 
+bool ChunkProviderGenerate::isOutsideWorld(int i, int j) const
+{
+    if (m_XZSize <= 0)
+    {
+        return false;
+    }
+    const int minChunk = enumWorldSizeMinChunk(worldSize, m_XZSize);
+    const int maxChunk = enumWorldSizeMaxChunk(worldSize, m_XZSize);
+    return i < minChunk || i >= maxChunk || j < minChunk || j >= maxChunk;
+}
+
+void ChunkProviderGenerate::generateOceanChunk(std::uint8_t* abyte0)
+{
+    // The console map ends on its outer water column; it keeps drawing
+    // the surrounding sea, which this ocean chunk reproduces.
+    const int sea = worldObj->seaLevel;
+    for (int x = 0; x < 16; x++)
+    {
+        for (int z = 0; z < 16; z++)
+        {
+            for (int y = 0; y <= worldObj->worldMaxY; y++)
+            {
+                const int offs = (z * 16 + x) * worldObj->worldHeight + y;
+                if (y == 0 || y <= sea - 10)
+                {
+                    abyte0[offs] = static_cast<std::uint8_t>(Block::stone->blockID);
+                }
+                else if (y < sea)
+                {
+                    abyte0[offs] = static_cast<std::uint8_t>(Block::waterStill->blockID);
+                }
+            }
+        }
+    }
+}
+
 Chunk* ChunkProviderGenerate::provideChunk(int i, int j)
 {
+    if (isOutsideWorld(i, j))
+    {
+        if (worldSize == EnumWorldSize::POCKET)
+        {
+            // Pocket worlds simply stop at their border; the invisible wall
+            // keeps entities inside the generated area.
+            return new EmptyChunk(worldObj, i, j);
+        }
+        std::uint8_t* oceanBlocks = new std::uint8_t[16 * worldObj->worldHeight * 16]();
+        Chunk* oceanChunk = new Chunk(worldObj, oceanBlocks, i, j);
+        generateOceanChunk(oceanBlocks);
+        oceanChunk->generateSkylightMap();
+        // Purely visual continuation of the sea beyond the console border.
+        // It is not real terrain, so writing it to the region files only bloats
+        // the save and slows the next load; regenerate it instead.
+        oceanChunk->neverSave = true;
+        return oceanChunk;
+    }
+
     rand->setSeed(static_cast<std::int64_t>(i) * 0x4f9939f508LL + static_cast<std::int64_t>(j) * 0x1ef1565bd5LL);
     std::uint8_t* abyte0 = new std::uint8_t[16 * worldObj->worldHeight * 16]();
     Chunk* chunk = new Chunk(worldObj, abyte0, i, j);
@@ -362,6 +463,11 @@ bool ChunkProviderGenerate::chunkExists(int i, int j)
 void ChunkProviderGenerate::populate(IChunkProvider* ichunkprovider, int i, int j)
 {
     (void)ichunkprovider;
+    if (isOutsideWorld(i, j))
+    {
+        // Ocean-only chunks and pocket void chunks carry no features.
+        return;
+    }
     BlockSand::fallInstantly = true;
     int k = i * 16;
     int l = j * 16;

@@ -8,6 +8,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <unordered_set>
 
 namespace RevisionEngine
 {
@@ -18,6 +19,33 @@ ChunkProviderLoadOrGenerate::ChunkProviderLoadOrGenerate(World* world, IChunkLoa
     // blankChunk is a 256-height empty chunk.
     std::uint8_t* emptyBlocks = new std::uint8_t[256 * world->worldHeight]();
     blankChunk = new EmptyChunk(world, emptyBlocks, 0, 0);
+}
+
+ChunkProviderLoadOrGenerate::~ChunkProviderLoadOrGenerate()
+{
+    // This cache owns the chunks it loaded/generated. Without freeing them a
+    // disconnect or world switch kept a 32x32 chunk ring alive per provider.
+    std::unordered_set<Chunk*> seen;
+    for (int i = 0; i < 1024; i++)
+    {
+        Chunk* chunk = chunks[i];
+        if (chunk == nullptr || chunk == blankChunk)
+        {
+            continue;
+        }
+        if (!seen.insert(chunk).second)
+        {
+            continue;
+        }
+        delete chunk;
+    }
+    std::memset(chunks, 0, sizeof(chunks));
+    delete blankChunk;
+    blankChunk = nullptr;
+    delete chunkProvider;
+    chunkProvider = nullptr;
+    delete chunkLoader;
+    chunkLoader = nullptr;
 }
 
 void ChunkProviderLoadOrGenerate::setCurrentChunkOver(int i, int j)
@@ -79,9 +107,23 @@ Chunk* ChunkProviderLoadOrGenerate::provideChunk(int i, int j)
         // Unload and save the old occupant of this slot.
         if (chunks[i1] != nullptr)
         {
-            chunks[i1]->onChunkUnload();
-            saveChunk(chunks[i1]);
-            saveExtraChunkData(chunks[i1]);
+            Chunk* replaced = chunks[i1];
+            replaced->onChunkUnload();
+            saveChunk(replaced);
+            saveExtraChunkData(replaced);
+            // The slot is the only owner of this chunk; free it after saving so
+            // a long session does not accumulate every replaced chunk.
+            if (replaced != blankChunk)
+            {
+                if (lastQueriedChunk == replaced)
+                {
+                    lastQueriedChunk = nullptr;
+                    lastQueriedChunkXPos = 0;
+                    lastQueriedChunkZPos = 0;
+                }
+                delete replaced;
+            }
+            chunks[i1] = nullptr;
         }
 
         // Try loading from disk.
@@ -122,6 +164,12 @@ Chunk* ChunkProviderLoadOrGenerate::func_542_c(int i, int j)
     {
         return blankChunk;
     }
+    // Do not resurrect pre-existing terrain outside a finite world's border;
+    // fall through to the provider, which returns the ocean/void stand-in.
+    if (!worldObj->isWithinWorldChunkBounds(i, j))
+    {
+        return nullptr;
+    }
     try
     {
         Chunk* chunk = chunkLoader->loadChunk(worldObj, i, j);
@@ -153,7 +201,9 @@ void ChunkProviderLoadOrGenerate::saveExtraChunkData(Chunk* chunk)
 
 void ChunkProviderLoadOrGenerate::saveChunk(Chunk* chunk)
 {
-    if (chunkLoader == nullptr) return;
+    if (chunkLoader == nullptr || chunk == nullptr) return;
+    // EmptyChunk carries no block array; saving it would crash in the loader.
+    if (chunk->neverSave || chunk->blocks == nullptr) return;
     try
     {
         chunk->lastSaveTime = worldObj->getWorldTime();

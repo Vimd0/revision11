@@ -65,21 +65,37 @@ ItemStack* ContainerBrewingStand::transferStackInSlot(int i)
     {
         ItemStack* itemstack1 = slot->getStack();
         itemstack = itemstack1->copy();
-        if ((i >= 0 && i <= 2) || i == 3)
+        if ((i < 0 || i > 2) && i != 3)
         {
+            // From the player inventory: route the ingredient into slot 3 and
+            // potions/glass bottles into slots 0-2, otherwise shuffle stacks.
+            Slot* ingredientSlot = inventorySlots[3];
+            if (!ingredientSlot->getHasStack() && ingredientSlot->isItemValid(itemstack1))
+            {
+                if (!mergeItemStack(itemstack1, 3, 4, false)) return nullptr;
+            }
+            else if (SlotBrewingStandPotion::canHoldPotion(itemstack))
+            {
+                if (!mergeItemStack(itemstack1, 0, 3, false)) return nullptr;
+            }
+            else if (i >= 4 && i < 31)
+            {
+                if (!mergeItemStack(itemstack1, 31, 40, false)) return nullptr;
+            }
+            else if (i >= 31 && i < 40)
+            {
+                if (!mergeItemStack(itemstack1, 4, 31, false)) return nullptr;
+            }
+            else if (!mergeItemStack(itemstack1, 4, 40, false))
+            {
+                return nullptr;
+            }
+        }
+        else
+        {
+            // From a brewing slot (0-3) → player inventory (4-40)
             if (!mergeItemStack(itemstack1, 4, 40, true)) return nullptr;
-        }
-        else if (i >= 4 && i < 31)
-        {
-            if (!mergeItemStack(itemstack1, 31, 40, false)) return nullptr;
-        }
-        else if (i >= 31 && i < 40)
-        {
-            if (!mergeItemStack(itemstack1, 4, 31, false)) return nullptr;
-        }
-        else if (!mergeItemStack(itemstack1, 4, 40, false))
-        {
-            return nullptr;
+            slot->onSlotChange(itemstack1, itemstack);
         }
         if (itemstack1->stackSize == 0)
         {

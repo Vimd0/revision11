@@ -107,7 +107,32 @@ ItemStack* ContainerPlayer::transferStackInSlot(int i)
             {
                 return nullptr;
             }
-            slot->onSlotChanged();
+            slot->onSlotChange(itemstack1, itemstack);
+        }
+        // From crafting grid (1-4) → player inventory (9-44)
+        else if (i >= 1 && i < 5)
+        {
+            if (!mergeItemStack(itemstack1, 9, 45, false))
+            {
+                return nullptr;
+            }
+        }
+        // From armour slots (5-8) → player inventory (9-44)
+        else if (i >= 5 && i < 9)
+        {
+            if (!mergeItemStack(itemstack1, 9, 45, false))
+            {
+                return nullptr;
+            }
+        }
+        // From anywhere → matching empty armour slot (5-8) if it is armour
+        else if (dynamic_cast<ItemArmor*>(itemstack->getItem()) != nullptr && !inventorySlots[5 + static_cast<ItemArmor*>(itemstack->getItem())->armorType]->getHasStack())
+        {
+            int k = 5 + static_cast<ItemArmor*>(itemstack->getItem())->armorType;
+            if (!mergeItemStack(itemstack1, k, k + 1, false))
+            {
+                return nullptr;
+            }
         }
         // From player inventory main (9-35) → hotbar (36-44)
         else if (i >= 9 && i < 36)
@@ -125,7 +150,6 @@ ItemStack* ContainerPlayer::transferStackInSlot(int i)
                 return nullptr;
             }
         }
-        // From crafting grid or armour (1-8) → player inventory (9-44)
         else if (!mergeItemStack(itemstack1, 9, 45, false))
         {
             return nullptr;

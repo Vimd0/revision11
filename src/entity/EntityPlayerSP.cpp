@@ -261,10 +261,15 @@ void EntityPlayerSP::onLivingUpdate()
             }
             if (movementInput->jump)
             {
-                // Console's ascent reaches 0.42/tick: Mob::jumpFromGround sets yd = 0.42
-                // (overwriting the +0.15 flight impulse) whenever the player is on
-                // the ground, which LocalPlayer forces every flying tick.
-                motionY += 0.42f;
+                if (isInWater() || handleLavaMovement())
+                {
+                    motionY += 0.15f;
+                }
+                else
+                {
+                    // Console's ascent reaches 0.42/tick
+                    motionY += 0.42f;
+                }
             }
         }
         else

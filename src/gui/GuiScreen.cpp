@@ -7,6 +7,7 @@
 #include "client/Minecraft.h"
 
 #include "common/SoundManager.h"
+#include "util/GameSettings.h"
 #include "renderer/Tessellator.h"
 #include "platform/GL.h"
 #include "platform/Window.h"
@@ -15,8 +16,17 @@
 #define SDL_MAIN_HANDLED
 #include <SDL2/SDL.h>
 
+#include <chrono>
+#include <cmath>
+
 namespace RevisionEngine
 {
+
+namespace
+{
+// Latched day/night state for the Console 2D panorama background.
+bool g_panoramaNight = false;
+}
 
 GuiScreen::GuiScreen() : mc(nullptr), width(0), height(0), allowUserInput(false), fontRenderer(nullptr), guiParticles(nullptr), selectedButton(nullptr)
 {
@@ -74,10 +84,7 @@ void GuiScreen::mouseClicked(int mouseX, int mouseY, int button)
             if (guibutton->mousePressed(mc, mouseX, mouseY))
             {
                 selectedButton = guibutton;
-                if (mc->sndManager != nullptr)
-                {
-                    mc->sndManager->playSoundFX("random.click", 1.0f, 1.0f);
-                }
+                playMenuClickSound(mc);
                 actionPerformed(guibutton);
             }
         }
@@ -140,6 +147,27 @@ void GuiScreen::mouseClickMove(int, int, int, long)
 {
 }
 
+void GuiScreen::getScaledMousePosition(int& x, int& y) const
+{
+    if (mc == nullptr)
+    {
+        x = 0;
+        y = 0;
+        return;
+    }
+    int rawX = 0;
+    int rawY = 0;
+    mc->getMousePosition(rawX, rawY);
+    if (mc->displayWidth <= 0 || mc->displayHeight <= 0)
+    {
+        x = rawX;
+        y = rawY;
+        return;
+    }
+    x = rawX * width / mc->displayWidth;
+    y = rawY * height / mc->displayHeight;
+}
+
 void GuiScreen::onGuiClosed()
 {
 }
@@ -163,6 +191,12 @@ void GuiScreen::drawWorldBackground(int tint)
 
 void GuiScreen::drawBackground(int tint)
 {
+    if (usesConsoleBackground(mc))
+    {
+        drawConsolePanorama();
+        return;
+    }
+
     glDisable(2896);
     glDisable(2912);
 
@@ -178,6 +212,21 @@ void GuiScreen::drawBackground(int tint)
     tessellator.addVertexWithUV(width, 0.0, 0.0, static_cast<double>(width) / f, 0.0 + tint);
     tessellator.addVertexWithUV(0.0, 0.0, 0.0, 0.0, 0.0 + tint);
     tessellator.draw();
+}
+
+void GuiScreen::setPanoramaNight(bool night)
+{
+    g_panoramaNight = night;
+}
+
+bool GuiScreen::isPanoramaNight()
+{
+    return g_panoramaNight;
+}
+
+void GuiScreen::drawConsolePanorama()
+{
+    RevisionEngine::drawConsolePanoramaBackground(mc, width, height, zLevel);
 }
 
 bool GuiScreen::doesGuiPauseGame()

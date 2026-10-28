@@ -10,6 +10,8 @@
 #include "common/StringTranslate.h"
 #include "world/WorldSettings.h"
 #include "client/Minecraft.h"
+#include "entity/PlayerControllerCreative.h"
+#include "entity/PlayerControllerSP.h"
 
 #include <algorithm>
 #include <cctype>
@@ -55,7 +57,7 @@ std::string sanitizePathCharacters(const std::string& s)
 
 } // namespace
 
-GuiCreateWorld::GuiCreateWorld(GuiScreen* parent) : parentGuiScreen(parent), textboxWorldName(nullptr), textboxSeed(nullptr), gameMode("survival"), generateStructures(true), commandsAllowed(false), commandsToggled(false), bonusItems(false), isHardcore(false), createClicked(false), moreOptions(false), seed(""), worldTypeId(0), buttonGameMode(nullptr), moreWorldOptions(nullptr), buttonGenerateStructures(nullptr), buttonBonusItems(nullptr), buttonWorldType(nullptr), buttonAllowCommands(nullptr)
+GuiCreateWorld::GuiCreateWorld(GuiScreen* parent) : parentGuiScreen(parent), textboxWorldName(nullptr), textboxSeed(nullptr), gameMode("survival"), generateStructures(true), commandsAllowed(false), commandsToggled(false), bonusItems(false), isHardcore(false), createClicked(false), moreOptions(false), seed(""), worldTypeId(0), worldSize(EnumWorldSize::INFINITE), buttonGameMode(nullptr), moreWorldOptions(nullptr), buttonGenerateStructures(nullptr), buttonBonusItems(nullptr), buttonWorldType(nullptr), buttonAllowCommands(nullptr), buttonWorldFeature(nullptr), buttonWorldSize(nullptr)
 {
     localizedNewWorldText = StatCollector::translateToLocal("selectWorld.newWorld");
 }
@@ -97,6 +99,13 @@ void GuiCreateWorld::initGui()
     buttonAllowCommands = new GuiButton(6, width / 2 - 155, 151, 150, 20, stringtranslate->translateKey("selectWorld.allowCommands"));
     buttonAllowCommands->visible = false;
     controlList.push_back(buttonAllowCommands);
+    buttonWorldFeature = new GuiButton(8, width / 2 - 155, 125, 150, 20, stringtranslate->translateKey("selectWorld.worldFeature"));
+    buttonWorldFeature->visible = false;
+    buttonWorldFeature->enabled = false;
+    controlList.push_back(buttonWorldFeature);
+    buttonWorldSize = new GuiButton(9, width / 2 + 5, 125, 150, 20, stringtranslate->translateKey("selectWorld.worldSize"));
+    buttonWorldSize->visible = false;
+    controlList.push_back(buttonWorldSize);
 
     textboxWorldName = new GuiTextField(this, fontRenderer, width / 2 - 100, 60, 200, 20, localizedNewWorldText);
     textboxWorldName->isFocused = true;
@@ -174,6 +183,8 @@ void GuiCreateWorld::updateButtonText()
     {
         buttonAllowCommands->displayString += stringtranslate->translateKey("options.off");
     }
+
+    buttonWorldSize->displayString = stringtranslate->translateKey("selectWorld.worldSize") + " " + stringtranslate->translateKey(func_46137_a(worldSize));
 }
 
 std::string GuiCreateWorld::generateUnusedFolderName(ISaveFormat* isaveformat, const std::string& s)
@@ -239,8 +250,7 @@ void GuiCreateWorld::actionPerformed(GuiButton* guibutton)
             }
         }
 
-        WorldSettings* worldsettings = new WorldSettings(l, gameMode == "creative" ? 1 : 0,
-            generateStructures, isHardcore, static_cast<EnumWorldType>(worldTypeId));
+        WorldSettings* worldsettings = new WorldSettings(l, gameMode == "creative" ? 1 : 0, generateStructures, isHardcore, static_cast<EnumWorldType>(worldTypeId), worldSize);
         if (bonusItems && !isHardcore)
         {
             worldsettings->enableBonusChest();
@@ -248,6 +258,18 @@ void GuiCreateWorld::actionPerformed(GuiButton* guibutton)
         if (commandsAllowed && !isHardcore)
         {
             worldsettings->enableCommands();
+        }
+        if (mc->playerController != nullptr)
+        {
+            delete mc->playerController;
+        }
+        if (gameMode == "creative")
+        {
+            mc->playerController = new PlayerControllerCreative(mc);
+        }
+        else
+        {
+            mc->playerController = new PlayerControllerSP(mc);
         }
         mc->startWorld(folderName, textboxWorldName->getText(), worldsettings);
         delete worldsettings;
@@ -326,6 +348,23 @@ void GuiCreateWorld::actionPerformed(GuiButton* guibutton)
         commandsAllowed = !commandsAllowed;
         updateButtonText();
     }
+    else if (guibutton->id == 9)
+    {
+        switch (worldSize)
+        {
+            case EnumWorldSize::INFINITE:
+                worldSize = EnumWorldSize::CONSOLE;
+                break;
+            case EnumWorldSize::CONSOLE:
+                worldSize = EnumWorldSize::POCKET;
+                break;
+            case EnumWorldSize::POCKET:
+            case EnumWorldSize::Count:
+                worldSize = EnumWorldSize::INFINITE;
+                break;
+        }
+        updateButtonText();
+    }
 }
 
 void GuiCreateWorld::toggleMoreOptions()
@@ -341,6 +380,8 @@ void GuiCreateWorld::setMoreOptions(bool flag)
     buttonBonusItems->visible = moreOptions;
     buttonWorldType->visible = moreOptions;
     buttonAllowCommands->visible = moreOptions;
+    buttonWorldFeature->visible = moreOptions;
+    buttonWorldSize->visible = moreOptions;
     if (moreOptions)
     {
         moreWorldOptions->displayString = StringTranslate::getInstance()->translateKey("gui.done");
@@ -397,8 +438,8 @@ void GuiCreateWorld::drawScreen(int mouseX, int mouseY, float f)
     {
         drawString(fontRenderer, stringtranslate->translateKey("selectWorld.enterSeed"), width / 2 - 100, 47, 0xa0a0a0);
         drawString(fontRenderer, stringtranslate->translateKey("selectWorld.seedInfo"), width / 2 - 100, 85, 0xa0a0a0);
-        drawString(fontRenderer, stringtranslate->translateKey("selectWorld.mapFeatures.info"), width / 2 - 150, 122, 0xa0a0a0);
-        drawString(fontRenderer, stringtranslate->translateKey("selectWorld.allowCommands.info"), width / 2 - 150, 172, 0xa0a0a0);
+        //drawString(fontRenderer, stringtranslate->translateKey("selectWorld.mapFeatures.info"), width / 2 - 150, 175, 0xa0a0a0);
+        //drawString(fontRenderer, stringtranslate->translateKey("selectWorld.allowCommands.info"), width / 2 - 150, 172, 0xa0a0a0);
         textboxSeed->drawTextBox();
     }
     else
@@ -427,6 +468,7 @@ void GuiCreateWorld::func_82286_a(const WorldInfo* worldinfo)
     localizedNewWorldText = StatCollector::translateToLocalFormatted("selectWorld.newWorld.copyOf", { worldinfo->getWorldName() });
     seed = std::to_string(worldinfo->getRandomSeed());
     worldTypeId = static_cast<int>(worldinfo->func_46133_t());
+    worldSize = worldinfo->getWorldSize();
     generateStructures = worldinfo->isMapFeaturesEnabled();
     commandsAllowed = worldinfo->areCommandsAllowed();
 

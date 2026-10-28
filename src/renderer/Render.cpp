@@ -6,6 +6,7 @@
 #include "entity/Entity.h"
 #include "entity/EntityAnimal.h"
 #include "entity/EntityLiving.h"
+#include "entity/EntityPlayerSP.h"
 #include "renderer/FontRenderer.h"
 #include "renderer/ModelBiped.h"
 #include "renderer/RenderBlocks.h"
@@ -141,6 +142,14 @@ void Render::renderShadow(Entity* entity, double d, double d1, double d2, float 
     double d3 = entity->lastTickPosX + (entity->posX - entity->lastTickPosX) * static_cast<double>(f1);
     double d4 = entity->lastTickPosY + (entity->posY - entity->lastTickPosY) * static_cast<double>(f1) + static_cast<double>(entity->getShadowSize());
     double d5 = entity->lastTickPosZ + (entity->posZ - entity->lastTickPosZ) * static_cast<double>(f1);
+    // The local player's origin is at eye height (feet + 1.62) whereas every
+    // other entity's origin is at its feet, so drop the shadow by 1.62 to put it back on the ground.
+    float fYLocalPlayerShadowOffset = 0.0f;
+    if (dynamic_cast<EntityPlayerSP*>(entity) != nullptr)
+    {
+        d4 -= 1.62;
+        fYLocalPlayerShadowOffset = -1.62f;
+    }
     int i = RevisionEngine::util::MathHelper::floor_double(d3 - static_cast<double>(f2));
     int j = RevisionEngine::util::MathHelper::floor_double(d3 + static_cast<double>(f2));
     int k = RevisionEngine::util::MathHelper::floor_double(d4 - static_cast<double>(f2));
@@ -161,7 +170,7 @@ void Render::renderShadow(Entity* entity, double d, double d1, double d2, float 
                 int j2 = world->getBlockId(k1, l1 - 1, i2);
                 if (j2 > 0 && world->getBlockLightValue(k1, l1, i2) > 3)
                 {
-                    renderShadowOnBlock(Block::blocksList[static_cast<std::size_t>(j2)], d, d1 + static_cast<double>(entity->getShadowSize()), d2, k1, l1, i2, f, f2, d6, d7 + static_cast<double>(entity->getShadowSize()), d8);
+                    renderShadowOnBlock(Block::blocksList[static_cast<std::size_t>(j2)], d, d1 + static_cast<double>(entity->getShadowSize()) + static_cast<double>(fYLocalPlayerShadowOffset), d2, k1, l1, i2, f, f2, d6, d7 + static_cast<double>(entity->getShadowSize()) + static_cast<double>(fYLocalPlayerShadowOffset), d8);
                 }
             }
         }
@@ -291,7 +300,7 @@ void Render::setRenderManager(RenderManager* rendermanager)
 void Render::doRenderShadowAndFire(Entity* entity, double d, double d1, double d2, float f, float f1)
 {
     (void)f;
-    if (renderManager->options->fancyGraphics && shadowSize > 0.0f)
+    if (!renderManager->guiRender && renderManager->options->fancyGraphics && renderManager->options->entityShadows && shadowSize > 0.0f)
     {
         double d3 = renderManager->getDistanceToCamera(entity->posX, entity->posY, entity->posZ);
         float f2 = static_cast<float>((1.0 - d3 / 256.0) * static_cast<double>(shadowOpaque));

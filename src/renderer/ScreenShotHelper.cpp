@@ -28,6 +28,39 @@ namespace fs = std::filesystem;
 namespace RevisionEngine
 {
 
+namespace
+{
+std::filesystem::path uniqueScreenshotPath(const std::filesystem::path& screenshotsDir, const std::string& prefix)
+{
+    auto now = std::chrono::system_clock::now();
+    std::time_t now_t = std::chrono::system_clock::to_time_t(now);
+    struct tm tmBuf;
+#ifdef _WIN32
+    localtime_s(&tmBuf, &now_t);
+#else
+    localtime_r(&now_t, &tmBuf);
+#endif
+
+    char timestamp[64];
+    std::strftime(timestamp, sizeof(timestamp), "%Y-%m-%d_%H.%M.%S", &tmBuf);
+
+    for (int k = 1;; k++)
+    {
+        std::string name = prefix + std::string(timestamp);
+        if (k != 1)
+        {
+            name += "_" + std::to_string(k);
+        }
+        name += ".png";
+        const std::filesystem::path filePath = screenshotsDir / name;
+        if (!std::filesystem::exists(filePath))
+        {
+            return filePath;
+        }
+    }
+}
+} // namespace
+
 std::string ScreenShotHelper::saveScreenshot(const std::string& minecraftDir, int displayWidth, int displayHeight)
 {
     try
@@ -45,35 +78,7 @@ std::string ScreenShotHelper::saveScreenshot(const std::string& minecraftDir, in
         // GL_RGB = 0x1907 (6407), GL_UNSIGNED_BYTE = 0x1401 (5121)
         glReadPixels(0, 0, displayWidth, displayHeight, 0x1907, 0x1401, pixelData.data());
 
-        // Build a timestamp string: yyyy-MM-dd_HH.mm.ss
-        auto now = std::chrono::system_clock::now();
-        std::time_t now_t = std::chrono::system_clock::to_time_t(now);
-        struct tm tmBuf;
-#ifdef _WIN32
-        localtime_s(&tmBuf, &now_t);
-#else
-        localtime_r(&now_t, &tmBuf);
-#endif
-
-        char timestamp[64];
-        std::strftime(timestamp, sizeof(timestamp), "%Y-%m-%d_%H.%M.%S", &tmBuf);
-
-        // Find a unique filename
-        fs::path filePath;
-        for (int k = 1; ; k++)
-        {
-            std::string name = std::string(timestamp);
-            if (k != 1)
-            {
-                name += "_" + std::to_string(k);
-            }
-            name += ".png";
-            filePath = screenshotsDir / name;
-            if (!fs::exists(filePath))
-            {
-                break;
-            }
-        }
+        const fs::path filePath = uniqueScreenshotPath(screenshotsDir, "");
 
         // Flip vertically and convert to interleaved RGB for stb_image_write.
         // GL reads from bottom-left; image files expect top-left origin.
@@ -98,6 +103,30 @@ std::string ScreenShotHelper::saveScreenshot(const std::string& minecraftDir, in
     catch (const std::exception& e)
     {
         return std::string("Failed to save: ") + e.what();
+    }
+}
+
+std::string ScreenShotHelper::savePanorama(const std::string& minecraftDir, const unsigned char* rgb, int width, int height)
+{
+    if (rgb == nullptr || width <= 0 || height <= 0)
+    {
+        return "Failed to save panorama (no pixels)";
+    }
+    try
+    {
+        fs::path screenshotsDir = fs::path(minecraftDir) / "screenshots";
+        fs::create_directories(screenshotsDir);
+        const fs::path filePath = uniqueScreenshotPath(screenshotsDir, "panorama_");
+
+        if (stbi_write_png(filePath.string().c_str(), width, height, 3, rgb, width * 3) != 0)
+        {
+            return "Saved " + std::to_string(width) + "x" + std::to_string(height) + " panorama as " + filePath.filename().string();
+        }
+        return "Failed to save panorama (stbi_write_png returned 0)";
+    }
+    catch (const std::exception& e)
+    {
+        return std::string("Failed to save panorama: ") + e.what();
     }
 }
 

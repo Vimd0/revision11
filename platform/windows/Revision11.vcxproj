@@ -247,6 +247,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\command\CommandServerMessage.cpp" />
     <ClCompile Include="..\..\src\command\CommandServerPublishLocal.cpp" />
     <ClCompile Include="..\..\src\command\CommandShowSeed.cpp" />
+    <ClCompile Include="..\..\src\command\CommandTick.cpp" />
     <ClCompile Include="..\..\src\command\CommandTime.cpp" />
     <ClCompile Include="..\..\src\command\CommandWeather.cpp" />
     <ClCompile Include="..\..\src\command\CommandXP.cpp" />
@@ -259,6 +260,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\platform\GL.cpp" />
     <ClCompile Include="..\..\src\platform\SystemMemory.cpp" />
     <ClCompile Include="..\..\src\platform\Window.cpp" />
+    <ClCompile Include="..\..\src\platform\AppPlatform.cpp" />
     <ClCompile Include="..\..\src\entity\EntityClientPlayerMP.cpp" />
     <ClCompile Include="..\..\src\entity\EntityOtherPlayerMP.cpp" />
     <ClCompile Include="..\..\src\entity\PlayerControllerMP.cpp" />
@@ -750,9 +752,11 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\gui\GuiLanguage.cpp" />
     <ClCompile Include="..\..\src\gui\GuiShareToLan.cpp" />
     <ClCompile Include="..\..\src\gui\GuiMainMenu.cpp" />
-    <ClCompile Include="..\..\src\gui\GuiMiscellaneous.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiIntro.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiAdvancedOptions.cpp" />
     <ClCompile Include="..\..\src\gui\GuiMultiplayer.cpp" />
     <ClCompile Include="..\..\src\gui\GuiOptions.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiProfileScreen.cpp" />
     <ClCompile Include="..\..\src\gui\GuiParticle.cpp" />
     <ClCompile Include="..\..\src\gui\ScreenChatOptions.cpp" />
     <ClCompile Include="..\..\src\gui\GuiScreen.cpp" />
@@ -1168,6 +1172,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClInclude Include="..\..\src\command\CommandServerMessage.h" />
     <ClInclude Include="..\..\src\command\CommandServerPublishLocal.h" />
     <ClInclude Include="..\..\src\command\CommandShowSeed.h" />
+    <ClInclude Include="..\..\src\command\CommandTick.h" />
     <ClInclude Include="..\..\src\command\CommandTime.h" />
     <ClInclude Include="..\..\src\command\CommandWeather.h" />
     <ClInclude Include="..\..\src\command\CommandXP.h" />
@@ -1190,7 +1195,8 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClInclude Include="..\..\src\gui\GuiBrewingStand.h" />
     <ClInclude Include="..\..\src\gui\GuiChest.h" />
     <ClInclude Include="..\..\src\gui\ScreenChatOptions.h" />
-    <ClInclude Include="..\..\src\gui\GuiMiscellaneous.h" />
+    <ClInclude Include="..\..\src\gui\GuiAdvancedOptions.h" />
+    <ClInclude Include="..\..\src\gui\GuiIntro.h" />
     <ClInclude Include="..\..\src\gui\GuiDispenser.h" />
     <ClInclude Include="..\..\src\gui\GuiEnchantment.h" />
     <ClInclude Include="..\..\src\gui\GuiFurnace.h" />
@@ -1213,6 +1219,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClInclude Include="..\..\src\gui\GuiSlotStatsGeneral.h" />
     <ClInclude Include="..\..\src\gui\GuiSlotStatsItem.h" />
     <ClInclude Include="..\..\src\gui\GuiStats.h" />
+    <ClInclude Include="..\..\src\gui\GuiProfileScreen.h" />
     <ClInclude Include="..\..\src\stats\SorterStatsBlock.h" />
     <ClInclude Include="..\..\src\stats\SorterStatsItem.h" />
     <ClInclude Include="..\..\src\tileentity\TileEntityNote.h" />

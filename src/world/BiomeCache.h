@@ -13,6 +13,7 @@ class BiomeCache
 {
 public:
     explicit BiomeCache(WorldChunkManager* worldchunkmanager);
+    ~BiomeCache();
 
     BiomeCacheBlock* getBiomeCacheBlock(int i, int j);
     BiomeGenBase* getBiomeGenAt(int i, int j);

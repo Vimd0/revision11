@@ -24,6 +24,8 @@ public:
     float getShadowSize() override;
 
 protected:
+    // An ender pearl passes straight through the border continuation layer.
+    bool collidesWithBorderContinuation() const override { return false; }
     void onThrowableCollision(RevisionEngine::util::MovingObjectPosition* movingobjectposition) override;
 };
 

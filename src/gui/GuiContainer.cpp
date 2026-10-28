@@ -12,6 +12,7 @@
 #include "renderer/RenderEngine.h"
 #include "renderer/RenderHelper.h"
 #include "renderer/RenderItem.h"
+#include "renderer/Tessellator.h"
 #include "inventory/Slot.h"
 #include "common/StatCollector.h"
 #include "util/GameSettings.h"
@@ -20,6 +21,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL2/SDL.h>
 
+#include <chrono>
 #include <cstdio>
 #include <typeinfo>
 
@@ -28,10 +30,18 @@
 namespace RevisionEngine
 {
 
+namespace
+{
+long long currentTimeMillis()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+} // namespace
+
 static RenderItem itemRender;
 static ItemStack* const zStack = new ItemStack(0, 0, 0);
 
-GuiContainer::GuiContainer(Container* container) : xSize(176), ySize(166), inventorySlots(container), guiLeft(0), guiTop(0), theSlot(nullptr), dragSplitting(false), ignoreMouseUp(true), dragSplittingLimit(0), clickedSlot(nullptr), isRightMouseClick(false), draggedStack(nullptr), returningStack(nullptr), returningStackDestSlot(nullptr), returningStackTime(0), returningStackSpeed(0), dragSplittingButton(0), dragSplittingRemnant(0), lastClickTime(0), lastClickSlot(nullptr), lastClickButton(0), doubleClick(false), shiftClickedSlot(nullptr), field_92033_y(nullptr), field_92032_z(0), ownsContainer(true)
+GuiContainer::GuiContainer(Container* container) : xSize(176), ySize(166), inventorySlots(container), guiLeft(0), guiTop(0), theSlot(nullptr), dragSplitting(false), ignoreMouseUp(true), dragSplittingLimit(0), clickedSlot(nullptr), isRightMouseClick(false), draggedStack(nullptr), draggedStackCount(0), returningStack(nullptr), returningStackDestSlot(nullptr), returningStackTime(0), returningStackStartX(0), returningStackStartY(0), returningStackSpeed(0), dragSplittingButton(0), dragSplittingRemnant(0), lastClickTime(0), lastClickSlot(nullptr), lastClickButton(0), doubleClick(false), shiftClickedSlot(nullptr), field_92033_y(nullptr), field_92032_z(0), ownsContainer(true)
 {
 }
 
@@ -94,6 +104,12 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
     glEnable(2929);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 
+    // Container slot items/blocks/text always render at full opacity.
+    // The HUD Opacity option only fades the in-game HUD, not inventories.
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    itemRender.guiAlpha = 1.0f;
+
     for (int k = 0; k < inventorySlots->inventorySlots.size(); k++)
     {
         Slot* slot1 = inventorySlots->inventorySlots[k];
@@ -107,26 +123,66 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
             int l1 = slot1->xDisplayPosition;
             int i2 = slot1->yDisplayPosition;
             drawGradientRect(l1, i2, l1 + 16, i2 + 16, 0x80ffffff, 0x80ffffff);
+            // drawGradientRect leaves blending off. Every slot item after the
+            // hovered one is drawn before the next highlight, so without this
+            // their translucent textures (ice, glass) turn fully opaque.
+            glEnable(3042);
+            glBlendFunc(770, 771);
             glEnable(2896);
             glEnable(2929);
         }
     }
 
-    // Cursor item (held item following mouse)
     InventoryPlayer* inventoryplayer = mc->thePlayer->inventory;
-    ItemStack* heldItem = inventoryplayer->getItemStack();
-    if (heldItem != nullptr)
+    ItemStack* cursorStack = inventoryplayer->getItemStack();
+    ItemStack* floatingStack = draggedStack != nullptr ? draggedStack : cursorStack;
+    if (floatingStack != nullptr)
     {
-        glTranslatef(0.0f, 0.0f, 32.0f);
-        zLevel = 200.0f;
-        itemRender.zLevel = 200.0f;
-        itemRender.renderItemIntoGUI(fontRenderer, mc->renderEngine,
-            heldItem, mouseX - i - 8, mouseY - j - 8);
-        itemRender.renderItemOverlayIntoGUI(fontRenderer, mc->renderEngine,
-            heldItem, mouseX - i - 8, mouseY - j - 8);
-        zLevel = 0.0f;
-        itemRender.zLevel = 0.0f;
+        // Java: x offset 8 for both; y offset 16 for a dragged stack so it sits
+        // above the finger, 8 for the normal cursor stack.
+        const int offsetY = draggedStack != nullptr ? 16 : 8;
+        ItemStack* renderStack = floatingStack;
+        if (draggedStack != nullptr && isRightMouseClick)
+        {
+            // Java halves the drawn stack for a right-click touchscreen drag.
+            renderStack = floatingStack->copy();
+            renderStack->stackSize = (renderStack->stackSize + 1) / 2;
+        }
+        else if (draggedStack != nullptr && draggedStackCount > 0 && draggedStackCount != floatingStack->stackSize)
+        {
+            // Drag-splitting decrements the count left on the finger; show that
+            // remainder rather than the slot's original amount.
+            renderStack = floatingStack->copy();
+            renderStack->stackSize = draggedStackCount;
+        }
+
+        drawItemStack(renderStack, mouseX - i - 8, mouseY - j - offsetY, "");
+
+        if (renderStack != floatingStack)
+        {
+            delete renderStack;
+        }
     }
+
+    if (returningStack != nullptr && returningStackDestSlot != nullptr)
+    {
+        float progress = static_cast<float>(currentTimeMillis() - returningStackTime) / 100.0f;
+        if (progress >= 1.0f)
+        {
+            progress = 1.0f;
+            returningStack = nullptr;
+        }
+        else
+        {
+            const int dx = returningStackDestSlot->xDisplayPosition - returningStackStartX;
+            const int dy = returningStackDestSlot->yDisplayPosition - returningStackStartY;
+            const int x = returningStackStartX + static_cast<int>(static_cast<float>(dx) * progress);
+            const int y = returningStackStartY + static_cast<int>(static_cast<float>(dy) * progress);
+            drawItemStack(returningStack, x, y, "");
+        }
+    }
+    itemRender.guiAlpha = 1.0f;
+    Tessellator::setColorAlphaMultiplier(1.0f);
 
     // GL state cleanup before the tooltip pass (header text was already
     // drawn before the slot items above, so no text needs lighting/depth here).
@@ -143,7 +199,9 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
 
     glPopMatrix();
     GuiScreen::drawScreen(mouseX, mouseY, partialTicks);
-    glEnable(2896);
+    // Do not leave GL_LIGHTING enabled: the world render assumes lighting is
+    // off at the start of the frame, otherwise the sky darkens after a container is opened.
+    RenderHelper::disableStandardItemLighting();
     glEnable(2929);
 }
 
@@ -177,13 +235,20 @@ void GuiContainer::drawSlot(Slot* slot)
     int j = slot->yDisplayPosition;
     ItemStack* itemstack = slot->getStack();
 
-    if (slot == clickedSlot && !dragSplittingSlots.empty() && dragSplitting)
+    ItemStack* halfStack = nullptr;
+    if (slot == clickedSlot && draggedStack != nullptr && !isRightMouseClick)
     {
         itemstack = nullptr;
     }
-    else if (returningStack != nullptr && slot == returningStackDestSlot && returningStack != nullptr)
+    else if (slot == clickedSlot && draggedStack != nullptr && isRightMouseClick && itemstack != nullptr)
     {
-        itemstack = returningStack;
+        halfStack = itemstack->copy();
+        halfStack->stackSize /= 2;
+        itemstack = halfStack;
+    }
+    else if (slot == clickedSlot && !dragSplittingSlots.empty() && dragSplitting)
+    {
+        itemstack = nullptr;
     }
 
     zLevel = 100.0f;
@@ -218,6 +283,7 @@ void GuiContainer::drawSlot(Slot* slot)
 
     itemRender.zLevel = 0.0f;
     zLevel = 0.0f;
+    delete halfStack;
 }
 
 void GuiContainer::drawItemStack(ItemStack* itemstack, int x, int y, const std::string& altText)
@@ -226,7 +292,10 @@ void GuiContainer::drawItemStack(ItemStack* itemstack, int x, int y, const std::
     zLevel = 200.0f;
     itemRender.zLevel = 200.0f;
     itemRender.renderItemIntoGUI(fontRenderer, mc->renderEngine, itemstack, x, y);
-    itemRender.renderItemOverlayIntoGUI(fontRenderer, mc->renderEngine, itemstack, x, y, altText);
+    // Java 1.5.2 drawItemStack draws the overlay 8 pixels higher while a touchscreen
+    // drag stack is floating (the item itself is drawn 8 pixels higher too),
+    // so the count/durability stay attached to the item and clear of the finger.
+    itemRender.renderItemOverlayIntoGUI(fontRenderer, mc->renderEngine, itemstack, x, y - (draggedStack != nullptr ? 8 : 0), altText);
     itemRender.zLevel = 0.0f;
     zLevel = 0.0f;
     glTranslatef(0.0f, 0.0f, -32.0f);
@@ -327,9 +396,29 @@ void GuiContainer::mouseMovedOrUp(int mouseX, int mouseY, int button)
             if (mc->thePlayer->inventory->getItemStack() != nullptr)
             {
                 handleMouseClick(clickedSlot, clickedSlot->slotNumber, button, false);
+                // The stack could not be placed: fly it back to the slot it
+                // came from, starting under the finger.
+                returningStackStartX = mouseX - guiLeft;
+                returningStackStartY = mouseY - guiTop;
+                returningStackDestSlot = clickedSlot;
+                returningStack = draggedStack;
+                returningStackTime = currentTimeMillis();
+            }
+            else
+            {
+                returningStack = nullptr;
             }
         }
+        else if (draggedStack != nullptr)
+        {
+            returningStackStartX = mouseX - guiLeft;
+            returningStackStartY = mouseY - guiTop;
+            returningStackDestSlot = clickedSlot;
+            returningStack = draggedStack;
+            returningStackTime = currentTimeMillis();
+        }
         draggedStack = nullptr;
+        draggedStackCount = 0;
         clickedSlot = nullptr;
         return;
     }
@@ -355,13 +444,6 @@ void GuiContainer::mouseMovedOrUp(int mouseX, int mouseY, int button)
             dragSplittingSlots.clear();
         }
 
-        // Handle returning stack animation
-        if (returningStack != nullptr)
-        {
-            returningStack = nullptr;
-            returningStackDestSlot = nullptr;
-            returningStackTime = 0;
-        }
     }
 }
 
@@ -378,12 +460,15 @@ void GuiContainer::mouseClickMove(int mouseX, int mouseY, int clickedButton, lon
         {
             if (draggedStack == nullptr)
             {
-                if (slot != clickedSlot)
+                if (slot != clickedSlot && clickedSlot->getHasStack())
                 {
-                    draggedStack = clickedSlot->getHasStack() ? clickedSlot->getStack()->copy() : nullptr;
+                    // Java copies the stack here; the pointer stays owned by
+                    // the slot so no copy needs to be freed later.
+                    draggedStack = clickedSlot->getStack();
+                    draggedStackCount = draggedStack->stackSize;
                 }
             }
-            else if (draggedStack->stackSize > 1 && slot != nullptr && touchscreenSlotCanAccept(slot, draggedStack))
+            else if (draggedStackCount > 1 && slot != nullptr && touchscreenSlotCanAccept(slot, draggedStack))
             {
                 const long l = SDL_GetTicks();
                 if (field_92033_y == slot)
@@ -394,7 +479,7 @@ void GuiContainer::mouseClickMove(int mouseX, int mouseY, int clickedButton, lon
                         handleMouseClick(slot, slot->slotNumber, 1, false);
                         handleMouseClick(clickedSlot, clickedSlot->slotNumber, 0, false);
                         field_92032_z = l + 750;
-                        --draggedStack->stackSize;
+                        --draggedStackCount;
                     }
                 }
                 else

@@ -3,8 +3,10 @@
 #include "platform/GL.h"
 #include "entity/Entity.h"
 #include "entity/EntityList.h"
+#include "renderer/RenderHelper.h"
 #include "renderer/RenderManager.h"
 #include "tileentity/TileEntityMobSpawner.h"
+#include "util/GameSettings.h"
 
 namespace RevisionEngine
 {
@@ -39,7 +41,9 @@ void TileEntityMobSpawnerRenderer::renderTileEntityMobSpawner(TileEntityMobSpawn
         glTranslatef(0.0f, -0.4f, 0.0f);
         glScalef(f1, f1, f1);
         entity->setLocationAndAngles(d, d1, d2, 0.0f, 0.0f);
+        RenderHelper::enableStandardItemLighting(RenderManager::getInstance()->options->entityShading);
         RenderManager::getInstance()->renderEntityWithPosYaw(entity, 0.0, 0.0, 0.0, 0.0f, f);
+        RenderHelper::enableStandardItemLighting();
     }
     glPopMatrix();
 }

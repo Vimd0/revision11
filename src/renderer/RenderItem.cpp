@@ -2,6 +2,7 @@
 
 #include "platform/GL.h"
 #include "block/Block.h"
+#include "client/Minecraft.h"
 #include "entity/EntityItem.h"
 #include "renderer/FontRenderer.h"
 #include "item/Item.h"
@@ -10,7 +11,9 @@
 #include "renderer/Render.h"
 #include "renderer/RenderBlocks.h"
 #include "renderer/RenderEngine.h"
+#include "renderer/RenderHelper.h"
 #include "renderer/RenderManager.h"
+#include "renderer/ScaledResolution.h"
 #include "renderer/Tessellator.h"
 #include "util/GameSettings.h"
 #include "util/MathHelper.h"
@@ -18,6 +21,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 
 namespace
 {
@@ -31,6 +35,35 @@ std::int64_t currentTimeMillis()
 
 namespace RevisionEngine
 {
+static void snapGlintToPixels(float& x, float& y, float& w, float& h)
+{
+    client::Minecraft* mc = client::Minecraft::theMinecraft;
+    if (mc == nullptr || mc->gameSettings == nullptr || mc->displayWidth <= 0 || mc->displayHeight <= 0)
+    {
+        return;
+    }
+    ScaledResolution scaledresolution(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
+    const float sfx = static_cast<float>(mc->displayWidth) / static_cast<float>(scaledresolution.getScaledWidth());
+    const float sfy = static_cast<float>(mc->displayHeight) / static_cast<float>(scaledresolution.getScaledHeight());
+    if (sfx <= 0.0f || sfy <= 0.0f)
+    {
+        return;
+    }
+    float xx0 = std::ceil(x * sfx);
+    float xx1 = std::floor((x + w) * sfx);
+    float yy0 = std::ceil(y * sfy);
+    float yy1 = std::floor((y + h) * sfy);
+    xx0 += 0.5f;
+    xx1 -= 0.5f;
+    yy0 += 0.5f;
+    yy1 -= 0.5f;
+    const float nx = xx0 / sfx;
+    const float ny = yy0 / sfy;
+    w = (xx1 / sfx) - nx;
+    h = (yy1 / sfy) - ny;
+    x = nx;
+    y = ny;
+}
 
 static int droppedStackCopyCount(int stackSize)
 {
@@ -57,6 +90,7 @@ RenderItem::RenderItem()
     random = new RevisionEngine::util::Random();
     field_27004_a = true;
     zLevel = 0.0f;
+    guiAlpha = 1.0f;
     shadowSize = 0.15f;
     shadowOpaque = 0.75f;
 }
@@ -214,7 +248,7 @@ void RenderItem::renderDroppedItem(EntityItem* entityitem, int iconIndex, int co
     float f6 = 0.25f;
     float f7;
 
-    if (renderManager->options->fancyGraphics)
+    if (renderManager->options->fancyGraphics && renderManager->options->items3D)
     {
         glPushMatrix();
         if (renderInFrame)
@@ -252,22 +286,27 @@ void RenderItem::renderDroppedItem(EntityItem* entityitem, int iconIndex, int co
                 glDepthFunc(514); // Java GL_EQUAL: glint only over the item
                 glDisable(2896);
                 loadTexture("%blur%/misc/glint.png");
+                // PS3 uses GL_LINEAR for the soft %blur% sheen.
+                renderManager->renderEngine->setBoundTextureFilter(false);
                 glEnable(3042);
                 glBlendFunc(768, 1);
+                // PS3 and Java magnify the glint 8x and tint it by 0.76.
+                // Scroll rate stays constant by dividing the offset by the scale.
+                const float glintScale = 0.125f;
                 float f9 = 0.76f;
                 glColor4f(0.5f * f9, 0.25f * f9, 0.8f * f9, 1.0f);
                 glMatrixMode(5890);
                 glPushMatrix();
-                float f10 = 0.125f;
+                float f10 = glintScale;
                 glScalef(f10, f10, f10);
-                float f11 = (float)(currentTimeMillis() % 3000LL) / 3000.0f * 8.0f;
+                float f11 = (float)(currentTimeMillis() % 3000LL) / 3000.0f / f10;
                 glTranslatef(f11, 0.0f, 0.0f);
                 glRotatef(-50.0f, 0.0f, 0.0f, 1.0f);
                 ItemRenderer::renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, f8);
                 glPopMatrix();
                 glPushMatrix();
                 glScalef(f10, f10, f10);
-                f11 = (float)(currentTimeMillis() % 4873LL) / 4873.0f * 8.0f;
+                f11 = (float)(currentTimeMillis() % 4873LL) / 4873.0f / f10;
                 glTranslatef(-f11, 0.0f, 0.0f);
                 glRotatef(10.0f, 0.0f, 0.0f, 1.0f);
                 ItemRenderer::renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, f8);
@@ -341,7 +380,7 @@ void RenderItem::func_40267_a(int i, int j)
     }
 }
 
-void RenderItem::drawItemIntoGui(FontRenderer* fontrenderer, RenderEngine* renderengine, int itemID, int damage, int iconIndex, int x, int y)
+void RenderItem::drawItemIntoGui(FontRenderer* fontrenderer, RenderEngine* renderengine, int itemID, int damage, int iconIndex, int x, int y, bool hotbarIcon)
 {
     (void)fontrenderer;
     (void)renderengine;
@@ -350,26 +389,62 @@ void RenderItem::drawItemIntoGui(FontRenderer* fontrenderer, RenderEngine* rende
     {
         // DrawItemIntoGui block path — isometric 3D preview in GUI slot.
         Block* block = Block::blocksList[static_cast<std::size_t>(itemID)];
+        const bool consoleUI = client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr && client::Minecraft::theMinecraft->gameSettings->uiTheme == 1;
+        // Console renders the hotbar slot items on its 24-unit slot controls,
+        // while inventory/container slots use the plain Java 16-unit icon.
+        // The console transform below is therefore hotbar-only;
+        // all other screens keep the Java item renderer.
+        const bool consoleHotbar = consoleUI && hotbarIcon;
         renderengine->bindTexture(renderengine->getTexture("/terrain.png"));
         glPushMatrix();
-        glTranslatef(static_cast<float>(x) - 2.0f, static_cast<float>(y) + 3.0f, -3.0f + zLevel);
-        glScalef(10.0f, 10.0f, 10.0f);
-        glTranslatef(1.0f, 0.5f, 1.0f);
-        glScalef(1.0f, 1.0f, -1.0f);
-        glRotatef(210.0f, 1.0f, 0.0f, 0.0f);
-        glRotatef(45.0f, 0.0f, 1.0f, 0.0f);
+        if (consoleHotbar)
+        {
+            // Console draws 3D GUI items on a 16-unit icon cell scaled by 0.55
+            glTranslatef(static_cast<float>(x), static_cast<float>(y), -3.0f + zLevel);
+            glScalef(16.0f, 16.0f, 1.0f);
+            glTranslatef(0.5f, 0.5f, 0.0f);
+            glScalef(0.55f, 0.55f, -1.0f);
+            glRotatef(210.0f, 1.0f, 0.0f, 0.0f);
+            glRotatef(45.0f, 0.0f, 1.0f, 0.0f);
+        }
+        else
+        {
+            glTranslatef(static_cast<float>(x) - 2.0f, static_cast<float>(y) + 3.0f, -3.0f + zLevel);
+            glScalef(10.0f, 10.0f, 10.0f);
+            glTranslatef(1.0f, 0.5f, 1.0f);
+            glScalef(1.0f, 1.0f, -1.0f);
+            glRotatef(210.0f, 1.0f, 0.0f, 0.0f);
+            glRotatef(45.0f, 0.0f, 1.0f, 0.0f);
+        }
         // block color tint from Item (ItemBlock) before renderBlockAsItem
         int blockColor = Item::itemsList[static_cast<std::size_t>(itemID)]->getColorFromDamage(damage, 0);
         float br = static_cast<float>(blockColor >> 16 & 0xFF) / 255.0f;
         float bg = static_cast<float>(blockColor >> 8 & 0xFF) / 255.0f;
         float bb = static_cast<float>(blockColor & 0xFF) / 255.0f;
-        if (field_27004_a)
+        if (consoleHotbar)
         {
-            glColor4f(br, bg, bb, 1.0f);
+            // Console applies no Item color to the 3D tile path. 
+            glColor4f(1.0f, 1.0f, 1.0f, guiAlpha);
+        }
+        else if (field_27004_a)
+        {
+            glColor4f(br, bg, bb, guiAlpha);
         }
         glRotatef(-90.0f, 0.0f, 1.0f, 0.0f);
         renderBlocks->useInventoryTint = field_27004_a;
-        renderBlocks->renderBlockAsItem(block, damage, 1.0f);
+        renderBlocks->consoleItemShade = consoleHotbar;
+        if (consoleHotbar)
+        {
+            RenderHelper::guiItemShading = true;
+            glDisable(2896);
+        }
+        renderBlocks->renderBlockAsItem(block, damage, 1.0f, guiAlpha);
+        if (consoleHotbar)
+        {
+            glEnable(2896);
+            RenderHelper::guiItemShading = false;
+        }
+        renderBlocks->consoleItemShade = false;
         renderBlocks->useInventoryTint = true;
         glPopMatrix();
     }
@@ -387,7 +462,7 @@ void RenderItem::drawItemIntoGui(FontRenderer* fontrenderer, RenderEngine* rende
             float cb = static_cast<float>(color & 0xFF) / 255.0f;
             if (field_27004_a)
             {
-                glColor4f(cr, cg, cb, 1.0f);
+                glColor4f(cr, cg, cb, guiAlpha);
             }
             renderTexturedQuad(x, y, (passIcon % 16) * 16, (passIcon / 16) * 16, 16, 16);
         }
@@ -411,7 +486,7 @@ void RenderItem::drawItemIntoGui(FontRenderer* fontrenderer, RenderEngine* rende
         float cb = static_cast<float>(color & 0xFF) / 255.0f;
         if (field_27004_a)
         {
-            glColor4f(cr, cg, cb, 1.0f);
+            glColor4f(cr, cg, cb, guiAlpha);
         }
         renderTexturedQuad(x, y, (iconIndex % 16) * 16, (iconIndex / 16) * 16, 16, 16);
         glEnable(2896);
@@ -419,7 +494,7 @@ void RenderItem::drawItemIntoGui(FontRenderer* fontrenderer, RenderEngine* rende
     glEnable(2884);
 }
 
-void RenderItem::renderItemIntoGUI(FontRenderer* fontrenderer, RenderEngine* renderengine, ItemStack* itemstack, int x, int y)
+void RenderItem::renderItemIntoGUI(FontRenderer* fontrenderer, RenderEngine* renderengine, ItemStack* itemstack, int x, int y, bool hotbarIcon)
 {
     if (itemstack == nullptr)
     {
@@ -435,7 +510,7 @@ void RenderItem::renderItemIntoGUI(FontRenderer* fontrenderer, RenderEngine* ren
         renderengine->bindTexture(renderengine->getTexture("/gui/items.png"));
     }
 
-    drawItemIntoGui(fontrenderer, renderengine, itemstack->itemID, itemstack->getItemDamage(), itemstack->getIconIndex(), x, y);
+    drawItemIntoGui(fontrenderer, renderengine, itemstack->itemID, itemstack->getItemDamage(), itemstack->getIconIndex(), x, y, hotbarIcon);
 
     if (itemstack != nullptr && itemstack->func_40713_r())
     {
@@ -444,17 +519,25 @@ void RenderItem::renderItemIntoGUI(FontRenderer* fontrenderer, RenderEngine* ren
         glDisable(2896);
         glDepthMask(false);
         renderengine->bindTexture(renderengine->getTexture("%blur%/misc/glint.png"));
+        renderengine->setBoundTextureFilter(false);
         zLevel -= 50.0f;
         glEnable(3042);
         glBlendFunc(774, 774);
         glColor4f(0.5f, 0.25f, 0.8f, 1.0f);
-        func_40266_a(x * 0x19b4ca14 + y * 0x1eafff1, x - 2, y - 2, 20, 20);
+        // Console snaps the glint quad to physical pixels; Java draws it raw.
+        float gx = static_cast<float>(x - 2);
+        float gy = static_cast<float>(y - 2);
+        float gw = 20.0f;
+        float gh = 20.0f;
+        snapGlintToPixels(gx, gy, gw, gh);
+        func_40266_a(x * 0x19b4ca14 + y * 0x1eafff1, gx, gy, gw, gh);
         glDisable(3042);
         glDepthMask(true);
         zLevel += 50.0f;
         glEnable(2896);
         glDepthFunc(515);
     }
+
 }
 
 void RenderItem::renderTexturedQuad(int x, int y, int u0px, int v0px, int wpx, int hpx)
@@ -470,7 +553,7 @@ void RenderItem::renderTexturedQuad(int x, int y, int u0px, int v0px, int wpx, i
     tessellator.draw();
 }
 
-void RenderItem::renderItemOverlayIntoGUI(FontRenderer* fontrenderer, RenderEngine* renderengine, ItemStack* itemstack, int x, int y)
+void RenderItem::renderItemOverlayIntoGUI(FontRenderer* fontrenderer, RenderEngine* renderengine, ItemStack* itemstack, int x, int y, bool renderCount)
 {
     (void)renderengine;
 
@@ -480,16 +563,22 @@ void RenderItem::renderItemOverlayIntoGUI(FontRenderer* fontrenderer, RenderEngi
     }
 
     // Stack count label (only when count > 1)
-    if (itemstack->stackSize > 1)
+    if (renderCount && itemstack->stackSize > 1)
     {
-        std::string s = std::to_string(itemstack->stackSize);
-        glDisable(2896);
-        glDisable(2929);
-        // X = i + 19 - 2 - width, Y = j + 6 + 3
-        fontrenderer->drawStringWithShadow(s,
-            x + 19 - 2 - fontrenderer->getStringWidth(s), y + 6 + 3, 0xFFFFFF);
-        glEnable(2896);
-        glEnable(2929);
+        // guiAlpha carries the HUD "Interface Opacity" (1.0 everywhere else).
+        // FontRenderer forces full opacity for alpha bytes 0-3, so clamp tiny
+        // alphas and skip the label at 0 instead of snapping it opaque.
+        const int countA = (guiAlpha <= 0.0f) ? 0 : std::max(4, static_cast<int>(guiAlpha * 255.0f));
+        if (countA > 0)
+        {
+            std::string s = std::to_string(itemstack->stackSize);
+            glDisable(2896);
+            glDisable(2929);
+            // X = i + 19 - 2 - width, Y = j + 6 + 3
+            fontrenderer->drawStringWithShadow(s, x + 19 - 2 - fontrenderer->getStringWidth(s), y + 6 + 3, 0xFFFFFF | (countA << 24));
+            glEnable(2896);
+            glEnable(2929);
+        }
     }
 
     // damaged-item durability bar (faithful 3-quad render)
@@ -538,7 +627,7 @@ void RenderItem::renderItemOverlayIntoGUI(FontRenderer* fontrenderer, RenderEngi
     renderItemOverlayIntoGUI(fontrenderer, renderengine, itemstack, x, y);
 }
 
-void RenderItem::func_40266_a(int seed, int x, int y, int w, int h)
+void RenderItem::func_40266_a(int seed, float x, float y, float w, float h)
 {
     (void)seed;
     for (int pass = 0; pass < 2; pass++)
@@ -555,10 +644,10 @@ void RenderItem::func_40266_a(int seed, int x, int y, int w, int h)
             f4 = -1.0f;
         }
         tessellator.startDrawingQuads();
-        tessellator.addVertexWithUV((float)(x + 0), (float)(y + h), zLevel, (f2 + (float)h * f4) * f, (f3 + (float)h) * f1);
-        tessellator.addVertexWithUV((float)(x + w), (float)(y + h), zLevel, (f2 + (float)w + (float)h * f4) * f, (f3 + (float)h) * f1);
-        tessellator.addVertexWithUV((float)(x + w), (float)(y + 0), zLevel, (f2 + (float)w) * f, (f3 + 0.0f) * f1);
-        tessellator.addVertexWithUV((float)(x + 0), (float)(y + 0), zLevel, (f2 + 0.0f) * f, (f3 + 0.0f) * f1);
+        tessellator.addVertexWithUV(x + 0.0f, y + h, zLevel, (f2 + h * f4) * f, (f3 + h) * f1);
+        tessellator.addVertexWithUV(x + w, y + h, zLevel, (f2 + w + h * f4) * f, (f3 + h) * f1);
+        tessellator.addVertexWithUV(x + w, y + 0.0f, zLevel, (f2 + w) * f, (f3 + 0.0f) * f1);
+        tessellator.addVertexWithUV(x + 0.0f, y + 0.0f, zLevel, (f2 + 0.0f) * f, (f3 + 0.0f) * f1);
         tessellator.draw();
     }
 }
