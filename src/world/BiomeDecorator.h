@@ -2,6 +2,8 @@
 
 #include "world/WorldGenerator.h"
 
+#include <vector>
+
 namespace RevisionEngine::util
 {
 class Random;
@@ -68,6 +70,17 @@ protected:
     void genStandardOre1(int i, WorldGenerator* worldgenerator, int j, int k);
     void genStandardOre2(int i, WorldGenerator* worldgenerator, int j, int k);
     void generateOres();
+
+private:
+    struct DeferredDecoration
+    {
+        World* world;
+        RevisionEngine::util::Random* random;
+        int x;
+        int z;
+    };
+
+    std::vector<DeferredDecoration> deferredDecorations;
 };
 
 } // namespace RevisionEngine

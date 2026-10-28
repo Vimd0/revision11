@@ -1,7 +1,5 @@
 #include "world/BiomeDecorator.h"
 
-#include <stdexcept>
-
 #include "world/BiomeGenBase.h"
 #include "block/Block.h"
 #include "block/BlockDeadBush.h"
@@ -70,8 +68,14 @@ void BiomeDecorator::decorate(World* world, RevisionEngine::util::Random& random
 {
     if (currentWorld != nullptr)
     {
-        throw std::runtime_error("Already decorating!!");
+        // Queue the nested request and run it once the active pass has finished.
+        if (currentWorld != world || chunk_X != i || chunk_Z != j)
+        {
+            deferredDecorations.push_back({world, &random, i, j});
+        }
+        return;
     }
+
     currentWorld = world;
     randomGenerator = &random;
     chunk_X = i;
@@ -79,6 +83,20 @@ void BiomeDecorator::decorate(World* world, RevisionEngine::util::Random& random
     decorate();
     currentWorld = nullptr;
     randomGenerator = nullptr;
+
+    // Drain the queue. decorate() can append more entries while it runs.
+    while (!deferredDecorations.empty())
+    {
+        const DeferredDecoration next = deferredDecorations.front();
+        deferredDecorations.erase(deferredDecorations.begin());
+        currentWorld = next.world;
+        randomGenerator = next.random;
+        chunk_X = next.x;
+        chunk_Z = next.z;
+        decorate();
+        currentWorld = nullptr;
+        randomGenerator = nullptr;
+    }
 }
 
 void BiomeDecorator::decorate()
