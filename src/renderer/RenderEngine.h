@@ -23,8 +23,6 @@ class TexturePackList;
 class RenderEngine
 {
 public:
-    static bool useMipmaps;
-
     bool clampTexture;
     bool blurTexture;
     int boundTexture; // Java: tracks the texture currently on unit 0
@@ -39,7 +37,7 @@ public:
     int getTexture(const std::string& s);
     std::shared_ptr<ImageData> loadTextureImage(const std::string& s);
     int allocateAndSetupTexture(const std::shared_ptr<ImageData>& bufferedimage);
-    void setupTexture(const std::shared_ptr<ImageData>& bufferedimage, int i);
+    void setupTexture(const std::shared_ptr<ImageData>& bufferedimage, int i, bool mipmap = false);
     void createTextureFromBytes(int ai[], int i, int j, int k);
     void deleteTexture(int i);
     void deleteTexture(const std::string& s);
@@ -59,7 +57,9 @@ private:
     void getImageContents(const std::shared_ptr<ImageData>& bufferedimage, std::vector<int>& ai);
     std::shared_ptr<ImageData> unwrapImageByColumns(const std::shared_ptr<ImageData>& bufferedimage);
     std::shared_ptr<ImageData> readTextureImage(const std::shared_ptr<std::vector<unsigned char>>& inputstream);
-    int alphaBlend(int i, int j);
+    bool shouldMipmapTexture(const std::string& s) const;
+    void uploadMipmaps(const std::vector<unsigned char>& base, int width, int height);
+    void uploadTileMipmaps(int x, int y, const unsigned char* tile);
 
     std::map<std::string, int> textureMap;
     std::map<std::string, std::vector<int>> textureContentsMap;

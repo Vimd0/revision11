@@ -1343,6 +1343,7 @@
   "options.biomeColors": "Biome Colors",
   "options.biomeColors.java": "Java",
   "options.biomeColors.pocket": "Pocket",
+  "options.mipmapping": "Mipmapping",
   "options.buttonHighlight": "Button Highlight",
   "options.noclip": "Noclip",
   "options.noclipRate": "Noclip Rate",

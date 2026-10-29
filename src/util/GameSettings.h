@@ -124,6 +124,7 @@ public:
     int blockOutline;
     bool fancyGrass;
     int biomeColors;
+    bool mipmapping;
     int uiTheme;
     int clickSound;
     bool buttonHighlight;

@@ -73,6 +73,7 @@ enum class EnumOptions
     BlockOutline,
     FancyGrass,
     BiomeColors,
+    Mipmapping,
     Count
 };
 
@@ -216,6 +217,8 @@ inline const char* enumOptionString(EnumOptions option)
             return "options.fancyGrass";
         case EnumOptions::BiomeColors:
             return "options.biomeColors";
+        case EnumOptions::Mipmapping:
+            return "options.mipmapping";
         case EnumOptions::Count:
             break;
     }
@@ -229,7 +232,7 @@ inline bool isFloatOption(EnumOptions option)
 
 inline bool isBooleanOption(EnumOptions option)
 {
-    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::RenderClouds || option == EnumOptions::ChatColor || option == EnumOptions::ChatLinks || option == EnumOptions::ChatLinksPrompt || option == EnumOptions::SnooperEnabled || option == EnumOptions::Touchscreen || option == EnumOptions::ServerTextures || option == EnumOptions::FullScreen || option == EnumOptions::Vsync || option == EnumOptions::ShowCape || option == EnumOptions::DebugOverlay || option == EnumOptions::AnimatedCharacter || option == EnumOptions::MusicDelay || option == EnumOptions::DynamicHand || option == EnumOptions::EntityShading || option == EnumOptions::EntityShadows || option == EnumOptions::Vignette || option == EnumOptions::Items3D || option == EnumOptions::VillagerHood || option == EnumOptions::ItemSwapAnimation || option == EnumOptions::HurtSound || option == EnumOptions::AnimatedTextures || option == EnumOptions::DynamicTextures || option == EnumOptions::CustomMusic || option == EnumOptions::ButtonHighlight || option == EnumOptions::Noclip || option == EnumOptions::DebugCamEnabled || option == EnumOptions::SmoothCamera || option == EnumOptions::ClickSound || option == EnumOptions::HideGui || option == EnumOptions::FancyGrass;
+    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::RenderClouds || option == EnumOptions::ChatColor || option == EnumOptions::ChatLinks || option == EnumOptions::ChatLinksPrompt || option == EnumOptions::SnooperEnabled || option == EnumOptions::Touchscreen || option == EnumOptions::ServerTextures || option == EnumOptions::FullScreen || option == EnumOptions::Vsync || option == EnumOptions::ShowCape || option == EnumOptions::DebugOverlay || option == EnumOptions::AnimatedCharacter || option == EnumOptions::MusicDelay || option == EnumOptions::DynamicHand || option == EnumOptions::EntityShading || option == EnumOptions::EntityShadows || option == EnumOptions::Vignette || option == EnumOptions::Items3D || option == EnumOptions::VillagerHood || option == EnumOptions::ItemSwapAnimation || option == EnumOptions::HurtSound || option == EnumOptions::AnimatedTextures || option == EnumOptions::DynamicTextures || option == EnumOptions::CustomMusic || option == EnumOptions::ButtonHighlight || option == EnumOptions::Noclip || option == EnumOptions::DebugCamEnabled || option == EnumOptions::SmoothCamera || option == EnumOptions::ClickSound || option == EnumOptions::HideGui || option == EnumOptions::FancyGrass || option == EnumOptions::Mipmapping;
 }
 
 inline EnumOptions enumOptionsFromOrdinal(int ordinal)

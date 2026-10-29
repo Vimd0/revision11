@@ -172,6 +172,7 @@ void GameSettings::initDefaults()
     blockOutline = 0;
     fancyGrass = true;
     biomeColors = 0;
+    mipmapping = false;
     uiTheme = 0;
     clickSound = 0;
     buttonHighlight = false;
@@ -540,6 +541,15 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
             mc->onRenderOptionsChanged();
         }
     }
+    if (option == EnumOptions::Mipmapping)
+    {
+        mipmapping = !mipmapping;
+        if (mc != nullptr)
+        {
+            // The block atlas has to be re-uploaded with or without its levels.
+            mc->refreshTextures();
+        }
+    }
     if (option == EnumOptions::UITheme)
     {
         uiTheme = (uiTheme + dir + 3) % 3;
@@ -703,6 +713,18 @@ void GameSettings::setOptionOrdinalValue(EnumOptions option, int value)
     if (option == EnumOptions::BiomeColors)
     {
         biomeColors = value;
+    }
+    if (option == EnumOptions::Mipmapping)
+    {
+        const bool enabled = (value != 0);
+        if (mipmapping != enabled)
+        {
+            mipmapping = enabled;
+            if (mc != nullptr)
+            {
+                mc->refreshTextures();
+            }
+        }
     }
     if (option == EnumOptions::UITheme)
     {
@@ -875,6 +897,8 @@ bool GameSettings::getOptionOrdinalValue(EnumOptions option) const
             return fancyGrass;
         case EnumOptions::BiomeColors:
             return biomeColors != 0;
+        case EnumOptions::Mipmapping:
+            return mipmapping;
         default:
             return false;
     }
@@ -1344,6 +1368,10 @@ void GameSettings::loadOptions()
                 {
                     biomeColors = (value == "true") ? 0 : ((value == "false") ? 1 : std::max(0, std::min(1, std::stoi(value))));
                 }
+                if (key == "mipmapping")
+                {
+                    mipmapping = value == "true";
+                }
                 if (key == "uiTheme")
                 {
                     uiTheme = std::max(0, std::min(2, std::stoi(value)));
@@ -1504,6 +1532,7 @@ void GameSettings::saveOptions() const
     out << "blockOutline:" << blockOutline << "\n";
     out << "fancyGrass:" << (fancyGrass ? "true" : "false") << "\n";
     out << "biomeColors:" << biomeColors << "\n";
+    out << "mipmapping:" << (mipmapping ? "true" : "false") << "\n";
     out << "uiTheme:" << uiTheme << "\n";
     out << "clickSound:" << clickSound << "\n";
     out << "buttonHighlight:" << (buttonHighlight ? "true" : "false") << "\n";

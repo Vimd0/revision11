@@ -7,6 +7,7 @@
 
 #include "platform/GL.h"
 #include "util/GameSettings.h"
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -17,8 +18,6 @@
 
 namespace RevisionEngine
 {
-
-bool RenderEngine::useMipmaps = false;
 
 namespace
 {
@@ -42,6 +41,58 @@ std::shared_ptr<std::vector<unsigned char>> readFileBytes(const std::string& pat
         return nullptr;
     }
     return bytes;
+}
+
+constexpr int kMipLevels = 2;
+
+std::vector<unsigned char> downsampleRgba(const std::vector<unsigned char>& src, int srcWidth, int srcHeight, int& dstWidth, int& dstHeight)
+{
+    dstWidth = std::max(1, srcWidth >> 1);
+    dstHeight = std::max(1, srcHeight >> 1);
+    std::vector<unsigned char> dst(static_cast<std::size_t>(dstWidth) * static_cast<std::size_t>(dstHeight) * 4);
+
+    auto pixel = [&](int x, int y) -> const unsigned char* {x = std::min(std::max(x, 0), srcWidth - 1);
+        y = std::min(std::max(y, 0), srcHeight - 1);
+        return &src[(static_cast<std::size_t>(y) * static_cast<std::size_t>(srcWidth) + static_cast<std::size_t>(x)) * 4];
+    };
+
+    for (int y = 0; y < dstHeight; y++)
+    {
+        for (int x = 0; x < dstWidth; x++)
+        {
+            int alphaSum = 0;
+            int r = 0;
+            int g = 0;
+            int b = 0;
+            for (int yy = 0; yy < 2; yy++)
+            {
+                for (int xx = 0; xx < 2; xx++)
+                {
+                    const unsigned char* p = pixel(x * 2 + xx, y * 2 + yy);
+                    const int a = p[3];
+                    alphaSum += a;
+                    r += p[0] * a;
+                    g += p[1] * a;
+                    b += p[2] * a;
+                }
+            }
+            unsigned char* out = &dst[(static_cast<std::size_t>(y) * static_cast<std::size_t>(dstWidth) + static_cast<std::size_t>(x)) * 4];
+            out[3] = static_cast<unsigned char>((alphaSum + 2) / 4);
+            if (alphaSum > 0)
+            {
+                out[0] = static_cast<unsigned char>((r + alphaSum / 2) / alphaSum);
+                out[1] = static_cast<unsigned char>((g + alphaSum / 2) / alphaSum);
+                out[2] = static_cast<unsigned char>((b + alphaSum / 2) / alphaSum);
+            }
+            else
+            {
+                out[0] = 0;
+                out[1] = 0;
+                out[2] = 0;
+            }
+        }
+    }
+    return dst;
 }
 } // namespace
 
@@ -150,6 +201,7 @@ int RenderEngine::getTexture(const std::string& s)
         singleIntBuffer.clear();
         GLAllocation::generateTextureNames(singleIntBuffer);
         int i = singleIntBuffer.get(0);
+        const bool mipmap = shouldMipmapTexture(s);
         if (s.rfind("##", 0) == 0)
         {
             std::shared_ptr<ImageData> bufferedimage = unwrapImageByColumns(readTextureImage(texturepackbase->getResourceAsStream(s.substr(2))));
@@ -157,7 +209,7 @@ int RenderEngine::getTexture(const std::string& s)
             {
                 bufferedimage = missingTextureImage;
             }
-            setupTexture(bufferedimage, i);
+            setupTexture(bufferedimage, i, mipmap);
         }
         else if (s.rfind("%clamp%", 0) == 0)
         {
@@ -167,7 +219,7 @@ int RenderEngine::getTexture(const std::string& s)
             {
                 bufferedimage = missingTextureImage;
             }
-            setupTexture(bufferedimage, i);
+            setupTexture(bufferedimage, i, mipmap);
             clampTexture = false;
         }
         else if (s.rfind("%blur%", 0) == 0)
@@ -178,7 +230,7 @@ int RenderEngine::getTexture(const std::string& s)
             {
                 bufferedimage = missingTextureImage;
             }
-            setupTexture(bufferedimage, i);
+            setupTexture(bufferedimage, i, mipmap);
             blurTexture = false;
         }
         else if (s.rfind("%blurclamp%", 0) == 0)
@@ -190,7 +242,7 @@ int RenderEngine::getTexture(const std::string& s)
             {
                 bufferedimage = missingTextureImage;
             }
-            setupTexture(bufferedimage, i);
+            setupTexture(bufferedimage, i, mipmap);
             blurTexture = false;
             clampTexture = false;
         }
@@ -210,7 +262,7 @@ int RenderEngine::getTexture(const std::string& s)
                     bufferedimage = missingTextureImage;
                 }
             }
-            setupTexture(bufferedimage, i);
+            setupTexture(bufferedimage, i, mipmap);
         }
         else
         {
@@ -228,7 +280,7 @@ int RenderEngine::getTexture(const std::string& s)
                     bufferedimage = missingTextureImage;
                 }
             }
-            setupTexture(bufferedimage, i);
+            setupTexture(bufferedimage, i, mipmap);
         }
         textureMap[s] = i;
         return i;
@@ -265,11 +317,13 @@ int RenderEngine::allocateAndSetupTexture(const std::shared_ptr<ImageData>& buff
     return i;
 }
 
-void RenderEngine::setupTexture(const std::shared_ptr<ImageData>& bufferedimage, int i)
+void RenderEngine::setupTexture(const std::shared_ptr<ImageData>& bufferedimage, int i, bool mipmap)
 {
     bindTexture(i);
-    if (useMipmaps)
+    if (mipmap)
     {
+        // Console: nearest inside a level, linear blend between the levels the
+        // hardware picks as the texture shrinks with distance.
         glTexParameteri(3553, 10241, 9986);
         glTexParameteri(3553, 10240, 9728);
     }
@@ -324,43 +378,83 @@ void RenderEngine::setupTexture(const std::shared_ptr<ImageData>& bufferedimage,
     imageData.position = 0;
     imageData.limit = abyte0.size();
     RevisionEngine::platform::glTexImage2D(3553, 0, 6408, j, k, 0, 6408, 5121, imageData);
-    if (useMipmaps)
+    if (mipmap)
     {
-        for (int i1 = 1; i1 <= 4; i1++)
-        {
-            const int k1 = j >> (i1 - 1);
-            const int i2 = j >> i1;
-            const int k2 = k >> i1;
-            for (int i3 = 0; i3 < i2; i3++)
-            {
-                for (int k3 = 0; k3 < k2; k3++)
-                {
-                    const int i4 = imageData.getInt(static_cast<std::size_t>((i3 * 2 + 0 + (k3 * 2 + 0) * k1) * 4));
-                    const int k4 = imageData.getInt(static_cast<std::size_t>((i3 * 2 + 1 + (k3 * 2 + 0) * k1) * 4));
-                    const int l4 = imageData.getInt(static_cast<std::size_t>((i3 * 2 + 1 + (k3 * 2 + 1) * k1) * 4));
-                    const int i5 = imageData.getInt(static_cast<std::size_t>((i3 * 2 + 0 + (k3 * 2 + 1) * k1) * 4));
-                    const int j5 = alphaBlend(alphaBlend(i4, k4), alphaBlend(l4, i5));
-                    imageData.putInt(static_cast<std::size_t>((i3 + k3 * i2) * 4), j5);
-                }
-            }
-            RevisionEngine::platform::glTexImage2D(3553, i1, 6408, i2, k2, 0, 6408, 5121, imageData);
-        }
+        uploadMipmaps(abyte0, j, k);
+    }
+}
+
+bool RenderEngine::shouldMipmapTexture(const std::string& s) const
+{
+    // Only the block atlas draws the distant world. HUD, item, entity and map
+    // textures keep their existing filtering so text and icons stay normal.
+    return options != nullptr && options->mipmapping && (s == "/terrain.png" || s == "terrain.png");
+}
+
+void RenderEngine::uploadMipmaps(const std::vector<unsigned char>& base, int width, int height)
+{
+    int levels = 0;
+
+    while (levels < kMipLevels && (width >> (levels + 1)) >= 1 && (height >> (levels + 1)) >= 1)
+    {
+        ++levels;
+    }
+    if (levels <= 0)
+    {
+        return;
+    }
+
+    // The levels past this one do not exist; without the cap a mipmapped
+    // texture with an incomplete chain samples black at high LOD.
+    glTexParameteri(3553, 33085, levels);
+
+    std::vector<unsigned char> src = base;
+    int srcWidth = width;
+    int srcHeight = height;
+    for (int level = 1; level <= levels; ++level)
+    {
+        int dstWidth = 0;
+        int dstHeight = 0;
+        std::vector<unsigned char> dst = downsampleRgba(src, srcWidth, srcHeight, dstWidth, dstHeight);
+        imageData.clear();
+        imageData.put(dst.data(), dst.size());
+        imageData.position = 0;
+        imageData.limit = dst.size();
+        RevisionEngine::platform::glTexImage2D(3553, level, 6408, dstWidth, dstHeight, 0, 6408, 5121, imageData);
+        src.swap(dst);
+        srcWidth = dstWidth;
+        srcHeight = dstHeight;
+    }
+}
+
+void RenderEngine::uploadTileMipmaps(int x, int y, const unsigned char* tile)
+{
+    // A 16x16 block texture is one atlas cell. Its levels sit at the matching
+    // (x >> level, y >> level) corner of each level per-tile update of the stitched atlas.
+    std::vector<unsigned char> src(tile, tile + 16 * 16 * 4);
+    int srcWidth = 16;
+    int srcHeight = 16;
+    for (int level = 1; level <= kMipLevels; ++level)
+    {
+        int dstWidth = 0;
+        int dstHeight = 0;
+        std::vector<unsigned char> dst = downsampleRgba(src, srcWidth, srcHeight, dstWidth, dstHeight);
+        imageData.clear();
+        imageData.put(dst.data(), dst.size());
+        imageData.position = 0;
+        imageData.limit = dst.size();
+        RevisionEngine::platform::glTexSubImage2D(3553, level, x >> level, y >> level, dstWidth, dstHeight, 6408, 5121, imageData);
+        src.swap(dst);
+        srcWidth = dstWidth;
+        srcHeight = dstHeight;
     }
 }
 
 void RenderEngine::createTextureFromBytes(int ai[], int i, int j, int k)
 {
     bindTexture(k);
-    if (useMipmaps)
-    {
-        glTexParameteri(3553, 10241, 9986);
-        glTexParameteri(3553, 10240, 9728);
-    }
-    else
-    {
-        glTexParameteri(3553, 10241, 9728);
-        glTexParameteri(3553, 10240, 9728);
-    }
+    glTexParameteri(3553, 10241, 9728);
+    glTexParameteri(3553, 10240, 9728);
     if (blurTexture)
     {
         glTexParameteri(3553, 10241, 9729);
@@ -473,30 +567,20 @@ void RenderEngine::updateDynamicTextures()
                 RevisionEngine::platform::glTexSubImage2D(3553, 0, (texturefx->iconIndex % 16) * 16 + k * 16, (texturefx->iconIndex / 16) * 16 + l * 16, 16, 16, 6408, 5121, imageData);
             }
         }
+        if (texturefx->tileImage == 0 && options != nullptr && options->mipmapping)
+        {
+            // Animated blocks (water, lava, fire, portal) keep their distance
+            // levels in step with the frame just written. This runs after the
+            // level-0 pass because it reuses imageData.
+            for (int k = 0; k < texturefx->tileSize; k++)
+            {
+                for (int l = 0; l < texturefx->tileSize; l++)
+                {
+                    uploadTileMipmaps((texturefx->iconIndex % 16) * 16 + k * 16, (texturefx->iconIndex / 16) * 16 + l * 16, texturefx->imageData.data());
+                }
+            }
+        }
     }
-}
-
-int RenderEngine::alphaBlend(int i, int j)
-{
-    int k = (i & 0xff000000) >> 24 & 0xff;
-    int l = (j & 0xff000000) >> 24 & 0xff;
-    int c = 0xff;
-    if (k + l == 0)
-    {
-        k = 1;
-        l = 1;
-        c = 0;
-    }
-    int i1 = (i >> 16 & 0xff) * k;
-    int j1 = (i >> 8 & 0xff) * k;
-    int k1 = (i & 0xff) * k;
-    int l1 = (j >> 16 & 0xff) * l;
-    int i2 = (j >> 8 & 0xff) * l;
-    int j2 = (j & 0xff) * l;
-    int k2 = (i1 + l1) / (k + l);
-    int l2 = (j1 + i2) / (k + l);
-    int i3 = (k1 + j2) / (k + l);
-    return c << 24 | k2 << 16 | l2 << 8 | i3;
 }
 
 void RenderEngine::refreshTextures()
@@ -552,7 +636,7 @@ void RenderEngine::refreshTextures()
             }            int j = textureMap[s];
             if (bufferedimage1 != nullptr)
             {
-                setupTexture(bufferedimage1, j);
+                setupTexture(bufferedimage1, j, shouldMipmapTexture(s));
             }
             blurTexture = false;
             clampTexture = false;

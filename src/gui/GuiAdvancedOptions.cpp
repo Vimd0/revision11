@@ -78,7 +78,7 @@ static util::EnumOptions renderingOptions[] = {
     util::EnumOptions::Items3D, util::EnumOptions::VillagerHood,
     util::EnumOptions::AnimatedTextures, util::EnumOptions::DynamicTextures,
     util::EnumOptions::BiomeColors, util::EnumOptions::FancyGrass,
-    util::EnumOptions::BlockOutline};
+    util::EnumOptions::BlockOutline, util::EnumOptions::Mipmapping};
 
 // Gameplay
 static util::EnumOptions movementOptions[] = {
@@ -113,6 +113,7 @@ static const PresetSetting presetJava[] = {
     {util::EnumOptions::BiomeColors, 0.0f},
     {util::EnumOptions::FancyGrass, 1.0f},
     {util::EnumOptions::BlockOutline, 0.0f},
+    {util::EnumOptions::Mipmapping, 0.0f},
 
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 0.0f},
@@ -141,6 +142,7 @@ static const PresetSetting presetBeta[] = {
     {util::EnumOptions::BiomeColors, 0.0f},
     {util::EnumOptions::FancyGrass, 1.0f},
     {util::EnumOptions::BlockOutline, 0.0f},
+    {util::EnumOptions::Mipmapping, 0.0f},
 
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 1.0f},
@@ -169,6 +171,7 @@ static const PresetSetting presetConsole[] = {
     {util::EnumOptions::BiomeColors, 0.0f},
     {util::EnumOptions::FancyGrass, 1.0f},
     {util::EnumOptions::BlockOutline, 0.0f},
+    {util::EnumOptions::Mipmapping, 1.0f},
 
     {util::EnumOptions::ThirdPersonCamera, 1.0f},
     {util::EnumOptions::Interaction, 1.0f},
@@ -197,6 +200,7 @@ static const PresetSetting presetPocket[] = {
     {util::EnumOptions::BlockOutline, 1.0f},
     {util::EnumOptions::FancyGrass, 0.0f},
     {util::EnumOptions::BiomeColors, 1.0f},
+    {util::EnumOptions::Mipmapping, 0.0f},
 
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 0.0f},
@@ -229,6 +233,7 @@ static const PresetSetting presetDefaults[] = {
     {util::EnumOptions::BlockOutline, 0.0f},
     {util::EnumOptions::FancyGrass, 1.0f},
     {util::EnumOptions::BiomeColors, 0.0f},
+    {util::EnumOptions::Mipmapping, 0.0f},
 
     {util::EnumOptions::ThirdPerson, 0.0f},
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
