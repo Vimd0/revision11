@@ -44,80 +44,80 @@ std::int64_t currentTimeMillis()
 
 } // namespace
 
-void ItemRenderer::renderItemIn2D(Tessellator& tessellator, float u0, float v0, float u1, float v1, int sheetWidth, int sheetHeight, float thickness)
+void ItemRenderer::renderItemIn2D(Tessellator& tessellator, float u0, float v0, float u1, float v1, int sheetWidth, int sheetHeight, float thickness, bool smoothUv)
 {
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(0.0f, 0.0f, 1.0f);
-    tessellator.addVertexWithUV(0.0, 0.0, 0.0, u0, v1);
-    tessellator.addVertexWithUV(1.0, 0.0, 0.0, u1, v1);
-    tessellator.addVertexWithUV(1.0, 1.0, 0.0, u1, v0);
-    tessellator.addVertexWithUV(0.0, 1.0, 0.0, u0, v0);
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(0.0f, 0.0f, -1.0f);
-    tessellator.addVertexWithUV(0.0, 1.0, -thickness, u0, v0);
-    tessellator.addVertexWithUV(1.0, 1.0, -thickness, u1, v0);
-    tessellator.addVertexWithUV(1.0, 0.0, -thickness, u1, v1);
-    tessellator.addVertexWithUV(0.0, 0.0, -thickness, u0, v1);
-    tessellator.draw();
-    const float f4 = 1.0f;
-    const float f5 = 0.0625f;
-    const float kUvInset = 0.001953125f;
     const int kSegments = 16;
-    int i;
-    float f2;
-    float f3;
+    const float kStep = 1.0f / static_cast<float>(kSegments);
+    const float kCentre = 0.5f * kStep;
+    const float uRange = u1 - u0;
+    const float vRange = v0 - v1;
+
     tessellator.startDrawingQuads();
-    tessellator.setNormal(-1.0f, 0.0f, 0.0f);
-    for (i = 0; i < kSegments; i++)
+    for (int yp = 0; yp < kSegments; yp++)
     {
-        f2 = static_cast<float>(i) / 16.0f;
-        f3 = (u0 + (u1 - u0) * f2) - kUvInset;
-        float f10 = f4 * f2;
-        tessellator.addVertexWithUV(f10, 0.0, -f5, f3, v1);
-        tessellator.addVertexWithUV(f10, 0.0, 0.0, f3, v1);
-        tessellator.addVertexWithUV(f10, 1.0, 0.0, f3, v0);
-        tessellator.addVertexWithUV(f10, 1.0, -f5, f3, v0);
-    }
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(1.0f, 0.0f, 0.0f);
-    float f4b;
-    for (i = 0; i < kSegments; i++)
-    {
-        f2 = static_cast<float>(i) / 16.0f;
-        f3 = (u0 + (u1 - u0) * f2) - kUvInset;
-        f4b = f4 * f2 + 0.0625f;
-        tessellator.addVertexWithUV(f4b, 1.0, -f5, f3, v0);
-        tessellator.addVertexWithUV(f4b, 1.0, 0.0, f3, v0);
-        tessellator.addVertexWithUV(f4b, 0.0, 0.0, f3, v1);
-        tessellator.addVertexWithUV(f4b, 0.0, -f5, f3, v1);
-    }
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(0.0f, 1.0f, 0.0f);
-    for (i = 0; i < kSegments; i++)
-    {
-        f2 = static_cast<float>(i) / 16.0f;
-        f3 = (v1 + (v0 - v1) * f2) - kUvInset;
-        f4b = f4 * f2 + 0.0625f;
-        tessellator.addVertexWithUV(0.0, f4b, 0.0, u0, f3);
-        tessellator.addVertexWithUV(1.0, f4b, 0.0, u1, f3);
-        tessellator.addVertexWithUV(1.0, f4b, -f5, u1, f3);
-        tessellator.addVertexWithUV(0.0, f4b, -f5, u0, f3);
-    }
-    tessellator.draw();
-    tessellator.startDrawingQuads();
-    tessellator.setNormal(0.0f, -1.0f, 0.0f);
-    for (i = 0; i < kSegments; i++)
-    {
-        f2 = static_cast<float>(i) / 16.0f;
-        f3 = (v1 + (v0 - v1) * f2) - kUvInset;
-        f4b = f4 * f2;
-        tessellator.addVertexWithUV(1.0, f4b, 0.0, u1, f3);
-        tessellator.addVertexWithUV(0.0, f4b, 0.0, u0, f3);
-        tessellator.addVertexWithUV(0.0, f4b, -f5, u0, f3);
-        tessellator.addVertexWithUV(1.0, f4b, -f5, u1, f3);
+        const float y0 = static_cast<float>(yp) * kStep;
+        const float y1 = y0 + kStep;
+        const float vRow0 = v1 + vRange * (static_cast<float>(yp) * kStep);
+        const float vRow1 = vRow0 + vRange * kStep;
+        const float vCentre = v1 + vRange * (static_cast<float>(yp) * kStep + kCentre);
+        for (int xp = 0; xp < kSegments; xp++)
+        {
+            const float x0 = static_cast<float>(xp) * kStep;
+            const float x1 = x0 + kStep;
+            const float uLeft = u0 + uRange * (static_cast<float>(xp) * kStep);
+            const float uRight = uLeft + uRange * kStep;
+            const float uCentre = u0 + uRange * (static_cast<float>(xp) * kStep + kCentre);
+
+            // One texel per cell, so the sprite's alpha edge lands on a pixel
+            // boundary and the face never reaches into the rest of the atlas.
+            const float fu0 = smoothUv ? uLeft : uCentre;
+            const float fu1 = smoothUv ? uRight : uCentre;
+            const float fv0 = smoothUv ? vRow0 : vCentre;
+            const float fv1 = smoothUv ? vRow1 : vCentre;
+
+            tessellator.setNormal(0.0f, 0.0f, 1.0f);
+            tessellator.addVertexWithUV(x0, y0, 0.0, fu0, fv0);
+            tessellator.addVertexWithUV(x1, y0, 0.0, fu1, fv0);
+            tessellator.addVertexWithUV(x1, y1, 0.0, fu1, fv1);
+            tessellator.addVertexWithUV(x0, y1, 0.0, fu0, fv1);
+
+            tessellator.setNormal(0.0f, 0.0f, -1.0f);
+            tessellator.addVertexWithUV(x0, y1, -thickness, fu0, fv1);
+            tessellator.addVertexWithUV(x1, y1, -thickness, fu1, fv1);
+            tessellator.addVertexWithUV(x1, y0, -thickness, fu1, fv0);
+            tessellator.addVertexWithUV(x0, y0, -thickness, fu0, fv0);
+
+            // Every wall carries the colour of the cell it belongs to, so the
+            // extruded side always matches the pixel it is attached to.
+            const float wu0 = smoothUv ? uLeft : uCentre;
+            const float wu1 = smoothUv ? uRight : uCentre;
+            const float wv0 = smoothUv ? vRow0 : vCentre;
+            const float wv1 = smoothUv ? vRow1 : vCentre;
+
+            tessellator.setNormal(-1.0f, 0.0f, 0.0f);
+            tessellator.addVertexWithUV(x0, y0, -thickness, wu0, wv0);
+            tessellator.addVertexWithUV(x0, y0, 0.0, wu0, wv0);
+            tessellator.addVertexWithUV(x0, y1, 0.0, wu0, wv1);
+            tessellator.addVertexWithUV(x0, y1, -thickness, wu0, wv1);
+
+            tessellator.setNormal(1.0f, 0.0f, 0.0f);
+            tessellator.addVertexWithUV(x1, y1, -thickness, wu1, wv1);
+            tessellator.addVertexWithUV(x1, y1, 0.0, wu1, wv1);
+            tessellator.addVertexWithUV(x1, y0, 0.0, wu1, wv0);
+            tessellator.addVertexWithUV(x1, y0, -thickness, wu1, wv0);
+
+            tessellator.setNormal(0.0f, 1.0f, 0.0f);
+            tessellator.addVertexWithUV(x0, y1, 0.0, wu0, wv1);
+            tessellator.addVertexWithUV(x1, y1, 0.0, wu1, wv1);
+            tessellator.addVertexWithUV(x1, y1, -thickness, wu1, wv1);
+            tessellator.addVertexWithUV(x0, y1, -thickness, wu0, wv1);
+
+            tessellator.setNormal(0.0f, -1.0f, 0.0f);
+            tessellator.addVertexWithUV(x1, y0, 0.0, wu1, wv0);
+            tessellator.addVertexWithUV(x0, y0, 0.0, wu0, wv0);
+            tessellator.addVertexWithUV(x0, y0, -thickness, wu0, wv0);
+            tessellator.addVertexWithUV(x1, y0, -thickness, wu1, wv0);
+        }
     }
     tessellator.draw();
     (void)sheetWidth;
@@ -248,14 +248,14 @@ void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, 
             float f9 = (static_cast<float>(currentTimeMillis() % 3000LL) / 3000.0f) / f8;
             glTranslatef(f9, 0.0f, 0.0f);
             glRotatef(-50.0f, 0.0f, 0.0f, 1.0f);
-            renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, 0.0625f);
+            renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, 0.0625f, true);
             glPopMatrix();
             glPushMatrix();
             glScalef(f8, f8, f8);
             f9 = (static_cast<float>(currentTimeMillis() % 4873LL) / 4873.0f) / f8;
             glTranslatef(-f9, 0.0f, 0.0f);
             glRotatef(10.0f, 0.0f, 0.0f, 1.0f);
-            renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, 0.0625f);
+            renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, 0.0625f, true);
             glPopMatrix();
             glMatrixMode(5888);
             RenderHelper::restoreHudAlphaBlend();

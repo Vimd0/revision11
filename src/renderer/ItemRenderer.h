@@ -22,7 +22,7 @@ class ItemRenderer
 public:
     ItemRenderer(client::Minecraft* minecraft);
 
-    static void renderItemIn2D(Tessellator& tessellator, float u0, float v0, float u1, float v1, int sheetWidth, int sheetHeight, float thickness);
+    static void renderItemIn2D(Tessellator& tessellator, float u0, float v0, float u1, float v1, int sheetWidth, int sheetHeight, float thickness, bool smoothUv = false);
     static void renderGlintBox(RenderEngine* renderengine, RenderBlocks* renderblocks, Block* block, int damage);
 
     void renderItem(EntityLiving* entityliving, ItemStack* itemstack, int i);

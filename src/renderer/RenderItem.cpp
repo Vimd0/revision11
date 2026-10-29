@@ -286,11 +286,11 @@ void RenderItem::renderDroppedItem(EntityItem* entityitem, int iconIndex, int co
                 glDepthFunc(514); // Java GL_EQUAL: glint only over the item
                 glDisable(2896);
                 loadTexture("%blur%/misc/glint.png");
-                // PS3 uses GL_LINEAR for the soft %blur% sheen.
+                // Console uses GL_LINEAR for the soft %blur% sheen.
                 renderManager->renderEngine->setBoundTextureFilter(false);
                 glEnable(3042);
                 glBlendFunc(768, 1);
-                // PS3 and Java magnify the glint 8x and tint it by 0.76.
+                // Console and Java magnify the glint 8x and tint it by 0.76.
                 // Scroll rate stays constant by dividing the offset by the scale.
                 const float glintScale = 0.125f;
                 float f9 = 0.76f;
@@ -302,14 +302,14 @@ void RenderItem::renderDroppedItem(EntityItem* entityitem, int iconIndex, int co
                 float f11 = (float)(currentTimeMillis() % 3000LL) / 3000.0f / f10;
                 glTranslatef(f11, 0.0f, 0.0f);
                 glRotatef(-50.0f, 0.0f, 0.0f, 1.0f);
-                ItemRenderer::renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, f8);
+                ItemRenderer::renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, f8, true);
                 glPopMatrix();
                 glPushMatrix();
                 glScalef(f10, f10, f10);
                 f11 = (float)(currentTimeMillis() % 4873LL) / 4873.0f / f10;
                 glTranslatef(-f11, 0.0f, 0.0f);
                 glRotatef(10.0f, 0.0f, 0.0f, 1.0f);
-                ItemRenderer::renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, f8);
+                ItemRenderer::renderItemIn2D(tessellator, 0.0f, 0.0f, 1.0f, 1.0f, 256, 256, f8, true);
                 glPopMatrix();
                 glMatrixMode(5888);
                 glDisable(3042);
