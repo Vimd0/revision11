@@ -21,6 +21,7 @@
 #include "gui/GuiParticle.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
+#include "item/ItemMap.h"
 #include "renderer/ItemRenderer.h"
 #include "item/ItemStack.h"
 #include "renderer/LoadingScreenRenderer.h"
@@ -771,6 +772,13 @@ void Minecraft::changeWorld(RevisionEngine::World* world, const std::string& mes
         }
         world->spawnPlayerWithLoadedChunks(thePlayer);
         playerController->func_6473_b(thePlayer);
+        // Console worlds start with a map in the first main inventory.
+        if (world->isNewWorld && thePlayer != nullptr && world->getWorldInfo() != nullptr && world->getWorldInfo()->getWorldSize() == RevisionEngine::EnumWorldSize::CONSOLE)
+        {
+            RevisionEngine::ItemStack* mapStack = new RevisionEngine::ItemStack(RevisionEngine::Item::map);
+            RevisionEngine::Item::map->onCreated(mapStack, world, thePlayer);
+            thePlayer->inventory->setInventorySlotContents(9, mapStack);
+        }
         if (world->isNewWorld)
         {
             world->saveWorldIndirectly(loadingScreen);

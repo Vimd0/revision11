@@ -121,26 +121,16 @@ void RenderItemFrame::func_82402_b(EntityItemFrame* entityitemframe)
 
         if (var3->item->getItem() == Item::map)
         {
-            loadTexture("/misc/mapbg.png");
-            Tessellator& var4 = Tessellator::instance;
             glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
             glRotatef(180.0f, 0.0f, 0.0f, 1.0f);
             glScalef(0.00390625f, 0.00390625f, 0.00390625f);
             glTranslatef(-65.0f, -107.0f, -3.0f);
-            glNormal3f(0.0f, 0.0f, -1.0f);
-            var4.startDrawingQuads();
-            int var5 = 7;
-            var4.addVertexWithUV(static_cast<double>(0 - var5), static_cast<double>(128 + var5), 0.0, 0.0, 1.0);
-            var4.addVertexWithUV(static_cast<double>(128 + var5), static_cast<double>(128 + var5), 0.0, 1.0, 1.0);
-            var4.addVertexWithUV(static_cast<double>(128 + var5), static_cast<double>(0 - var5), 0.0, 1.0, 0.0);
-            var4.addVertexWithUV(static_cast<double>(0 - var5), static_cast<double>(0 - var5), 0.0, 0.0, 0.0);
-            var4.draw();
             MapData* var6 = Item::map->getMapData(var3->item, entityitemframe->worldObj);
             glTranslatef(0.0f, 0.0f, -1.0f);
 
             if (var6 != nullptr)
             {
-                RenderManager::instance->itemRenderer->mapItemRenderer->renderMap(nullptr, RenderManager::instance->renderEngine, var6);
+                RenderManager::instance->itemRenderer->mapItemRenderer->renderMap(nullptr, RenderManager::instance->renderEngine, var6, entityitemframe->worldObj);
             }
         }
         else

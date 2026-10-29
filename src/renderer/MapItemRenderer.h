@@ -12,13 +12,14 @@ class EntityPlayer;
 class FontRenderer;
 class MapData;
 class RenderEngine;
+class World;
 
 class MapItemRenderer
 {
 public:
     MapItemRenderer(FontRenderer* fontrenderer, util::GameSettings* gamesettings, RenderEngine* renderengine);
 
-    void renderMap(EntityPlayer* entityplayer, RenderEngine* renderengine, MapData* mapdata);
+    void renderMap(EntityPlayer* entityplayer, RenderEngine* renderengine, MapData* mapdata, World* world);
 
 private:
     MapItemRenderer(const MapItemRenderer&) = delete;
@@ -26,6 +27,7 @@ private:
 
     int intArray[16384];
     int bufferedImage;
+    int ditherTexture;
     util::GameSettings* gameSettings;
     FontRenderer* fontRenderer;
 };

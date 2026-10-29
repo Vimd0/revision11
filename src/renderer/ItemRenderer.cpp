@@ -362,18 +362,8 @@ void ItemRenderer::renderItemInFirstPerson(float f)
         glTranslatef(-1.0f, -1.0f, 0.0f);
         f21 = 0.015625f;
         glScalef(f21, f21, f21);
-        mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/misc/mapbg.png"));
-        Tessellator& tessellator = Tessellator::instance;
-        glNormal3f(0.0f, 0.0f, -1.0f);
-        tessellator.startDrawingQuads();
-        std::int8_t byte0 = 7;
-        tessellator.addVertexWithUV(0 - byte0, 128 + byte0, 0.0, 0.0, 1.0);
-        tessellator.addVertexWithUV(128 + byte0, 128 + byte0, 0.0, 1.0, 1.0);
-        tessellator.addVertexWithUV(128 + byte0, 0 - byte0, 0.0, 1.0, 0.0);
-        tessellator.addVertexWithUV(0 - byte0, 0 - byte0, 0.0, 0.0, 0.0);
-        tessellator.draw();
         MapData* mapdata = Item::map->getMapData(itemstack, mc->theWorld);
-        mapItemRenderer->renderMap(mc->thePlayer, mc->renderEngine, mapdata);
+        mapItemRenderer->renderMap(mc->thePlayer, mc->renderEngine, mapdata, mc->theWorld);
         glPopMatrix();
     }
     else if (itemstack != nullptr)

@@ -513,11 +513,11 @@ void Entity::moveEntity(double d, double d1, double d2)
             }
         }
     }
-    // Console: the whole finite map - including the invisible border
-    // columns outside it - sits on a bedrock floor at y=0 and has no void
-    // underneath. An entity that is wedged inside the border shell
-    // (or is otherwise pushed under the map) is put back on that floor here
-    // instead of falling forever. The End (worldType 1) deliberately has no floor.
+    // Console worlds - including the invisible border columns outside them -
+    // sit on a bedrock floor at y=0 and have no void underneath. Pocket worlds
+    // and the End deliberately keep an open void. An entity that is wedged
+    // inside a console border shell (or is otherwise pushed under the map)
+    // is put back on that floor here instead of falling forever.
     if (worldObj != nullptr && worldObj->hasWorldFloor() && boundingBox->minY < 0.0)
     {
         const double lift = -boundingBox->minY;

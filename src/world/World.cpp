@@ -1429,10 +1429,6 @@ std::vector<AxisAlignedBB*>& World::getCollidingBoundingBoxes(Entity* entity, Ax
             if (finite && (k1 < worldMin || k1 >= worldMax || l1 < worldMin || l1 >= worldMax))
             {
                 // Outside the map every block position is treated as rock (stone).
-                if (entity != nullptr && entity->boundingBox != nullptr && entity->boundingBox->maxX > static_cast<double>(k1) && entity->boundingBox->minX < static_cast<double>(k1 + 1) && entity->boundingBox->maxZ > static_cast<double>(l1) && entity->boundingBox->minZ < static_cast<double>(l1 + 1))
-                {
-                    continue;
-                }
                 const bool consoleWall = worldInfo != nullptr && worldInfo->getWorldSize() == EnumWorldSize::CONSOLE;
                 const int borderYMin = std::max(k - 1, -1);
                 const int borderYMax = consoleWall ? l : std::min(l, worldHeight - 1);
@@ -3740,7 +3736,11 @@ bool World::isFiniteWorld()
 
 bool World::hasWorldFloor()
 {
-    return isFiniteWorld() && worldProvider != nullptr && worldProvider->worldType != 1;
+    if (!isFiniteWorld() || worldInfo == nullptr || worldProvider == nullptr)
+    {
+        return false;
+    }
+    return worldInfo->getWorldSize() != EnumWorldSize::POCKET && worldProvider->worldType != 1;
 }
 
 int World::getWorldMinBlock()

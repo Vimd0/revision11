@@ -22,8 +22,10 @@ namespace
 {
 
 // Console maps use scale 3 (1024 blocks across the 128 pixel texture).
-// The fade finite maps such as pocket worlds pick the smallest scale that still covers
+// Finite maps such as pocket worlds pick the smallest scale that still covers
 // the whole map, so the border lands inside the item instead of far outside.
+// MapItemRenderer draws every finite world at the console frame size, so the
+// pocket map's finer scale fills the same 108 px area as a console map.
 int mapScaleForWorld(World* world)
 {
     if (world == nullptr || !world->isFiniteWorld())
@@ -69,9 +71,8 @@ MapData* ItemMap::getMapData(ItemStack* itemstack, World* world)
         itemstack->setItemDamage(world->getUniqueDataId("map"));
         std::string s1 = "map_" + std::to_string(itemstack->getItemDamage());
         mapdata = new MapData(s1);
-        // Console maps are centred on the world origin, 
-        // pocket map starts at block 0, so its centre is half the map size.
-        // Scale 3 (8 blocks per pixel) fits either map.
+        // Console maps are centred on the world origin; pocket maps start at
+        // block 0, so their centre is half the world size.
         if (world->isFiniteWorld())
         {
             mapdata->xCenter = world->getWorldCenterBlock();
