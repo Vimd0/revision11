@@ -1,5 +1,10 @@
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "world/BiomeGenBase.h"
+#include "world/ClimateBiome.h"
+#include "world/WorldGenBeta.h"
+#include "world/WorldGenPocket.h"
 #include "block/Block.h"
 #include "block/BlockFire.h"
 #include "block/BlockFluid.h"
@@ -10,6 +15,7 @@
 #include "entity/EnumCreatureType.h"
 #include "world/EnumWorldType.h"
 #include "entity/Entity.h"
+#include "entity/EntityFishHook.h"
 #include "entity/EntityLightningBolt.h"
 #include "entity/EntityPlayer.h"
 #include "world/Explosion.h"
@@ -38,6 +44,7 @@
 #include "world/WorldProvider.h"
 #include "world/WorldGeneratorBonusChest.h"
 #include "world/WorldSavedData.h"
+#include "util/EnvironmentMode.h"
 #include "world/WorldSettings.h"
 #include "nbt/NBTTagCompound.h"
 #include "util/AxisAlignedBB.h"
@@ -121,7 +128,7 @@ World::World(ISaveHandler* isavehandler, const std::string& s, WorldProvider* wo
     lastLightningBolt = 0;
     lightningFlash = 0;
     editingBlocks = false;
-    autosavePeriod = 40;
+    autosavePeriod = 50;
     rand = new Random();
     isNewWorld = false;
     soundCounter = rand->nextInt(12000);
@@ -151,7 +158,7 @@ World::World(World* world, WorldProvider* worldprovider) : difficultySetting(0),
     lastLightningBolt = 0;
     lightningFlash = 0;
     editingBlocks = false;
-    autosavePeriod = 40;
+    autosavePeriod = 50;
     rand = new Random();
     isNewWorld = false;
     soundCounter = rand->nextInt(12000);
@@ -185,7 +192,7 @@ World::World(ISaveHandler* isavehandler, const std::string& s, WorldSettings* wo
     lastLightningBolt = 0;
     lightningFlash = 0;
     editingBlocks = false;
-    autosavePeriod = 40;
+    autosavePeriod = 50;
     rand = new Random();
     soundCounter = rand->nextInt(12000);
     multiplayerWorld = false;
@@ -323,6 +330,69 @@ void World::getInitialSpawnLocation()
         return;
     }
     findingSpawnPoint = true;
+    const EnumWorldType worldType = worldInfo->func_46133_t();
+    const bool finite = isFiniteWorld();
+    const int spawnY = worldProvider->func_46066_g();
+
+    if (worldType == EnumWorldType::BETA)
+    {
+        // b1.7.3 started at the origin and walked until the uncovered block was sand.
+        // A finite map additionally has to keep that walk inside its generated bounds.
+        int i = finite ? getWorldCenterBlock() : 0;
+        int j = i;
+        const int spawnMin = finite ? getWorldMinBlock() + 16 : 0;
+        const int spawnMax = finite ? getWorldMaxBlock() - 16 : 0;
+        auto clampBeta = [&](int& value)
+        {
+            if (!finite)
+            {
+                return;
+            }
+            if (value < spawnMin) value = spawnMin;
+            else if (value >= spawnMax) value = spawnMax - 1;
+        };
+        clampBeta(i);
+        clampBeta(j);
+        for (int attempt = 0; attempt < 1000 && !worldProvider->canCoordinateBeSpawn(i, j); ++attempt)
+        {
+            i += rand->nextInt(64) - rand->nextInt(64);
+            j += rand->nextInt(64) - rand->nextInt(64);
+            clampBeta(i);
+            clampBeta(j);
+        }
+        worldInfo->setSpawn(i, spawnY, j);
+        findingSpawnPoint = false;
+        return;
+    }
+
+    if (worldType == EnumWorldType::POCKET)
+    {
+        // Pocket started at block 128 and used a 32-block walk, accepting
+        // the first top block that rendered solidly (not water or foliage).
+        int i = finite ? getWorldCenterBlock() : 128;
+        int j = i;
+        const int spawnMin = finite ? getWorldMinBlock() + 4 : 4;
+        const int spawnMax = finite ? getWorldMaxBlock() - 4 : 252;
+        auto clampPocket = [&](int& value)
+        {
+            if (value < spawnMin) value = spawnMin;
+            else if (value >= spawnMax) value = spawnMax - 1;
+        };
+        clampPocket(i);
+        clampPocket(j);
+        Random pocketRandom(1);
+        for (int attempt = 0; attempt < 1000 && !worldProvider->canCoordinateBeSpawn(i, j); ++attempt)
+        {
+            i += pocketRandom.nextInt(32) - pocketRandom.nextInt(32);
+            j += pocketRandom.nextInt(32) - pocketRandom.nextInt(32);
+            clampPocket(i);
+            clampPocket(j);
+        }
+        worldInfo->setSpawn(i, spawnY, j);
+        findingSpawnPoint = false;
+        return;
+    }
+
     WorldChunkManager* worldchunkmanager = getWorldChunkManager();
     std::vector<BiomeGenBase*>& list = worldchunkmanager->getBiomesToSpawnIn();
     Random random(getWorldSeed());
@@ -342,7 +412,6 @@ void World::getInitialSpawnLocation()
     }
     // Finite maps must spawn inside the generated area.
     // Console clamps its spawn search to the map bounds.
-    const bool finite = isFiniteWorld();
     const int spawnMin = getWorldMinBlock() + 16;
     const int spawnMax = getWorldMaxBlock() - 16;
     auto clampSpawn = [&](int& value)
@@ -387,32 +456,92 @@ void World::setSpawnLocation()
     int i = worldInfo->getSpawnX();
     int j = worldInfo->getSpawnZ();
     const bool finite = isFiniteWorld();
-    const int spawnMin = getWorldMinBlock() + 16;
-    const int spawnMax = getWorldMaxBlock() - 16;
-    auto clampSpawn = [&](int& value)
+    const EnumWorldType worldType = worldInfo->func_46133_t();
+
+    if (worldType == EnumWorldType::BETA)
     {
-        if (!finite)
+        const int spawnMin = finite ? getWorldMinBlock() + 16 : 0;
+        const int spawnMax = finite ? getWorldMaxBlock() - 16 : 0;
+        auto clampBeta = [&](int& value)
         {
-            return;
+            if (!finite)
+            {
+                return;
+            }
+            if (value < spawnMin) value = spawnMin;
+            else if (value >= spawnMax) value = spawnMax - 1;
+        };
+        clampBeta(i);
+        clampBeta(j);
+        int k = 0;
+        do
+        {
+            if (getFirstUncoveredBlock(i, j) != 0)
+            {
+                break;
+            }
+            i += rand->nextInt(8) - rand->nextInt(8);
+            j += rand->nextInt(8) - rand->nextInt(8);
+            clampBeta(i);
+            clampBeta(j);
         }
-        if (value < spawnMin) value = spawnMin;
-        else if (value >= spawnMax) value = spawnMax - 1;
-    };
-    clampSpawn(i);
-    clampSpawn(j);
-    int k = 0;
-    do
+        while (++k != 10000);
+    }
+    else if (worldType == EnumWorldType::POCKET)
     {
-        if (getFirstUncoveredBlock(i, j) != 0)
+        const int spawnMin = finite ? getWorldMinBlock() + 4 : 4;
+        const int spawnMax = finite ? getWorldMaxBlock() - 4 : 252;
+        auto clampPocket = [&](int& value)
         {
-            break;
+            if (value < spawnMin) value = spawnMin;
+            else if (value >= spawnMax) value = spawnMax - 1;
+        };
+        clampPocket(i);
+        clampPocket(j);
+        Random pocketRandom(1);
+        int k = 0;
+        do
+        {
+            if (worldProvider->canCoordinateBeSpawn(i, j))
+            {
+                break;
+            }
+            i += pocketRandom.nextInt(8) - pocketRandom.nextInt(8);
+            j += pocketRandom.nextInt(8) - pocketRandom.nextInt(8);
+            clampPocket(i);
+            clampPocket(j);
         }
-        i += rand->nextInt(8) - rand->nextInt(8);
-        j += rand->nextInt(8) - rand->nextInt(8);
+        while (++k != 10000);
+    }
+    else
+    {
+        const int spawnMin = getWorldMinBlock() + 16;
+        const int spawnMax = getWorldMaxBlock() - 16;
+        auto clampSpawn = [&](int& value)
+        {
+            if (!finite)
+            {
+                return;
+            }
+            if (value < spawnMin) value = spawnMin;
+            else if (value >= spawnMax) value = spawnMax - 1;
+        };
         clampSpawn(i);
         clampSpawn(j);
+        int k = 0;
+        do
+        {
+            if (getFirstUncoveredBlock(i, j) != 0)
+            {
+                break;
+            }
+            i += rand->nextInt(8) - rand->nextInt(8);
+            j += rand->nextInt(8) - rand->nextInt(8);
+            clampSpawn(i);
+            clampSpawn(j);
+        }
+        while (++k != 10000);
     }
-    while (++k != 10000);
     worldInfo->setSpawnX(i);
     worldInfo->setSpawnZ(j);
 }
@@ -647,6 +776,12 @@ Material* World::getBlockMaterial(int i, int j, int k)
         return Material::air;
     }
     return Block::blocksList[l]->blockMaterial;
+}
+
+bool World::isLiquidBlock(int i, int j, int k)
+{
+    Material* material = getBlockMaterial(i, j, k);
+    return material != nullptr && material->getIsLiquid();
 }
 
 int World::getBlockMetadata(int i, int j, int k)
@@ -1045,6 +1180,16 @@ bool World::isDaytime()
     return skylightSubtracted < 4;
 }
 
+bool World::isNightMode() const
+{
+    return nightMode;
+}
+
+void World::setNightMode(bool flag)
+{
+    nightMode = flag;
+}
+
 MovingObjectPosition* World::rayTraceBlocks(Vec3D* vec3d, Vec3D* vec3d1)
 {
     return rayTraceBlocks_do_do(vec3d, vec3d1, false, false);
@@ -1062,7 +1207,12 @@ MovingObjectPosition* World::rayTraceBlocks_do(Vec3D* vec3d, Vec3D* vec3d1, bool
 
 MovingObjectPosition* World::rayTraceBlocksForPlayer(Vec3D* vec3d, Vec3D* vec3d1)
 {
-    MovingObjectPosition* hit = rayTraceBlocks_do_do(vec3d, vec3d1, false, false, true);
+    return rayTraceBlocksForPlayer(vec3d, vec3d1, false);
+}
+
+MovingObjectPosition* World::rayTraceBlocksForPlayer(Vec3D* vec3d, Vec3D* vec3d1, bool includeLiquid)
+{
+    MovingObjectPosition* hit = rayTraceBlocks_do_do(vec3d, vec3d1, includeLiquid, false, true);
     if (hit == nullptr || hit->typeOfHit != util::MovingObjectType::Tile ||
         !isFiniteWorld() || worldInfo == nullptr ||
         worldInfo->getWorldSize() != EnumWorldSize::CONSOLE)
@@ -1308,11 +1458,11 @@ void World::playSoundEffect(double d, double d1, double d2, const std::string& s
     }
 }
 
-void World::playRecord(const std::string& s, int i, int j, int k)
+void World::playRecord(const std::string& s, const std::string& displayName, int i, int j, int k)
 {
     for (int l = 0; l < static_cast<int>(worldAccesses.size()); l++)
     {
-        worldAccesses[l]->playRecord(s, i, j, k);
+        worldAccesses[l]->playRecord(s, displayName, i, j, k);
     }
 }
 
@@ -1332,6 +1482,18 @@ bool World::addWeatherEffect(Entity* entity)
 
 bool World::spawnEntityInWorld(Entity* entity)
 {
+    if (entity == nullptr)
+    {
+        return false;
+    }
+    if (isBetaWorldFeature() && dynamic_cast<EntityPlayer*>(entity) == nullptr && dynamic_cast<EntityFishHook*>(entity) == nullptr && !BetaContent::isAllowedEntityName(entity->getEntityString()))
+    {
+        return false;
+    }
+    if (isPocketWorldFeature() && dynamic_cast<EntityPlayer*>(entity) == nullptr && !PocketContent::isAllowedEntityName(entity->getEntityString()))
+    {
+        return false;
+    }
     int i = MathHelper::floor_double(entity->posX / 16.0);
     int j = MathHelper::floor_double(entity->posZ / 16.0);
     bool flag = false;
@@ -1496,6 +1658,22 @@ std::vector<AxisAlignedBB*>& World::getCollidingBoundingBoxes(Entity* entity, Ax
 
 int World::calculateSkylightSubtracted(float f)
 {
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket saturates at 0.8 (level 8)
+        // rather than stepping all the way to eleven.
+        const float f1 = getCelestialAngle(f);
+        float f2 = 1.0f - (MathHelper::cos(f1 * 3.141593f * 2.0f) * 2.0f + 0.5f);
+        if (f2 < 0.0f)
+        {
+            f2 = 0.0f;
+        }
+        if (f2 > 0.8f)
+        {
+            f2 = 0.8f;
+        }
+        return static_cast<int>(f2 * 11.0f);
+    }
     float f1 = getCelestialAngle(f);
     float f2 = 1.0f - (MathHelper::cos(f1 * 3.141593f * 2.0f) * 2.0f + 0.5f);
     if (f2 < 0.0f)
@@ -1539,12 +1717,24 @@ Vec3D* World::getSkyColor(Entity* entity, float f)
     {
         f2 = 0.0f;
     }
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket uses one fixed sky colour. Keep Pocket's 0.75 daylight
+        // cap and do not apply Java's rain or thunder blending.
+        if (f2 > 0.75f)
+        {
+            f2 = 0.75f;
+        }
+        return Vec3D::createVector((0x30 / 255.0f) * f2, (0x70 / 255.0f) * f2, (0xff / 255.0f) * f2);
+    }
     if (f2 > 1.0f)
     {
         f2 = 1.0f;
     }
     int i = MathHelper::floor_double(entity->posX);
     int j = MathHelper::floor_double(entity->posZ);
+    // Beta samples raw climate temperature here; its sky colours are not
+    // the 1.1 height-adjusted biome colours.
     float f3 = getWorldChunkManager()->getTemperature(i, 64, j);
     int k = getWorldChunkManager()->getBiomeGenAt(i, j)->getSkyColorByTemp(f3);
     float f4 = (float)(k >> 16 & 0xff) / 255.0f;
@@ -1604,6 +1794,22 @@ float World::getCelestialAngleRadians(float f)
 
 Vec3D* World::drawClouds(float f)
 {
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket Edition's clouds were plain white, with no biome tint and
+        // no rain or thunder blending, dimmed only by the day cycle.
+        const float f1 = getCelestialAngle(f);
+        float f2 = MathHelper::cos(f1 * 3.141593f * 2.0f) * 2.0f + 0.5f;
+        if (f2 < 0.0f)
+        {
+            f2 = 0.0f;
+        }
+        if (f2 > 1.0f)
+        {
+            f2 = 1.0f;
+        }
+        return Vec3D::createVector(f2 * 0.9f + 0.1f, f2 * 0.9f + 0.1f, f2 * 0.85f + 0.15f);
+    }
     float f1 = getCelestialAngle(f);
     float f2 = MathHelper::cos(f1 * 3.141593f * 2.0f) * 2.0f + 0.5f;
     if (f2 < 0.0f)
@@ -1662,16 +1868,20 @@ int World::getTopSolidOrLiquidBlock(int i, int j)
     while (k > 0)
     {
         int l = chunk->getBlockID(i, k, j);
-        if (l != 0 && Block::blocksList[l] != nullptr)
+        if (l == 0 || Block::blocksList[l] == nullptr)
         {
-            // Java 1.5.2 stops at the first solid *or liquid* block.
-            Material* material = Block::blocksList[l]->blockMaterial;
-            if (material->getIsSolid() || material == Material::water || material == Material::lava)
-            {
-                return k + 1;
-            }
+            k--;
+            continue;
         }
-        k--;
+
+        // Java 1.1 skips liquids and leaves and stops at the first solid, non-leaf block.
+        Material* material = Block::blocksList[l]->blockMaterial;
+        if (!material->getIsSolid() || material == Material::leaves)
+        {
+            k--;
+            continue;
+        }
+        return k + 1;
     }
     return -1;
 }
@@ -1679,7 +1889,9 @@ int World::getTopSolidOrLiquidBlock(int i, int j)
 float World::getStarBrightness(float f)
 {
     float f1 = getCelestialAngle(f);
-    float f2 = 1.0f - (MathHelper::cos(f1 * 3.141593f * 2.0f) * 2.0f + 0.25f);
+    // Beta used 0.75 where Java uses 0.25, so its stars stay
+    // hidden longer around sunrise and fade in later at dusk.
+    float f2 = 1.0f - (MathHelper::cos(f1 * 3.141593f * 2.0f) * 2.0f + (util::EnvironmentMode::isBeta() ? 0.75f : 0.25f));
     if (f2 < 0.0f)
     {
         f2 = 0.0f;
@@ -2550,14 +2762,14 @@ void World::tick()
     updateWeather();
     if (isAllPlayersFullyAsleep())
     {
-        bool flag = false;
-        if (spawnHostileMobs)
+        // Beta 1.7.3 nightmares: a monster can find its way to the bed and
+        // wake the player instead of the night being skipped.
+        bool somebodyWokeUp = false;
+        if (BetaContent::isBetaWorld(this) && spawnHostileMobs && difficultySetting >= 1)
         {
-            if (difficultySetting < 1)
-            {
-            }
+            somebodyWokeUp = SpawnerAnimals::attackSleepingPlayers(this);
         }
-        if (!flag)
+        if (!somebodyWokeUp)
         {
             std::int64_t l = worldInfo->getWorldTime() + 24000L;
             worldInfo->setWorldTime(l - l % 24000L);
@@ -2565,34 +2777,100 @@ void World::tick()
         }
     }
     Profiler::startSection("mobSpawner");
-    SpawnerAnimals::performSpawning(this, spawnHostileMobs, spawnPeacefulMobs && worldInfo->getWorldTime() % 400L == 0L);
+    // Have the cave-less Sky Islands use Pocket's surface spawner
+    // so its monsters keep the same density.
+    const bool betaSkyIslandSpawner = worldProvider != nullptr && worldProvider->worldType == 1 && worldInfo->func_46133_t() == EnumWorldType::BETA;
+    // The overworld spawner follows the world feature, not the terrain generator.
+    // A Default feature therefore keeps the Default mob set even
+    // when the terrain was generated by the Beta or Pocket generator.
+    EnumWorldType spawnerType = EnumWorldType::DEFAULT;
+    if (betaSkyIslandSpawner)
+    {
+        spawnerType = EnumWorldType::POCKET;
+    }
+    else if (worldInfo->getDimension() == 0)
+    {
+        switch (worldInfo->getWorldFeature())
+        {
+        case EnumWorldFeature::BETA:
+            spawnerType = EnumWorldType::BETA;
+            break;
+        case EnumWorldFeature::POCKET:
+            spawnerType = EnumWorldType::POCKET;
+            break;
+        default:
+            spawnerType = EnumWorldType::DEFAULT;
+            break;
+        }
+    }
+    switch (spawnerType)
+    {
+    case EnumWorldType::BETA:
+        SpawnerAnimals::performBetaSpawning(this, spawnHostileMobs, spawnPeacefulMobs);
+        break;
+    case EnumWorldType::POCKET:
+        // Pocket attempts a spawn every two ticks. Friendly mobs are only
+        // eligible in the two-tick window at the start of each 400-tick cycle,
+        // which deliberately leaves the surface full of monsters despite the
+        // generator having no cave spawn locations.
+        SpawnerAnimals::performPocketSpawning(this, spawnHostileMobs, spawnPeacefulMobs && worldInfo->getWorldTime() % 400L < 2L);
+        break;
+    default:
+        SpawnerAnimals::performSpawning(this, spawnHostileMobs, spawnPeacefulMobs && worldInfo->getWorldTime() % 400L == 0L);
+        break;
+    }
+    if (betaSkyIslandSpawner)
+    {
+        // This is custom.
+        SpawnerAnimals::performBetaEndGiantSpawning(this, spawnHostileMobs);
+    }
     Profiler::endStartSection("chunkSource");
     chunkProvider->unload100OldestChunks();
     int i = calculateSkylightSubtracted(1.0f);
     if (i != skylightSubtracted)
     {
         skylightSubtracted = i;
+        // Beta rebuilt every loaded chunk when the sky subtraction stepped;
+        // its (and Pocket's) terrain colours are baked into the display lists.
+        if (util::EnvironmentMode::usesLegacyLighting())
+        {
+            for (IWorldAccess* iworldaccess : worldAccesses)
+            {
+                iworldaccess->updateAllRenderers();
+            }
+        }
+    }
+    // A running nether reactor quickly advances the clock toward midnight.
+    if (nightMode)
+    {
+        const std::int64_t now = worldInfo->getWorldTime();
+        const std::int64_t dayTime = now % 24000L;
+        if (dayTime != 18000L)
+        {
+            std::int64_t target = now + 20L;
+            if (dayTime < 18000L && dayTime + 20L > 18000L)
+            {
+                target = now - dayTime + 18000L;
+            }
+            worldInfo->setWorldTime(target);
+        }
     }
     // /gamerule doDaylightCycle=false freezes the day/night clock (1.5.2).
-    if (worldInfo->getGameRules()->getGameRuleBooleanValue("doDaylightCycle"))
+    else if (worldInfo->getGameRules()->getGameRuleBooleanValue("doDaylightCycle"))
     {
         std::int64_t l1 = worldInfo->getWorldTime() + 1L;
-        if (l1 % (std::int64_t)autosavePeriod == 0L && !canNotSave)
-        {
-            Profiler::endStartSection("save");
-            saveWorld(false, nullptr);
-        }
         worldInfo->setWorldTime(l1);
     }
-    else
+    // Pocket's storage ticks on its own timer saves every 50th tick.
+    // Keeping the timer independent of the world clock also stops
+    // a frozen daylight cycle from saving every tick when the clock
+    // happens to sit on a multiple of the period.
+    saveTimer++;
+    if (saveTimer >= autosavePeriod && !canNotSave)
     {
-        // Autosave still runs while the clock is frozen.
-        std::int64_t now = worldInfo->getWorldTime();
-        if (now % (std::int64_t)autosavePeriod == 0L && !canNotSave)
-        {
-            Profiler::endStartSection("save");
-            saveWorld(false, nullptr);
-        }
+        saveTimer = 0;
+        Profiler::endStartSection("save");
+        saveWorld(false, nullptr);
     }
     Profiler::endStartSection("tickPending");
     tickUpdates(false);
@@ -2603,6 +2881,10 @@ void World::tick()
 
 void World::calculateInitialWeather()
 {
+    if (!worldProvider->hasWeather() || isPocketWorldFeature())
+    {
+        return;
+    }
     if (worldInfo->getIsRaining())
     {
         rainingStrength = 1.0f;
@@ -2615,8 +2897,13 @@ void World::calculateInitialWeather()
 
 void World::updateWeather()
 {
-    if (worldProvider->hasNoSky)
+    // Pocket worlds have no weather cycle.
+    if (!worldProvider->hasWeather() || isPocketWorldFeature())
     {
+        prevRainingStrength = rainingStrength = 0.0f;
+        prevThunderingStrength = thunderingStrength = 0.0f;
+        lastLightningBolt = 0;
+        lightningFlash = 0;
         return;
     }
     if (lastLightningBolt > 0)
@@ -2831,10 +3118,35 @@ bool World::func_40481_q(int i, int j, int k)
     return isBlockHydrated(i, j, k, true);
 }
 
+bool World::isPrecipitationColdAt(int i, int j, int k)
+{
+    WorldChunkManager* manager = getWorldChunkManager();
+    if (dynamic_cast<WorldChunkManagerBeta*>(manager) != nullptr)
+    {
+        BiomeGenBase* biome = manager->getBiomeGenAt(i, k);
+        ClimateBiome* climate = dynamic_cast<ClimateBiome*>(biome);
+        if (climate != nullptr)
+        {
+            return climate->kind == ClimateBiomeKind::BETA_TAIGA || climate->kind == ClimateBiomeKind::BETA_ICE_DESERT || climate->kind == ClimateBiomeKind::BETA_TUNDRA;
+        }
+        return biome != nullptr && biome->getEnableSnow();
+    }
+    if (dynamic_cast<WorldChunkManagerPocket*>(manager) != nullptr)
+    {
+        BiomeGenBase* biome = manager->getBiomeGenAt(i, k);
+        ClimateBiome* climate = dynamic_cast<ClimateBiome*>(biome);
+        if (climate != nullptr)
+        {
+            return climate->kind == ClimateBiomeKind::POCKET_TAIGA || climate->kind == ClimateBiomeKind::POCKET_ICE_DESERT || climate->kind == ClimateBiomeKind::POCKET_TUNDRA;
+        }
+        return biome != nullptr && biome->getEnableSnow();
+    }
+    return manager->getTemperature(i, j, k) <= 0.15f;
+}
+
 bool World::isBlockHydrated(int i, int j, int k, bool flag)
 {
-    float f = getWorldChunkManager()->getTemperature(i, j, k);
-    if (f > 0.15f)
+    if (!isPrecipitationColdAt(i, j, k))
     {
         return false;
     }
@@ -2875,8 +3187,7 @@ bool World::isBlockHydrated(int i, int j, int k, bool flag)
 
 bool World::canSnowAt(int i, int j, int k)
 {
-    float f = getWorldChunkManager()->getTemperature(i, j, k);
-    if (f > 0.15f)
+    if (!isPrecipitationColdAt(i, j, k))
     {
         return false;
     }
@@ -3711,6 +4022,21 @@ ISaveHandler* World::getSaveHandler()
 WorldInfo* World::getWorldInfo()
 {
     return worldInfo;
+}
+
+bool World::isBetaWorldFeature() const
+{
+    return worldInfo != nullptr && worldInfo->getWorldFeature() == EnumWorldFeature::BETA;
+}
+
+bool World::isPocketWorldFeature() const
+{
+    return worldInfo != nullptr && worldInfo->getWorldFeature() == EnumWorldFeature::POCKET;
+}
+
+bool World::usesLegacyFeatureRules() const
+{
+    return isBetaWorldFeature() || isPocketWorldFeature();
 }
 
 int World::getWorldSizeBlocks()

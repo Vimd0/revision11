@@ -52,6 +52,7 @@
 #include "renderer/EntityPortalFX.h"
 #include "renderer/EntityRainFX.h"
 #include "renderer/EntityReddustFX.h"
+#include "renderer/EntityDragonBreathFX.h"
 #include "renderer/EntitySmokeFX.h"
 #include "renderer/EntitySnowShovelFX.h"
 #include "renderer/EntitySpellParticleFX.h"
@@ -62,6 +63,7 @@
 #include "item/ItemPotion.h"
 #include "block/Material.h"
 #include "util/AxisAlignedBB.h"
+#include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 #include "util/MathHelper.h"
 #include "util/MovingObjectPosition.h"
@@ -110,10 +112,17 @@ RenderGlobal::RenderGlobal(client::Minecraft* minecraft, RevisionEngine::RenderE
         // already returns position 0 / limit capacity, so both are no-ops.
         RevisionEngine::platform::glGenQueriesARB(glOcclusionQueryBase);
     }
-    starGLCallList = GLAllocation::generateDisplayLists(3);
+    // Two star fields: Java's pinpricks and beta's chunkier 0.25-0.5 quads.
+    // The second list is compiled once here so switching Rendering Pipeline at run
+    // time does not need to rebuild display lists.
+    starGLCallList = GLAllocation::generateDisplayLists(5);
     glPushMatrix();
     glNewList(starGLCallList, 4864);
-    renderStars();
+    renderStars(0.15f, 0.1f);
+    glEndList();
+    betaStarGLCallList = starGLCallList + 3;
+    glNewList(betaStarGLCallList, 4864);
+    renderStars(0.25f, 0.25f);
     glEndList();
     glPopMatrix();
     Tessellator& tessellator = Tessellator::instance;
@@ -135,6 +144,29 @@ RenderGlobal::RenderGlobal(client::Minecraft* minecraft, RevisionEngine::RenderE
         }
     }
     glEndList();
+    // Pocket generated its sky plane on a 128-block grid out to 512 blocks,
+    // which is wider and coarser than the Java plane above. Keeping the two
+    // lists separate lets the Pocket pipeline draw its own sheet without changing Java or Beta.
+    glSkyPocketList = starGLCallList + 4;
+    glNewList(glSkyPocketList, 4864);
+    {
+        const int pocketStep = 128;
+        const int pocketExtent = (256 / pocketStep) + 2;
+        const float pocketY = 16.0f;
+        tessellator.startDrawingQuads();
+        for (int px = -pocketStep * pocketExtent; px <= pocketStep * pocketExtent; px += pocketStep)
+        {
+            for (int pz = -pocketStep * pocketExtent; pz <= pocketStep * pocketExtent; pz += pocketStep)
+            {
+                tessellator.addVertex(px + 0, pocketY, pz + 0);
+                tessellator.addVertex(px + pocketStep, pocketY, pz + 0);
+                tessellator.addVertex(px + pocketStep, pocketY, pz + pocketStep);
+                tessellator.addVertex(px + 0, pocketY, pz + pocketStep);
+            }
+        }
+        tessellator.draw();
+    }
+    glEndList();
     glSkyList2 = starGLCallList + 2;
     glNewList(glSkyList2, 4864);
     f = -16.0f;
@@ -153,7 +185,7 @@ RenderGlobal::RenderGlobal(client::Minecraft* minecraft, RevisionEngine::RenderE
     glEndList();
 }
 
-void RenderGlobal::renderStars()
+void RenderGlobal::renderStars(float baseSize, float spread)
 {
     RevisionEngine::util::Random random(10842LL);
     Tessellator& tessellator = Tessellator::instance;
@@ -163,7 +195,7 @@ void RenderGlobal::renderStars()
         double d = random.nextFloat() * 2.0f - 1.0f;
         double d1 = random.nextFloat() * 2.0f - 1.0f;
         double d2 = random.nextFloat() * 2.0f - 1.0f;
-        double d3 = 0.15f + random.nextFloat() * 0.1f;
+        double d3 = static_cast<double>(baseSize) + random.nextFloat() * static_cast<double>(spread);
         double d4 = d * d + d1 * d1 + d2 * d2;
         if (d4 >= 1.0 || d4 <= 0.01)
         {
@@ -641,10 +673,10 @@ int RenderGlobal::renderSortedRenderers(int i, int j, int k, double d)
 
 void RenderGlobal::renderAllRenderLists(int i, double d)
 {
-    // display lists render so the per-vertex brightness indices (baked as
-    // multitexcoords by the Tessellator) are looked up through the lightmap
-    // texture. With this disabled, terrain/water render full-bright and never
-    // react to the time of day.
+    // Display lists with packed brightness coordinates need the lightmap.
+    // Several legacy block paths (water, plants, doors, ladders and others)
+    // leave the brightness ramp to this lookup instead of baking it into their
+    // vertex colours; disabling it renders those blocks full-bright.
     (void)i;
     mc->entityRenderer->enableLightmap(d);
     for (int j = 0; j < static_cast<int>(allRenderLists.size()); j++)
@@ -661,7 +693,8 @@ void RenderGlobal::updateClouds()
 
 void RenderGlobal::renderSky(float f)
 {
-    if (mc->theWorld->worldProvider->worldType == 1)
+    if (mc->theWorld->worldProvider->worldType == 1 &&
+        mc->theWorld->worldProvider->hasNoSky)
     {
         glDisable(2912);
         glDisable(3008);
@@ -695,7 +728,7 @@ void RenderGlobal::renderSky(float f)
                 glRotatef(-90.0f, 0.0f, 0.0f, 1.0f);
             }
             tessellator.startDrawingQuads();
-            tessellator.setColorOpaque_I(0x181818);
+            tessellator.setColorOpaque_I(0x282828); // Console uses 0x282828 for the tunnel cube.
             tessellator.addVertexWithUV(-100.0, -100.0, -100.0, 0.0, 0.0);
             tessellator.addVertexWithUV(-100.0, -100.0, 100.0, 0.0, 16.0);
             tessellator.addVertexWithUV(100.0, -100.0, 100.0, 16.0, 16.0);
@@ -709,10 +742,19 @@ void RenderGlobal::renderSky(float f)
         glEnable(3008);
         return;
     }
-    if (mc->theWorld->worldProvider->isAlternateDimension)
+    if (mc->theWorld->worldProvider->isAlternateDimension &&
+        mc->theWorld->worldProvider->hasNoSky)
     {
         return;
     }
+    const bool betaSky = util::EnvironmentMode::isBeta();
+    const bool pocketSky = util::EnvironmentMode::isPocket();
+    // The Sky Islands is the one dimension with beta terrain but no sky roof.
+    // It must skip the lower sky sheet under either rendering pipeline; otherwise
+    // the Java pipeline draws its black void curtain below the islands.
+    const bool betaSkyIslands = worldObj->worldProvider->worldType == 1 && !worldObj->worldProvider->hasNoSky;
+    // Pocket follows beta's celestial orbit orientation but keeps the Java star field and moon phases.
+    const bool legacyOrbit = betaSky || pocketSky;
     glDisable(3553);
     RevisionEngine::util::Vec3D* vec3d = worldObj->getSkyColor(mc->renderViewEntity, f);
     float f1 = static_cast<float>(vec3d->xCoord);
@@ -731,23 +773,44 @@ void RenderGlobal::renderSky(float f)
     Tessellator& tessellator1 = Tessellator::instance;
     glDepthMask(false);
     glEnable(2912);
-    glColor3f(f1, f2, f3);
-    glCallList(glSkyList);
+    // Pocket clamped the blue term before drawing its sky sheet.
+    glColor4f(f1, f2, std::min(1.0f, f3), 1.0f);
+    if (pocketSky)
+    {
+        // Disables face culling around its sheet; without this the upper plane
+        // is culled and reads as a dark sky when the Animated Character is rendered.
+        glDisable(2884);
+    }
+    glCallList(pocketSky ? glSkyPocketList : glSkyList);
+    if (pocketSky)
+    {
+        glEnable(2884);
+    }
     glDisable(2912);
     glDisable(3008);
     glEnable(3042);
     glBlendFunc(770, 771);
     RenderHelper::disableStandardItemLighting();
-    const bool consoleSunrise = mc->gameSettings->uiTheme == 1;
+    const bool consoleSunrise = !betaSky && mc->gameSettings->uiTheme == 1;
     float* af = worldObj->worldProvider->calcSunriseSunsetColors(worldObj->getCelestialAngle(f), f, consoleSunrise);
-    if (af != nullptr)
+    // Pocket's sunrise contribution is fog-only; the pane itself is absent.
+    if (af != nullptr && !pocketSky)
     {
         glDisable(3553);
         glShadeModel(7425);
         glPushMatrix();
         glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-        glRotatef(RevisionEngine::util::MathHelper::sin(worldObj->getCelestialAngleRadians(f)) >= 0.0f ? 0.0f : 180.0f, 0.0f, 0.0f, 1.0f);
-        glRotatef(90.0f, 0.0f, 0.0f, 1.0f);
+        if (betaSky)
+        {
+            // Beta oriented the pane purely from the celestial angle; the two
+            // extra quarter turns came with the later sky rewrite.
+            glRotatef(worldObj->getCelestialAngle(f) <= 0.5f ? 0.0f : 180.0f, 0.0f, 0.0f, 1.0f);
+        }
+        else
+        {
+            glRotatef(RevisionEngine::util::MathHelper::sin(worldObj->getCelestialAngleRadians(f)) >= 0.0f ? 0.0f : 180.0f, 0.0f, 0.0f, 1.0f);
+            glRotatef(90.0f, 0.0f, 0.0f, 1.0f);
+        }
         float f7 = af[0];
         float f9 = af[1];
         float f12 = af[2];
@@ -805,43 +868,59 @@ void RenderGlobal::renderSky(float f)
     glEnable(3553);
     glBlendFunc(770, 1);
     glPushMatrix();
-    float da = 1.0f - worldObj->getRainStrength(f);
+    // Pocket Edition had no weather, so its celestial bodies and star field
+    // never received the rain fade Java applies here.
+    float da = pocketSky ? 1.0f : 1.0f - worldObj->getRainStrength(f);
     float f8 = 0.0f;
     float f10 = 0.0f;
     float f13 = 0.0f;
     glColor4f(1.0f, 1.0f, 1.0f, da);
     glTranslatef(f8, f10, f13);
-    glRotatef(-90.0f, 0.0f, 1.0f, 0.0f);
+    if (!legacyOrbit)
+    {
+        glRotatef(-90.0f, 0.0f, 1.0f, 0.0f);
+    }
     glRotatef(worldObj->getCelestialAngle(f) * 360.0f, 1.0f, 0.0f, 0.0f);
     float f16 = 30.0f;
+    // Pocket Edition placed the sun and moon on a 120-unit celestial plane rather
+    // than Java's 100, so the same 30/20 quads subtend a smaller angle.
+    const float celestialY = pocketSky ? 120.0f : 100.0f;
     renderEngine->bindTexture(renderEngine->getTexture("/terrain/sun.png"));
     tessellator1.startDrawingQuads();
-    tessellator1.addVertexWithUV(-f16, 100.0, -f16, 0.0, 0.0);
-    tessellator1.addVertexWithUV(f16, 100.0, -f16, 1.0, 0.0);
-    tessellator1.addVertexWithUV(f16, 100.0, f16, 1.0, 1.0);
-    tessellator1.addVertexWithUV(-f16, 100.0, f16, 0.0, 1.0);
+    tessellator1.addVertexWithUV(-f16, celestialY, -f16, 0.0, 0.0);
+    tessellator1.addVertexWithUV(f16, celestialY, -f16, 1.0, 0.0);
+    tessellator1.addVertexWithUV(f16, celestialY, f16, 1.0, 1.0);
+    tessellator1.addVertexWithUV(-f16, celestialY, f16, 0.0, 1.0);
     tessellator1.draw();
     f16 = 20.0f;
     renderEngine->bindTexture(renderEngine->getTexture("/terrain/moon_phases.png"));
     int f19a = worldObj->func_40475_d(f);
     int l = f19a % 4;
     int i1 = (f19a / 4) % 2;
+    if (betaSky)
+    {
+        // Beta drew one unchanging moon.png. The full-moon cell of the phase
+        // atlas is the same graphic, so no extra texture asset is required.
+        // Pocket keeps the phase atlas while using beta's orbit.
+        l = 0;
+        i1 = 0;
+    }
     float f25 = static_cast<float>(l + 0) / 4.0f;
     float f26 = static_cast<float>(i1 + 0) / 2.0f;
     float f27 = static_cast<float>(l + 1) / 4.0f;
     float f28 = static_cast<float>(i1 + 1) / 2.0f;
     tessellator1.startDrawingQuads();
-    tessellator1.addVertexWithUV(-f16, -100.0, f16, f27, f28);
-    tessellator1.addVertexWithUV(f16, -100.0, f16, f25, f28);
-    tessellator1.addVertexWithUV(f16, -100.0, -f16, f25, f26);
-    tessellator1.addVertexWithUV(-f16, -100.0, -f16, f27, f26);
+    tessellator1.addVertexWithUV(-f16, -celestialY, f16, f27, f28);
+    tessellator1.addVertexWithUV(f16, -celestialY, f16, f25, f28);
+    tessellator1.addVertexWithUV(f16, -celestialY, -f16, f25, f26);
+    tessellator1.addVertexWithUV(-f16, -celestialY, -f16, f27, f26);
     tessellator1.draw();
     glDisable(3553);
     float f19 = worldObj->getStarBrightness(f) * da;
     if (f19 > 0.0f)
     {
         glColor4f(f19, f19, f19, f19);
-        glCallList(starGLCallList);
+        glCallList(betaSky ? betaStarGLCallList : starGLCallList);
     }
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glDisable(3042);
@@ -849,6 +928,39 @@ void RenderGlobal::renderSky(float f)
     glEnable(2912);
     glPopMatrix();
     glDisable(3553);
+    if (betaSkyIslands)
+    {
+        // Beta's sky islands open directly onto the void. Do not draw a lower
+        // sky sheet or the Java pipeline's black curtain beneath them.
+        glEnable(3553);
+        glDepthMask(true);
+        return;
+    }
+    if (pocketSky)
+    {
+        // Pocket sky pass drew only the upper plane; there was no lower
+        // "void" sheet beneath the world.
+        glEnable(3553);
+        glDepthMask(true);
+        return;
+    }
+    if (betaSky)
+    {
+        // Beta has no void fog: the lower sky plane is simply drawn at y=-16
+        // in the dark sky colour, with no black curtain under the world.
+        if (worldObj->worldProvider->func_28112_c())
+        {
+            glColor3f(f1 * 0.2f + 0.04f, f2 * 0.2f + 0.04f, f3 * 0.6f + 0.1f);
+        }
+        else
+        {
+            glColor3f(f1, f2, f3);
+        }
+        glCallList(glSkyList2);
+        glEnable(3553);
+        glDepthMask(true);
+        return;
+    }
     glColor3f(0.0f, 0.0f, 0.0f);
     double d = mc->thePlayer->getPosition(f)->yCoord - worldObj->func_46068_G();
     if (d < 0.0)
@@ -903,11 +1015,14 @@ void RenderGlobal::renderSky(float f)
 
 void RenderGlobal::renderClouds(float f)
 {
-    if (mc->theWorld->worldProvider->isAlternateDimension)
+    if (mc->theWorld->worldProvider->isAlternateDimension &&
+        mc->theWorld->worldProvider->hasNoSky)
     {
         return;
     }
-    if (mc->gameSettings->fancyGraphics)
+    // Pocket Edition only ever drew the flat 32-block cloud sheet,
+    // so it ignores the fancy-cloud path entirely.
+    if (!util::EnvironmentMode::isPocket() && mc->gameSettings->fancyGraphics)
     {
         renderCloudsFancy(f);
         return;
@@ -1480,6 +1595,20 @@ void RenderGlobal::markBlockRangeNeedsUpdate(int i, int j, int k, int l, int i1,
     markBlocksForUpdate(i - 1, j - 1, k - 1, l + 1, i1 + 1, j1 + 1);
 }
 
+void RenderGlobal::updateAllRenderers()
+{
+    // Beta 1.7.3: queue every lit chunk that is not already waiting
+    // so its baked light colors pick up the new skylightSubtracted value.
+    for (WorldRenderer* worldrenderer : worldRenderers)
+    {
+        if (worldrenderer->isChunkLit && !worldrenderer->needsUpdate)
+        {
+            worldRenderersToUpdate.push_back(worldrenderer);
+            worldrenderer->markDirty();
+        }
+    }
+}
+
 void RenderGlobal::clipRenderersByFrustrum(ICamera* icamera, float f)
 {
     for (int i = 0; i < static_cast<int>(worldRenderers.size()); i++)
@@ -1495,11 +1624,11 @@ void RenderGlobal::clipRenderersByFrustrum(ICamera* icamera, float f)
     (void)f;
 }
 
-void RenderGlobal::playRecord(const std::string& s, int i, int j, int k)
+void RenderGlobal::playRecord(const std::string& s, const std::string& displayName, int i, int j, int k)
 {
     if (!s.empty() && mc->ingameGUI != nullptr)
     {
-        mc->ingameGUI->setRecordPlayingMessage("C418 - " + s);
+        mc->ingameGUI->setRecordPlayingMessage(displayName.empty() ? "C418 - " + s : displayName);
     }
     if (mc->sndManager != nullptr)
     {
@@ -1509,8 +1638,10 @@ void RenderGlobal::playRecord(const std::string& s, int i, int j, int k)
 
 void RenderGlobal::playSound(const std::string& s, double d, double d1, double d2, float f, float f1)
 {
-    float f2 = 16.0f;
-    if (f > 1.0f)
+    // Console dragon audio is audible to 100 blocks.
+    const bool dragonSound = s.rfind("mob.enderdragon.", 0) == 0;
+    float f2 = dragonSound ? 100.0f : 16.0f;
+    if (!dragonSound && f > 1.0f)
     {
         f2 *= f;
     }
@@ -1535,6 +1666,13 @@ EntityFX* RenderGlobal::func_40193_b(const std::string& s, double d, double d1, 
     {
         return nullptr;
     }
+    if (util::EnvironmentMode::usesLegacyLighting() &&
+        (s == "depthsuspend" || s == "suspended"))
+    {
+        // The Beta/Pocket particle engines have neither the void/bedrock aura
+        // nor the underwater suspension effect.
+        return nullptr;
+    }
     int i = mc->gameSettings->particles;
     if (i == 1 && worldObj->rand->nextInt(3) == 0)
     {
@@ -1551,6 +1689,10 @@ EntityFX* RenderGlobal::func_40193_b(const std::string& s, double d, double d1, 
     else if (s == "largeexplode")
     {
         mc->effectRenderer->addEffect(obj = new EntityLargeExplodeFX(renderEngine, worldObj, d, d1, d2, d3, d4, d5));
+    }
+    else if (s == "dragonbreath")
+    {
+        mc->effectRenderer->addEffect(obj = new EntityDragonBreathFX(worldObj, d, d1, d2, d3, d4, d5));
     }
     if (obj != nullptr)
     {
@@ -1787,16 +1929,16 @@ void RenderGlobal::playAuxSFX(EntityPlayer* entityplayer, int i, int j, int k, i
                 ItemRecord* rec = dynamic_cast<ItemRecord*>(Item::itemsList[itemId]);
                 if (rec != nullptr)
                 {
-                    worldObj->playRecord(rec->recordName, j, k, l);
+                    worldObj->playRecord(rec->recordName, rec->getRecordDisplayText(), j, k, l);
                 }
                 else
                 {
-                    worldObj->playRecord("", j, k, l);
+                    worldObj->playRecord("", "", j, k, l);
                 }
             }
             else
             {
-                worldObj->playRecord("", j, k, l);
+                worldObj->playRecord("", "", j, k, l);
             }
             break;
         }

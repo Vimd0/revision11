@@ -5,10 +5,13 @@
 #include "entity/DamageSource.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityPlayer.h"
+#include "entity/PlayerCapabilities.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
 #include "item/ItemStack.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "util/AxisAlignedBB.h"
 #include "util/MathHelper.h"
 #include "util/MovingObjectPosition.h"
@@ -209,9 +212,11 @@ void EntityArrow::onUpdate()
     {
         if (movingobjectposition->entityHit != nullptr)
         {
+            const bool betaFeature = BetaContent::isBetaWorld(worldObj);
+            const bool noCritical = betaFeature || PocketContent::isPocketWorld(worldObj);
             float f1 = MathHelper::sqrt_double(motionX * motionX + motionY * motionY + motionZ * motionZ);
-            int j1 = static_cast<int>(std::ceil(static_cast<double>(f1) * damage));
-            if (arrowCritical)
+            int j1 = betaFeature ? 4 : static_cast<int>(std::ceil(static_cast<double>(f1) * damage));
+            if (!noCritical && arrowCritical)
             {
                 j1 += rand->nextInt(j1 / 2 + 2);
             }
@@ -224,7 +229,7 @@ void EntityArrow::onUpdate()
             {
                 damagesource = DamageSource::causeArrowDamage(this, shootingEntity);
             }
-            if (isBurning())
+            if (!betaFeature && isBurning())
             {
                 movingobjectposition->entityHit->setFire(5);
             }
@@ -233,7 +238,7 @@ void EntityArrow::onUpdate()
                 if (dynamic_cast<EntityLiving*>(movingobjectposition->entityHit) != nullptr)
                 {
                     static_cast<EntityLiving*>(movingobjectposition->entityHit)->arrowHitTempCounter++;
-                    if (arrowKnockback > 0)
+                    if (!betaFeature && arrowKnockback > 0)
                     {
                         float f7 = MathHelper::sqrt_double(motionX * motionX + motionZ * motionZ);
                         if (f7 > 0.0f)
@@ -242,7 +247,7 @@ void EntityArrow::onUpdate()
                         }
                     }
                 }
-                worldObj->playSoundAtEntity(this, "random.bowhit", 1.0f, 1.2f / (rand->nextFloat() * 0.2f + 0.9f));
+                worldObj->playSoundAtEntity(this, betaFeature ? "random.drr" : "random.bowhit", 1.0f, 1.2f / (rand->nextFloat() * 0.2f + 0.9f));
                 setEntityDead();
             }
             else
@@ -269,13 +274,13 @@ void EntityArrow::onUpdate()
             posX -= (motionX / static_cast<double>(f2)) * 0.05000000074505806;
             posY -= (motionY / static_cast<double>(f2)) * 0.05000000074505806;
             posZ -= (motionZ / static_cast<double>(f2)) * 0.05000000074505806;
-            worldObj->playSoundAtEntity(this, "random.bowhit", 1.0f, 1.2f / (rand->nextFloat() * 0.2f + 0.9f));
+            worldObj->playSoundAtEntity(this, BetaContent::isBetaWorld(worldObj) ? "random.drr" : "random.bowhit", 1.0f, 1.2f / (rand->nextFloat() * 0.2f + 0.9f));
             inGround = true;
             arrowShake = 7;
             arrowCritical = false;
         }
     }
-    if (arrowCritical)
+    if (arrowCritical && !BetaContent::isBetaWorld(worldObj) && !PocketContent::isPocketWorld(worldObj))
     {
         for (int i1 = 0; i1 < 4; i1++)
         {
@@ -336,12 +341,22 @@ void EntityArrow::onCollideWithPlayer(EntityPlayer* player)
     {
         return;
     }
-    if (inGround && doesArrowBelongToPlayer && arrowShake <= 0 && player->inventory->addItemStackToInventory(new ItemStack(Item::arrow, 1)))
+    if (!inGround || !doesArrowBelongToPlayer || arrowShake > 0)
     {
-        worldObj->playSoundAtEntity(this, "random.pop", 0.2f, ((rand->nextFloat() - rand->nextFloat()) * 0.7f + 1.0f) * 2.0f);
-        player->onItemPickup(this, 1);
-        setEntityDead();
+        return;
     }
+
+    // Creative can fire without owning arrows, but collecting one only removes
+    // the arrow from the world; it must never enter the Creative inventory.
+    const bool creative = player->capabilities != nullptr && player->capabilities->depleteBuckets;
+    if (!creative && !player->inventory->addItemStackToInventory(new ItemStack(Item::arrow, 1)))
+    {
+        return;
+    }
+
+    worldObj->playSoundAtEntity(this, "random.pop", 0.2f, ((rand->nextFloat() - rand->nextFloat()) * 0.7f + 1.0f) * 2.0f);
+    player->onItemPickup(this, 1);
+    setEntityDead();
 }
 
 float EntityArrow::getShadowSize()

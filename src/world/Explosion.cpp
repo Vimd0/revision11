@@ -7,6 +7,7 @@
 #include "world/World.h"
 
 #include "util/AxisAlignedBB.h"
+#include "util/EnvironmentMode.h"
 #include "util/MathHelper.h"
 #include "util/Random.h"
 #include "util/Vec3D.h"
@@ -127,9 +128,17 @@ void Explosion::doExplosionA()
 
 void Explosion::doExplosionB(bool flag)
 {
-    worldObj->playSoundEffect(explosionX, explosionY, explosionZ, "random.explode", 4.0f, (1.0f + (worldObj->rand->nextFloat() - worldObj->rand->nextFloat()) * 0.2f) * 0.7f);
-    worldObj->spawnParticle("hugeexplosion", explosionX, explosionY, explosionZ, 0.0, 0.0, 0.0);
+    const bool pocket = util::EnvironmentMode::isPocket();
+    const bool beta = util::EnvironmentMode::isBeta();
+    // Beta and Pocket use the older explosion sound and omit
+    // the large "misc/explosion" particle burst entirely.
+    worldObj->playSoundEffect(explosionX, explosionY, explosionZ, (beta || pocket) ? "random.old_explode" : "random.explode", 4.0f, (1.0f + (worldObj->rand->nextFloat() - worldObj->rand->nextFloat()) * 0.2f) * 0.7f);
+    if (!pocket && !beta)
+    {
+        worldObj->spawnParticle("hugeexplosion", explosionX, explosionY, explosionZ, 0.0, 0.0, 0.0);
+    }
     std::vector<ChunkPosition> arraylist(destroyedBlockPositions.begin(), destroyedBlockPositions.end());
+    int particleSlot = 0;
     for (int i = static_cast<int>(arraylist.size()) - 1; i >= 0; i--)
     {
         ChunkPosition chunkposition = arraylist[i];
@@ -137,7 +146,9 @@ void Explosion::doExplosionB(bool flag)
         int i1 = chunkposition.y;
         int k1 = chunkposition.z;
         int i2 = worldObj->getBlockId(k, i1, k1);
-        if (flag)
+        const int currentParticleSlot = particleSlot++;
+        // Pocket only emits an explode/smoke pair for every eighth block.
+        if (flag && (!pocket || (currentParticleSlot & 7) == 0))
         {
             double d = static_cast<float>(k) + worldObj->rand->nextFloat();
             double d1 = static_cast<float>(i1) + worldObj->rand->nextFloat();

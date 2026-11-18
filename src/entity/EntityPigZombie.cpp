@@ -6,6 +6,8 @@
 #include "item/Item.h"
 #include "item/ItemStack.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "util/AxisAlignedBB.h"
 
 #include <vector>
@@ -16,7 +18,7 @@ namespace RevisionEngine
 EntityPigZombie::EntityPigZombie(World* world) : EntityZombie(world), angerLevel(0), randomSoundDelay(0)
 {
     texture = "/mob/pigzombie.png";
-    moveSpeed = 0.5f;
+    moveSpeed = PocketContent::isPocketWorld(world) ? 0.7f : 0.5f;
     attackStrength = 5;
     immuneToFire = true;
 }
@@ -33,7 +35,10 @@ int EntityPigZombie::getMaxHealth()
 
 void EntityPigZombie::onUpdate()
 {
-    moveSpeed = entityToAttack == nullptr ? 0.5f : 0.95f;
+    if (!PocketContent::isPocketWorld(worldObj))
+    {
+        moveSpeed = entityToAttack == nullptr ? 0.5f : 0.95f;
+    }
     if (randomSoundDelay > 0 && --randomSoundDelay == 0)
     {
         worldObj->playSoundAtEntity(this, "mob.zombiepig.zpigangry", getSoundVolume() * 2.0f, ((rand->nextFloat() - rand->nextFloat()) * 0.2f + 1.0f) * 1.8f);
@@ -101,6 +106,24 @@ std::string EntityPigZombie::getDeathSound()
 
 void EntityPigZombie::dropFewItems(bool, int i)
 {
+    if (PocketContent::isPocketWorld(worldObj))
+    {
+        int j = rand->nextInt(2);
+        for (int k = 0; k < j; k++)
+        {
+            dropItem(Item::ingotGold->shiftedIndex, 1);
+        }
+        return;
+    }
+    if (BetaContent::isBetaWorld(worldObj))
+    {
+        int j = rand->nextInt(3);
+        for (int k = 0; k < j; k++)
+        {
+            dropItem(Item::porkCooked->shiftedIndex, 1);
+        }
+        return;
+    }
     int j = rand->nextInt(2 + i);
     for (int k = 0; k < j; k++)
     {
@@ -115,7 +138,11 @@ void EntityPigZombie::dropFewItems(bool, int i)
 
 int EntityPigZombie::getDropItemId()
 {
-    return Item::rottenFlesh->shiftedIndex;
+    if (PocketContent::isPocketWorld(worldObj))
+    {
+        return 0;
+    }
+    return BetaContent::isBetaWorld(worldObj) ? Item::porkCooked->shiftedIndex : Item::rottenFlesh->shiftedIndex;
 }
 
 ItemStack* EntityPigZombie::getHeldItem()

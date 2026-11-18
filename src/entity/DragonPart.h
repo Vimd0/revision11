@@ -17,7 +17,7 @@ public:
     void writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound) override;
     bool canBeCollidedWith() override;
     bool attackEntityFrom(DamageSource* damagesource, int i) override;
-    bool isEntityEqual(Entity* entity);
+    bool isEntityEqual(Entity* entity) override;
 
     EntityDragonBase* entityDragonObj;
     std::string name;

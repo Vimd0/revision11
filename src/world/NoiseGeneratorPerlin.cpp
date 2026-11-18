@@ -40,6 +40,40 @@ double NoiseGeneratorPerlin::lerp(double d, double d1, double d2)
     return d1 + d * (d2 - d1);
 }
 
+double NoiseGeneratorPerlin::generateNoise(double d, double d1, double d2)
+{
+    const double x = d + xCoord;
+    const double y = d1 + yCoord;
+    const double z = d2 + zCoord;
+    int xi = static_cast<int>(x);
+    int yi = static_cast<int>(y);
+    int zi = static_cast<int>(z);
+    if (x < xi) xi--;
+    if (y < yi) yi--;
+    if (z < zi) zi--;
+    const int X = xi & 255;
+    const int Y = yi & 255;
+    const int Z = zi & 255;
+    const double fx = x - xi;
+    const double fy = y - yi;
+    const double fz = z - zi;
+    const double u = fx * fx * fx * (fx * (fx * 6.0 - 15.0) + 10.0);
+    const double v = fy * fy * fy * (fy * (fy * 6.0 - 15.0) + 10.0);
+    const double w = fz * fz * fz * (fz * (fz * 6.0 - 15.0) + 10.0);
+    const int A = permutations[static_cast<std::size_t>(X)] + Y;
+    const int AA = permutations[static_cast<std::size_t>(A)] + Z;
+    const int AB = permutations[static_cast<std::size_t>(A + 1)] + Z;
+    const int B = permutations[static_cast<std::size_t>(X + 1)] + Y;
+    const int BA = permutations[static_cast<std::size_t>(B)] + Z;
+    const int BB = permutations[static_cast<std::size_t>(B + 1)] + Z;
+    return lerp(w, lerp(v, lerp(u, grad(permutations[static_cast<std::size_t>(AA)], fx, fy, fz), grad(permutations[static_cast<std::size_t>(BA)], fx - 1.0, fy, fz)), lerp(u, grad(permutations[static_cast<std::size_t>(AB)], fx, fy - 1.0, fz), grad(permutations[static_cast<std::size_t>(BB)], fx - 1.0, fy - 1.0, fz))), lerp(v, lerp(u, grad(permutations[static_cast<std::size_t>(AA + 1)], fx, fy, fz - 1.0), grad(permutations[static_cast<std::size_t>(BA + 1)], fx - 1.0, fy, fz - 1.0)), lerp(u, grad(permutations[static_cast<std::size_t>(AB + 1)], fx, fy - 1.0, fz - 1.0), grad(permutations[static_cast<std::size_t>(BB + 1)], fx - 1.0, fy - 1.0, fz - 1.0))));
+}
+
+double NoiseGeneratorPerlin::func_801_a(double d, double d1)
+{
+    return generateNoise(d, d1, 0.0);
+}
+
 double NoiseGeneratorPerlin::func_4110_a(int i, double d, double d1)
 {
     const int j = i & 0xf;

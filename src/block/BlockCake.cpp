@@ -4,6 +4,7 @@
 #include "entity/FoodStats.h"
 #include "block/Material.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
 #include "util/AxisAlignedBB.h"
 
 namespace RevisionEngine
@@ -107,6 +108,26 @@ void BlockCake::onBlockClicked(World* world, int i, int j, int k, EntityPlayer* 
 
 void BlockCake::eatCakeSlice(World* world, int i, int j, int k, EntityPlayer* entityplayer)
 {
+    if (BetaContent::isBetaWorld(world))
+    {
+        // Beta cake eats instantly and heals three health points, 
+        // with no hunger or full-health gate.
+        if (entityplayer->getEntityHealth() < 20)
+        {
+            entityplayer->heal(3);
+            int l = world->getBlockMetadata(i, j, k) + 1;
+            if (l >= 6)
+            {
+                world->setBlockWithNotify(i, j, k, 0);
+            }
+            else
+            {
+                world->setBlockMetadataWithNotify(i, j, k, l);
+                world->markBlockAsNeedsUpdate(i, j, k);
+            }
+        }
+        return;
+    }
     if (entityplayer->canEat(false))
     {
         entityplayer->getFoodStats()->addStats(2, 0.1f);

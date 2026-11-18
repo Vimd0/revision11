@@ -3,6 +3,7 @@
 #include "platform/GL.h"
 #include "client/Minecraft.h"
 #include "util/ConsoleColours.h"
+#include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 #include "block/Block.h"
 #include "block/BlockBed.h"
@@ -53,6 +54,7 @@ RenderBlocks::RenderBlocks(IBlockAccess* iblockaccess)
     consoleTopColor = -1;
     consoleBlockColor = -1;
     consoleGrassOverlay = false;
+    pocketHeldGrass = false;
     uvRotateEast = 0;
     uvRotateWest = 0;
     uvRotateSouth = 0;
@@ -100,6 +102,7 @@ RenderBlocks::RenderBlocks()
     consoleTopColor = -1;
     consoleBlockColor = -1;
     consoleGrassOverlay = false;
+    pocketHeldGrass = false;
     uvRotateEast = 0;
     uvRotateWest = 0;
     uvRotateSouth = 0;
@@ -972,7 +975,17 @@ bool RenderBlocks::renderStandardBlock(Block* block, int i, int j, int k)
         f1 = f4;
         f2 = f5;
     }
-    if (RevisionEngine::client::Minecraft::isAmbientOcclusionEnabled() && Block::lightValue[static_cast<std::size_t>(block->blockID)] == 0)
+    // Minimum uses 1.7.3's corner-interpolated brightness; maximum adds the
+    // sub-block AO interpolation for partial bounds. Keep aoType in step.
+    if (RevisionEngine::client::Minecraft::theMinecraft != nullptr && RevisionEngine::client::Minecraft::theMinecraft->gameSettings != nullptr)
+    {
+        aoType = RevisionEngine::client::Minecraft::theMinecraft->gameSettings->ambientOcclusion;
+    }
+    partialRenderBounds = updatePartialRenderBounds();
+    const bool legacyLighting = util::EnvironmentMode::usesLegacyLighting();
+    const int lightValue = Block::lightValue[static_cast<std::size_t>(block->blockID)];
+    // b1.7.3 and Pocket Edition apply smooth lighting to every block, including emitters.
+    if (RevisionEngine::client::Minecraft::isAmbientOcclusionEnabled() && (legacyLighting || lightValue == 0))
     {
         if (partialRenderBounds)
         {
@@ -980,10 +993,7 @@ bool RenderBlocks::renderStandardBlock(Block* block, int i, int j, int k)
         }
         return renderStandardBlockWithAmbientOcclusion(block, i, j, k, f, f1, f2);
     }
-    else
-    {
-        return renderStandardBlockWithColorMultiplier(block, i, j, k, f, f1, f2);
-    }
+    return renderStandardBlockWithColorMultiplier(block, i, j, k, f, f1, f2);
 }
 
 bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, int j, int k, float f, float f1, float f2)
@@ -1043,7 +1053,7 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
         j2 = block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1);
     }
     Tessellator& tessellator = Tessellator::instance;
-    tessellator.setBrightness(0xf000f);
+    tessellator.setBrightness(0xf000f0);
     aoGrassXYZPPC = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j + 1, k))];
     aoGrassXYZPNC = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j - 1, k))];
     aoGrassXYZPCP = Block::canBlockGrass[static_cast<std::size_t>(blockAccess->getBlockId(i + 1, j, k + 1))];
@@ -1714,6 +1724,12 @@ bool RenderBlocks::renderStandardBlockWithAmbientOcclusion(Block* block, int i, 
 
 int RenderBlocks::getAoBrightness(int i, int j, int k, int l)
 {
+    if (util::EnvironmentMode::usesLegacyLighting())
+    {
+        // The legacy renderers carried the interpolated light
+        // in the vertex colour, not in the lightmap.
+        return 0xf000f0;
+    }
     if (i == 0)
     {
         i = l;
@@ -1731,6 +1747,10 @@ int RenderBlocks::getAoBrightness(int i, int j, int k, int l)
 
 int RenderBlocks::mixAoBrightness(int i, int j, int k, int l, double d, double d1, double d2, double d3)
 {
+    if (util::EnvironmentMode::usesLegacyLighting())
+    {
+        return 0xf000f0;
+    }
     const int i1 = static_cast<int>((i >> 16 & 255) * d + static_cast<double>(j >> 16 & 255) * d1 + static_cast<double>(k >> 16 & 255) * d2 + static_cast<double>(l >> 16 & 255) * d3) & 255;
     const int j1 = static_cast<int>((i & 255) * d + static_cast<double>(j & 255) * d1 + static_cast<double>(k & 255) * d2 + static_cast<double>(l & 255) * d3) & 255;
     return i1 << 16 | j1;
@@ -1751,7 +1771,7 @@ bool RenderBlocks::renderBlockMaximumAmbientOcclusion(Block* block, int i, int j
     bool flag5;
     int l = block->getMixedBrightnessForBlock(blockAccess, i, j, k);
     Tessellator& tessellator = Tessellator::instance;
-    tessellator.setBrightness(0xf000f);
+    tessellator.setBrightness(0xf000f0);
 
     if (block->blockIndexInTexture == 3)
     {
@@ -2570,69 +2590,103 @@ bool RenderBlocks::renderStandardBlockWithColorMultiplier(Block* block, int i, i
         f17 *= f2;
         f18 *= f2;
     }
+    // b1.7.3 and Pocket Edition carried light in the vertex colour and kept
+    // the lightmap at full white. Java's per-vertex lightmap sampling stays on the original path.
+    const bool legacy = blockAccess != nullptr && util::EnvironmentMode::usesLegacyLighting();
+    const float ownBrightness = legacy ? block->getBlockBrightness(blockAccess, i, j, k) : 1.0f;
+    auto faceBrightness = [&](int x, int y, int z)
+    {
+        return legacy ? block->getBlockBrightness(blockAccess, x, y, z) : 1.0f;
+    };
     int l = block->getMixedBrightnessForBlock(blockAccess, i, j, k);
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j - 1, k, 0))
     {
-        tessellator.setBrightness(effMinY() <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k) : l);
-        tessellator.setColorOpaque_F(f10, f13, f16);
+        const float br = faceBrightness(i, j - 1, k);
+        tessellator.setBrightness(legacy ? 0xf000f0 : (effMinY() <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j - 1, k) : l));
+        tessellator.setColorOpaque_F(f10 * br, f13 * br, f16 * br);
         renderBottomFace(block, i, j, k, block->getBlockTexture(blockAccess, i, j, k, 0));
         flag = true;
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j + 1, k, 1))
     {
-        tessellator.setBrightness(effMaxY() >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k) : l);
-        tessellator.setColorOpaque_F(f7, f8, f9);
+        float br = faceBrightness(i, j + 1, k);
+        if (legacy && effMaxY() < 1.0 && !block->blockMaterial->getIsLiquid())
+        {
+            br = ownBrightness;
+        }
+        tessellator.setBrightness(legacy ? 0xf000f0 : (effMaxY() >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j + 1, k) : l));
+        tessellator.setColorOpaque_F(f7 * br, f8 * br, f9 * br);
         renderTopFace(block, i, j, k, block->getBlockTexture(blockAccess, i, j, k, 1));
         flag = true;
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j, k - 1, 2))
     {
-        tessellator.setBrightness(effMinZ() <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1) : l);
-        tessellator.setColorOpaque_F(f11, f14, f17);
+        float br = faceBrightness(i, j, k - 1);
+        if (legacy && effMinZ() > 0.0)
+        {
+            br = ownBrightness;
+        }
+        tessellator.setBrightness(legacy ? 0xf000f0 : (effMinZ() <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j, k - 1) : l));
+        tessellator.setColorOpaque_F(f11 * br, f14 * br, f17 * br);
         int i1 = block->getBlockTexture(blockAccess, i, j, k, 2);
         renderEastFace(block, i, j, k, i1);
         if (fancyGrass && i1 == 3 && overrideBlockTexture < 0)
         {
-            tessellator.setColorOpaque_F(f11 * f, f14 * f1, f17 * f2);
+            tessellator.setColorOpaque_F(f11 * br * f, f14 * br * f1, f17 * br * f2);
             renderEastFace(block, i, j, k, 38);
         }
         flag = true;
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i, j, k + 1, 3))
     {
-        tessellator.setBrightness(effMaxZ() >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1) : l);
-        tessellator.setColorOpaque_F(f11, f14, f17);
+        float br = faceBrightness(i, j, k + 1);
+        if (legacy && effMaxZ() < 1.0)
+        {
+            br = ownBrightness;
+        }
+        tessellator.setBrightness(legacy ? 0xf000f0 : (effMaxZ() >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i, j, k + 1) : l));
+        tessellator.setColorOpaque_F(f11 * br, f14 * br, f17 * br);
         int j1 = block->getBlockTexture(blockAccess, i, j, k, 3);
         renderWestFace(block, i, j, k, j1);
         if (fancyGrass && j1 == 3 && overrideBlockTexture < 0)
         {
-            tessellator.setColorOpaque_F(f11 * f, f14 * f1, f17 * f2);
+            tessellator.setColorOpaque_F(f11 * br * f, f14 * br * f1, f17 * br * f2);
             renderWestFace(block, i, j, k, 38);
         }
         flag = true;
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i - 1, j, k, 4))
     {
-        tessellator.setBrightness(effMinX() <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k) : l);
-        tessellator.setColorOpaque_F(f12, f15, f18);
+        float br = faceBrightness(i - 1, j, k);
+        if (legacy && effMinX() > 0.0)
+        {
+            br = ownBrightness;
+        }
+        tessellator.setBrightness(legacy ? 0xf000f0 : (effMinX() <= 0.0 ? block->getMixedBrightnessForBlock(blockAccess, i - 1, j, k) : l));
+        tessellator.setColorOpaque_F(f12 * br, f15 * br, f18 * br);
         int k1 = block->getBlockTexture(blockAccess, i, j, k, 4);
         renderNorthFace(block, i, j, k, k1);
         if (fancyGrass && k1 == 3 && overrideBlockTexture < 0)
         {
-            tessellator.setColorOpaque_F(f12 * f, f15 * f1, f18 * f2);
+            tessellator.setColorOpaque_F(f12 * br * f, f15 * br * f1, f18 * br * f2);
             renderNorthFace(block, i, j, k, 38);
         }
         flag = true;
     }
     if (renderAllFaces || block->shouldSideBeRendered(blockAccess, i + 1, j, k, 5))
     {
-        tessellator.setBrightness(effMaxX() >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k) : l);
-        tessellator.setColorOpaque_F(f12, f15, f18);
+        float br = faceBrightness(i + 1, j, k);
+        if (legacy && effMaxX() < 1.0)
+        {
+            br = ownBrightness;
+        }
+        tessellator.setBrightness(legacy ? 0xf000f0 : (effMaxX() >= 1.0 ? block->getMixedBrightnessForBlock(blockAccess, i + 1, j, k) : l));
+        tessellator.setColorOpaque_F(f12 * br, f15 * br, f18 * br);
         int l1 = block->getBlockTexture(blockAccess, i, j, k, 5);
         renderSouthFace(block, i, j, k, l1);
         if (fancyGrass && l1 == 3 && overrideBlockTexture < 0)
         {
-            tessellator.setColorOpaque_F(f12 * f, f15 * f1, f18 * f2);
+            tessellator.setColorOpaque_F(f12 * br * f, f15 * br * f1, f18 * br * f2);
             renderSouthFace(block, i, j, k, 38);
         }
         flag = true;
@@ -3452,6 +3506,11 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f, float fAlpha)
             i = 1;
         }
         block->setBlockBoundsForItemRender();
+        // Beta 1.9-pre3 frame is a full cube, including its container/dropped item.
+        if (k == 26 && util::EnvironmentMode::isBetaTerrain())
+        {
+            block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+        }
         setRenderBoundsFromBlock(block);
         // Java 1.5.2 RenderBlocks.java:8013 rotates the cube 90 deg about Y
         // before centring it on the origin. Without this every 3D block item
@@ -3466,7 +3525,7 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f, float fAlpha)
         tessellator.setNormal(0.0f, -1.0f, 0.0f);
         renderBottomFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(0, i));
         tessellator.draw();
-        if (flag && useInventoryTint && !glintOverride)
+        if (flag && useInventoryTint && !glintOverride && !pocketHeldGrass)
         {
             int l = block->getRenderColor(i);
             float f4 = static_cast<float>(l >> 16 & 0xff) / 255.0f;
@@ -3480,8 +3539,11 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f, float fAlpha)
         // takes the plain white all six faces use.
         // Console uses the colour table's fixed grass color for the
         // item icon's top face rather than the Java grass colourizer.
-        consoleTopColor = (consoleItemShade && flag) ? util::ConsoleColours::GRASS_COMMON : -1;
-        renderTopFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(1, i));
+        consoleTopColor = (!pocketHeldGrass && consoleItemShade && flag) ? util::ConsoleColours::GRASS_COMMON : -1;
+        // Pocket's carried grass tile draws the 12,12 atlas cell on top instead of the
+        // grass top, and never applies the grass colourizer to it.
+        const int topTexture = pocketHeldGrass ? 12 * 16 + 12 : block->getBlockTextureFromSideAndMetadata(1, i);
+        renderTopFace(block, 0.0, 0.0, 0.0, topTexture);
         consoleTopColor = -1;
         tessellator.draw();
         if (flag && useInventoryTint && !glintOverride)
@@ -3604,7 +3666,7 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f, float fAlpha)
         // so the transform does not leak.
         glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
         glTranslatef(-0.5f, -0.5f, -0.5f);
-        ChestItemRenderHelper::instance->func_35609_a(block, i, f);
+        ChestItemRenderHelper::instance->func_35609_a(block, i, f, fAlpha);
         glEnable(32826);
     }
     else if (k == 6)
@@ -3864,10 +3926,13 @@ void RenderBlocks::renderTorchAtAngle(Block* block, double d, double d1, double 
     tessellator.addVertexWithUV(d + d3 * (1.0 - d14) + d13, d1 + d14, d2 + d4 * (1.0 - d14) + d13, d7, d8);
     tessellator.addVertexWithUV(d + d3 * (1.0 - d14) + d13, d1 + d14, (d2 + d4 * (1.0 - d14)) - d13, d7, d6);
     // Java 1.5.2 adds the torch base bottom face (absent in the 1.1 port).
-    tessellator.addVertexWithUV(d + d13 + d3, d1, d2 - d13 + d4, d7, d15);
-    tessellator.addVertexWithUV(d + d13 + d3, d1, d2 + d13 + d4, d7, d16);
-    tessellator.addVertexWithUV(d - d13 + d3, d1, d2 + d13 + d4, d5, d16);
-    tessellator.addVertexWithUV(d - d13 + d3, d1, d2 - d13 + d4, d5, d15);
+    if (!util::EnvironmentMode::usesLegacyLighting())
+    {
+        tessellator.addVertexWithUV(d + d13 + d3, d1, d2 - d13 + d4, d7, d15);
+        tessellator.addVertexWithUV(d + d13 + d3, d1, d2 + d13 + d4, d7, d16);
+        tessellator.addVertexWithUV(d - d13 + d3, d1, d2 + d13 + d4, d5, d16);
+        tessellator.addVertexWithUV(d - d13 + d3, d1, d2 - d13 + d4, d5, d15);
+    }
     tessellator.addVertexWithUV(d - d13, d1 + 1.0, d11, f, f2);
     tessellator.addVertexWithUV((d - d13) + d3, d1 + 0.0, d11 + d4, f, f3);
     tessellator.addVertexWithUV((d - d13) + d3, d1 + 0.0, d12 + d4, f1, f3);
@@ -3982,8 +4047,24 @@ bool RenderBlocks::renderBlockTorch(Block* block, int i, int j, int k)
 {
     int l = blockAccess->getBlockMetadata(i, j, k);
     Tessellator& tessellator = Tessellator::instance;
-    tessellator.setBrightness(block->getMixedBrightnessForBlock(blockAccess, i, j, k));
-    tessellator.setColorOpaque_F(1.0f, 1.0f, 1.0f);
+    if (util::EnvironmentMode::usesLegacyLighting())
+    {
+        // b1.7.3 and Pocket Edition fed the block's own brightness through
+        // the vertex colour and left the lightmap at full. Emitting torches were forced to 1.0,
+        // so unlit redstone torches fell back to the surrounding light instead of glowing.
+        float f = block->getBlockBrightness(blockAccess, i, j, k);
+        if (Block::lightValue[static_cast<std::size_t>(block->blockID)] > 0)
+        {
+            f = 1.0f;
+        }
+        tessellator.setBrightness(0xf000f0);
+        tessellator.setColorOpaque_F(f, f, f);
+    }
+    else
+    {
+        tessellator.setBrightness(block->getMixedBrightnessForBlock(blockAccess, i, j, k));
+        tessellator.setColorOpaque_F(1.0f, 1.0f, 1.0f);
+    }
     double d = 0.40000000596046448;
     double d1 = 0.5 - d;
     double d2 = 0.20000000298023224;
@@ -6064,6 +6145,32 @@ bool RenderBlocks::renderBlockBrewingStand(BlockBrewingStand* blockbrewingstand,
 bool RenderBlocks::renderBlockEndPortalFrame(Block* block, int i, int j, int k)
 {
     int l = blockAccess->getBlockMetadata(i, j, k);
+    if (util::EnvironmentMode::isBetaTerrain())
+    {
+        // In Beta an empty frame shows only the crossed socket sprite. Inserting
+        // the eye adds the frame cube behind that same cross, rather than
+        // replacing the cross or drawing it above a full cube unconditionally.
+        setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
+        if (BlockEndPortalFrame::isEnderEyeInserted(l))
+        {
+            renderStandardBlock(block, i, j, k);
+        }
+
+        // The reference samples getBlockTextureFromSideAndMetadata(0, 1),
+        // which the beta frame resolves to blockIndexInTexture - 1: the eye
+        // ring. The crossed sprite is 0.9 blocks wide and exactly one block
+        // tall, centred in the frame's footprint.
+        overrideBlockTexture = block->blockIndexInTexture - 1;
+        Tessellator& tessellator = Tessellator::instance;
+        tessellator.setBrightness(block->getMixedBrightnessForBlock(blockAccess, i, j, k));
+        tessellator.setColorOpaque_F(1.0f, 1.0f, 1.0f);
+        // drawCrossedSquares appends to the chunk's already-open tessellator;
+        // starting a drawing here would throw "Already tesselating!" during a
+        // chunk rebuild (eye insertion or a day/night update).
+        drawCrossedSquares(block, l, static_cast<double>(i), static_cast<double>(j), static_cast<double>(k));
+        clearOverrideBlockTexture();
+        return true;
+    }
     int i1 = l & 3;
     if (i1 == 0)
     {

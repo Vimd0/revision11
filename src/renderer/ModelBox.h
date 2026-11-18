@@ -27,6 +27,7 @@ public:
     ModelBox(ModelRenderer* modelrenderer, int i, int j, float f, float f1, float f2, int k, int l, int i1, float f3);
     void func_40670_a(Tessellator& tessellator, float f, bool flipFaceNormalY = false);
     ModelBox* func_40671_a(const std::string& s);
+    void flipFaceVertically(std::size_t face);
 
     // Harness accessors for Java's private arrays.
     PositionTextureVertex* getVertex(std::size_t i) const

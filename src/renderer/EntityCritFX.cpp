@@ -2,6 +2,7 @@
 
 #include "renderer/Tessellator.h"
 #include "world/World.h"
+#include "util/EnvironmentMode.h"
 #include "util/Random.h"
 
 namespace RevisionEngine
@@ -24,8 +25,17 @@ EntityCritFX::EntityCritFX(World* world, double d, double d1, double d2, double 
     particleScale *= 0.75f;
     particleScale *= f;
     field_35137_a = particleScale;
-    particleMaxAge = static_cast<int>(6.0 / (rand->nextDouble() * 0.8 + 0.59999999999999998));
-    particleMaxAge *= static_cast<int>(f);
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket keeps the scale inside the lifetime division instead of
+        // truncating the base lifetime and then scaling that integer.
+        particleMaxAge = static_cast<int>(6.0 / (rand->nextDouble() * 0.8 + 0.59999999999999998) * static_cast<double>(f));
+    }
+    else
+    {
+        particleMaxAge = static_cast<int>(6.0 / (rand->nextDouble() * 0.8 + 0.59999999999999998));
+        particleMaxAge *= static_cast<int>(f);
+    }
     noClip = false;
     setParticleTextureIndex(65);
     onUpdate();

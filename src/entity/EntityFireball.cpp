@@ -78,7 +78,10 @@ bool EntityFireball::isInRangeToRenderDist(double d)
 void EntityFireball::onUpdate()
 {
     Entity::onUpdate();
-    setFire(1);
+    if (shouldBurn())
+    {
+        setFire(1);
+    }
     if (!worldObj->multiplayerWorld && (shootingEntity == nullptr || shootingEntity->isDead))
     {
         setEntityDead();
@@ -126,7 +129,7 @@ void EntityFireball::onUpdate()
         for (std::size_t j = 0; j < list.size(); j++)
         {
             Entity* entity1 = list[j];
-            if (!entity1->canBeCollidedWith() || (entity1->isEntityEqual(shootingEntity) && ticksInAir < 25))
+            if (!entity1->canBeCollidedWith() || entity1->isEntityEqual(shootingEntity))
             {
                 continue;
             }
@@ -188,7 +191,7 @@ void EntityFireball::onUpdate()
     motionX *= f1;
     motionY *= f1;
     motionZ *= f1;
-    worldObj->spawnParticle("smoke", posX, posY + 0.5, posZ, 0.0, 0.0, 0.0);
+    worldObj->spawnParticle(getTrailParticleName(), posX, posY + 0.5, posZ, 0.0, 0.0, 0.0);
     setPosition(posX, posY, posZ);
 }
 
@@ -239,6 +242,16 @@ bool EntityFireball::canBeCollidedWith()
 float EntityFireball::getCollisionBorderSize()
 {
     return 1.0f;
+}
+
+std::string EntityFireball::getTrailParticleName() const
+{
+    return "smoke";
+}
+
+bool EntityFireball::shouldBurn() const
+{
+    return true;
 }
 
 float EntityFireball::getShadowSize()

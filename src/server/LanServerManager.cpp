@@ -94,6 +94,11 @@ void LanServerManager::terminate()
         connection->disconnect();
     }
     activeConnections.clear();
+    {
+        std::lock_guard<std::mutex> lock(playerNumberMutex);
+        playerNumbers.clear();
+        nextPlayerNumber = 1;
+    }
 
     {
         std::lock_guard<std::mutex> lock(acceptMutex);
@@ -244,6 +249,19 @@ void LanServerManager::broadcastBlockChange(int x, int y, int z, int type, int m
         packet->metadata = metadata;
         handler->sendPacket(packet);
     });
+}
+
+int LanServerManager::allocatePlayerNumber(const std::string& username)
+{
+    std::lock_guard<std::mutex> lock(playerNumberMutex);
+    auto it = playerNumbers.find(username);
+    if (it != playerNumbers.end())
+    {
+        return it->second;
+    }
+    const int number = nextPlayerNumber++;
+    playerNumbers[username] = number;
+    return number;
 }
 
 void LanServerManager::forEachHandler(const std::function<void(NetServerHandler*)>& fn) const

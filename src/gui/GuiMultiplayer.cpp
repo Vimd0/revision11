@@ -406,7 +406,33 @@ void GuiMultiplayer::keyTyped(const std::string& c, int)
 
 void GuiMultiplayer::mouseClicked(int mouseX, int mouseY, int button)
 {
+    // Start the list gesture before the base class may act on a button and
+    // replace this screen (desktop presses fire actionPerformed immediately).
+    if (button == 0 && serverSlotContainer != nullptr)
+    {
+        serverSlotContainer->touchDown(mouseX, mouseY);
+    }
     GuiScreen::mouseClicked(mouseX, mouseY, button);
+}
+
+void GuiMultiplayer::mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick)
+{
+    GuiScreen::mouseClickMove(mouseX, mouseY, clickedButton, timeSinceLastClick);
+    if (clickedButton == 0 && serverSlotContainer != nullptr)
+    {
+        serverSlotContainer->touchDrag(mouseX, mouseY);
+    }
+}
+
+void GuiMultiplayer::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    if (button == 0 && serverSlotContainer != nullptr &&
+        serverSlotContainer->touchUp(mouseX, mouseY))
+    {
+        // A double-click may have joined a server and replaced this screen.
+        return;
+    }
+    GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
 }
 
 void GuiMultiplayer::drawScreen(int mouseX, int mouseY, float partialTicks)

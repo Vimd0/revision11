@@ -16,6 +16,9 @@
 #include "item/ItemPotion.h"
 #include "item/ItemStack.h"
 #include "inventory/Slot.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
+#include "world/World.h"
 
 #include <cstddef>
 
@@ -74,6 +77,10 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(Block::cobblestoneMossy, 0);
     addBlock(Block::stairSingle, 0);
     addBlock(Block::stairSingle, 1);
+    if (BetaContent::isBetaWorld(entityplayer->worldObj))
+    {
+        addBlock(Block::stairSingle, 2);
+    }
     addBlock(Block::woodSingleSlab, 0);
     addBlock(Block::woodSingleSlab, 1);
     addBlock(Block::woodSingleSlab, 2);
@@ -166,6 +173,8 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(Block::trapdoor, 0);
     addBlock(Block::enchantmentTable, 0);
     addBlock(Block::endPortalFrame, 0);
+    addBlock(Block::stonecutterBench, 0);
+    addBlock(Block::netherReactor, 0);
 
     // Music disks: pulled out of the generic loop so the potions added below
     // appear ahead of them in the catalog.
@@ -173,7 +182,7 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     {
         Item::record13, Item::recordCat, Item::recordBlocks, Item::recordChirp,
         Item::recordFar, Item::recordMall, Item::recordMellohi, Item::recordStal,
-        Item::recordStrad, Item::recordWard, Item::record11,
+        Item::recordStrad, Item::recordWard, Item::record11, Item::recordTamed,
     };
     auto isRecord = [&records](Item* item)
     {
@@ -250,7 +259,45 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
 
     for (auto& pair : EntityList::field_44041_a)
     {
-        itemList.push_back(new ItemStack(Item::field_44019_bC->shiftedIndex, 1, pair.first));
+        const std::string entityName = EntityList::func_44040_a(pair.first);
+        const bool allowed = !BetaContent::isBetaWorld(entityplayer->worldObj) && !PocketContent::isPocketWorld(entityplayer->worldObj) ? true : (BetaContent::isBetaWorld(entityplayer->worldObj) ? BetaContent::isAllowedEntityName(entityName) : PocketContent::isAllowedEntityName(entityName));
+        if (allowed)
+        {
+            itemList.push_back(new ItemStack(Item::field_44019_bC->shiftedIndex, 1, pair.first));
+        }
+    }
+
+    const bool pocketWorld = PocketContent::isPocketWorld(entityplayer->worldObj);
+
+    if (BetaContent::isBetaWorld(entityplayer->worldObj))
+    {
+        for (std::vector<ItemStack*>::iterator it = itemList.begin(); it != itemList.end();)
+        {
+            if (!BetaContent::isAllowedStack(*it))
+            {
+                delete *it;
+                it = itemList.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+    }
+    else if (pocketWorld)
+    {
+        for (std::vector<ItemStack*>::iterator it = itemList.begin(); it != itemList.end();)
+        {
+            if (!PocketContent::isAllowedStack(*it))
+            {
+                delete *it;
+                it = itemList.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
     }
 
     InventoryBasic* inv = GuiContainerCreative::getInventory();

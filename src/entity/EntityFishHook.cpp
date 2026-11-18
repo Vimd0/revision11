@@ -50,10 +50,12 @@ EntityFishHook::EntityFishHook(World* world, EntityPlayer* entityplayer) : Entit
     posZ -= RevisionEngine::util::MathHelper::sin((rotationYaw / 180.0f) * 3.141593f) * 0.16f;
     setPosition(posX, posY, posZ);
     yOffset = 0.0f;
+    // Match the directional throw path: the hook follows the player's
+    // pick direction instead of the head angles.
     float f = 0.4f;
-    motionX = -RevisionEngine::util::MathHelper::sin((rotationYaw / 180.0f) * 3.141593f) * RevisionEngine::util::MathHelper::cos((rotationPitch / 180.0f) * 3.141593f) * f;
-    motionZ = RevisionEngine::util::MathHelper::cos((rotationYaw / 180.0f) * 3.141593f) * RevisionEngine::util::MathHelper::cos((rotationPitch / 180.0f) * 3.141593f) * f;
-    motionY = -RevisionEngine::util::MathHelper::sin((rotationPitch / 180.0f) * 3.141593f) * f;
+    motionX = entityplayer->aimX * f;
+    motionY = entityplayer->aimY * f;
+    motionZ = entityplayer->aimZ * f;
     calculateVelocity(motionX, motionY, motionZ, 1.5f, 1.0f);
 }
 

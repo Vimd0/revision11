@@ -4,6 +4,8 @@
 #include "entity/EntityPlayer.h"
 #include "item/ItemFood.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "nbt/NBTTagCompound.h"
 
 #include <algorithm>
@@ -17,6 +19,10 @@ FoodStats::FoodStats() : foodLevel(20), foodSaturationLevel(5.0f), foodExhaustio
 
 void FoodStats::addStats(int i, float f)
 {
+    if (BetaContent::isCurrentWorldBeta() || PocketContent::isCurrentWorldPocket())
+    {
+        return;
+    }
     foodLevel = std::min(i + foodLevel, 20);
     foodSaturationLevel = std::min(foodSaturationLevel + (float)i * f * 2.0f, static_cast<float>(foodLevel));
 }
@@ -28,6 +34,10 @@ void FoodStats::addStatsFrom(ItemFood* itemfood)
 
 void FoodStats::onUpdate(EntityPlayer* entityplayer)
 {
+    if (entityplayer->worldObj->usesLegacyFeatureRules())
+    {
+        return;
+    }
     int i = entityplayer->worldObj->difficultySetting;
     prevFoodLevel = foodLevel;
     if (foodExhaustionLevel > 4.0f)
@@ -105,6 +115,10 @@ bool FoodStats::needFood() const
 
 void FoodStats::addExhaustion(float f)
 {
+    if (BetaContent::isCurrentWorldBeta() || PocketContent::isCurrentWorldPocket())
+    {
+        return;
+    }
     foodExhaustionLevel = std::min(foodExhaustionLevel + f, 40.0f);
 }
 

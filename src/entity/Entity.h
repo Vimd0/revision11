@@ -175,7 +175,7 @@ public:
     virtual void onKillEntity(EntityLiving* entityliving);
     virtual void setInWeb();
     virtual Entity** getParts();
-    bool isEntityEqual(Entity* entity);
+    virtual bool isEntityEqual(Entity* entity);
     virtual const std::string getEntityString();
     virtual std::string getTranslatedEntityName(); // Java 1.5.2 getTranslatedEntityName: virtual; EntityLiving maps to "entity.<type>.name" and EntityPlayer returns the username.
 

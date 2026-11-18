@@ -78,14 +78,18 @@ void GuiScreen::mouseClicked(int mouseX, int mouseY, int button)
 {
     if (button == 0)
     {
+        const bool touchMode = mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
         for (size_t i = 0; i < controlList.size(); i++)
         {
             GuiButton* guibutton = controlList[i];
             if (guibutton->mousePressed(mc, mouseX, mouseY))
             {
                 selectedButton = guibutton;
-                playMenuClickSound(mc);
-                actionPerformed(guibutton);
+                if (!touchMode)
+                {
+                    playMenuClickSound(mc);
+                    actionPerformed(guibutton);
+                }
             }
         }
     }
@@ -93,11 +97,41 @@ void GuiScreen::mouseClicked(int mouseX, int mouseY, int button)
 
 void GuiScreen::mouseMovedOrUp(int mouseX, int mouseY, int button)
 {
+    if (button == 0 && ignoreNextTouchRelease)
+    {
+        // The release belongs to the desktop press that enabled Touchscreen Mode.
+        // Release the visual button state without running its action a second time through the touchscreen path.
+        ignoreNextTouchRelease = false;
+        if (selectedButton != nullptr)
+        {
+            selectedButton->mouseReleased(mouseX, mouseY);
+            selectedButton = nullptr;
+        }
+        return;
+    }
     if (selectedButton != nullptr && button == 0)
     {
-        selectedButton->mouseReleased(mouseX, mouseY);
+        // This deferred path is only for actual GuiButton objects on a screen.
+        // The HUD hotbar and GuiContainer slots handle their own presses and do
+        // not go through selectedButton, so they stay immediate.
+        const bool touchMode = mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
+        GuiButton* released = selectedButton;
         selectedButton = nullptr;
+        const bool releasedOverButton = released->isMouseOver(mouseX, mouseY);
+        released->mouseReleased(mouseX, mouseY);
+        if (touchMode && releasedOverButton)
+        {
+            // actionPerformed may replace this screen; do not touch members
+            // of `this` after it returns.
+            playMenuClickSound(mc);
+            actionPerformed(released);
+        }
     }
+}
+
+void GuiScreen::suppressNextTouchRelease()
+{
+    ignoreNextTouchRelease = true;
 }
 
 void GuiScreen::actionPerformed(GuiButton*)

@@ -12,10 +12,12 @@ public:
     static ChestItemRenderHelper* instance;
 
     ChestItemRenderHelper();
-    void func_35609_a(Block* block, int i, float f);
+    void func_35609_a(Block* block, int i, float f, float alpha = 1.0f);
+    float getItemAlpha() const;
 
 private:
     TileEntityChest* field_35610_b;
+    float itemAlpha;
 };
 
 } // namespace RevisionEngine

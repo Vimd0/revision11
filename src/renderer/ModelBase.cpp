@@ -5,6 +5,7 @@ namespace RevisionEngine
 
 ModelBase::ModelBase()
 {
+    onGround = 0.0f;
     isRiding = false;
     boxList = std::vector<ModelRenderer*>();
     field_40301_k = true;

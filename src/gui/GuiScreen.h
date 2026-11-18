@@ -33,6 +33,7 @@ public:
     void getScaledMousePosition(int& x, int& y) const;
 
     int touchscreenClickCount = 0; // Java field_92018_d: touchscreen event debounce counter.
+    void suppressNextTouchRelease();
     virtual void actionPerformed(GuiButton* button);
     void setWorldAndResolution(class client::Minecraft* minecraft, int width, int height);
     virtual void initGui();
@@ -63,6 +64,7 @@ protected:
     GuiButton* selectedButton;
 
 private:
+    bool ignoreNextTouchRelease = false;
     void drawConsolePanorama();
 };
 

@@ -389,11 +389,10 @@ void RenderItem::drawItemIntoGui(FontRenderer* fontrenderer, RenderEngine* rende
     {
         // DrawItemIntoGui block path — isometric 3D preview in GUI slot.
         Block* block = Block::blocksList[static_cast<std::size_t>(itemID)];
-        const bool consoleUI = client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr && client::Minecraft::theMinecraft->gameSettings->uiTheme == 1;
+        const util::GameSettings* settings = client::Minecraft::theMinecraft != nullptr ? client::Minecraft::theMinecraft->gameSettings : nullptr;
+        const bool consoleUI = settings != nullptr && settings->uiTheme == 1;
         // Console renders the hotbar slot items on its 24-unit slot controls,
         // while inventory/container slots use the plain Java 16-unit icon.
-        // The console transform below is therefore hotbar-only;
-        // all other screens keep the Java item renderer.
         const bool consoleHotbar = consoleUI && hotbarIcon;
         renderengine->bindTexture(renderengine->getTexture("/terrain.png"));
         glPushMatrix();

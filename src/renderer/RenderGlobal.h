@@ -59,9 +59,10 @@ public:
     void markBlocksForUpdate(int i, int j, int k, int l, int i1, int j1);
     void markBlockAndNeighborsNeedsUpdate(int i, int j, int k) override;
     void markBlockRangeNeedsUpdate(int i, int j, int k, int l, int i1, int j1) override;
+    void updateAllRenderers() override;
     void clipRenderersByFrustrum(ICamera* icamera, float f);
     void renderEntities(RevisionEngine::util::Vec3D* vec3d, ICamera* icamera, float f);
-    void playRecord(const std::string& s, int i, int j, int k) override;
+    void playRecord(const std::string& s, const std::string& displayName, int i, int j, int k) override;
     void playSound(const std::string& s, double d, double d1, double d2, float f, float f1) override;
     void spawnParticle(const std::string& s, double d, double d1, double d2, double d3, double d4, double d5) override;
     EntityFX* func_40193_b(const std::string& s, double d, double d1, double d2, double d3, double d4, double d5);
@@ -74,7 +75,7 @@ public:
     std::string getDebugInfoEntities();
 
 private:
-    void renderStars();
+    void renderStars(float baseSize, float spread);
     void markRenderersForNewPosition(int i, int j, int k);
     void checkOcclusionQueryResult(int i, int j);
     int renderSortedRenderers(int i, int j, int k, double d);
@@ -95,8 +96,10 @@ private:
     bool occlusionEnabled;
     int cloudOffsetX;
     int starGLCallList;
+    int betaStarGLCallList;
     int glSkyList;
     int glSkyList2;
+    int glSkyPocketList;
     int minBlockX;
     int minBlockY;
     int minBlockZ;

@@ -47,6 +47,7 @@ private:
 
     Entity* targetedEntity;
     int aggroCooldown;
+    bool affectionateScreamPlayed;
 };
 
 } // namespace RevisionEngine

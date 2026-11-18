@@ -10,6 +10,8 @@
 #include "util/MathHelper.h"
 #include "util/Random.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 namespace RevisionEngine
 {
@@ -63,7 +65,7 @@ void SlotFurnace::onCrafting(ItemStack* itemstack)
 
     itemstack->onCrafting(thePlayer->worldObj, thePlayer, field_75228_b);
 
-    if (!thePlayer->worldObj->multiplayerWorld)
+    if (!BetaContent::isBetaWorld(thePlayer->worldObj) && !PocketContent::isPocketWorld(thePlayer->worldObj) && !thePlayer->worldObj->multiplayerWorld)
     {
         int i = field_75228_b;
         const float f = FurnaceRecipes::smelting()->getExperience(itemstack->itemID);

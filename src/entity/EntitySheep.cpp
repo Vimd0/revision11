@@ -115,6 +115,11 @@ void EntitySheep::handleHealthUpdate(std::int8_t byte0)
 void EntitySheep::updateEntityActionState()
 {
     EntityAnimal::updateEntityActionState();
+    // Beta sheep do not eat grass.
+    if (worldObj->isBetaWorldFeature())
+    {
+        return;
+    }
     if (!hasPath() && field_44004_b <= 0 && (isChild() && rand->nextInt(50) == 0 || rand->nextInt(1000) == 0))
     {
         int i = MathHelper::floor_double(posX);

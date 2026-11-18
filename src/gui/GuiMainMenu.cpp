@@ -66,27 +66,26 @@ void renderLogoCube(RenderBlocks& renderBlocks, Block* block, float alpha)
     Tessellator& tessellator = Tessellator::instance;
     renderBlocks.setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
 
-    const bool cobble = (block == Block::cobblestone);
-    const float sd = cobble ? 0.5f : 1.0f;
-    const float su = cobble ? 1.0f : 0.5f;
-    const float sns = 0.8f;
-    const float sew = 0.6f;
+    const float bottomShade = 1.0f;
+    const float topShade = 0.5f;
+    const float sideShade = 0.8f;
+    const float endShade = 0.6f;
 
     glPushMatrix();
     glTranslatef(-0.5f, -0.5f, -0.5f);
 
     tessellator.startDrawingQuads();
-    tessellator.setColorRGBA_F(su, su, su, alpha);
+    tessellator.setColorRGBA_F(bottomShade, bottomShade, bottomShade, alpha);
     renderBlocks.renderBottomFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(0));
-    tessellator.setColorRGBA_F(sd, sd, sd, alpha);
+    tessellator.setColorRGBA_F(topShade, topShade, topShade, alpha);
     renderBlocks.renderTopFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(1));
-    tessellator.setColorRGBA_F(sns, sns, sns, alpha);
+    tessellator.setColorRGBA_F(sideShade, sideShade, sideShade, alpha);
     renderBlocks.renderNorthFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(2));
-    tessellator.setColorRGBA_F(sns, sns, sns, alpha);
+    tessellator.setColorRGBA_F(sideShade, sideShade, sideShade, alpha);
     renderBlocks.renderSouthFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(3));
-    tessellator.setColorRGBA_F(sew, sew, sew, alpha);
+    tessellator.setColorRGBA_F(endShade, endShade, endShade, alpha);
     renderBlocks.renderWestFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(4));
-    tessellator.setColorRGBA_F(sew, sew, sew, alpha);
+    tessellator.setColorRGBA_F(endShade, endShade, endShade, alpha);
     renderBlocks.renderEastFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(5));
     tessellator.draw();
 
@@ -606,7 +605,8 @@ void GuiMainMenu::drawScreen(int mouseX, int mouseY, float f)
     glPopMatrix();
 
     // Version and copyright
-    drawString(fontRenderer, "Minecraft 1.1 / Revision11 v1.0.0", 2, height - 10, 0xffffff);
+    const std::string versionLine = std::string("Minecraft 1.1 / Revision11 ") + client::Minecraft::VERSION;
+    drawString(fontRenderer, versionLine, 2, height - 10, 0xffffff);
     std::string copyright = "Not affiliated with Mojang AB"; // Copyright Mojang AB. Do not distribute!
     drawString(fontRenderer, copyright, width - fontRenderer->getStringWidth(copyright) - 2, height - 10, 0xffffff);
 
@@ -681,43 +681,93 @@ void GuiMainMenu::renderMinecraftLogo(float a, float idleEase)
     const char* const* logo = rareLogo ? kMinecraftLogoRare : kMinecraftLogo;
 
     RenderBlocks renderBlocks;
-    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/terrain.png"));
+    const int terrainTexture = mc->renderEngine->getTexture("/terrain.png");
+    const int shadowTexture = mc->renderEngine->getTexture("/title/black.png");
 
-    glPushMatrix();
-    glTranslatef(0.4f, 0.6f, -13.0f);
-    glScalef(1.0f, -1.0f, 1.0f);
-    glRotatef(15.0f, 1.0f, 0.0f, 0.0f);
-    glScalef(0.89f, 1.0f, 0.4f);
-    glTranslatef(-static_cast<float>(logoWidth) * 0.5f, -static_cast<float>(kLogoHeight) * 0.5f, 0.0f);
-
-    for (int y = 0; y < kLogoHeight; y++)
+    for (int pass = 0; pass < 3; pass++)
     {
-        for (int x = 0; x < logoWidth; x++)
+        glPushMatrix();
+        glTranslatef(0.4f, 0.6f, -13.0f);
+
+        if (pass == 0)
         {
-            if (x >= static_cast<int>(std::strlen(logo[y])) || logo[y][x] == ' ')
-            {
-                continue;
-            }
-
-            const LetterBlock& lb = letterBlocks[x][y];
-            const float z = lb.yO + (lb.y - lb.yO) * a;
-
-            glPushMatrix();
-            glTranslatef(static_cast<float>(x), static_cast<float>(y), z);
-            renderLogoCube(renderBlocks, Block::stone, 1.0f);
-            glPopMatrix();
+            glTranslatef(0.0f, -0.4f, 0.0f);
+            glScalef(0.98f, 1.0f, 1.0f);
+            glEnable(3042); // GL_BLEND
+            glBlendFunc(770, 771); // GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA
         }
+        else if (pass == 1)
+        {
+            glDisable(3042); // GL_BLEND
+        }
+        else
+        {
+            glEnable(3042); // GL_BLEND
+            glBlendFunc(768, 1); // GL_SRC_COLOR, GL_ONE
+        }
+
+        glScalef(1.0f, -1.0f, 1.0f);
+        glRotatef(15.0f, 1.0f, 0.0f, 0.0f);
+        glScalef(0.89f, 1.0f, 0.4f);
+        glTranslatef(-static_cast<float>(logoWidth) * 0.5f, -static_cast<float>(kLogoHeight) * 0.5f, 0.0f);
+
+        if (pass == 0)
+        {
+            glClear(0x100); // GL_DEPTH_BUFFER_BIT
+            mc->renderEngine->bindTexture(shadowTexture);
+        }
+        else
+        {
+            if (pass == 1)
+            {
+                glClear(0x100); // GL_DEPTH_BUFFER_BIT
+            }
+            mc->renderEngine->bindTexture(terrainTexture);
+        }
+
+        for (int y = 0; y < kLogoHeight; y++)
+        {
+            for (int x = 0; x < logoWidth; x++)
+            {
+                if (x >= static_cast<int>(std::strlen(logo[y])) || logo[y][x] == ' ')
+                {
+                    continue;
+                }
+
+                const LetterBlock& lb = letterBlocks[x][y];
+                float z = lb.yO + (lb.y - lb.yO) * a;
+                float scale = 1.0f;
+                float alpha = 1.0f;
+                if (pass == 0)
+                {
+                    // The shadow grows and fades as a block falls toward its
+                    // resting position.
+                    scale = z * 0.04f + 1.0f;
+                    alpha = 1.0f / scale;
+                    z = 0.0f;
+                }
+
+                glPushMatrix();
+                glTranslatef(static_cast<float>(x), static_cast<float>(y), z);
+                glScalef(scale, scale, scale);
+                renderLogoCube(renderBlocks, Block::stone, alpha);
+                glPopMatrix();
+            }
+        }
+        glPopMatrix();
     }
-    glPopMatrix();
 
+    glDisable(3042); // GL_BLEND
+    glBlendFunc(770, 771);
     glDepthMask(true);
-    glDisable(2929);
-    glEnable(2884);
+    glEnable(2929); // GL_DEPTH_TEST - restore the normal GUI state
+    glEnable(2884); // GL_CULL_FACE
 
-    glMatrixMode(5888);
+    glMatrixMode(5888); // GL_MODELVIEW
     glPopMatrix();
-    glMatrixMode(5889);
+    glMatrixMode(5889); // GL_PROJECTION
     glPopMatrix();
+    glMatrixMode(5888); // GL_MODELVIEW
     glViewport(0, 0, mc->displayWidth, mc->displayHeight);
 }
 

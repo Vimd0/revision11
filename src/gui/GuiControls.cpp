@@ -43,7 +43,10 @@ void GuiControls::initGui()
         controlList.push_back(new GuiSmallButton(static_cast<int>(j),colX + (static_cast<int>(j) % 2) * 160, height / 6 + rowHeight * (static_cast<int>(j) >> 1), 70, 20, options->getOptionDisplayString(static_cast<int>(j))));
     }
     int rows = (bindingCount + 1) / 2;
-    controlList.push_back(new GuiButton(200, width / 2 - 100, height / 6 + rowHeight * rows + 12, stringtranslate->translateKey("gui.done")));
+    constexpr int doneButtonHeight = 20;
+    int optionsBottom = height / 6 + rowHeight * rows;
+    int doneButtonY = optionsBottom + (height - optionsBottom - doneButtonHeight) / 2;
+    controlList.push_back(new GuiButton(200, width / 2 - 100, doneButtonY, stringtranslate->translateKey("gui.done")));
     screenTitle = stringtranslate->translateKey("controls.title");
 }
 

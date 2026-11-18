@@ -10,6 +10,7 @@ class ContainerChest : public Container
 {
 public:
     ContainerChest(IInventory* iinventory, IInventory* iinventory1);
+    ~ContainerChest() override;
 
     bool canInteractWith(EntityPlayer* entityplayer) override;
     ItemStack* transferStackInSlot(int i) override;
@@ -18,6 +19,7 @@ public:
 private:
     IInventory* lowerChestInventory;
     int numRows;
+    bool chestClosed;
 };
 
 } // namespace RevisionEngine

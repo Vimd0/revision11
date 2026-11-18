@@ -6,6 +6,8 @@
 
 #include <GL/glew.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 #ifdef _WIN32
@@ -35,6 +37,10 @@ Window::~Window()
 
 bool Window::init(int initWidth, int initHeight, const std::string& title)
 {
+    // Touch events are routed by the game itself. Leaving SDL's mouse
+    // emulation enabled would deliver the same finger twice: once as a
+    // finger and once as a synthetic mouse button.
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER) != 0)
     {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
@@ -119,6 +125,32 @@ bool Window::init(int initWidth, int initHeight, const std::string& title)
     return true;
 }
 
+bool Window::initHeadless(int initWidth, int initHeight, const std::string& title)
+{
+    SDL_SetHint(SDL_HINT_VIDEODRIVER, "dummy");
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER) != 0)
+    {
+        std::fprintf(stderr, "SDL_Init (headless) failed: %s\n", SDL_GetError());
+        return false;
+    }
+
+    width = initWidth;
+    height = initHeight;
+    windowedWidth = initWidth;
+    windowedHeight = initHeight;
+    focused = true;
+
+    window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_HIDDEN);
+    if (window == nullptr)
+    {
+        std::fprintf(stderr, "SDL_CreateWindow (headless) failed: %s\n", SDL_GetError());
+        SDL_Quit();
+        return false;
+    }
+    return true;
+}
+
 void Window::destroy()
 {
     if (glContext != nullptr)
@@ -150,6 +182,24 @@ void Window::pollEvents()
     mouseDX = 0;
     mouseDY = 0;
     mouseDWheel = 0;
+
+    const auto addTouchEvent = [this](PointerEvent::Type type, const SDL_TouchFingerEvent& finger)
+    {
+        int x = width > 0 ? static_cast<int>(std::lround(finger.x * static_cast<float>(width))) : 0;
+        int y = height > 0 ? static_cast<int>(std::lround(finger.y * static_cast<float>(height))) : 0;
+        if (width > 0)
+        {
+            x = std::max(0, std::min(width - 1, x));
+        }
+        if (height > 0)
+        {
+            y = std::max(0, std::min(height - 1, y));
+        }
+        mouseX = x;
+        mouseY = y;
+        pointerEvents.push_back(PointerEvent{type, x, y, true,
+            static_cast<std::uint64_t>(finger.fingerId)});
+    };
 
     while (SDL_PollEvent(&lastEvent))
     {
@@ -193,16 +243,33 @@ void Window::pollEvents()
             break;
 
         case SDL_MOUSEBUTTONDOWN:
+            // A click is not guaranteed to be preceded by a motion event.
+            // The button event carries the authoritative position, and touch taps
+            // in particular often arrive without any motion at all.
+            mouseX = lastEvent.button.x;
+            mouseY = lastEvent.button.y;
             if (lastEvent.button.button < mouseButtons.size())
             {
                 mouseButtons[lastEvent.button.button] = true;
             }
+            if (lastEvent.button.button == 1 && lastEvent.button.which != SDL_TOUCH_MOUSEID)
+            {
+                pointerEvents.push_back(PointerEvent{PointerEvent::Type::Down,
+                    lastEvent.button.x, lastEvent.button.y, false});
+            }
             break;
 
         case SDL_MOUSEBUTTONUP:
+            mouseX = lastEvent.button.x;
+            mouseY = lastEvent.button.y;
             if (lastEvent.button.button < mouseButtons.size())
             {
                 mouseButtons[lastEvent.button.button] = false;
+            }
+            if (lastEvent.button.button == 1 && lastEvent.button.which != SDL_TOUCH_MOUSEID)
+            {
+                pointerEvents.push_back(PointerEvent{PointerEvent::Type::Up,
+                    lastEvent.button.x, lastEvent.button.y, false});
             }
             break;
 
@@ -211,6 +278,23 @@ void Window::pollEvents()
             mouseY = lastEvent.motion.y;
             mouseDX += lastEvent.motion.xrel;
             mouseDY -= lastEvent.motion.yrel;
+            if (mouseButtons[1] && lastEvent.motion.which != SDL_TOUCH_MOUSEID)
+            {
+                pointerEvents.push_back(PointerEvent{PointerEvent::Type::Move,
+                    lastEvent.motion.x, lastEvent.motion.y, false});
+            }
+            break;
+
+        case SDL_FINGERDOWN:
+            addTouchEvent(PointerEvent::Type::Down, lastEvent.tfinger);
+            break;
+
+        case SDL_FINGERMOTION:
+            addTouchEvent(PointerEvent::Type::Move, lastEvent.tfinger);
+            break;
+
+        case SDL_FINGERUP:
+            addTouchEvent(PointerEvent::Type::Up, lastEvent.tfinger);
             break;
 
         case SDL_MOUSEWHEEL:
@@ -236,6 +320,12 @@ void Window::consumeTextInput(std::vector<std::string>& out)
 {
     out.swap(textInputBuffer);
     textInputBuffer.clear();
+}
+
+void Window::consumePointerEvents(std::vector<PointerEvent>& out)
+{
+    out.swap(pointerEvents);
+    pointerEvents.clear();
 }
 
 void Window::swapBuffers() const

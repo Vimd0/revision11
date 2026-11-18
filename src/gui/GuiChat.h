@@ -16,6 +16,7 @@ class GuiChat : public GuiScreen
 public:
     GuiChat();
     explicit GuiChat(const std::string& defaultText);
+    explicit GuiChat(bool pauseGame);
     ~GuiChat() override;
 
     void initGui() override;
@@ -25,10 +26,14 @@ public:
     void keyTyped(const std::string& c, int keyCode) override;
     void mouseClicked(int mouseX, int mouseY, int button) override;
     void handleMouseInput() override;
+    void actionPerformed(GuiButton* button) override;
     void confirmClicked(bool flag, int id) override;
+    bool doesGuiPauseGame() override;
 
 private:
     GuiTextField* inputField;
+    GuiButton* buttonSend;
+    bool pauseGame;
 
     bool completing;
     std::vector<std::string> completionOptions;
@@ -45,22 +50,9 @@ private:
     void completePlayerName();
     std::vector<std::string> gatherPlayerNames() const;
     void getSentHistory(int amount);
+    void sendMessageAndExit();
     void func_73896_a(const std::string& uri);
 
-protected:
-    // Used by GuiSleepMP (which extends GuiChat) to read/clear the message.
-    const std::string& getMessage() const
-    {
-        return inputField->getText();
-    }
-    void setMessage(const std::string& s)
-    {
-        inputField->setText(s);
-    }
-    void clearMessage()
-    {
-        inputField->setText("");
-    }
 };
 
 } // namespace RevisionEngine

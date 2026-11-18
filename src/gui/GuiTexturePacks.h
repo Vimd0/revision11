@@ -24,6 +24,9 @@ public:
     void initGui() override;
     void updateScreen() override;
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+    void mouseClicked(int mouseX, int mouseY, int button) override;
+    void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick) override;
+    void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
 
 protected:
     void actionPerformed(GuiButton* button) override;

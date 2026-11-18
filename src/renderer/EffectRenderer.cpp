@@ -14,6 +14,7 @@
 #include "world/World.h"
 #include "renderer/ActiveRenderInfo.h"
 #include "renderer/RenderHelper.h"
+#include "util/EnvironmentMode.h"
 #include "util/MathHelper.h"
 #include "util/Random.h"
 
@@ -170,6 +171,29 @@ void EffectRenderer::addBlockDestroyEffects(int i, int j, int k, int l, int i1)
         return;
     }
     Block* block = Block::blocksList[static_cast<std::size_t>(l)];
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket splits the block into a 3x3x3 grid and
+        // skips the bottom layer, producing 18 particles instead of
+        // Java's 64. Its terrain particles sample the north face.
+        const int subdivisions = 3;
+        for (int k1 = 0; k1 < subdivisions; k1++)
+        {
+            for (int l1 = 1; l1 < subdivisions; l1++)
+            {
+                for (int i2 = 0; i2 < subdivisions; i2++)
+                {
+                    double d = static_cast<double>(i) + (static_cast<double>(k1) + 0.5) / static_cast<double>(subdivisions);
+                    double d1 = static_cast<double>(j) + (static_cast<double>(l1) + 0.5) / static_cast<double>(subdivisions);
+                    double d2 = static_cast<double>(k) + (static_cast<double>(i2) + 0.5) / static_cast<double>(subdivisions);
+                    EntityDiggingFX* entitydiggingfx = new EntityDiggingFX(worldObj, d, d1, d2, 2.0 * (d - static_cast<double>(i) - 0.5), 2.0 * (d1 - static_cast<double>(j) - 0.5), 2.0 * (d2 - static_cast<double>(k) - 0.5), block, 0, i1);
+                    entitydiggingfx->setParticleTextureIndex(block->getBlockTextureFromSideAndMetadata(2, i1));
+                    addEffect(static_cast<EntityFX*>(entitydiggingfx->func_4041_a(i, j, k)));
+                }
+            }
+        }
+        return;
+    }
     int j1 = 4;
     for (int k1 = 0; k1 < j1; k1++)
     {

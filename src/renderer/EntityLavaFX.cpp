@@ -2,6 +2,7 @@
 
 #include "renderer/Tessellator.h"
 #include "world/World.h"
+#include "util/EnvironmentMode.h"
 #include "util/Random.h"
 
 namespace RevisionEngine
@@ -23,6 +24,11 @@ EntityLavaFX::EntityLavaFX(World* world, double d, double d1, double d2) : Entit
 
 int EntityLavaFX::getEntityBrightnessForRender(float f)
 {
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket is full brightness.
+        return 0xf000f0;
+    }
     float f1 = (static_cast<float>(particleAge) + f) / static_cast<float>(particleMaxAge);
     if (f1 < 0.0f)
     {

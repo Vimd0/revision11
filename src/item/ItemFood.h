@@ -19,6 +19,8 @@ public:
 
     int getMaxItemUseDuration(ItemStack* itemstack) override;
     EnumAction getItemUseAction(ItemStack* itemstack) override;
+    int getItemStackLimit() override;
+    int getIconFromDamage(int i) override;
     ItemStack* onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer) override;
     ItemStack* onFoodEaten(ItemStack* itemstack, World* world, EntityPlayer* entityplayer) override;
     int getHealAmount();

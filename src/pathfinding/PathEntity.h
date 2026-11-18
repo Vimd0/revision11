@@ -20,6 +20,7 @@ public:
 
     void incrementPathIndex();
     bool isFinished() const;
+    PathPoint* getFinalPathPoint() const;
     RevisionEngine::util::Vec3D* getPosition(Entity* entity);
 
 private:

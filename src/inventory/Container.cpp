@@ -91,6 +91,67 @@ ItemStack* Container::slotClick(int i, int j, bool flag, EntityPlayer* entitypla
     }
     InventoryPlayer* inventoryplayer = entityplayer->inventory;
 
+    if (j < -1)
+    {
+        if (flag || i < 0 || i >= static_cast<int>(inventorySlots.size()))
+        {
+            return nullptr;
+        }
+        Slot* slot = inventorySlots[i];
+        if (slot == nullptr)
+        {
+            return nullptr;
+        }
+        slot->onSlotChanged();
+
+        if (j == -2)
+        {
+            ItemStack* cursor = inventoryplayer->getItemStack();
+            if (cursor == nullptr || !slot->isItemValid(cursor) ||
+                cursor->stackSize > slot->getSlotStackLimit())
+            {
+                return nullptr;
+            }
+            ItemStack* existing = slot->getStack();
+            if (existing != nullptr)
+            {
+                itemstack = existing->copy();
+            }
+            // Ownership moves with the pointers: the cursor stack becomes the
+            // slot contents, and the old slot stack becomes the cursor.
+            slot->putStack(cursor);
+            inventoryplayer->setItemStack(existing);
+            return itemstack;
+        }
+
+        if (inventoryplayer->getItemStack() != nullptr)
+        {
+            return nullptr;
+        }
+        ItemStack* stack = slot->getStack();
+        if (stack == nullptr)
+        {
+            return nullptr;
+        }
+        const int amount = -j - 2;
+        if (amount <= 0 || amount > stack->stackSize)
+        {
+            return nullptr;
+        }
+        ItemStack* picked = slot->decrStackSize(amount);
+        if (picked == nullptr)
+        {
+            return nullptr;
+        }
+        if (slot->getStack() != nullptr && slot->getStack()->stackSize == 0)
+        {
+            slot->putStack(nullptr);
+        }
+        inventoryplayer->setItemStack(picked);
+        slot->onPickupFromSlot(picked);
+        return picked->copy();
+    }
+
     if (flag)
     {
         // Shift-click: quick-move via transferStackInSlot

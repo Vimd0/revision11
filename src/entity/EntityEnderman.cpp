@@ -55,7 +55,7 @@ namespace
     }
 }
 
-EntityEnderman::EntityEnderman(World* world) : EntityMob(world), isAttacking(false), teleportDelay(0), field_35185_e(0)
+EntityEnderman::EntityEnderman(World* world) : EntityMob(world), isAttacking(false), teleportDelay(0), field_35185_e(0), wasAngry(false)
 {
     entityInit();
     texture = "/mob/enderman.png";
@@ -89,7 +89,6 @@ void EntityEnderman::onLivingUpdate()
     {
         attackEntityFrom(DamageSource::drown, 1);
     }
-    isAttacking = entityToAttack != nullptr;
     moveSpeed = entityToAttack == nullptr ? 0.3f : 6.5f;
     if (!worldObj->multiplayerWorld)
     {
@@ -173,6 +172,16 @@ void EntityEnderman::onLivingUpdate()
         }
     }
     EntityMob::onLivingUpdate();
+
+    // The stare cue follows the neutral-to-angry transition, not the player's gaze.
+    // A neutral Enderman re-arms it for the next time it becomes angry.
+    const bool angry = entityToAttack != nullptr;
+    if (angry && !wasAngry)
+    {
+        worldObj->playSoundAtEntity(this, "mob.endermen.stare", 1.0f, (rand->nextFloat() - rand->nextFloat()) * 0.2f + 1.0f);
+    }
+    wasAngry = angry;
+    isAttacking = angry;
 }
 
 bool EntityEnderman::shouldAttackPlayer(EntityPlayer* entityplayer)
@@ -348,7 +357,7 @@ double EntityEnderman::getMountedYOffset()
 
 std::string EntityEnderman::getLivingSound()
 {
-    return "mob.endermen.idle";
+    return entityToAttack != nullptr ? "mob.endermen.scream" : "mob.endermen.idle";
 }
 
 std::string EntityEnderman::getHurtSound()

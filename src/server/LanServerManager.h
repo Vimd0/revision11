@@ -2,6 +2,7 @@
 
 #include <deque>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -51,6 +52,7 @@ public:
     void printToHostChat(const std::string& line);
     void broadcastChat(const std::string& message);
     void broadcastBlockChange(int x, int y, int z, int type, int metadata);
+    int allocatePlayerNumber(const std::string& username);
     void forEachHandler(const std::function<void(NetServerHandler*)>& fn) const;
     void forEachOtherHandler(const NetServerHandler* except, const std::function<void(NetServerHandler*)>& fn) const;
 
@@ -68,6 +70,9 @@ private:
     std::vector<std::unique_ptr<NetServerHandler>> activeConnections;
     std::deque<std::unique_ptr<Socket>> pendingAccepts;
     std::mutex acceptMutex;
+    std::mutex playerNumberMutex;
+    std::map<std::string, int> playerNumbers;
+    int nextPlayerNumber = 1;
     int tickDepth = 0;
     bool stopRequested = false;
 };

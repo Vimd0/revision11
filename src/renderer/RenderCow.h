@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityCow;
 class EntityLiving;
 class ModelBase;
+class ModelCowBeta;
 
 class RenderCow : public RenderLiving
 {
@@ -19,6 +20,9 @@ public:
 
 private:
     void renderCow(EntityCow* entitycow, double d, double d1, double d2, float f, float f1);
+
+    ModelBase* javaModel;
+    ModelCowBeta* betaModel;
 };
 
 } // namespace RevisionEngine

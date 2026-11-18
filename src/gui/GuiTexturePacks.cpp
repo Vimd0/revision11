@@ -84,4 +84,32 @@ void GuiTexturePacks::updateScreen()
     refreshTimer--;
 }
 
+void GuiTexturePacks::mouseClicked(int mouseX, int mouseY, int button)
+{
+    if (button == 0 && guiTexturePackSlot != nullptr)
+    {
+        guiTexturePackSlot->touchDown(mouseX, mouseY);
+    }
+    GuiScreen::mouseClicked(mouseX, mouseY, button);
+}
+
+void GuiTexturePacks::mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick)
+{
+    GuiScreen::mouseClickMove(mouseX, mouseY, clickedButton, timeSinceLastClick);
+    if (clickedButton == 0 && guiTexturePackSlot != nullptr)
+    {
+        guiTexturePackSlot->touchDrag(mouseX, mouseY);
+    }
+}
+
+void GuiTexturePacks::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    if (button == 0 && guiTexturePackSlot != nullptr &&
+        guiTexturePackSlot->touchUp(mouseX, mouseY))
+    {
+        return;
+    }
+    GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
+}
+
 } // namespace RevisionEngine

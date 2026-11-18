@@ -33,8 +33,8 @@ public:
     virtual BiomeGenBase* getBiomeGenAt(int i, int j);
     virtual float getRainfall(int i, int j);
     virtual float* getRainfall(float* af, int i, int j, int k, int l);
-    float getTemperature(int i, int j, int k);
-    float getTemperatureAtHeight(float f, int i);
+    virtual float getTemperature(int i, int j, int k);
+    virtual float getTemperatureAtHeight(float f, int i);
     virtual float* initTemperatureCache(int i, int j, int k, int l);
     virtual float* getTemperatures(float* af, int i, int j, int k, int l);
     virtual BiomeGenBase** func_35557_b(BiomeGenBase** abiomegenbase, int i, int j, int k, int l);
@@ -43,9 +43,9 @@ public:
     virtual BiomeGenBase** getBiomeGenAt(BiomeGenBase** abiomegenbase, int i, int j, int k, int l, bool flag);
     virtual bool areBiomesViable(int i, int j, int k, std::vector<BiomeGenBase*>& list);
     virtual ChunkPosition* func_35556_a(int i, int j, int k, std::vector<BiomeGenBase*>& list, RevisionEngine::util::Random& random);
-    void cleanupCache();
-    void setBiomeIds(int i, int j, const std::uint8_t* ids, int count);
-    void getBiomeIds(int baseX, int baseZ, std::vector<std::uint8_t>& out);
+    virtual void cleanupCache();
+    virtual void setBiomeIds(int i, int j, const std::uint8_t* ids, int count);
+    virtual void getBiomeIds(int baseX, int baseZ, std::vector<std::uint8_t>& out);
 
 protected:
     WorldChunkManager();

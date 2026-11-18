@@ -1,6 +1,8 @@
 #include "world/WorldClient.h"
 
 #include "network/NetClientHandler.h"
+#include "util/EnvironmentMode.h"
+#include "world/IWorldAccess.h"
 #include "network/Packet255KickDisconnect.h"
 #include "world/ChunkProviderClient.h"
 #include "world/MapStorage.h"
@@ -54,6 +56,19 @@ void WorldClient::tick()
     if (tickingEnabled)
     {
         setWorldTime(getWorldTime() + 1);
+    }
+    // Legacy chunk colours have to follow the clock too.
+    const int skylight = calculateSkylightSubtracted(1.0f);
+    if (skylight != skylightSubtracted)
+    {
+        skylightSubtracted = skylight;
+        if (util::EnvironmentMode::usesLegacyLighting())
+        {
+            for (IWorldAccess* iworldaccess : worldAccesses)
+            {
+                iworldaccess->updateAllRenderers();
+            }
+        }
     }
     for (int i = 0; i < 10 && !entitySpawnQueue.empty(); i++)
     {
@@ -251,8 +266,13 @@ void WorldClient::sendQuittingDisconnectingPacket()
 
 void WorldClient::updateWeather()
 {
-    if (worldProvider->hasNoSky)
+    // Pocket worlds have no weather cycle.
+    if (!worldProvider->hasWeather() || isPocketWorldFeature())
     {
+        prevRainingStrength = rainingStrength = 0.0F;
+        prevThunderingStrength = thunderingStrength = 0.0F;
+        lastLightningBolt = 0;
+        lightningFlash = 0;
         return;
     }
     if (lastLightningBolt > 0)

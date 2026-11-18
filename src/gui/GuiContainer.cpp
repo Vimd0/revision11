@@ -1,6 +1,9 @@
 #include "gui/GuiContainer.h"
 
+#include "gui/GuiContainerCreative.h"
 #include "inventory/Container.h"
+#include "inventory/IInventory.h"
+#include "inventory/InventoryBasic.h"
 #include "entity/EntityPlayer.h"
 #include "item/EnumRarity.h"
 #include "renderer/FontRenderer.h"
@@ -21,7 +24,9 @@
 #define SDL_MAIN_HANDLED
 #include <SDL2/SDL.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <typeinfo>
 
@@ -36,6 +41,44 @@ long long currentTimeMillis()
 {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 }
+
+constexpr long long TouchSplitHoldMillis = 400;
+constexpr long long TouchTooltipVisibleMillis = 750;
+constexpr long long TouchTooltipFadeMillis = 250;
+constexpr long long TouchDoubleTapMillis = 300;
+constexpr long long TouchTransitionMillis = 180;
+constexpr int TouchSplitPixelsPerItem = 8;
+constexpr int CloseButtonLeftInset = 17;
+
+float smoothStep(float t)
+{
+    if (t <= 0.0f)
+    {
+        return 0.0f;
+    }
+    if (t >= 1.0f)
+    {
+        return 1.0f;
+    }
+    return t * t * (3.0f - 2.0f * t);
+}
+
+int colorWithAlpha(int color, float alpha)
+{
+    int a = (color >> 24) & 0xff;
+    if (a == 0)
+    {
+        a = 255;
+    }
+    int scaled = static_cast<int>(static_cast<float>(a) * alpha);
+    if (scaled > 0 && scaled < 4)
+    {
+        // FontRenderer treats a nearly-zero alpha as opaque; keep fading text
+        // on the transparent side of that threshold.
+        scaled = 4;
+    }
+    return (color & 0x00ffffff) | (scaled << 24);
+}
 } // namespace
 
 static RenderItem itemRender;
@@ -47,11 +90,973 @@ GuiContainer::GuiContainer(Container* container) : xSize(176), ySize(166), inven
 
 GuiContainer::~GuiContainer()
 {
+    clearTouchTransitions();
     if (ownsContainer && inventorySlots != nullptr)
     {
         delete inventorySlots;
         inventorySlots = nullptr;
     }
+}
+
+bool GuiContainer::touchUi() const
+{
+    return mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
+}
+
+std::vector<std::string> GuiContainer::tooltipLinesFor(ItemStack* itemstack) const
+{
+    std::vector<std::string> textLines;
+    if (itemstack == nullptr)
+    {
+        return textLines;
+    }
+    textLines = itemstack->getItemNameandInformation();
+    if (textLines.empty())
+    {
+        return textLines;
+    }
+
+    int rarityColor = enumRarityColor(itemstack->func_40707_s());
+    const std::string hex = "0123456789abcdef";
+    for (std::size_t i = 0; i < textLines.size(); i++)
+    {
+        if (i == 0)
+        {
+            textLines[i] = "\247" + std::string(1, hex[static_cast<std::size_t>(rarityColor & 0xF)]) + textLines[i];
+        }
+        else
+        {
+            textLines[i] = "\247" "7" + textLines[i];
+        }
+    }
+    return textLines;
+}
+
+void GuiContainer::setTouchTooltipVisible(bool visible)
+{
+    // Pocket UI's selected-item hint is fully opaque for 0.75 s, then eases
+    // out over 0.25 s. Hiding early restarts the fade from the current alpha.
+    touchTooltipTargetVisible = visible;
+    touchTooltipFadeFrom = visible ? 1.0f : touchTooltipAlpha();
+    touchTooltipFadeStartMs = currentTimeMillis();
+    touchTooltipFadeDurationMs = visible ? TouchTooltipVisibleMillis + TouchTooltipFadeMillis : TouchTooltipFadeMillis;
+}
+
+float GuiContainer::touchTooltipAlpha() const
+{
+    const long long elapsed = currentTimeMillis() - touchTooltipFadeStartMs;
+    if (touchTooltipTargetVisible)
+    {
+        if (elapsed <= TouchTooltipVisibleMillis)
+        {
+            return 1.0f;
+        }
+        const long long fadeElapsed = elapsed - TouchTooltipVisibleMillis;
+        if (fadeElapsed >= TouchTooltipFadeMillis)
+        {
+            return 0.0f;
+        }
+        return 1.0f - smoothStep(static_cast<float>(fadeElapsed) / static_cast<float>(TouchTooltipFadeMillis));
+    }
+    if (elapsed >= touchTooltipFadeDurationMs)
+    {
+        return 0.0f;
+    }
+    const float t = static_cast<float>(elapsed) / static_cast<float>(touchTooltipFadeDurationMs);
+    return touchTooltipFadeFrom * (1.0f - smoothStep(t));
+}
+
+void GuiContainer::handleTouchTap(int mouseX, int mouseY)
+{
+    if (mc == nullptr || mc->thePlayer == nullptr || mc->thePlayer->inventory == nullptr || inventorySlots == nullptr)
+    {
+        return;
+    }
+
+    Slot* slot = getSlotAtPosition(mouseX, mouseY);
+    if (touchSelectedSlot != nullptr)
+    {
+        if (slot == touchSelectedSlot)
+        {
+            const long long now = currentTimeMillis();
+            if (touchLastTapSlot == slot && now - touchLastTapTimeMs <= TouchDoubleTapMillis)
+            {
+                executeTouchDoubleTap(slot);
+            }
+            else
+            {
+                // A later single tap cancels. A quick second tap is the
+                // touchscreen double-click action.
+                clearTouchSelection();
+            }
+            return;
+        }
+        if (slot == nullptr)
+        {
+            if (!isPointInRegion(0, 0, xSize, ySize, mouseX, mouseY))
+            {
+                // A tap outside the container dismisses the held selection
+                // by dropping it into the world.
+                dropTouchSelection();
+            }
+            else
+            {
+                // Tapping empty title space stops the selection; it does not
+                // close the screen or drop the stack.
+                clearTouchSelection();
+            }
+            return;
+        }
+        if (touchSplitMode)
+        {
+            executeTouchSplit(slot);
+        }
+        else
+        {
+            executeTouchMove(slot);
+        }
+        return;
+    }
+
+    if (slot != nullptr && slot->getHasStack() && slot->isEnabled() && mc->thePlayer->inventory->getItemStack() == nullptr)
+    {
+        touchSelectedSlot = slot;
+        touchSplitMode = false;
+        touchSplitCount = 0;
+        touchPressX = touchLastX = mouseX;
+        touchPressTimeMs = currentTimeMillis();
+        touchLastTapSlot = slot;
+        touchLastTapTimeMs = touchPressTimeMs;
+        touchTooltipLines = tooltipLinesFor(slot->getStack());
+        setTouchTooltipVisible(true);
+        playMenuClickSound(mc);
+    }
+}
+
+void GuiContainer::dropTouchSelection()
+{
+    if (touchSelectedSlot == nullptr || mc == nullptr || mc->thePlayer == nullptr || mc->thePlayer->inventory == nullptr || mc->playerController == nullptr)
+    {
+        clearTouchSelection();
+        return;
+    }
+
+    handleMouseClick(touchSelectedSlot, touchSelectedSlot->slotNumber, 0, false);
+    InventoryPlayer* inventory = mc->thePlayer->inventory;
+    ItemStack* cursor = inventory->getItemStack();
+    if (cursor != nullptr)
+    {
+        mc->thePlayer->dropPlayerItem(cursor);
+        mc->playerController->func_35639_a(cursor);
+        inventory->setItemStack(nullptr);
+    }
+    clearTouchSelection();
+}
+
+void GuiContainer::clearTouchSelection()
+{
+    if (touchSelectedSlot != nullptr && touchTooltipLines.empty() && touchSelectedSlot->getHasStack())
+    {
+        touchTooltipLines = tooltipLinesFor(touchSelectedSlot->getStack());
+    }
+    touchSelectedSlot = nullptr;
+    touchPointerDown = false;
+    touchSplitMode = false;
+    touchSplitCount = 0;
+    setTouchTooltipVisible(false);
+}
+
+void GuiContainer::updateTouchHold()
+{
+    if (!touchUi() || !touchPointerDown || touchSelectedSlot == nullptr || touchSplitMode)
+    {
+        return;
+    }
+    // The creative catalog is an infinite source, not a stack that can be
+    // halved or swapped back into another occupied slot.
+    if (isCreativeCatalogSlot(touchSelectedSlot))
+    {
+        return;
+    }
+    ItemStack* stack = touchSelectedSlot->getStack();
+    if (stack == nullptr || stack->stackSize <= 1 || !touchSelectedSlot->isItemValid(stack))
+    {
+        return;
+    }
+    if (currentTimeMillis() - touchPressTimeMs < TouchSplitHoldMillis)
+    {
+        return;
+    }
+
+    touchSplitMode = true;
+    touchSplitCount = (stack->stackSize + 1) / 2;
+    if (touchSplitCount >= stack->stackSize)
+    {
+        touchSplitCount = stack->stackSize - 1;
+    }
+    if (touchSplitCount < 1)
+    {
+        touchSplitCount = 1;
+    }
+    if (touchSplitCount > 64)
+    {
+        touchSplitCount = 64;
+    }
+    touchSplitBaseCount = touchSplitCount;
+    updateTouchSplitFromPointer(touchLastX);
+    // The ordinary item tooltip leaves; the compact split count takes over
+    // above the selected slot for the remainder of the selection.
+    setTouchTooltipVisible(false);
+}
+
+void GuiContainer::updateTouchSplitFromPointer(int mouseX)
+{
+    if (!touchSplitMode || touchSelectedSlot == nullptr)
+    {
+        return;
+    }
+    ItemStack* stack = touchSelectedSlot->getStack();
+    if (stack == nullptr)
+    {
+        return;
+    }
+    int maxSplit = stack->stackSize > 1 ? stack->stackSize - 1 : 1;
+    if (maxSplit > 64)
+    {
+        maxSplit = 64;
+    }
+    const int delta = (mouseX - touchPressX) / TouchSplitPixelsPerItem;
+    int count = touchSplitBaseCount + delta;
+    if (count < 1)
+    {
+        count = 1;
+    }
+    if (count > maxSplit)
+    {
+        count = maxSplit;
+    }
+    touchSplitCount = count;
+}
+
+bool GuiContainer::sameTouchStack(ItemStack* first, ItemStack* second) const
+{
+    if (first == nullptr || second == nullptr || first->itemID != second->itemID)
+    {
+        return false;
+    }
+    if ((first->getHasSubtypes() || second->getHasSubtypes()) &&
+        first->getItemDamage() != second->getItemDamage())
+    {
+        return false;
+    }
+    return ItemStack::func_46154_a(first, second);
+}
+
+int GuiContainer::touchMergeLimit(Slot* slot, ItemStack* stack) const
+{
+    if (slot == nullptr || stack == nullptr)
+    {
+        return 0;
+    }
+    int limit = slot->getSlotStackLimit();
+    const int maxStack = stack->getMaxStackSize();
+    if (limit > maxStack)
+    {
+        limit = maxStack;
+    }
+    return limit;
+}
+
+void GuiContainer::executeTouchMove(Slot* target)
+{
+    Slot* source = touchSelectedSlot;
+    if (source == nullptr || target == nullptr || source == target || !source->getHasStack() || !target->isEnabled())
+    {
+        clearTouchSelection();
+        return;
+    }
+
+    ItemStack* sourceStack = source->getStack();
+    ItemStack* targetStack = target->getStack();
+
+    // Creative catalog entries are infinite sources. Dragging one onto a
+    // hotbar cell replaces that cell; dragging a hotbar stack onto the catalog
+    // clears the hotbar source without creating a catalog stack.
+    if (isCreativeCatalogSlot(source))
+    {
+        if (isPlayerHotbarSlot(target))
+        {
+            ItemStack* copy = ItemStack::copyItemStack(sourceStack);
+            if (copy != nullptr)
+            {
+                ItemStack* old = target->getStack();
+                target->putStack(copy);
+                delete old;
+                startTouchTransition(target, sourceStack, copy->stackSize, source->xDisplayPosition, source->yDisplayPosition);
+            }
+        }
+        clearTouchSelection();
+        return;
+    }
+    if (isCreativeCatalogSlot(target))
+    {
+        if (isPlayerHotbarSlot(source))
+        {
+            ItemStack* moved = source->getStack();
+            if (moved != nullptr)
+            {
+                const int count = moved->stackSize;
+                const int sourceX = source->xDisplayPosition;
+                const int sourceY = source->yDisplayPosition;
+                source->putStack(nullptr);
+                startTouchTransition(target, moved, count, sourceX, sourceY);
+                delete moved;
+            }
+        }
+        clearTouchSelection();
+        return;
+    }
+
+    const bool sameItem = targetStack != nullptr && sameTouchStack(sourceStack, targetStack);
+    if (!target->isItemValid(sourceStack) || sourceStack->stackSize > target->getSlotStackLimit())
+    {
+        clearTouchSelection();
+        return;
+    }
+    // A merge only needs the destination to accept the source. Result slots
+    // reject every stack by design, so requiring the reverse direction here
+    // used to block moving a crafted result onto a matching stack.
+    if (!sameItem && targetStack != nullptr && (!source->isItemValid(targetStack) || targetStack->stackSize > source->getSlotStackLimit()))
+    {
+        clearTouchSelection();
+        return;
+    }
+    int targetSpace = 0;
+    if (sameItem)
+    {
+        targetSpace = touchMergeLimit(target, targetStack) - targetStack->stackSize;
+        if (targetSpace <= 0)
+        {
+            // The destination is already full; there is no remainder to move.
+            clearTouchSelection();
+            return;
+        }
+    }
+
+    const int sourceX = source->xDisplayPosition;
+    const int sourceY = source->yDisplayPosition;
+    const int targetX = target->xDisplayPosition;
+    const int targetY = target->yDisplayPosition;
+    ItemStack* sourceSnapshot = sourceStack->copy();
+    ItemStack* targetSnapshot = targetStack != nullptr ? targetStack->copy() : nullptr;
+    const int sourceCount = sourceSnapshot->stackSize;
+    const int targetCount = targetSnapshot != nullptr ? targetSnapshot->stackSize : 0;
+
+    InventoryPlayer* inventory = mc->thePlayer->inventory;
+    handleMouseClick(source, source->slotNumber, 0, false);
+    handleMouseClick(target, target->slotNumber, 0, false);
+    if (inventory->getItemStack() != nullptr)
+    {
+        handleMouseClick(source, source->slotNumber, 0, false);
+    }
+
+    if (sameItem)
+    {
+        ItemStack* result = target->getStack();
+        if (result != nullptr && sameTouchStack(result, sourceSnapshot))
+        {
+            const int moved = result->stackSize - targetCount;
+            if (moved > 0)
+            {
+                startTouchTransition(target, sourceSnapshot, moved, sourceX, sourceY);
+            }
+        }
+    }
+    else
+    {
+        ItemStack* targetResult = target->getStack();
+        if (targetResult != nullptr && sameTouchStack(targetResult, sourceSnapshot))
+        {
+            startTouchTransition(target, sourceSnapshot, sourceCount, sourceX, sourceY);
+        }
+        if (targetSnapshot != nullptr)
+        {
+            ItemStack* sourceResult = source->getStack();
+            if (sourceResult != nullptr && sameTouchStack(sourceResult, targetSnapshot))
+            {
+                startTouchTransition(source, targetSnapshot, targetCount, targetX, targetY);
+            }
+        }
+    }
+
+    delete sourceSnapshot;
+    delete targetSnapshot;
+    clearTouchSelection();
+}
+
+void GuiContainer::executeTouchSplit(Slot* target)
+{
+    Slot* source = touchSelectedSlot;
+    if (source == nullptr || target == nullptr || source == target || !source->getHasStack() || !target->isEnabled())
+    {
+        clearTouchSelection();
+        return;
+    }
+
+    if (isCreativeCatalogSlot(source) || isCreativeCatalogSlot(target))
+    {
+        clearTouchSelection();
+        return;
+    }
+
+    ItemStack* sourceStack = source->getStack();
+    const int total = sourceStack->stackSize;
+    const int count = touchSplitCount;
+    if (count < 1 || count >= total)
+    {
+        clearTouchSelection();
+        return;
+    }
+
+    ItemStack* targetStack = target->getStack();
+    bool canSplit = target->isItemValid(sourceStack);
+    if (canSplit && targetStack == nullptr)
+    {
+        canSplit = count <= target->getSlotStackLimit();
+    }
+    else if (canSplit)
+    {
+        canSplit = sameTouchStack(targetStack, sourceStack);
+        if (canSplit)
+        {
+            canSplit = targetStack->stackSize + count <= touchMergeLimit(target, targetStack);
+        }
+    }
+
+    if (!canSplit)
+    {
+        clearTouchSelection();
+        return;
+    }
+
+    const int sourceX = source->xDisplayPosition;
+    const int sourceY = source->yDisplayPosition;
+    const int targetBefore = targetStack != nullptr ? targetStack->stackSize : 0;
+    ItemStack* sourceSnapshot = sourceStack->copy();
+    InventoryPlayer* inventory = mc->thePlayer->inventory;
+    handleMouseClick(source, source->slotNumber, -(count + 2), false);
+    handleMouseClick(target, target->slotNumber, 0, false);
+    if (inventory->getItemStack() != nullptr)
+    {
+        // Merge any remainder back into the source instead of swapping it.
+        handleMouseClick(source, source->slotNumber, 0, false);
+    }
+
+    ItemStack* targetResult = target->getStack();
+    if (targetResult != nullptr)
+    {
+        const int moved = targetResult->stackSize - targetBefore;
+        if (moved > 0)
+        {
+            startTouchTransition(target, sourceSnapshot, moved, sourceX, sourceY);
+        }
+    }
+    delete sourceSnapshot;
+    clearTouchSelection();
+}
+
+bool GuiContainer::collectTouchStacks(Slot* selected)
+{
+    if (selected == nullptr || !selected->isEnabled())
+    {
+        return false;
+    }
+    ItemStack* selectedStack = selected->getStack();
+    if (selectedStack == nullptr || !selected->isItemValid(selectedStack))
+    {
+        return false;
+    }
+
+    const int limit = touchMergeLimit(selected, selectedStack);
+    if (selectedStack->stackSize >= limit)
+    {
+        return false;
+    }
+
+    ItemStack* templateStack = selectedStack->copy();
+    const int initialCount = selectedStack->stackSize;
+    bool merged = false;
+    int firstFromX = 0;
+    int firstFromY = 0;
+
+    for (Slot* donor : inventorySlots->inventorySlots)
+    {
+        ItemStack* currentSelected = selected->getStack();
+        if (currentSelected == nullptr || currentSelected->stackSize >= limit)
+        {
+            break;
+        }
+        if (donor == nullptr || donor == selected || !donor->isEnabled() || !donor->getHasStack())
+        {
+            continue;
+        }
+        // Catalog entries and result slots are not player-owned stacks.
+        if (isCreativeCatalogSlot(donor))
+        {
+            continue;
+        }
+        ItemStack* donorStack = donor->getStack();
+        if (donorStack == nullptr || !donor->isItemValid(donorStack) || !sameTouchStack(currentSelected, donorStack))
+        {
+            continue;
+        }
+
+        const int before = currentSelected->stackSize;
+        const int donorX = donor->xDisplayPosition;
+        const int donorY = donor->yDisplayPosition;
+        handleMouseClick(donor, donor->slotNumber, 0, false);
+        InventoryPlayer* inventory = mc->thePlayer->inventory;
+        if (inventory->getItemStack() == nullptr)
+        {
+            continue;
+        }
+        handleMouseClick(selected, selected->slotNumber, 0, false);
+        if (inventory->getItemStack() != nullptr)
+        {
+            // Return the donor's overflow to its original slot.
+            handleMouseClick(donor, donor->slotNumber, 0, false);
+            if (inventory->getItemStack() != nullptr)
+            {
+                break;
+            }
+        }
+
+        ItemStack* after = selected->getStack();
+        if (after != nullptr && after->stackSize > before)
+        {
+            if (!merged)
+            {
+                firstFromX = donorX;
+                firstFromY = donorY;
+            }
+            merged = true;
+        }
+    }
+
+    if (merged)
+    {
+        ItemStack* after = selected->getStack();
+        const int moved = after != nullptr ? after->stackSize - initialCount : 0;
+        if (moved > 0)
+        {
+            startTouchTransition(selected, templateStack, moved, firstFromX, firstFromY);
+        }
+    }
+    delete templateStack;
+    return merged;
+}
+
+Slot* GuiContainer::findTouchHotbarTarget(Slot* source, ItemStack* stack) const
+{
+    if (source == nullptr || stack == nullptr || mc == nullptr || mc->thePlayer == nullptr || mc->thePlayer->inventory == nullptr)
+    {
+        return nullptr;
+    }
+    InventoryPlayer* inventory = mc->thePlayer->inventory;
+    if (source->inventory == inventory && source->getSlotIndex() >= 0 && source->getSlotIndex() < 9)
+    {
+        return nullptr;
+    }
+
+    Slot* empty = nullptr;
+    for (Slot* slot : inventorySlots->inventorySlots)
+    {
+        if (slot == nullptr || slot == source || slot->inventory != inventory || slot->getSlotIndex() < 0 || slot->getSlotIndex() >= 9 || !slot->isEnabled())
+        {
+            continue;
+        }
+        ItemStack* targetStack = slot->getStack();
+        if (targetStack == nullptr)
+        {
+            if (empty == nullptr)
+            {
+                empty = slot;
+            }
+            continue;
+        }
+        if (slot->isItemValid(stack) && sameTouchStack(targetStack, stack) &&
+            targetStack->stackSize < touchMergeLimit(slot, targetStack))
+        {
+            return slot;
+        }
+    }
+    return empty;
+}
+
+void GuiContainer::quickMoveTouchStack(Slot* source)
+{
+    if (source == nullptr || !source->getHasStack() || isCreativeCatalogSlot(source) || mc == nullptr || mc->thePlayer == nullptr || mc->thePlayer->inventory == nullptr)
+    {
+        return;
+    }
+
+    struct SlotCount
+    {
+        Slot* slot;
+        int count;
+    };
+    std::vector<SlotCount> before;
+    for (Slot* slot : inventorySlots->inventorySlots)
+    {
+        ItemStack* stack = slot != nullptr ? slot->getStack() : nullptr;
+        before.push_back({slot, stack != nullptr ? stack->stackSize : 0});
+    }
+
+    ItemStack* sourceStack = source->getStack();
+    ItemStack* sourceSnapshot = sourceStack->copy();
+    const int sourceCount = sourceSnapshot->stackSize;
+    const int sourceX = source->xDisplayPosition;
+    const int sourceY = source->yDisplayPosition;
+
+    handleMouseClick(source, source->slotNumber, 0, true);
+    const int afterCount = source->getStack() != nullptr ? source->getStack()->stackSize : 0;
+    const int sourceMoved = sourceCount - afterCount;
+    int targetMoved = 0;
+    Slot* target = nullptr;
+    for (const SlotCount& snapshot : before)
+    {
+        if (snapshot.slot == nullptr || snapshot.slot == source)
+        {
+            continue;
+        }
+        ItemStack* stack = snapshot.slot->getStack();
+        const int nowCount = stack != nullptr ? stack->stackSize : 0;
+        const int delta = nowCount - snapshot.count;
+        if (delta > 0)
+        {
+            targetMoved += delta;
+            if (target == nullptr)
+            {
+                target = snapshot.slot;
+            }
+        }
+    }
+    const int moved = sourceMoved > targetMoved ? sourceMoved : targetMoved;
+    if (moved > 0)
+    {
+        if (target != nullptr)
+        {
+            startTouchTransition(target, sourceSnapshot, moved, sourceX, sourceY);
+        }
+    }
+    else
+    {
+        // The container's own quick-move priorities could not place the stack
+        // (for example a full chest). Prefer the player's hotbar next.
+        Slot* hotbar = findTouchHotbarTarget(source, sourceSnapshot);
+        if (hotbar != nullptr)
+        {
+            InventoryPlayer* inventory = mc->thePlayer->inventory;
+            handleMouseClick(source, source->slotNumber, 0, false);
+            if (inventory->getItemStack() != nullptr)
+            {
+                handleMouseClick(hotbar, hotbar->slotNumber, 0, false);
+                if (inventory->getItemStack() != nullptr)
+                {
+                    handleMouseClick(source, source->slotNumber, 0, false);
+                }
+            }
+            const int fallbackAfter = source->getStack() != nullptr ? source->getStack()->stackSize : 0;
+            const int fallbackMoved = sourceCount - fallbackAfter;
+            if (fallbackMoved > 0)
+            {
+                startTouchTransition(hotbar, sourceSnapshot, fallbackMoved, sourceX, sourceY);
+            }
+        }
+    }
+    delete sourceSnapshot;
+}
+
+void GuiContainer::executeTouchDoubleTap(Slot* selected)
+{
+    if (selected == nullptr || !selected->getHasStack() || isCreativeCatalogSlot(selected) || mc == nullptr || mc->thePlayer == nullptr || mc->thePlayer->inventory == nullptr)
+    {
+        clearTouchSelection();
+        return;
+    }
+
+    ItemStack* stack = selected->getStack();
+    bool merged = false;
+    if (stack != nullptr && selected->isItemValid(stack) &&
+        stack->stackSize < touchMergeLimit(selected, stack))
+    {
+        merged = collectTouchStacks(selected);
+    }
+    if (!merged)
+    {
+        quickMoveTouchStack(selected);
+    }
+    clearTouchSelection();
+}
+
+void GuiContainer::startTouchTransition(Slot* destination, ItemStack* sourceStack, int count, int fromX, int fromY)
+{
+    if (destination == nullptr || sourceStack == nullptr || count <= 0)
+    {
+        return;
+    }
+    ItemStack* ghost = sourceStack->copy();
+    if (ghost == nullptr)
+    {
+        return;
+    }
+    ghost->stackSize = count;
+    TouchTransition transition;
+    transition.stack = ghost;
+    transition.fromX = fromX;
+    transition.fromY = fromY;
+    transition.toX = destination->xDisplayPosition;
+    transition.toY = destination->yDisplayPosition;
+    transition.startMs = currentTimeMillis();
+    touchTransitions.push_back(transition);
+}
+
+void GuiContainer::drawTouchTransitions()
+{
+    if (touchTransitions.empty())
+    {
+        return;
+    }
+    const long long now = currentTimeMillis();
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    for (auto it = touchTransitions.begin(); it != touchTransitions.end();)
+    {
+        TouchTransition& transition = *it;
+        const long long elapsed = now - transition.startMs;
+        if (transition.stack == nullptr || elapsed >= TouchTransitionMillis)
+        {
+            delete transition.stack;
+            it = touchTransitions.erase(it);
+            continue;
+        }
+
+        const float progress = static_cast<float>(elapsed) / static_cast<float>(TouchTransitionMillis);
+        const float eased = smoothStep(progress);
+        const float x = static_cast<float>(transition.fromX) + static_cast<float>(transition.toX - transition.fromX) * eased;
+        const float y = static_cast<float>(transition.fromY) + static_cast<float>(transition.toY - transition.fromY) * eased;
+        const float scale = 0.82f + 0.18f * eased;
+
+        glPushMatrix();
+        glTranslatef(x + 8.0f, y + 8.0f, 0.0f);
+        glScalef(scale, scale, 1.0f);
+        glTranslatef(-(x + 8.0f), -(y + 8.0f), 0.0f);
+        drawItemStack(transition.stack, static_cast<int>(std::lround(x)),
+            static_cast<int>(std::lround(y)), "");
+        glPopMatrix();
+        ++it;
+    }
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+}
+
+void GuiContainer::clearTouchTransitions()
+{
+    for (TouchTransition& transition : touchTransitions)
+    {
+        delete transition.stack;
+    }
+    touchTransitions.clear();
+}
+
+bool GuiContainer::hasActiveTouchTransition() const
+{
+    const long long now = currentTimeMillis();
+    for (const TouchTransition& transition : touchTransitions)
+    {
+        if (transition.stack != nullptr && now - transition.startMs < TouchTransitionMillis)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void GuiContainer::drawTouchSelectionBackground()
+{
+    if (touchSelectedSlot == nullptr)
+    {
+        return;
+    }
+    const int x = touchSelectedSlot->xDisplayPosition;
+    const int y = touchSelectedSlot->yDisplayPosition;
+
+    // The fill belongs behind every label, item glyph and block model.
+    glDisable(2896);
+    glDisable(2929);
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    drawGradientRect(x, y, x + 16, y + 16, 0x80ffffff, 0x80ffffff);
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    glEnable(2896);
+    glEnable(2929);
+}
+
+void GuiContainer::drawTouchSelectionOutline()
+{
+    if (touchSelectedSlot == nullptr)
+    {
+        return;
+    }
+    const int x = touchSelectedSlot->xDisplayPosition;
+    const int y = touchSelectedSlot->yDisplayPosition;
+
+    glDisable(2896);
+    glDisable(2929);
+    glEnable(3042);
+    glBlendFunc(770, 771);
+
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/gui.png"));
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    const float oldZ = zLevel;
+    zLevel = 200.0f;
+    // The selection sprite is a 24x24 frame. The HUD crops its final two rows
+    // to fit the 22-pixel bar, but a container slot has room for them.
+    drawTexturedModalRect(x - 4, y - 4, 0, 22, 24, 24);
+    zLevel = oldZ;
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
+    glEnable(2896);
+    glEnable(2929);
+}
+
+void GuiContainer::drawTouchTooltip()
+{
+    if (touchSplitMode)
+    {
+        return;
+    }
+    const float alpha = touchTooltipAlpha();
+    if (alpha <= 0.0f)
+    {
+        touchTooltipLines.clear();
+        return;
+    }
+    if (touchTooltipLines.empty())
+    {
+        return;
+    }
+
+    int textWidth = 0;
+    for (const std::string& line : touchTooltipLines)
+    {
+        const int lineWidth = fontRenderer->getStringWidth(line);
+        if (lineWidth > textWidth)
+        {
+            textWidth = lineWidth;
+        }
+    }
+
+    const int localRight = width - guiLeft;
+    const int localBottom = height - guiTop;
+    const int screenCenterX = width / 2 - guiLeft;
+    const int boxWidth = textWidth + 6;
+    const int boxHeight = 15 + (static_cast<int>(touchTooltipLines.size()) - 1) * 10;
+    int boxTop = localBottom - 10 - boxHeight;
+    if (boxTop < 2)
+    {
+        boxTop = 2;
+    }
+    int boxLeft = screenCenterX - boxWidth / 2;
+    if (boxLeft < 2)
+    {
+        boxLeft = 2;
+    }
+    if (boxLeft + boxWidth > localRight - 2)
+    {
+        boxLeft = localRight - 2 - boxWidth;
+    }
+    if (boxLeft < 2)
+    {
+        boxLeft = 2;
+    }
+
+    // drawHoveringText treats its x/y as a cursor anchor:
+    // the box starts at x + 9 and the text baseline at y - 12.
+    drawHoveringText(touchTooltipLines, boxLeft - 9, boxTop + 16, fontRenderer, alpha);
+}
+
+void GuiContainer::drawTouchSplitTooltip()
+{
+    if (!touchSplitMode || touchSelectedSlot == nullptr)
+    {
+        return;
+    }
+    ItemStack* stack = touchSelectedSlot->getStack();
+    if (stack == nullptr)
+    {
+        return;
+    }
+
+    const std::string text = std::to_string(touchSplitCount) + "/" + std::to_string(stack->stackSize);
+    const int textWidth = fontRenderer->getStringWidth(text);
+    int boxTop = touchSelectedSlot->yDisplayPosition - 22;
+    if (boxTop < 2)
+    {
+        boxTop = 2;
+    }
+    const int centerX = touchSelectedSlot->xDisplayPosition + 8;
+    const int x = centerX - textWidth / 2 - 12;
+    drawHoveringText({text}, x, boxTop + 16, fontRenderer);
+}
+
+bool GuiContainer::isCloseButtonHit(int mouseX, int mouseY) const
+{
+    if (!touchUi())
+    {
+        return false;
+    }
+    const int localX = mouseX - guiLeft;
+    const int localY = mouseY - guiTop;
+    const int left = xSize - CloseButtonLeftInset;
+    return localX >= left && localX < left + 14 && localY >= 2 && localY < 16;
+}
+
+bool GuiContainer::isCreativeCatalogSlot(Slot* slot) const
+{
+    const GuiContainerCreative* creative = dynamic_cast<const GuiContainerCreative*>(this);
+    return creative != nullptr && slot != nullptr && slot->inventory == static_cast<IInventory*>(GuiContainerCreative::getInventory());
+}
+
+bool GuiContainer::isPlayerHotbarSlot(Slot* slot) const
+{
+    if (slot == nullptr || mc == nullptr || mc->thePlayer == nullptr || mc->thePlayer->inventory == nullptr)
+    {
+        return false;
+    }
+    return slot->inventory == mc->thePlayer->inventory &&
+        slot->getSlotIndex() >= 0 && slot->getSlotIndex() < 9;
+}
+
+void GuiContainer::drawCloseButton(int mouseX, int mouseY)
+{
+    if (!touchUi())
+    {
+        return;
+    }
+    const int left = xSize - CloseButtonLeftInset;
+    const int top = 2;
+    const bool hovered = isCloseButtonHit(mouseX, mouseY);
+    const int textWidth = fontRenderer->getStringWidth("x");
+
+    glDisable(2896);
+    glDisable(2929);
+    glEnable(3042);
+    glBlendFunc(770, 771);
+    fontRenderer->drawString("x", left + (14 - textWidth) / 2, top + 3, hovered ? 0xffff80 : 0x404040);
+    glDisable(3042);
+    glEnable(2896);
+    glEnable(2929);
 }
 
 void GuiContainer::initGui()
@@ -61,6 +1066,17 @@ void GuiContainer::initGui()
     mc->thePlayer->craftingInventory = inventorySlots;
     guiLeft = (width - xSize) / 2;
     guiTop = (height - ySize) / 2;
+    if (!initialMouseGuardArmed)
+    {
+        initialMouseGuardArmed = true;
+        for (int button = 0; button < 3; button++)
+        {
+            if (mc->isMouseButtonDown(button))
+            {
+                suppressedMouseButtons |= 1 << button;
+            }
+        }
+    }
 }
 
 void GuiContainer::drawDefaultBackground()
@@ -70,6 +1086,17 @@ void GuiContainer::drawDefaultBackground()
 
 void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
 {
+    if (touchUi())
+    {
+        // The source stack can change under the selection (crafting result,
+        // external inventory update). Never keep drawing a stale selection.
+        if (touchSelectedSlot != nullptr && !touchSelectedSlot->getHasStack())
+        {
+            clearTouchSelection();
+        }
+        touchLastX = mouseX;
+        updateTouchHold();
+    }
     drawDefaultBackground();
     int i = guiLeft;
     int j = guiTop;
@@ -81,14 +1108,22 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
     glPushMatrix();
     glTranslatef(static_cast<float>(i), static_cast<float>(j), 0.0f);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
+    // The selection fill is a background layer: it must sit behind the
+    // container's labels, item glyphs, block models and item counts.
+    // The outline is drawn later, above all slot content.
+    if (touchUi() && touchSelectedSlot != nullptr)
+    {
+        drawTouchSelectionBackground();
+    }
+
     glEnable(32826);
     theSlot = nullptr;
 
     // Set lightmap to bright so slot items render at full brightness
     int lightU = 240;
     int lightV = 240;
-    OpenGlHelper::setLightmapTextureCoords(OpenGlHelper::lightmapEnabled,
-        static_cast<float>(lightU), static_cast<float>(lightV));
+    OpenGlHelper::setLightmapTextureCoords(OpenGlHelper::lightmapEnabled, static_cast<float>(lightU), static_cast<float>(lightV));
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 
     // Header text/labels drawn BEFORE the slot items and the dragged cursor
@@ -115,7 +1150,8 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
         Slot* slot1 = inventorySlots->inventorySlots[k];
         drawSlot(slot1);
 
-        if (isPointInRegion(slot1->xDisplayPosition, slot1->yDisplayPosition, 16, 16, mouseX, mouseY))
+        if (!touchUi() &&
+            isPointInRegion(slot1->xDisplayPosition, slot1->yDisplayPosition, 16, 16, mouseX, mouseY))
         {
             theSlot = slot1;
             glDisable(2896);
@@ -132,6 +1168,8 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
             glEnable(2929);
         }
     }
+
+    drawTouchTransitions();
 
     InventoryPlayer* inventoryplayer = mc->thePlayer->inventory;
     ItemStack* cursorStack = inventoryplayer->getItemStack();
@@ -192,9 +1230,22 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
     glDisable(2929);
 
     // tooltip (inside matrix, zLevel=300)
-    if (inventoryplayer->getItemStack() == nullptr && theSlot != nullptr && theSlot->getHasStack())
+    if (touchUi())
+    {
+        drawTouchTooltip();
+        drawTouchSplitTooltip();
+    }
+    else if (inventoryplayer->getItemStack() == nullptr && theSlot != nullptr && theSlot->getHasStack())
     {
         renderTooltip(mouseX, mouseY);
+    }
+    drawCloseButton(mouseX, mouseY);
+
+    // The outline is the topmost container layer: the fill is behind labels,
+    // items and blocks, while the frame stays visible above them and above the tooltip/close pass.
+    if (touchUi() && touchSelectedSlot != nullptr)
+    {
+        drawTouchSelectionOutline();
     }
 
     glPopMatrix();
@@ -303,7 +1354,32 @@ void GuiContainer::drawItemStack(ItemStack* itemstack, int x, int y, const std::
 
 void GuiContainer::mouseClicked(int mouseX, int mouseY, int mouseButton)
 {
+    if (mouseButton >= 0 && mouseButton < 3 &&
+        (suppressedMouseButtons & (1 << mouseButton)) != 0)
+    {
+        return;
+    }
+    if (mouseButton == 0 && isCloseButtonHit(mouseX, mouseY))
+    {
+        playMenuClickSound(mc);
+        mc->displayGuiScreen(nullptr);
+        return;
+    }
+    if (touchUi() && mouseButton == 0)
+    {
+        touchPointerDown = true;
+    }
     GuiScreen::mouseClicked(mouseX, mouseY, mouseButton);
+
+    if (touchUi())
+    {
+        if (mouseButton == 0)
+        {
+            handleTouchTap(mouseX, mouseY);
+        }
+        return;
+    }
+
     if (mouseButton == 0 || mouseButton == 1)
     {
         Slot* slot = getSlotAtPosition(mouseX, mouseY);
@@ -320,106 +1396,41 @@ void GuiContainer::mouseClicked(int mouseX, int mouseY, int mouseButton)
             j1 = -999;
         }
 
-        // Java: touchscreen + outside click with an empty cursor closes the GUI.
-        if (mc->gameSettings->touchscreen && flag && mc->thePlayer->inventory->getItemStack() == nullptr)
-        {
-            mc->displayGuiScreen(nullptr);
-            return;
-        }
-
         if (j1 != -1)
         {
-            if (mc->gameSettings->touchscreen)
-            {
-                // Java: a touchscreen tap only records the picked slot; the
-                // slotClick runs on the release at the target position.
-                if (slot != nullptr && slot->getHasStack())
-                {
-                    clickedSlot = slot;
-                    draggedStack = nullptr;
-                    isRightMouseClick = mouseButton == 1;
-                }
-                else
-                {
-                    clickedSlot = nullptr;
-                }
-            }
-            else
-            {
-                bool flag1 = j1 != -999 && (getModifiers() & 1);
-                handleMouseClick(slot, j1, mouseButton, flag1);
-            }
+            bool flag1 = j1 != -999 && (getModifiers() & 1);
+            handleMouseClick(slot, j1, mouseButton, flag1);
         }
     }
-}
-
-static bool touchscreenSlotCanAccept(Slot* slot, ItemStack* stack)
-{
-    bool flag = slot == nullptr || !slot->getHasStack();
-    if (slot != nullptr && slot->getHasStack() && stack != nullptr &&
-        slot->getStack()->isItemEqual(stack))
-    {
-        flag |= slot->getStack()->stackSize + stack->stackSize <= stack->getMaxStackSize();
-    }
-    return flag;
 }
 
 void GuiContainer::mouseMovedOrUp(int mouseX, int mouseY, int button)
 {
-    Slot* slot = getSlotAtPosition(mouseX, mouseY);
-    int l = guiLeft;
-    int i1 = guiTop;
-    bool flag = mouseX < l || mouseY < i1 || mouseX >= l + xSize || mouseY >= i1 + ySize;
-    int j1 = -1;
-    if (slot != nullptr)
+    if (button >= 0 && button < 3 &&
+        (suppressedMouseButtons & (1 << button)) != 0)
     {
-        j1 = slot->slotNumber;
+        // The opening press is over; do not also deliver its release to the
+        // container or to a screen button.
+        suppressedMouseButtons &= ~(1 << button);
+        if (touchUi() && button == 0)
+        {
+            touchPointerDown = false;
+        }
+        return;
     }
-    if (flag)
+    if (touchUi() && button == 0)
     {
-        j1 = -999;
+        touchPointerDown = false;
     }
-
-    if (mc->gameSettings->touchscreen && clickedSlot != nullptr && (button == 0 || button == 1))
+    // Screen buttons still use the base press/release path. Touch slot
+    // selection is committed on down, so its release has no slot work to do.
+    if (selectedButton != nullptr)
     {
-        // Java touchscreen release: moving to another slot merges/collects,
-        // releasing on the same slot places the stack back.
-        if (draggedStack == nullptr && slot != clickedSlot)
-        {
-            draggedStack = clickedSlot->getHasStack() ? clickedSlot->getStack() : nullptr;
-        }
-        const bool flag1 = touchscreenSlotCanAccept(slot, draggedStack);
-        if (j1 != -1 && draggedStack != nullptr && flag1)
-        {
-            handleMouseClick(clickedSlot, clickedSlot->slotNumber, button, false);
-            handleMouseClick(slot, j1, 0, false);
-            if (mc->thePlayer->inventory->getItemStack() != nullptr)
-            {
-                handleMouseClick(clickedSlot, clickedSlot->slotNumber, button, false);
-                // The stack could not be placed: fly it back to the slot it
-                // came from, starting under the finger.
-                returningStackStartX = mouseX - guiLeft;
-                returningStackStartY = mouseY - guiTop;
-                returningStackDestSlot = clickedSlot;
-                returningStack = draggedStack;
-                returningStackTime = currentTimeMillis();
-            }
-            else
-            {
-                returningStack = nullptr;
-            }
-        }
-        else if (draggedStack != nullptr)
-        {
-            returningStackStartX = mouseX - guiLeft;
-            returningStackStartY = mouseY - guiTop;
-            returningStackDestSlot = clickedSlot;
-            returningStack = draggedStack;
-            returningStackTime = currentTimeMillis();
-        }
-        draggedStack = nullptr;
-        draggedStackCount = 0;
-        clickedSlot = nullptr;
+        GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
+        return;
+    }
+    if (touchUi())
+    {
         return;
     }
 
@@ -449,48 +1460,24 @@ void GuiContainer::mouseMovedOrUp(int mouseX, int mouseY, int button)
 
 void GuiContainer::mouseClickMove(int mouseX, int mouseY, int clickedButton, long)
 {
-    Slot* slot = getSlotAtPosition(mouseX, mouseY);
-    ItemStack* itemstack = mc->thePlayer->inventory->getItemStack();
-
-    if (clickedSlot != nullptr && mc->gameSettings->touchscreen)
+    if (clickedButton >= 0 && clickedButton < 3 &&
+        (suppressedMouseButtons & (1 << clickedButton)) != 0)
     {
-        // Java func_85041_a touchscreen path: throttled drag-splitting
-        // (one item every 500ms after a 750ms head start).
-        if (clickedButton == 0 || clickedButton == 1)
+        return;
+    }
+    if (touchUi())
+    {
+        touchLastX = mouseX;
+        if (touchPointerDown)
         {
-            if (draggedStack == nullptr)
-            {
-                if (slot != clickedSlot && clickedSlot->getHasStack())
-                {
-                    // Java copies the stack here; the pointer stays owned by
-                    // the slot so no copy needs to be freed later.
-                    draggedStack = clickedSlot->getStack();
-                    draggedStackCount = draggedStack->stackSize;
-                }
-            }
-            else if (draggedStackCount > 1 && slot != nullptr && touchscreenSlotCanAccept(slot, draggedStack))
-            {
-                const long l = SDL_GetTicks();
-                if (field_92033_y == slot)
-                {
-                    if (l - field_92032_z > 500)
-                    {
-                        handleMouseClick(clickedSlot, clickedSlot->slotNumber, 0, false);
-                        handleMouseClick(slot, slot->slotNumber, 1, false);
-                        handleMouseClick(clickedSlot, clickedSlot->slotNumber, 0, false);
-                        field_92032_z = l + 750;
-                        --draggedStackCount;
-                    }
-                }
-                else
-                {
-                    field_92033_y = slot;
-                    field_92032_z = l;
-                }
-            }
+            updateTouchHold();
+            updateTouchSplitFromPointer(mouseX);
         }
         return;
     }
+
+    Slot* slot = getSlotAtPosition(mouseX, mouseY);
+    ItemStack* itemstack = mc->thePlayer->inventory->getItemStack();
 
     if (dragSplitting && slot != nullptr && itemstack != nullptr && clickedButton == 0)
     {
@@ -578,6 +1565,16 @@ void GuiContainer::updateScreen()
 
 void GuiContainer::onGuiClosed()
 {
+    touchSelectedSlot = nullptr;
+    touchPointerDown = false;
+    touchSplitMode = false;
+    touchSplitCount = 0;
+    touchLastTapSlot = nullptr;
+    touchLastTapTimeMs = 0;
+    clearTouchTransitions();
+    touchTooltipLines.clear();
+    touchTooltipTargetVisible = false;
+    touchTooltipFadeFrom = 0.0f;
     if (mc->thePlayer != nullptr && inventorySlots != nullptr)
     {
         inventorySlots->onCraftGuiClosed(mc->thePlayer);
@@ -664,33 +1661,18 @@ void GuiContainer::renderTooltip(int mouseX, int mouseY)
     }
 
     ItemStack* itemstack = theSlot->getStack();
-    std::vector<std::string> textLines = itemstack->getItemNameandInformation();
-
+    std::vector<std::string> textLines = tooltipLinesFor(itemstack);
     if (textLines.empty())
     {
         return;
     }
 
-    int rarityColor = enumRarityColor(itemstack->func_40707_s());
-    const std::string hex = "0123456789abcdef";
-    for (std::size_t i = 0; i < textLines.size(); i++)
-    {
-        if (i == 0)
-        {
-            textLines[i] = "\247" + std::string(1, hex[static_cast<std::size_t>(rarityColor & 0xF)]) + textLines[i];
-        }
-        else
-        {
-            textLines[i] = "\247" "7" + textLines[i];
-        }
-    }
-
     drawHoveringText(textLines, mouseX - guiLeft, mouseY - guiTop, fontRenderer);
 }
 
-void GuiContainer::drawHoveringText(const std::vector<std::string>& textLines, int x, int y, FontRenderer* font)
+void GuiContainer::drawHoveringText(const std::vector<std::string>& textLines, int x, int y, FontRenderer* font, float alpha)
 {
-    if (textLines.empty())
+    if (textLines.empty() || alpha <= 0.0f)
     {
         return;
     }
@@ -728,21 +1710,23 @@ void GuiContainer::drawHoveringText(const std::vector<std::string>& textLines, i
     zLevel = 300.0f;
     itemRender.zLevel = 300.0f;
 
-    int j1 = -267386864;
+    int j1 = colorWithAlpha(-267386864, alpha);
     drawGradientRect(k - 3, l - 4, k + i + 3, l - 3, j1, j1);
     drawGradientRect(k - 3, l + i1 + 3, k + i + 3, l + i1 + 4, j1, j1);
     drawGradientRect(k - 3, l - 3, k + i + 3, l + i1 + 3, j1, j1);
     drawGradientRect(k - 4, l - 3, k - 3, l + i1 + 3, j1, j1);
     drawGradientRect(k + i + 3, l - 3, k + i + 4, l + i1 + 3, j1, j1);
 
-    int l1 = 1347420415;
+    int l1 = colorWithAlpha(1347420415, alpha);
     int j2 = (l1 & 0xfefefe) >> 1 | l1 & 0xff000000;
     drawGradientRect(k - 3, (l - 3) + 1, (k - 3) + 1, (l + i1 + 3) - 1, l1, j2);
     drawGradientRect(k + i + 2, (l - 3) + 1, k + i + 3, (l + i1 + 3) - 1, l1, j2);
     drawGradientRect(k - 3, l - 3, k + i + 3, (l - 3) + 1, l1, l1);
     drawGradientRect(k - 3, l + i1 + 2, k + i + 3, l + i1 + 3, j2, j2);
 
-    int k1 = -1;
+    int k1 = colorWithAlpha(-1, alpha);
+    glEnable(3042);
+    glBlendFunc(770, 771);
     for (int i2 = 0; i2 < static_cast<int>(textLines.size()); i2++)
     {
         font->drawStringWithShadow(textLines[i2], k, l, k1);

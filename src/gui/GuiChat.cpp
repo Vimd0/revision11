@@ -1,6 +1,7 @@
 #include "GuiChat.h"
 
 #include "ChatAllowedCharacters.h"
+#include "GuiButton.h"
 #include "ChatClickData.h"
 #include "GuiConfirmOpenLink.h"
 #include "command/CommandBase.h"
@@ -22,11 +23,15 @@
 namespace RevisionEngine
 {
 
-GuiChat::GuiChat() : inputField(nullptr), completing(false), completionIndex(0), defaultInputFieldText(""), sentHistoryCursor(-1), clickedURI("")
+GuiChat::GuiChat() : inputField(nullptr), buttonSend(nullptr), pauseGame(true), completing(false), completionIndex(0), defaultInputFieldText(""), sentHistoryCursor(-1), clickedURI("")
 {
 }
 
-GuiChat::GuiChat(const std::string& defaultText) : inputField(nullptr), completing(false), completionIndex(0), defaultInputFieldText(defaultText), sentHistoryCursor(-1), clickedURI("")
+GuiChat::GuiChat(const std::string& defaultText) : inputField(nullptr), buttonSend(nullptr), pauseGame(true), completing(false), completionIndex(0), defaultInputFieldText(defaultText), sentHistoryCursor(-1), clickedURI("")
+{
+}
+
+GuiChat::GuiChat(bool pauseGame) : inputField(nullptr), buttonSend(nullptr), pauseGame(pauseGame), completing(false), completionIndex(0), defaultInputFieldText(""), sentHistoryCursor(-1), clickedURI("")
 {
 }
 
@@ -40,9 +45,25 @@ void GuiChat::initGui()
 {
     const std::string previousText = inputField != nullptr ? inputField->getText() : defaultInputFieldText;
     delete inputField;
-    inputField = new GuiTextField(this, fontRenderer, 4, height - 12, width - 4, 12, previousText);
+    if (mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen)
+    {
+        const int sendWidth = 40;
+        const int sendHeight = 20;
+        const int sendX = width - sendWidth;
+        const int sendY = height - sendHeight;
+        const int fieldWidth = std::max(1, sendX - 6);
+        inputField = new GuiTextField(this, fontRenderer, 4, height - 12, fieldWidth, 12, previousText);
+        inputField->setEnableBackgroundDrawing(false);
+        buttonSend = new GuiButton(100, sendX, sendY, sendWidth, sendHeight, "Send");
+        controlList.push_back(buttonSend);
+    }
+    else
+    {
+        inputField = new GuiTextField(this, fontRenderer, 4, height - 12, width - 4, 12, previousText);
+        inputField->setEnableBackgroundDrawing(false);
+        buttonSend = nullptr;
+    }
     inputField->setMaxStringLength(100);
-    inputField->setEnableBackgroundDrawing(false);
     inputField->setFocused(true);
     inputField->setCanLoseFocus(false);
 
@@ -64,6 +85,11 @@ void GuiChat::onGuiClosed()
     {
         mc->ingameGUI->resetScroll();
     }
+}
+
+bool GuiChat::doesGuiPauseGame()
+{
+    return pauseGame;
 }
 
 void GuiChat::updateScreen()
@@ -88,26 +114,7 @@ void GuiChat::keyTyped(const std::string& c, int i)
     }
     if (i == 28)
     {
-        // Enter: send message — Java trims the raw line and sends it as-is;
-        // character validation happens server-side in NetServerHandler.
-        std::string trimmed = inputField->getText();
-        // Trim leading/trailing whitespace
-        auto start = trimmed.find_first_not_of(" \t\r\n");
-        auto end = trimmed.find_last_not_of(" \t\r\n");
-        if (start != std::string::npos)
-        {
-            trimmed = trimmed.substr(start, end - start + 1);
-        }
-        if (!trimmed.empty())
-        {
-            mc->ingameGUI->addToSentMessages(trimmed);
-            RevisionEngine::EntityPlayerSP* sp = dynamic_cast<RevisionEngine::EntityPlayerSP*>(mc->thePlayer);
-            if (sp != nullptr)
-            {
-                sp->sendChatMessage(trimmed);
-            }
-        }
-        mc->displayGuiScreen(nullptr);
+        sendMessageAndExit();
         return;
     }
     if (i == 200) // Up
@@ -197,10 +204,38 @@ void GuiChat::getSentHistory(int par1)
 
 void GuiChat::drawScreen(int mouseX, int mouseY, float f)
 {
-    // Java drawScreen: bar rect + inputField.drawTextBox().
     drawRect(2, height - 14, width - 2, height - 2, 0x80000000);
     inputField->drawTextBox();
     GuiScreen::drawScreen(mouseX, mouseY, f);
+}
+
+void GuiChat::sendMessageAndExit()
+{
+    std::string trimmed = inputField->getText();
+    auto start = trimmed.find_first_not_of(" \t\r\n");
+    auto end = trimmed.find_last_not_of(" \t\r\n");
+    if (start != std::string::npos)
+    {
+        trimmed = trimmed.substr(start, end - start + 1);
+    }
+    if (!trimmed.empty())
+    {
+        mc->ingameGUI->addToSentMessages(trimmed);
+        RevisionEngine::EntityPlayerSP* sp = dynamic_cast<RevisionEngine::EntityPlayerSP*>(mc->thePlayer);
+        if (sp != nullptr)
+        {
+            sp->sendChatMessage(trimmed);
+        }
+    }
+    mc->displayGuiScreen(nullptr);
+}
+
+void GuiChat::actionPerformed(GuiButton* button)
+{
+    if (button != nullptr && button == buttonSend)
+    {
+        sendMessageAndExit();
+    }
 }
 
 void GuiChat::completePlayerName()

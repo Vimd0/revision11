@@ -29,7 +29,8 @@ void ChunkBlockMap::initializeConvTable()
         std::uint8_t byte0 = static_cast<std::uint8_t>(i);
         if (byte0 != 0 && Block::blocksList[byte0 & 0xff] == nullptr)
         {
-            byte0 = 0;
+            Block* replacement = (i & 1) == 0 ? Block::info_updateGame1 : Block::info_updateGame2;
+            byte0 = replacement != nullptr ? static_cast<std::uint8_t>(replacement->blockID) : 0;
         }
         convTable[i] = byte0;
     }

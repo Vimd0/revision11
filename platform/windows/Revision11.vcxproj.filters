@@ -66,6 +66,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\src\client\TouchControls.h">
+      <Filter>src\client</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\command\CommandBase.h">
       <Filter>src\command</Filter>
     </ClInclude>
@@ -549,10 +552,19 @@
     <ClInclude Include="..\..\src\world\StructureNetherBridgeStart.h">
       <Filter>src\world</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\world\ClimateBiome.h">
+      <Filter>src\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\world\WorldGenBeta.h">
+      <Filter>src\world</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\world\WorldGenFire.h">
       <Filter>src\world</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\world\WorldGenGlowStone1.h">
+      <Filter>src\world</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\world\WorldGenPocket.h">
       <Filter>src\world</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\world\WorldGenGlowStone2.h">
@@ -579,6 +591,24 @@
       <Filter>src\block</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\block\BlockBookshelf.cpp">
+      <Filter>src\block</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\block\BlockCarriedGrass.cpp">
+      <Filter>src\block</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\block\BlockCarriedLeaves.cpp">
+      <Filter>src\block</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\block\BlockGlowingObsidian.cpp">
+      <Filter>src\block</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\block\BlockNetherReactor.cpp">
+      <Filter>src\block</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\block\BlockStonecutter.cpp">
+      <Filter>src\block</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\block\NetherReactorPattern.cpp">
       <Filter>src\block</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\block\BlockBreakable.cpp">
@@ -885,6 +915,9 @@
       <Filter>src\block</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\client\Minecraft.cpp">
+      <Filter>src\client</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\client\TouchControls.cpp">
       <Filter>src\client</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\command\CommandBase.cpp">
@@ -1256,6 +1289,9 @@
     <ClCompile Include="..\..\src\entity\EntityDragon.cpp">
       <Filter>src\entity</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\entity\EntityDragonFireball.cpp">
+      <Filter>src\entity</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\entity\EntityDragonBase.cpp">
       <Filter>src\entity</Filter>
     </ClCompile>
@@ -1479,6 +1515,9 @@
       <Filter>src\gui</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\gui\GuiCrafting.cpp">
+      <Filter>src\gui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\gui\GuiStonecutter.cpp">
       <Filter>src\gui</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\gui\GuiCreateWorld.cpp">
@@ -2258,6 +2297,9 @@
     <ClCompile Include="..\..\src\renderer\EntityReddustFX.cpp">
       <Filter>src\renderer</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\renderer\EntityDragonBreathFX.cpp">
+      <Filter>src\renderer</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\renderer\EntityRenderer.cpp">
       <Filter>src\renderer</Filter>
     </ClCompile>
@@ -2400,6 +2442,9 @@
       <Filter>src\renderer</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\renderer\PositionTextureVertex.cpp">
+      <Filter>src\renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\renderer\PatchManager.cpp">
       <Filter>src\renderer</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\renderer\Render.cpp">
@@ -2730,6 +2775,9 @@
       <Filter>src\tileentity</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\tileentity\TileEntityNote.cpp">
+      <Filter>src\tileentity</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tileentity\TileEntityNetherReactor.cpp">
       <Filter>src\tileentity</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\tileentity\TileEntityPiston.cpp">
@@ -3125,6 +3173,15 @@
     <ClCompile Include="..\..\src\world\MapGenVillage.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\world\RandomScatteredLargeFeature.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\world\ScatteredFeaturePieces.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\world\StructureScatteredFeatureStart.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\world\MapGenWaterlily.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
@@ -3248,6 +3305,9 @@
     <ClCompile Include="..\..\src\world\WorldGenCactus.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\world\WorldGenBeta.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\world\WorldGenClay.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
@@ -3284,6 +3344,9 @@
     <ClCompile Include="..\..\src\world\WorldGenMinable.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\world\WorldGenPocket.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\world\WorldGenPumpkin.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
@@ -3309,6 +3372,12 @@
       <Filter>src\world</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\world\WorldGenTrees.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\world\BetaContent.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\world\PocketContent.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\world\WorldGenerator.cpp">

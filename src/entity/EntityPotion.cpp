@@ -78,6 +78,10 @@ void EntityPotion::onThrowableCollision(MovingObjectPosition* movingobjectpositi
 
 void EntityPotion::splashEffect(MovingObjectPosition* movingobjectposition)
 {
+    if (worldObj->usesLegacyFeatureRules())
+    {
+        return;
+    }
     std::vector<PotionEffect> list = Item::potion->getEffectNamesFromDamage(potionDamage);
     if (list.empty())
     {

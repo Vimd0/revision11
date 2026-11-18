@@ -192,6 +192,10 @@ void GuiProfileScreen::mouseMovedOrUp(int mouseX, int mouseY, int button)
 
 bool GuiProfileScreen::isInsidePreview(int mouseX, int mouseY) const
 {
+    if (mc->gameSettings->playerSkin == 9 && !mc->gameSettings->hasCustomSkin())
+    {
+        return false;
+    }
     const int centerX = width / 2;
     const int centerY = height / 2 + kPreviewCenterYOffset;
 
@@ -222,6 +226,11 @@ void GuiProfileScreen::drawScreen(int mouseX, int mouseY, float partialTicks)
 
 void GuiProfileScreen::renderPlayerPreview(int mouseX, int, float partialTicks)
 {
+    // The custom skin slot has no model to preview until a "custom.png" exists.
+    if (mc->gameSettings->playerSkin == 9 && !mc->gameSettings->hasCustomSkin())
+    {
+        return;
+    }
     if (rotatingPreview)
     {
         preview.rotateBy(static_cast<float>(mouseX - lastPreviewMouseX));

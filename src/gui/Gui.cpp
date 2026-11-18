@@ -577,6 +577,11 @@ void Gui::drawString(FontRenderer* fontrenderer, const std::string& s, int x, in
 
 void Gui::drawTexturedModalRect(int x, int y, int u, int v, int width, int height)
 {
+    drawTexturedModalRect(x, y, u, v, width, height, width, height);
+}
+
+void Gui::drawTexturedModalRect(int x, int y, int u, int v, int width, int height, int textureWidth, int textureHeight)
+{
     constexpr float f = 0.00390625f;  // 1.0F / 256.0F
 
     Tessellator& tessellator = Tessellator::instance;
@@ -589,9 +594,9 @@ void Gui::drawTexturedModalRect(int x, int y, int u, int v, int width, int heigh
         glEnable(3042);
         glBlendFunc(770, 771);
     }
-    tessellator.addVertexWithUV(x + 0, y + height, zLevel, static_cast<float>(u + 0) * f, static_cast<float>(v + height) * f);
-    tessellator.addVertexWithUV(x + width, y + height, zLevel, static_cast<float>(u + width) * f, static_cast<float>(v + height) * f);
-    tessellator.addVertexWithUV(x + width, y + 0, zLevel, static_cast<float>(u + width) * f, static_cast<float>(v + 0) * f);
+    tessellator.addVertexWithUV(x + 0, y + height, zLevel, static_cast<float>(u + 0) * f, static_cast<float>(v + textureHeight) * f);
+    tessellator.addVertexWithUV(x + width, y + height, zLevel, static_cast<float>(u + textureWidth) * f, static_cast<float>(v + textureHeight) * f);
+    tessellator.addVertexWithUV(x + width, y + 0, zLevel, static_cast<float>(u + textureWidth) * f, static_cast<float>(v + 0) * f);
     tessellator.addVertexWithUV(x + 0, y + 0, zLevel, static_cast<float>(u + 0) * f, static_cast<float>(v + 0) * f);
     tessellator.draw();
 }

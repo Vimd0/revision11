@@ -22,6 +22,7 @@ DamageSource* DamageSource::outOfWorld = (new DamageSource("outOfWorld"))->setDa
 DamageSource* DamageSource::generic = (new DamageSource("generic"))->setDamageBypassesArmor();
 DamageSource* DamageSource::explosion = new DamageSource("explosion");
 DamageSource* DamageSource::magic = (new DamageSource("magic"))->setDamageBypassesArmor();
+DamageSource* DamageSource::dragonbreath = (new DamageSource("dragonbreath"))->setDamageBypassesArmor();
 
 DamageSource* DamageSource::causeMobDamage(EntityLiving* entityliving)
 {

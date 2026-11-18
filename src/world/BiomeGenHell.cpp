@@ -12,7 +12,7 @@ BiomeGenHell::BiomeGenHell(int i) : BiomeGenBase(i)
     spawnableWaterCreatureList.clear();
     spawnableMonsterList.push_back(new SpawnListEntry("Ghast", 50, 4, 4));
     spawnableMonsterList.push_back(new SpawnListEntry("PigZombie", 100, 4, 4));
-    spawnableMonsterList.push_back(new SpawnListEntry("MagmaCube", 1, 4, 4));
+    spawnableMonsterList.push_back(new SpawnListEntry("LavaSlime", 1, 4, 4));
 }
 
 } // namespace RevisionEngine

@@ -1,5 +1,103 @@
-# Test
-terrain|0|0|example.png
+# Texture patch data for Revision11.
+# A # at the start of a line is a comment; blank lines are ignored.
+#
+# Commands:
+# - terrain|x|y|filename       Patches one terrain sprite from a standalone image.
+# - items|x|y|filename         Patches one item sprite from a standalone image.
+# - terrain|filename           Replaces the whole terrain atlas.
+# - items|filename             Replaces the whole item atlas.
+# - terrain_sheet|filename     Explicit full-terrain-atlas form.
+# - items_sheet|filename       Explicit full-item-atlas form.
+# - terrain_sheet|x|y|filename Uses the 16x16 cell at x|y from a full terrain atlas.
+# - items_sheet|x|y|filename   Uses the 16x16 cell at x|y from a full item atlas.
+# - stop_now                   Stops reading this file at that line.
+#
+# An optional style token (beta/pocket/default) may follow the command:
+# - terrain|beta|4|0|b_terrain/planks.png
+# - terrain_sheet|pocket|4|0|p_terrain.png
+#
+# Without one, filenames or folders starting with b_ or p_ select that style,
+# and any other filename is shared by both non-default terrain styles.
+#
+# With x|y the sheet image is a complete atlas: only its cell at x|y is copied
+# into the same cell of the stock terrain sheet, leaving every other sprite
+# untouched. Without x|y the whole atlas replaces the stock sheet.
+#
+# Patches are resolved relative to resource/patches. Filenames may use ../ to
+# reach the rest of the resource tree.
+#
+# Whole-atlas replacement form (replaces every sprite):
+# terrain_sheet|beta|b_terrain.png
+# terrain_sheet|pocket|p_terrain.png
+# items_sheet|pocket|p_items.png
 
-# Add music discs
-items|14|11|r_tamed.png
+# Default
+terrain_sheet|8|10|p_terrain.png
+terrain_sheet|9|10|p_terrain.png
+#terrain_sheet|4|12|p_terrain.png
+#terrain_sheet|5|12|p_terrain.png
+#terrain_sheet|6|12|p_terrain.png
+#terrain_sheet|3|13|p_terrain.png
+#terrain_sheet|4|13|p_terrain.png
+#terrain_sheet|5|13|p_terrain.png
+#terrain_sheet|6|13|p_terrain.png
+terrain_sheet|10|13|p_terrain.png
+terrain_sheet|13|13|p_terrain.png
+terrain_sheet|8|14|p_terrain.png
+terrain_sheet|9|14|p_terrain.png
+terrain_sheet|10|14|p_terrain.png
+terrain_sheet|12|15|p_terrain.png
+terrain_sheet|13|15|p_terrain.png
+terrain_sheet|12|15|p_terrain.png
+terrain_sheet|13|15|p_terrain.png
+
+# Beta
+terrain_sheet|beta|0|0|b_terrain.png
+terrain_sheet|beta|1|0|b_terrain.png
+terrain_sheet|beta|2|0|b_terrain.png
+terrain_sheet|beta|3|0|b_terrain.png
+terrain_sheet|beta|4|0|b_terrain.png
+terrain_sheet|beta|15|0|b_terrain.png
+terrain_sheet|beta|2|1|b_terrain.png
+terrain_sheet|beta|3|1|b_terrain.png
+terrain_sheet|beta|6|1|b_terrain.png
+terrain_sheet|beta|8|1|b_terrain.png
+terrain_sheet|beta|9|1|b_terrain.png
+terrain_sheet|beta|10|1|b_terrain.png
+terrain_sheet|beta|11|1|b_terrain.png
+terrain_sheet|beta|8|2|b_terrain.png
+terrain_sheet|beta|9|2|b_terrain.png
+terrain_sheet|beta|10|2|b_terrain.png
+terrain_sheet|beta|9|3|b_terrain.png
+terrain_sheet|beta|10|3|b_terrain.png
+terrain_sheet|beta|15|3|b_terrain.png
+terrain_sheet|beta|1|4|b_terrain.png
+terrain_sheet|beta|15|4|b_terrain.png
+terrain_sheet|beta|7|6|b_terrain.png
+terrain_sheet|beta|8|6|b_terrain.png
+terrain_sheet|beta|9|6|b_terrain.png
+terrain_sheet|beta|14|9|b_terrain.png
+terrain_sheet|beta|15|9|b_terrain.png
+terrain_sheet|beta|15|10|b_terrain.png
+
+# Pocket
+terrain_sheet|pocket|3|0|p_terrain.png
+terrain_sheet|pocket|12|0|p_terrain.png
+terrain_sheet|pocket|15|0|p_terrain.png
+terrain_sheet|pocket|3|1|p_terrain.png
+terrain_sheet|pocket|15|1|p_terrain.png
+terrain_sheet|pocket|15|2|p_terrain.png
+terrain_sheet|pocket|4|3|p_terrain.png
+terrain_sheet|pocket|5|3|p_terrain.png
+terrain_sheet|pocket|15|3|p_terrain.png
+terrain_sheet|pocket|3|4|p_terrain.png
+terrain_sheet|pocket|15|4|p_terrain.png
+terrain_sheet|pocket|2|6|p_terrain.png
+terrain_sheet|pocket|12|12|p_terrain.png
+terrain_sheet|pocket|11|13|p_terrain.png
+terrain_sheet|pocket|12|13|p_terrain.png
+terrain_sheet|pocket|11|14|p_terrain.png
+terrain_sheet|pocket|13|14|p_terrain.png
+
+# Custom
+items|11|14|r_tamed.png

@@ -10,6 +10,8 @@
 #include "entity/PlayerCapabilities.h"
 #include "nbt/NBTTagCompound.h"
 #include "nbt/NBTTagList.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 #include <string>
 
@@ -263,6 +265,14 @@ bool InventoryPlayer::hasItem(int i)
 
 bool InventoryPlayer::addItemStackToInventory(ItemStack* itemstack)
 {
+    if (BetaContent::isCurrentWorldBeta() && !BetaContent::isAllowedStack(itemstack))
+    {
+        return false;
+    }
+    if (PocketContent::isCurrentWorldPocket() && !PocketContent::isAllowedStack(itemstack))
+    {
+        return false;
+    }
     if (!itemstack->isItemDamaged())
     {
         int i;

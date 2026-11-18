@@ -4,6 +4,8 @@
 #include "renderer/Tessellator.h"
 #include "renderer/TexturedQuad.h"
 
+#include <algorithm>
+
 namespace RevisionEngine
 {
 
@@ -73,6 +75,30 @@ ModelBox* ModelBox::func_40671_a(const std::string& s)
 {
     field_40673_g = s;
     return this;
+}
+
+void ModelBox::flipFaceVertically(std::size_t face)
+{
+    if (face >= field_40680_i.size())
+    {
+        return;
+    }
+    TexturedQuad* quad = field_40680_i[face];
+    if (quad == nullptr || quad->vertexPositions.empty())
+    {
+        return;
+    }
+    float minV = quad->vertexPositions[0]->texturePositionY;
+    float maxV = minV;
+    for (PositionTextureVertex* vertex : quad->vertexPositions)
+    {
+        minV = std::min(minV, vertex->texturePositionY);
+        maxV = std::max(maxV, vertex->texturePositionY);
+    }
+    for (PositionTextureVertex* vertex : quad->vertexPositions)
+    {
+        vertex->texturePositionY = minV + maxV - vertex->texturePositionY;
+    }
 }
 
 } // namespace RevisionEngine

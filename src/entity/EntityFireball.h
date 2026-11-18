@@ -41,7 +41,10 @@ public:
     float getShadowSize() override;
     float getEntityBrightness(float f) override;
     int getEntityBrightnessForRender(float f) override;
-    float getCollisionBorderSize();
+    virtual float getCollisionBorderSize();
+
+    virtual std::string getTrailParticleName() const;
+    virtual bool shouldBurn() const;
 
 public:
     EntityLiving* shootingEntity;

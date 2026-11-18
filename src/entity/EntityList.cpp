@@ -9,6 +9,7 @@
 #include "entity/EntityCow.h"
 #include "entity/EntityCreeper.h"
 #include "entity/EntityDragon.h"
+#include "entity/EntityDragonFireball.h"
 #include "entity/EntityEgg.h"
 #include "entity/EntityEnderCrystal.h"
 #include "entity/EntityEnderEye.h"
@@ -47,6 +48,8 @@
 #include "entity/EntityXPOrb.h"
 #include "entity/EntityZombie.h"
 #include "nbt/NBTTagCompound.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 namespace RevisionEngine
 {
@@ -74,6 +77,7 @@ static struct EntityListRegistrar
         EntityList::addMapping("Fireball", 13, [](World* w) -> Entity* {return new EntityFireball(w);});
         EntityList::addMapping("SmallFireball", 14, [](World* w) -> Entity* {return new EntitySmallFireball(w);});
         EntityList::addMapping("ThrownEnderpearl", 15, [](World* w) -> Entity* {return new EntityEnderPearl(w);});
+        EntityList::func_46152_a("DragonFireball", 16, 0, 0, [](World* w) -> Entity* {return new EntityDragonFireball(w);});
         EntityList::addMapping("ThrownExpBottle", 17, [](World* w) -> Entity* {return new EntityExpBottle(w);}); // Not in 1.1
         EntityList::addMapping("ItemFrame", 18, [](World* w) -> Entity* {return new EntityItemFrame(w);}); // Not in 1.1
         EntityList::addMapping("FallingSand", 20, [](World* w) -> Entity* {return new EntityFallingSand(w, 0, 0, 0, 0);});
@@ -119,6 +123,15 @@ void EntityList::addMapping(const std::string& s, int i, EntityFactory factory)
     classToIDMapping[factory] = i;
 }
 
+void EntityList::addAlias(const std::string& alias, const std::string& canonical)
+{
+    std::map<std::string, EntityFactory>::const_iterator it = stringToClassMapping.find(canonical);
+    if (it != stringToClassMapping.end())
+    {
+        stringToClassMapping[alias] = it->second;
+    }
+}
+
 void EntityList::func_46152_a(const std::string& s, int i, int j, int k, EntityFactory factory)
 {
     addMapping(s, i, factory);
@@ -127,6 +140,14 @@ void EntityList::func_46152_a(const std::string& s, int i, int j, int k, EntityF
 
 Entity* EntityList::createEntityInWorld(const std::string& s, World* world)
 {
+    if (BetaContent::isBetaWorld(world) && !BetaContent::isAllowedEntityName(s))
+    {
+        return nullptr;
+    }
+    if (PocketContent::isPocketWorld(world) && !PocketContent::isAllowedEntityName(s))
+    {
+        return nullptr;
+    }
     Entity* entity = nullptr;
     std::map<std::string, EntityFactory>::const_iterator it = stringToClassMapping.find(s);
     if (it != stringToClassMapping.end())
@@ -152,6 +173,17 @@ Entity* EntityList::createEntity(int i, World* world)
     std::map<int, EntityFactory>::const_iterator it = IDtoClassMapping.find(i);
     if (it != IDtoClassMapping.end())
     {
+        std::map<EntityFactory, std::string>::const_iterator jt = classToStringMapping.find(it->second);
+        if (BetaContent::isBetaWorld(world) &&
+            (jt == classToStringMapping.end() || !BetaContent::isAllowedEntityName(jt->second)))
+        {
+            return nullptr;
+        }
+        if (PocketContent::isPocketWorld(world) &&
+            (jt == classToStringMapping.end() || !PocketContent::isAllowedEntityName(jt->second)))
+        {
+            return nullptr;
+        }
         entity = it->second(world);
     }
     return entity;

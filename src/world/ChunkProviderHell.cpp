@@ -31,9 +31,10 @@
 namespace RevisionEngine
 {
 
-ChunkProviderHell::ChunkProviderHell(World* world, std::int64_t l) : m_XZSize(0), flatNether(false), hellRNG(new RevisionEngine::util::Random(l)), field_4169_i(nullptr), field_4168_j(nullptr), field_4167_k(nullptr), field_4166_l(nullptr), field_4165_m(nullptr), worldObj(world), field_4163_o(nullptr), field_4162_p(new double[256]), gravelNoise(new double[256]), field_4160_r(new double[256]), netherCaveGenerator(new MapGenCavesHell()), field_4175_c(nullptr), field_4174_d(nullptr), field_4173_e(nullptr), field_4172_f(nullptr), field_4171_g(nullptr)
+ChunkProviderHell::ChunkProviderHell(World* world, std::int64_t l) : m_XZSize(0), flatNether(false), betaNether(false), hellRNG(new RevisionEngine::util::Random(l)), field_4169_i(nullptr), field_4168_j(nullptr), field_4167_k(nullptr), field_4166_l(nullptr), field_4165_m(nullptr), worldObj(world), field_4163_o(nullptr), field_4162_p(new double[256]), gravelNoise(new double[256]), field_4160_r(new double[256]), netherCaveGenerator(new MapGenCavesHell()), field_4175_c(nullptr), field_4174_d(nullptr), field_4173_e(nullptr), field_4172_f(nullptr), field_4171_g(nullptr)
 {
     flatNether = world->getWorldInfo()->func_46133_t() == EnumWorldType::FLAT;
+    betaNether = world->getWorldInfo()->func_46133_t() == EnumWorldType::BETA;
     if (world->getWorldInfo()->getWorldSize() == EnumWorldSize::CONSOLE)
     {
         // Console Nether: 864 / 3 = 288 blocks (18 chunks) with bedrock walls.
@@ -400,14 +401,20 @@ Chunk* ChunkProviderHell::provideChunk(int i, int j)
         // Generate the Nether shell, then place the Nether fortress so the
         // flat dimension still has its landmark structure.
         generateFlatNether(i, j, abyte0);
-        genNetherBridge->generate(this, worldObj, i, j, abyte0);
+        if (!betaNether)
+        {
+            genNetherBridge->generate(this, worldObj, i, j, abyte0);
+        }
     }
     else
     {
         generateNetherTerrain(i, j, abyte0);
         func_4058_b(i, j, abyte0);
         netherCaveGenerator->generate(this, worldObj, i, j, abyte0);
-        genNetherBridge->generate(this, worldObj, i, j, abyte0);
+        if (!betaNether)
+        {
+            genNetherBridge->generate(this, worldObj, i, j, abyte0);
+        }
     }
     return new Chunk(worldObj, abyte0, i, j);
 }
@@ -511,14 +518,20 @@ void ChunkProviderHell::populate(IChunkProvider* ichunkprovider, int i, int j)
     {
         BlockSand::fallInstantly = true;
         decorateFlatNether(i, j);
-        genNetherBridge->generateStructuresInChunk(worldObj, *hellRNG, i, j);
+        if (!betaNether)
+        {
+            genNetherBridge->generateStructuresInChunk(worldObj, *hellRNG, i, j);
+        }
         BlockSand::fallInstantly = false;
         return;
     }
     BlockSand::fallInstantly = true;
     int k = i * 16;
     int l = j * 16;
-    genNetherBridge->generateStructuresInChunk(worldObj, *hellRNG, i, j);
+    if (!betaNether)
+    {
+        genNetherBridge->generateStructuresInChunk(worldObj, *hellRNG, i, j);
+    }
     for (int i1 = 0; i1 < 8; i1++)
     {
         int k1 = k + hellRNG->nextInt(16) + 8;
@@ -596,7 +609,7 @@ std::string ChunkProviderHell::makeString()
 
 std::vector<SpawnListEntry*>* ChunkProviderHell::func_40377_a(EnumCreatureType* enumcreaturetype, int i, int j, int k)
 {
-    if (enumcreaturetype == EnumCreatureType::monster && genNetherBridge->func_40483_a(i, j, k))
+    if (enumcreaturetype == EnumCreatureType::monster && !betaNether && genNetherBridge->func_40483_a(i, j, k))
     {
         return &genNetherBridge->func_40485_b();
     }

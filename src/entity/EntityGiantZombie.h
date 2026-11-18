@@ -12,6 +12,7 @@ public:
 
     const std::string getEntityString() override;
     int getMaxHealth() override;
+    bool getCanSpawnHere() override;
     float getBlockPathWeight(int i, int j, int k) override;
 
 protected:

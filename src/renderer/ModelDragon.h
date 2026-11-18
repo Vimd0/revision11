@@ -6,6 +6,7 @@ namespace RevisionEngine
 {
 
 class Entity;
+class EntityDragon;
 class ModelRenderer;
 
 class ModelDragon : public ModelBase
@@ -18,6 +19,8 @@ public:
     void setLivingAnimations(EntityLiving* entityliving, float f, float f1, float f2) override;
 
 private:
+    float headPartYOffset(EntityDragon* dragon, int partIndex, double bodyY, double partY) const;
+
     ModelRenderer* head;
     ModelRenderer* neck;
     ModelRenderer* jaw;

@@ -6,7 +6,12 @@
 #include "renderer/ModelChest.h"
 #include "renderer/ModelLargeChest.h"
 #include "renderer/ModelRenderer.h"
+#include "renderer/ChestItemRenderHelper.h"
+#include "renderer/RenderHelper.h"
+#include "renderer/RenderManager.h"
 #include "tileentity/TileEntityChest.h"
+#include "util/EnvironmentMode.h"
+#include "util/GameSettings.h"
 
 namespace RevisionEngine
 {
@@ -19,6 +24,12 @@ TileEntityChestRenderer::TileEntityChestRenderer()
 
 void TileEntityChestRenderer::func_35376_a(TileEntityChest* tileentitychest, double d, double d1, double d2, float f)
 {
+    // Beta terrain draws the chest as a normal atlas-lit block;
+    // the chest model would otherwise render on top of it.
+    if (util::EnvironmentMode::isBetaTerrain())
+    {
+        return;
+    }
     int i;
     if (tileentitychest->worldObj == nullptr)
     {
@@ -39,6 +50,16 @@ void TileEntityChestRenderer::func_35376_a(TileEntityChest* tileentitychest, dou
     {
         return;
     }
+    // Keep the lighting change scoped to the model draw
+    RenderManager* renderManager = RenderManager::getInstance();
+    const bool entityShading = renderManager == nullptr || renderManager->options == nullptr || renderManager->options->entityShading;
+    const bool itemPreview = tileentitychest->worldObj == nullptr;
+    const float itemAlpha = itemPreview && ChestItemRenderHelper::instance != nullptr ? ChestItemRenderHelper::instance->getItemAlpha() : 1.0f;
+    const bool suppressChestLighting = !itemPreview && !entityShading;
+    if (suppressChestLighting)
+    {
+        RenderHelper::disableStandardItemLighting();
+    }
     ModelChest* modelchest;
     if (tileentitychest->adjacentChestXPos != nullptr || tileentitychest->adjacentChestZPos != nullptr)
     {
@@ -52,7 +73,7 @@ void TileEntityChestRenderer::func_35376_a(TileEntityChest* tileentitychest, dou
     }
     glPushMatrix();
     glEnable(32826);
-    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    glColor4f(1.0f, 1.0f, 1.0f, itemAlpha);
     glTranslatef(static_cast<float>(d), static_cast<float>(d1) + 1.0f, static_cast<float>(d2) + 1.0f);
     glScalef(1.0f, -1.0f, -1.0f);
     glTranslatef(0.5f, 0.5f, 0.5f);
@@ -107,6 +128,10 @@ void TileEntityChestRenderer::func_35376_a(TileEntityChest* tileentitychest, dou
     glDisable(32826);
     glPopMatrix();
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    if (suppressChestLighting)
+    {
+        RenderHelper::enableStandardItemLighting(false);
+    }
 }
 
 void TileEntityChestRenderer::renderTileEntityAt(TileEntity* tileentity, double d, double d1, double d2, float f)

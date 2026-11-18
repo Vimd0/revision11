@@ -5,19 +5,24 @@
 #include "block/BlockFlower.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityMooshroom.h"
+#include "renderer/ModelCow.h"
 #include "renderer/ModelQuadruped.h"
 #include "renderer/ModelRenderer.h"
 #include "renderer/RenderBlocks.h"
+#include "util/EnvironmentMode.h"
 
 namespace RevisionEngine
 {
 
-RenderMooshroom::RenderMooshroom(ModelBase* modelbase, float f) : RenderLiving(modelbase, f)
+RenderMooshroom::RenderMooshroom(ModelBase* modelbase, float f) : RenderLiving(modelbase, f), javaModel(mainModel), betaModel(new ModelCowBeta())
 {
 }
 
 void RenderMooshroom::func_40273_a(EntityMooshroom* entitymooshroom, double d, double d1, double d2, float f, float f1)
 {
+    // Beta mooshrooms inherit the Beta cow horns;
+    // the mushroom attachments follow mainModel's head each frame.
+    mainModel = util::EnvironmentMode::isBeta() ? betaModel : javaModel;
     RenderLiving::doRenderLiving(entitymooshroom, d, d1, d2, f, f1);
 }
 

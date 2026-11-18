@@ -35,6 +35,8 @@ public:
     std::int8_t rotation;
     std::int8_t pitch;
     int currentItem;
+    std::int8_t playerNumber;
+    std::int8_t skinId;
 };
 
 } // namespace RevisionEngine

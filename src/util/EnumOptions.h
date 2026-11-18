@@ -74,6 +74,17 @@ enum class EnumOptions
     FancyGrass,
     BiomeColors,
     Mipmapping,
+    RenderPipeline,
+    Terrain,
+    MonsterAttackAnimation,
+    Hints,
+    Gamertag,
+    SplitControls,
+    AutoJump,
+    SwapJumpSneak,
+    ShowSneak,
+    Lefty,
+    DPadSize,
     Count
 };
 
@@ -219,6 +230,28 @@ inline const char* enumOptionString(EnumOptions option)
             return "options.biomeColors";
         case EnumOptions::Mipmapping:
             return "options.mipmapping";
+        case EnumOptions::RenderPipeline:
+            return "options.renderPipeline";
+        case EnumOptions::Terrain:
+            return "options.terrain";
+        case EnumOptions::MonsterAttackAnimation:
+            return "options.monsterAttackAnimation";
+        case EnumOptions::Hints:
+            return "options.hints";
+        case EnumOptions::Gamertag:
+            return "options.gamertag";
+        case EnumOptions::SplitControls:
+            return "options.splitControls";
+        case EnumOptions::AutoJump:
+            return "options.autoJump";
+        case EnumOptions::SwapJumpSneak:
+            return "options.swapJumpSneak";
+        case EnumOptions::ShowSneak:
+            return "options.showSneak";
+        case EnumOptions::Lefty:
+            return "options.lefty";
+        case EnumOptions::DPadSize:
+            return "options.dPadSize";
         case EnumOptions::Count:
             break;
     }
@@ -227,12 +260,12 @@ inline const char* enumOptionString(EnumOptions option)
 
 inline bool isFloatOption(EnumOptions option)
 {
-    return option == EnumOptions::Music || option == EnumOptions::Sound || option == EnumOptions::Sensitivity || option == EnumOptions::Fov || option == EnumOptions::Gamma || option == EnumOptions::ChatOpacity || option == EnumOptions::ChatScale || option == EnumOptions::ChatWidth || option == EnumOptions::ChatHeightFocused || option == EnumOptions::ChatHeightUnfocused || option == EnumOptions::InterfaceOpacity || option == EnumOptions::PixelDensity || option == EnumOptions::NoclipRate || option == EnumOptions::DebugCamRate || option == EnumOptions::Brightness;
+    return option == EnumOptions::Music || option == EnumOptions::Sound || option == EnumOptions::Sensitivity || option == EnumOptions::Fov || option == EnumOptions::Gamma || option == EnumOptions::ChatOpacity || option == EnumOptions::ChatScale || option == EnumOptions::ChatWidth || option == EnumOptions::ChatHeightFocused || option == EnumOptions::ChatHeightUnfocused || option == EnumOptions::InterfaceOpacity || option == EnumOptions::PixelDensity || option == EnumOptions::NoclipRate || option == EnumOptions::DebugCamRate || option == EnumOptions::Brightness || option == EnumOptions::DPadSize;
 }
 
 inline bool isBooleanOption(EnumOptions option)
 {
-    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::RenderClouds || option == EnumOptions::ChatColor || option == EnumOptions::ChatLinks || option == EnumOptions::ChatLinksPrompt || option == EnumOptions::SnooperEnabled || option == EnumOptions::Touchscreen || option == EnumOptions::ServerTextures || option == EnumOptions::FullScreen || option == EnumOptions::Vsync || option == EnumOptions::ShowCape || option == EnumOptions::DebugOverlay || option == EnumOptions::AnimatedCharacter || option == EnumOptions::MusicDelay || option == EnumOptions::DynamicHand || option == EnumOptions::EntityShading || option == EnumOptions::EntityShadows || option == EnumOptions::Vignette || option == EnumOptions::Items3D || option == EnumOptions::VillagerHood || option == EnumOptions::ItemSwapAnimation || option == EnumOptions::HurtSound || option == EnumOptions::AnimatedTextures || option == EnumOptions::DynamicTextures || option == EnumOptions::CustomMusic || option == EnumOptions::ButtonHighlight || option == EnumOptions::Noclip || option == EnumOptions::DebugCamEnabled || option == EnumOptions::SmoothCamera || option == EnumOptions::ClickSound || option == EnumOptions::HideGui || option == EnumOptions::FancyGrass || option == EnumOptions::Mipmapping;
+    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::RenderClouds || option == EnumOptions::ChatColor || option == EnumOptions::ChatLinks || option == EnumOptions::ChatLinksPrompt || option == EnumOptions::SnooperEnabled || option == EnumOptions::Touchscreen || option == EnumOptions::ServerTextures || option == EnumOptions::FullScreen || option == EnumOptions::Vsync || option == EnumOptions::ShowCape || option == EnumOptions::DebugOverlay || option == EnumOptions::AnimatedCharacter || option == EnumOptions::MusicDelay || option == EnumOptions::DynamicHand || option == EnumOptions::EntityShading || option == EnumOptions::EntityShadows || option == EnumOptions::Vignette || option == EnumOptions::Items3D || option == EnumOptions::VillagerHood || option == EnumOptions::ItemSwapAnimation || option == EnumOptions::HurtSound || option == EnumOptions::AnimatedTextures || option == EnumOptions::DynamicTextures || option == EnumOptions::CustomMusic || option == EnumOptions::ButtonHighlight || option == EnumOptions::Noclip || option == EnumOptions::DebugCamEnabled || option == EnumOptions::SmoothCamera || option == EnumOptions::ClickSound || option == EnumOptions::HideGui || option == EnumOptions::FancyGrass || option == EnumOptions::Mipmapping || option == EnumOptions::MonsterAttackAnimation || option == EnumOptions::Hints || option == EnumOptions::Gamertag || option == EnumOptions::SplitControls || option == EnumOptions::AutoJump || option == EnumOptions::SwapJumpSneak || option == EnumOptions::ShowSneak || option == EnumOptions::Lefty;
 }
 
 inline EnumOptions enumOptionsFromOrdinal(int ordinal)

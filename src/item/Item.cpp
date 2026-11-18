@@ -1,6 +1,7 @@
 #include "item/Item.h"
 
 #include "block/Block.h"
+#include "client/Minecraft.h"
 #include "item/EnumArmorMaterial.h"
 #include "item/EnumToolMaterial.h"
 #include "entity/EntityPlayer.h"
@@ -206,6 +207,7 @@ Item* Item::recordStal = nullptr;
 Item* Item::recordStrad = nullptr;
 Item* Item::recordWard = nullptr;
 Item* Item::record11 = nullptr;
+Item* Item::recordTamed = nullptr;
 
 Item::Item(int i) : shiftedIndex(256 + i), maxStackSize(64), iconIndex(0), bFull3D(false), hasSubtypes(false), maxDamage(0), containerItem(nullptr), potionModifier(), itemName()
 {
@@ -299,6 +301,16 @@ Item* Item::setFull3D()
 
 bool Item::isFull3D()
 {
+    // b1.7.3 and Pocket marks sugar as full 3D.
+    if (this == sugar)
+    {
+        const client::Minecraft* mc = client::Minecraft::theMinecraft;
+        const World* world = mc != nullptr ? mc->theWorld : nullptr;
+        if (world != nullptr && (world->isBetaWorldFeature() || world->isPocketWorldFeature()))
+        {
+            return true;
+        }
+    }
     return bFull3D;
 }
 
@@ -670,6 +682,9 @@ void Item::initializeItems()
     brewingStand = (new ItemReed(123, Block::brewingStand))->setIconCoord(12, 10)->setItemName("brewingStand");
     cauldron = (new ItemReed(124, Block::cauldron))->setIconCoord(12, 9)->setItemName("cauldron");
     speckledMelon = (new Item(126))->setIconCoord(9, 8)->setItemName("speckledMelon")->setPotionModifier(PotionHelper::speckledMelonEffect);
+
+    // Custom Items
+    recordTamed = (new ItemRecord(2011, "tamed", "tamed", "Vimdo"))->setIconCoord(11, 14)->setItemName("record");
 
     StatList::initStats();
 }

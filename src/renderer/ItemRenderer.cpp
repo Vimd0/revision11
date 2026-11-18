@@ -8,6 +8,7 @@
 #include "client/Minecraft.h"
 #include "block/Block.h"
 #include "block/BlockFire.h"
+#include "block/BlockGrass.h"
 #include "entity/Entity.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityPlayer.h"
@@ -28,6 +29,7 @@
 #include "renderer/RenderPlayer.h"
 #include "renderer/Tessellator.h"
 #include "world/World.h"
+#include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 #include "util/MathHelper.h"
 
@@ -196,7 +198,9 @@ void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, 
     {
         Block* block = Block::blocksList[itemstack->itemID];
         mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/terrain.png"));
+        renderBlocksInstance.pocketHeldGrass = util::EnvironmentMode::isPocket() && block->blockID == Block::grass->blockID;
         renderBlocksInstance.renderBlockAsItem(block, itemstack->getItemDamage(), 1.0f);
+        renderBlocksInstance.pocketHeldGrass = false;
 
         if (itemstack->func_40713_r())
         {
@@ -370,7 +374,7 @@ void ItemRenderer::renderItemInFirstPerson(float f)
     {
         glPushMatrix();
         float f7 = 0.8f;
-        if (entityplayer->func_35205_Y() > 0)
+        if (entityplayer->func_35205_Y() > 0 && !mc->theWorld->isBetaWorldFeature())
         {
             EnumAction enumaction = itemstack->getItemUseAction();
             if (enumaction == EnumAction::eat || enumaction == EnumAction::drink)
@@ -418,7 +422,7 @@ void ItemRenderer::renderItemInFirstPerson(float f)
                 glRotatef(-80.0f, 1.0f, 0.0f, 0.0f);
                 glRotatef(60.0f, 0.0f, 1.0f, 0.0f);
             }
-            else if (enumaction1 == EnumAction::bow)
+            else if (enumaction1 == EnumAction::bow && !mc->theWorld->isBetaWorldFeature())
             {
                 glRotatef(-18.0f, 0.0f, 0.0f, 1.0f);
                 glRotatef(-12.0f, 0.0f, 1.0f, 0.0f);
@@ -547,7 +551,7 @@ void ItemRenderer::renderOverlays(float f)
             renderInsideOfBlock(f, Block::blocksList[k1]->getBlockTextureFromSide(2));
         }
     }
-    if (mc->thePlayer->isInsideOfMaterial(Material::water))
+    if (mc->thePlayer->isInsideOfMaterial(Material::water) && !util::EnvironmentMode::isPocket())
     {
         int k = mc->renderEngine->getTexture("/misc/water.png");
         mc->renderEngine->bindTexture(k);

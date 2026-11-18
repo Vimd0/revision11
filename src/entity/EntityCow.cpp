@@ -6,6 +6,8 @@
 #include "item/Item.h"
 #include "item/ItemStack.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 namespace RevisionEngine
 {
@@ -82,6 +84,29 @@ float EntityCow::getSoundVolume()
 
 void EntityCow::dropFewItems(bool, int i)
 {
+    if (PocketContent::isPocketWorld(worldObj))
+    {
+        int j = rand->nextInt(3);
+        for (int k = 0; k < j; k++)
+        {
+            dropItem(Item::leather->shiftedIndex, 1);
+        }
+        j = rand->nextInt(3) + 1;
+        for (int k = 0; k < j; k++)
+        {
+            dropItem(Item::beefRaw->shiftedIndex, 1);
+        }
+        return;
+    }
+    if (BetaContent::isBetaWorld(worldObj))
+    {
+        int j = rand->nextInt(3);
+        for (int k = 0; k < j; k++)
+        {
+            dropItem(Item::leather->shiftedIndex, 1);
+        }
+        return;
+    }
     int j = rand->nextInt(3) + rand->nextInt(1 + i);
     for (int k = 0; k < j; k++)
     {

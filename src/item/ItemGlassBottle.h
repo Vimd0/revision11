@@ -10,7 +10,7 @@ class ItemGlassBottle : public Item
 public:
     ItemGlassBottle(int i);
 
-    ItemStack* onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer) override;
+    bool onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l) override;
 };
 
 } // namespace RevisionEngine

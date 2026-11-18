@@ -5,6 +5,7 @@
 #include "world/BiomeGenBase.h"
 #include "common/StringTranslate.h"
 #include "platform/AppPlatform.h"
+#include "client/TouchInputHarness.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -242,5 +243,9 @@ int guardedRun(int argc, char* argv[])
 
 int main(int argc, char* argv[])
 {
+    if (argc > 1 && std::string(argv[1]) == "--touch-harness")
+    {
+        return RevisionEngine::client::TouchInputHarness::run();
+    }
     return guardedRun(argc, argv);
 }

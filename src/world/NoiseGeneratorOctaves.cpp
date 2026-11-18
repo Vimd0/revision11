@@ -18,7 +18,7 @@ NoiseGeneratorOctaves::NoiseGeneratorOctaves(RevisionEngine::util::Random& rando
     }
 }
 
-double* NoiseGeneratorOctaves::generateNoiseOctaves(double ad[], int i, int j, int k, int l, int i1, int j1, double d, double d1, double d2)
+double* NoiseGeneratorOctaves::generateNoiseOctaves(double ad[], double i, double j, double k, int l, int i1, int j1, double d, double d1, double d2)
 {
     const std::size_t len = static_cast<std::size_t>(l) * static_cast<std::size_t>(i1) * static_cast<std::size_t>(j1);
     if (ad == nullptr)
@@ -32,9 +32,9 @@ double* NoiseGeneratorOctaves::generateNoiseOctaves(double ad[], int i, int j, i
     double d3 = 1.0;
     for (int l1 = 0; l1 < octaves; l1++)
     {
-        double d4 = static_cast<double>(i) * d3 * d;
-        double d5 = static_cast<double>(j) * d3 * d1;
-        double d6 = static_cast<double>(k) * d3 * d2;
+        double d4 = i * d3 * d;
+        double d5 = j * d3 * d1;
+        double d6 = k * d3 * d2;
         long l2 = RevisionEngine::util::MathHelper::floor_double_long(d4);
         long l3 = RevisionEngine::util::MathHelper::floor_double_long(d6);
         d4 -= static_cast<double>(l2);
@@ -53,6 +53,18 @@ double* NoiseGeneratorOctaves::func_4109_a(double ad[], int i, int j, int k, int
 {
     (void)d2;
     return generateNoiseOctaves(ad, i, 10, j, k, 1, l, d, 1.0, d1);
+}
+
+double NoiseGeneratorOctaves::func_806_a(double d, double d1)
+{
+    double value = 0.0;
+    double frequency = 1.0;
+    for (int i = 0; i < octaves; i++)
+    {
+        value += generatorCollection[static_cast<std::size_t>(i)]->func_801_a(d * frequency, d1 * frequency) / frequency;
+        frequency /= 2.0;
+    }
+    return value;
 }
 
 } // namespace RevisionEngine

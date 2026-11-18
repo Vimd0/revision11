@@ -9,6 +9,8 @@
 #include "entity/EntitySkeleton.h"
 #include "item/Item.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 namespace RevisionEngine
 {
@@ -84,9 +86,9 @@ std::string EntityCreeper::getDeathSound()
 void EntityCreeper::onDeath(DamageSource* damagesource)
 {
     EntityLiving::onDeath(damagesource);
-    if (dynamic_cast<EntitySkeleton*>(damagesource->getEntity()) != nullptr)
+    if (!PocketContent::isPocketWorld(worldObj) && dynamic_cast<EntitySkeleton*>(damagesource->getEntity()) != nullptr)
     {
-        dropItem(Item::record13->shiftedIndex + rand->nextInt(10), 1);
+        dropItem(Item::record13->shiftedIndex + rand->nextInt(BetaContent::isBetaWorld(worldObj) ? 2 : 10), 1);
     }
 }
 

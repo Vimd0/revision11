@@ -41,6 +41,8 @@ protected:
     void keyTyped(const std::string& c, int keyCode) override;
     void actionPerformed(GuiButton* button) override;
     void mouseClicked(int mouseX, int mouseY, int button) override;
+    void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick) override;
+    void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
 
 private:
     void initGuiControls();

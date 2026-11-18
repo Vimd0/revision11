@@ -3,16 +3,18 @@
 #include "entity/EntityCow.h"
 #include "renderer/ModelBase.h"
 #include "renderer/ModelCow.h"
+#include "util/EnvironmentMode.h"
 
 namespace RevisionEngine
 {
 
-RenderCow::RenderCow() : RenderLiving(new ModelCow(), 0.7f)
+RenderCow::RenderCow() : RenderLiving(new ModelCow(), 0.7f), javaModel(mainModel), betaModel(new ModelCowBeta())
 {
 }
 
 void RenderCow::renderCow(EntityCow* entitycow, double d, double d1, double d2, float f, float f1)
 {
+    mainModel = util::EnvironmentMode::isBeta() ? betaModel : javaModel;
     RenderLiving::doRenderLiving(entitycow, d, d1, d2, f, f1);
 }
 

@@ -5,6 +5,7 @@
 #include "block/Material.h"
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
+#include "world/WorldGenBeta.h"
 #include "util/BiomePalette.h"
 #include "util/ColorizerGrass.h"
 #include "util/Random.h"
@@ -47,6 +48,13 @@ int BlockGrass::colorMultiplier(IBlockAccess* iblockaccess, int i, int j, int k)
     if (RevisionEngine::util::BiomePalette::usePocketPalette())
     {
         return RevisionEngine::util::BiomePalette::GRASS;
+    }
+    WorldChunkManager* manager = iblockaccess->getWorldChunkManager();
+    if (dynamic_cast<WorldChunkManagerBeta*>(manager) != nullptr)
+    {
+        // b1.7.3's BlockGrass samples one climate point; the 3x3 average is the Java 1.1 tint path.
+        BiomeGenBase* biome = manager->getBiomeGenAt(i, k);
+        return biome != nullptr ? biome->getGrassColorAtCoords(iblockaccess, i, j, k) : getBlockColor();
     }
     int l = 0;
     int i1 = 0;

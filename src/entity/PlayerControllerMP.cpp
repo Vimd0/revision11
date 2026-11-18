@@ -199,11 +199,7 @@ void PlayerControllerMP::updateController()
     prevBlockDamageMP = curBlockDamageMP;
     if (mc->sndManager != nullptr)
     {
-        int dimension = 0;
-        if (mc->theWorld != nullptr && mc->theWorld->worldProvider != nullptr)
-        {
-            dimension = mc->theWorld->worldProvider->worldType;
-        }
+        const int dimension = mc->theWorld != nullptr && mc->theWorld->worldProvider != nullptr ? mc->theWorld->worldProvider->getMusicDimension() : 0;
         mc->sndManager->playRandomMusicIfReady(dimension);
     }
 }

@@ -179,6 +179,7 @@ public:
     static Item* recordStrad;
     static Item* recordWard;
     static Item* record11;
+    static Item* recordTamed;
 
     virtual ~Item() = default;
 
@@ -192,6 +193,7 @@ public:
     virtual bool isDamageable();
     virtual bool canHarvestBlock(Block* block);
     virtual bool isFull3D();
+    virtual bool isLiquidClipItem() const { return false; }
     virtual bool shouldRotateAroundWhenRendering();
     virtual std::string getLocalItemName(ItemStack* itemstack);
     virtual std::string getItemName();

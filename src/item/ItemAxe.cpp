@@ -3,6 +3,7 @@
 #include "block/Block.h"
 #include "item/ItemStack.h"
 #include "block/Material.h"
+#include "world/BetaContent.h"
 
 namespace RevisionEngine
 {
@@ -19,6 +20,14 @@ ItemAxe::ItemAxe(int i, EnumToolMaterial enumtoolmaterial) : ItemTool(i, 3, enum
 
 float ItemAxe::getStrVsBlock(ItemStack* itemstack, Block* block)
 {
+    if (BetaContent::isCurrentWorldBeta())
+    {
+        if (block == Block::planks || block == Block::bookShelf || block == Block::wood || block == Block::chest)
+        {
+            return efficiencyOnProperMaterial;
+        }
+        return 1.0f;
+    }
     if (block != nullptr && block->blockMaterial == Material::wood)
     {
         return efficiencyOnProperMaterial;

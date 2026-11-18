@@ -86,6 +86,7 @@ bool WorldGenDungeons::generate(World* world, RevisionEngine::util::Random& rand
 
     for (int i2 = 0; i2 < 2; i2++)
     {
+        bool stopChestPlacement = false;
         for (int l2 = 0; l2 < 3; l2++)
         {
             int k3 = (i + random.nextInt(l * 2 + 1)) - l;
@@ -127,6 +128,10 @@ bool WorldGenDungeons::generate(World* world, RevisionEngine::util::Random& rand
             {
                 if (k4 >= 8)
                 {
+                    // Java 1.1's `break label0` leaves the whole chest-position
+                    // loop; breaking only the loot loop would place an extra
+                    // chest and shift every later decoration's RNG.
+                    stopChestPlacement = true;
                     break;
                 }
                 ItemStack* itemstack = pickCheckLootItem(random);
@@ -137,6 +142,10 @@ bool WorldGenDungeons::generate(World* world, RevisionEngine::util::Random& rand
                 k4++;
             }
             while (true);
+            if (stopChestPlacement)
+            {
+                break;
+            }
         }
     }
 

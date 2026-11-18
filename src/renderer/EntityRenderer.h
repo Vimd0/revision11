@@ -25,6 +25,7 @@ public:
     static int anaglyphField;
 
     void updateRenderer();
+    void refreshLightmap();
     void getMouseOver(float f);
     void disableLightmap(double d);
     void enableLightmap(double d);
@@ -37,6 +38,7 @@ public:
     void syncDebugCam(float yaw, float pitch);
     void getDebugCamAngles(float& yaw, float& pitch) const;
     void resetSmoothCamera();
+    void queueTouchLook(float yawDelta, float pitchDelta);
 
     void setPanoramaFovOverride(float fov);
     bool panoramaCapture;
@@ -127,6 +129,10 @@ private:
     int viewportTexture;
     int viewportTextureWidth;
     int viewportTextureHeight;
+    platform::GLFloatBuffer pickIdentity;
+    platform::GLFloatBuffer pickProjection;
+    platform::GLIntBuffer pickViewport;
+    platform::GLFloatBuffer pickObjectCoords;
 };
 
 } // namespace RevisionEngine

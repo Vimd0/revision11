@@ -11,6 +11,7 @@
 #include "entity/EntityCow.h"
 #include "entity/EntityCreeper.h"
 #include "entity/EntityDragon.h"
+#include "entity/EntityDragonFireball.h"
 #include "entity/EntityEgg.h"
 #include "entity/EntityEnderCrystal.h"
 #include "entity/EntityEnderEye.h"
@@ -153,6 +154,7 @@ RenderManager::RenderManager()
     entityRenderMap[std::type_index(typeid(EntityArrow))] = new RenderArrow();
     entityRenderMap[std::type_index(typeid(EntityFireball))] = new RenderFireball(2.0f);
     entityRenderMap[std::type_index(typeid(EntitySmallFireball))] = new RenderFireball(0.5f);
+    entityRenderMap[std::type_index(typeid(EntityDragonFireball))] = new RenderFireball(2.0f, 15 + 14 * 16); // Console dragon fireballs use sprite at (15, 14).
     entityRenderMap[std::type_index(typeid(EntityXPOrb))] = new RenderXPOrb();
     entityRenderMap[std::type_index(typeid(EntityTNTPrimed))] = new RenderTNTPrimed();
     entityRenderMap[std::type_index(typeid(EntityFallingSand))] = new RenderFallingSand();

@@ -2,6 +2,7 @@
 
 #include "renderer/Tessellator.h"
 #include "world/World.h"
+#include "util/EnvironmentMode.h"
 #include "util/Random.h"
 
 namespace RevisionEngine
@@ -27,8 +28,17 @@ EntityReddustFX::EntityReddustFX(World* world, double d, double d1, double d2, f
     particleScale *= 0.75f;
     particleScale *= f;
     reddustParticleScale = particleScale;
-    particleMaxAge = static_cast<int>(8.0 / (rand->nextDouble() * 0.8 + 0.2));
-    particleMaxAge *= static_cast<int>(f);
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket scales the lifetime before truncating it,
+        // instead of truncating the base lifetime and multiplying the int.
+        particleMaxAge = static_cast<int>(8.0 / (rand->nextDouble() * 0.8 + 0.2) * static_cast<double>(f));
+    }
+    else
+    {
+        particleMaxAge = static_cast<int>(8.0 / (rand->nextDouble() * 0.8 + 0.2));
+        particleMaxAge *= static_cast<int>(f);
+    }
     noClip = false;
 }
 

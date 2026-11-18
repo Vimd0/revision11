@@ -50,6 +50,7 @@ private:
 
     int teleportDelay;
     int field_35185_e;
+    bool wasAngry;
 };
 
 } // namespace RevisionEngine

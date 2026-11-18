@@ -66,6 +66,8 @@ private:
     void renderVignette(float playerBrightness, int width, int height);
     void renderPortalOverlay(float f, int width, int height);
     void renderInventorySlot(int slot, int x, int y, float partialTicks);
+    void renderTouchControls(int scaledWidth, int scaledHeight);
+    void renderTouchFeedback(int scaledWidth, int scaledHeight);
     bool getChatOpen() const;
 
     static RenderItem itemRenderer;
@@ -82,6 +84,7 @@ private:
     float hudAlpha;
     int hudOpacityTimer;
     int lastSelectedSlot;
+    int lastHotbarSelectionSequence;
 
     // Java 1.5.2 GuiIngame: remaining ticks the held item name stays visible and the stack that name belongs to.
     int remainingHighlightTicks;

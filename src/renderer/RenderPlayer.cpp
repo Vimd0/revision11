@@ -19,6 +19,9 @@
 #include "renderer/RenderBlocks.h"
 #include "renderer/RenderManager.h"
 #include "renderer/Tessellator.h"
+#include "world/World.h"
+#include "util/EnvironmentMode.h"
+#include "util/GameSettings.h"
 #include "util/MathHelper.h"
 
 #include <string>
@@ -103,7 +106,9 @@ void RenderPlayer::renderPlayer(EntityPlayer* entityplayer, double d, double d1,
 
 void RenderPlayer::renderName(EntityPlayer* entityplayer, double d, double d1, double d2)
 {
-    if (client::Minecraft::isGuiEnabled() && entityplayer != renderManager->livingPlayer)
+    client::Minecraft* minecraft = client::Minecraft::theMinecraft;
+    const bool gamertagsEnabled = minecraft == nullptr || minecraft->gameSettings == nullptr || minecraft->gameSettings->gamertag;
+    if (client::Minecraft::isGuiEnabled() && gamertagsEnabled && entityplayer != renderManager->livingPlayer)
     {
         float f = 1.6f;
         float f1 = 0.01666667f * f;
@@ -237,6 +242,9 @@ void RenderPlayer::renderSpecials(EntityPlayer* entityplayer, float f)
     ItemStack* itemstack1 = entityplayer->inventory->getCurrentItem();
     if (itemstack1 != nullptr)
     {
+        // b1.7.3 has no bow-specific third-person transform. Beta therefore
+        // falls through to the normal full-3D/2D branch below.
+        const bool betaHeldItem = entityplayer->worldObj != nullptr && entityplayer->worldObj->isBetaWorldFeature();
         glPushMatrix();
         modelBipedMain->bipedRightArm->postRender(0.0625f);
         glTranslatef(-0.0625f, 0.4375f, 0.0625f);
@@ -254,7 +262,7 @@ void RenderPlayer::renderSpecials(EntityPlayer* entityplayer, float f)
             glRotatef(45.0f, 0.0f, 1.0f, 0.0f);
             glScalef(f4, -f4, f4);
         }
-        else if (itemstack1->itemID == Item::bow->shiftedIndex)
+        else if (!betaHeldItem && itemstack1->itemID == Item::bow->shiftedIndex)
         {
             float f5 = 0.625f;
             glTranslatef(0.0f, 0.125f, 0.3125f);
@@ -316,6 +324,13 @@ void RenderPlayer::renderPlayerScale(EntityPlayer* entityplayer, float f)
 {
     (void)entityplayer;
     (void)f;
+    // Pocket's PlayerRenderer inherits MobRenderer::scale(), which is empty:
+    // the player is rendered at the same 1.0 scale as every other mob instead
+    // of Java's 0.9375 player-only shrink.
+    if (util::EnvironmentMode::isPocket())
+    {
+        return;
+    }
     float f1 = 0.9375f;
     glScalef(f1, f1, f1);
 }

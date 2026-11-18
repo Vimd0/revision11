@@ -12,6 +12,8 @@
 #include "util/EnumOptions.h"
 #include "util/GameSettings.h"
 
+#include <cmath>
+
 namespace RevisionEngine
 {
 
@@ -71,19 +73,25 @@ static util::EnumOptions renderingOptions[] = {
     util::EnumOptions::Logo, util::EnumOptions::BackgroundType,
     util::EnumOptions::UITheme, util::EnumOptions::InterfaceOpacity,
     util::EnumOptions::Brightness, util::EnumOptions::PixelDensity,
-    util::EnumOptions::HideGui, util::EnumOptions::ButtonHighlight,
+    util::EnumOptions::DebugOverlay, util::EnumOptions::HideGui,
+    util::EnumOptions::Hints, util::EnumOptions::ButtonHighlight,
     util::EnumOptions::AnimatedCharacter, util::EnumOptions::Vignette,
     util::EnumOptions::DynamicHand, util::EnumOptions::ItemSwapAnimation,
     util::EnumOptions::EntityShading, util::EnumOptions::EntityShadows,
-    util::EnumOptions::Items3D, util::EnumOptions::VillagerHood,
+    util::EnumOptions::Items3D, util::EnumOptions::MonsterAttackAnimation,
+    util::EnumOptions::Gamertag, util::EnumOptions::VillagerHood,
     util::EnumOptions::AnimatedTextures, util::EnumOptions::DynamicTextures,
     util::EnumOptions::BiomeColors, util::EnumOptions::FancyGrass,
-    util::EnumOptions::BlockOutline, util::EnumOptions::Mipmapping};
+    util::EnumOptions::BlockOutline, util::EnumOptions::Mipmapping,
+    util::EnumOptions::RenderPipeline, util::EnumOptions::Terrain};
 
 // Gameplay
 static util::EnumOptions movementOptions[] = {
     util::EnumOptions::ThirdPerson, util::EnumOptions::ThirdPersonCamera,
     util::EnumOptions::Interaction, util::EnumOptions::Flight,
+    util::EnumOptions::SplitControls, util::EnumOptions::AutoJump,
+    util::EnumOptions::SwapJumpSneak, util::EnumOptions::ShowSneak,
+    util::EnumOptions::DPadSize, util::EnumOptions::Lefty,
     util::EnumOptions::SmoothCamera, util::EnumOptions::DebugCamEnabled,
     util::EnumOptions::MusicDelay, util::EnumOptions::CustomMusic,
     util::EnumOptions::ClickSound, util::EnumOptions::HurtSound};
@@ -98,8 +106,8 @@ struct PresetSetting
 static const PresetSetting presetJava[] = {
     {util::EnumOptions::UITheme, 0.0f},
     {util::EnumOptions::InterfaceOpacity, 1.0f},
+    {util::EnumOptions::Hints, 1.0f},
     {util::EnumOptions::ButtonHighlight, 0.0f},
-    {util::EnumOptions::PixelDensity, 1.0f},
     {util::EnumOptions::AnimatedCharacter, 0.0f},
     {util::EnumOptions::Vignette, 1.0f},
     {util::EnumOptions::DynamicHand, 1.0f},
@@ -107,6 +115,8 @@ static const PresetSetting presetJava[] = {
     {util::EnumOptions::EntityShading, 1.0f},
     {util::EnumOptions::EntityShadows, 1.0f},
     {util::EnumOptions::Items3D, 0.0f},
+    {util::EnumOptions::MonsterAttackAnimation, 0.0f},
+    {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 0.0f},
     {util::EnumOptions::AnimatedTextures, 1.0f},
     {util::EnumOptions::DynamicTextures, 1.0f},
@@ -114,10 +124,13 @@ static const PresetSetting presetJava[] = {
     {util::EnumOptions::FancyGrass, 1.0f},
     {util::EnumOptions::BlockOutline, 0.0f},
     {util::EnumOptions::Mipmapping, 0.0f},
+    {util::EnumOptions::RenderPipeline, 0.0f},
+    {util::EnumOptions::Terrain, 0.0f},
 
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 0.0f},
     {util::EnumOptions::Flight, 0.0f},
+    {util::EnumOptions::AutoJump, 0.0f},
     {util::EnumOptions::MusicDelay, 1.0f},
     {util::EnumOptions::ClickSound, 0.0f},
     {util::EnumOptions::HurtSound, 1.0f},
@@ -127,8 +140,8 @@ static const PresetSetting presetJava[] = {
 static const PresetSetting presetBeta[] = {
     {util::EnumOptions::UITheme, 0.0f},
     {util::EnumOptions::InterfaceOpacity, 1.0f},
+    {util::EnumOptions::Hints, 0.0f},
     {util::EnumOptions::ButtonHighlight, 0.0f},
-    {util::EnumOptions::PixelDensity, 1.0f},
     {util::EnumOptions::AnimatedCharacter, 0.0f},
     {util::EnumOptions::Vignette, 1.0f},
     {util::EnumOptions::DynamicHand, 0.0f},
@@ -136,6 +149,8 @@ static const PresetSetting presetBeta[] = {
     {util::EnumOptions::EntityShading, 1.0f},
     {util::EnumOptions::EntityShadows, 1.0f},
     {util::EnumOptions::Items3D, 0.0f},
+    {util::EnumOptions::MonsterAttackAnimation, 0.0f},
+    {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 0.0f},
     {util::EnumOptions::AnimatedTextures, 1.0f},
     {util::EnumOptions::DynamicTextures, 1.0f},
@@ -143,10 +158,13 @@ static const PresetSetting presetBeta[] = {
     {util::EnumOptions::FancyGrass, 1.0f},
     {util::EnumOptions::BlockOutline, 0.0f},
     {util::EnumOptions::Mipmapping, 0.0f},
+    {util::EnumOptions::RenderPipeline, 1.0f},
+    {util::EnumOptions::Terrain, 1.0f},
 
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 1.0f},
     {util::EnumOptions::Flight, 0.0f},
+    {util::EnumOptions::AutoJump, 0.0f},
     {util::EnumOptions::MusicDelay, 1.0f},
     {util::EnumOptions::ClickSound, 0.0f},
     {util::EnumOptions::HurtSound, 0.0f},
@@ -156,8 +174,8 @@ static const PresetSetting presetBeta[] = {
 static const PresetSetting presetConsole[] = {
     {util::EnumOptions::UITheme, 1.0f},
     {util::EnumOptions::InterfaceOpacity, 0.8f},
+    {util::EnumOptions::Hints, 1.0f},
     {util::EnumOptions::ButtonHighlight, 1.0f},
-    {util::EnumOptions::PixelDensity, 1.0f},
     {util::EnumOptions::AnimatedCharacter, 1.0f},
     {util::EnumOptions::Vignette, 0.0f},
     {util::EnumOptions::DynamicHand, 1.0f},
@@ -165,6 +183,8 @@ static const PresetSetting presetConsole[] = {
     {util::EnumOptions::EntityShading, 1.0f},
     {util::EnumOptions::EntityShadows, 1.0f},
     {util::EnumOptions::Items3D, 0.0f},
+    {util::EnumOptions::MonsterAttackAnimation, 0.0f},
+    {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 0.0f},
     {util::EnumOptions::AnimatedTextures, 1.0f},
     {util::EnumOptions::DynamicTextures, 1.0f},
@@ -172,10 +192,13 @@ static const PresetSetting presetConsole[] = {
     {util::EnumOptions::FancyGrass, 1.0f},
     {util::EnumOptions::BlockOutline, 0.0f},
     {util::EnumOptions::Mipmapping, 1.0f},
+    {util::EnumOptions::RenderPipeline, 0.0f},
+    {util::EnumOptions::Terrain, 0.0f},
 
     {util::EnumOptions::ThirdPersonCamera, 1.0f},
     {util::EnumOptions::Interaction, 1.0f},
     {util::EnumOptions::Flight, 1.0f},
+    {util::EnumOptions::AutoJump, 0.0f},
     {util::EnumOptions::MusicDelay, 0.0f},
     {util::EnumOptions::ClickSound, 1.0f},
     {util::EnumOptions::HurtSound, 1.0f},
@@ -185,8 +208,8 @@ static const PresetSetting presetConsole[] = {
 static const PresetSetting presetPocket[] = {
     {util::EnumOptions::UITheme, 2.0f},
     {util::EnumOptions::InterfaceOpacity, 1.0f},
+    {util::EnumOptions::Hints, 1.0f},
     {util::EnumOptions::ButtonHighlight, 0.0f},
-    {util::EnumOptions::PixelDensity, 0.98f},
     {util::EnumOptions::AnimatedCharacter, 0.0f},
     {util::EnumOptions::Vignette, 0.0f},
     {util::EnumOptions::DynamicHand, 0.0f},
@@ -194,17 +217,22 @@ static const PresetSetting presetPocket[] = {
     {util::EnumOptions::EntityShading, 0.0f},
     {util::EnumOptions::EntityShadows, 0.0f},
     {util::EnumOptions::Items3D, 0.0f},
+    {util::EnumOptions::MonsterAttackAnimation, 1.0f},
+    {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 0.0f},
-    {util::EnumOptions::AnimatedTextures, 0.0f},
-    {util::EnumOptions::DynamicTextures, 0.0f},
-    {util::EnumOptions::BlockOutline, 1.0f},
-    {util::EnumOptions::FancyGrass, 0.0f},
+    {util::EnumOptions::AnimatedTextures, 1.0f},
+    {util::EnumOptions::DynamicTextures, 1.0f},
     {util::EnumOptions::BiomeColors, 1.0f},
+    {util::EnumOptions::FancyGrass, 0.0f},
+    {util::EnumOptions::BlockOutline, 1.0f},
     {util::EnumOptions::Mipmapping, 0.0f},
+    {util::EnumOptions::RenderPipeline, 2.0f},
+    {util::EnumOptions::Terrain, 2.0f},
 
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 0.0f},
     {util::EnumOptions::Flight, 0.0f},
+    {util::EnumOptions::AutoJump, 1.0f},
     {util::EnumOptions::MusicDelay, 1.0f},
     {util::EnumOptions::ClickSound, 0.0f},
     {util::EnumOptions::HurtSound, 0.0f},
@@ -216,10 +244,12 @@ static const PresetSetting presetDefaults[] = {
     {util::EnumOptions::BackgroundType, 1.0f},
     {util::EnumOptions::UITheme, 0.0f},
     {util::EnumOptions::InterfaceOpacity, 1.0f},
-    {util::EnumOptions::ButtonHighlight, 1.0f},
-    {util::EnumOptions::PixelDensity, 1.0f},
-    {util::EnumOptions::HideGui, 0.0f},
     {util::EnumOptions::Brightness, 0.5f},
+    {util::EnumOptions::PixelDensity, 1.0f},
+    {util::EnumOptions::DebugOverlay, 0.0f},
+    {util::EnumOptions::HideGui, 0.0f},
+    {util::EnumOptions::Hints, 1.0f},
+    {util::EnumOptions::ButtonHighlight, 1.0f},
     {util::EnumOptions::AnimatedCharacter, 1.0f},
     {util::EnumOptions::Vignette, 1.0f},
     {util::EnumOptions::DynamicHand, 1.0f},
@@ -227,18 +257,28 @@ static const PresetSetting presetDefaults[] = {
     {util::EnumOptions::EntityShading, 1.0f},
     {util::EnumOptions::EntityShadows, 1.0f},
     {util::EnumOptions::Items3D, 1.0f},
+    {util::EnumOptions::MonsterAttackAnimation, 1.0f},
+    {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 1.0f},
     {util::EnumOptions::AnimatedTextures, 1.0f},
     {util::EnumOptions::DynamicTextures, 1.0f},
-    {util::EnumOptions::BlockOutline, 0.0f},
-    {util::EnumOptions::FancyGrass, 1.0f},
     {util::EnumOptions::BiomeColors, 0.0f},
+    {util::EnumOptions::FancyGrass, 1.0f},
+    {util::EnumOptions::BlockOutline, 0.0f},
     {util::EnumOptions::Mipmapping, 0.0f},
+    {util::EnumOptions::RenderPipeline, 0.0f},
+    {util::EnumOptions::Terrain, 0.0f},
 
     {util::EnumOptions::ThirdPerson, 0.0f},
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 0.0f},
     {util::EnumOptions::Flight, 0.0f},
+    {util::EnumOptions::SplitControls, 0.0f},
+    {util::EnumOptions::AutoJump, 0.0f},
+    {util::EnumOptions::SwapJumpSneak, 0.0f},
+    {util::EnumOptions::ShowSneak, 1.0f},
+    {util::EnumOptions::DPadSize, 0.5f},
+    {util::EnumOptions::Lefty, 0.0f},
     {util::EnumOptions::SmoothCamera, 0.0f},
     {util::EnumOptions::DebugCamEnabled, 0.0f},
     {util::EnumOptions::MusicDelay, 0.0f},
@@ -425,14 +465,30 @@ void GuiAdvancedOptions::layoutControls()
         group.baseX.assign(group.optionButtons.size(), 0);
         group.baseY.assign(group.optionButtons.size(), 0);
         int y = startY + messageHeight;
+        const int resetY = scrollLineBottom - 24;
         for (std::size_t k = 0; k < group.optionButtons.size(); k++)
         {
             GuiButton* button = group.optionButtons[k];
             button->visible = selected;
             int bx;
             int by;
+            const bool resetButton = vertical && k < group.actions.size() &&
+                group.actions[k].id == 303;
             if (vertical)
             {
+                if (resetButton)
+                {
+                    bx = width / 2 - button->width / 2;
+                    by = resetY;
+                    group.baseX[k] = bx;
+                    group.baseY[k] = by;
+                    if (selected)
+                    {
+                        button->xPosition = bx;
+                        button->yPosition = by;
+                    }
+                    continue;
+                }
                 if (k < group.actions.size() && group.actions[k].gapBefore)
                 {
                     y += 14;
@@ -581,6 +637,7 @@ void GuiAdvancedOptions::refreshOptionControls()
 
 void GuiAdvancedOptions::mouseClicked(int mouseX, int mouseY, int button)
 {
+    const bool touchMode = mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
     if (button == 0)
     {
         for (std::size_t i = 0; i < groups.size(); i++)
@@ -613,11 +670,19 @@ void GuiAdvancedOptions::mouseClicked(int mouseX, int mouseY, int button)
             {
                 continue;
             }
+            // Only fully visible rows accept focus.
+            if (guibutton->yPosition < scrollLineTop || guibutton->yPosition + guibutton->height > scrollLineBottom)
+            {
+                continue;
+            }
             if (guibutton->mousePressed(mc, mouseX, mouseY))
             {
                 selectedButton = guibutton;
-                playMenuClickSound(mc);
-                actionPerformed(guibutton);
+                if (!touchMode)
+                {
+                    playMenuClickSound(mc);
+                    actionPerformed(guibutton);
+                }
                 return;
             }
         }
@@ -627,9 +692,66 @@ void GuiAdvancedOptions::mouseClicked(int mouseX, int mouseY, int button)
     if (doneButton != nullptr && doneButton->mousePressed(mc, mouseX, mouseY))
     {
         selectedButton = doneButton;
-        playMenuClickSound(mc);
-        actionPerformed(doneButton);
+        if (!touchMode)
+        {
+            playMenuClickSound(mc);
+            actionPerformed(doneButton);
+        }
     }
+
+    // Touch drag starts on the empty viewport;
+    // option buttons and tabs have already returned above.
+    if (touchMode && insideViewport && selectedGroup >= 0 && selectedGroup < static_cast<int>(groups.size()))
+    {
+        OptionGroup& group = groups[selectedGroup];
+        const bool vertical = !group.actions.empty();
+        const int trackH = scrollLineBottom - scrollLineTop;
+        const int contentH = group.scrollExtent + (scrollContentStart - scrollLineTop);
+        if (!vertical && contentH - trackH > 0)
+        {
+            touchScrollActive = true;
+            touchScrollMoved = false;
+            touchScrollFling = false;
+            touchScrollStartY = mouseY;
+            touchScrollStartAmount = amountScrolled;
+            touchScrollVelocity = 0.0f;
+        }
+    }
+}
+
+void GuiAdvancedOptions::mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick)
+{
+    GuiScreen::mouseClickMove(mouseX, mouseY, clickedButton, timeSinceLastClick);
+    if (mc == nullptr || mc->gameSettings == nullptr || !mc->gameSettings->touchscreen || clickedButton != 0 || !touchScrollActive)
+    {
+        return;
+    }
+    if (!touchScrollMoved && std::abs(mouseY - touchScrollStartY) > 5)
+    {
+        touchScrollMoved = true;
+    }
+    if (!touchScrollMoved)
+    {
+        return;
+    }
+    const float before = amountScrolled;
+    amountScrolled = touchScrollStartAmount - static_cast<float>(mouseY - touchScrollStartY);
+    touchScrollVelocity = amountScrolled - before;
+    (void)mouseX;
+}
+
+void GuiAdvancedOptions::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    if (button == 0 && touchScrollActive)
+    {
+        touchScrollActive = false;
+        touchScrollFling = touchScrollMoved && std::abs(touchScrollVelocity) > 0.01f;
+        if (!touchScrollFling)
+        {
+            touchScrollVelocity = 0.0f;
+        }
+    }
+    GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
 }
 
 bool GuiAdvancedOptions::isOverTab(int index, int mouseX, int mouseY) const
@@ -685,10 +807,13 @@ void GuiAdvancedOptions::drawScreen(int mouseX, int mouseY, float)
     {
         enableScissor(0, scrollLineTop, width, scrollLineBottom - scrollLineTop);
     }
+    const bool cursorInsideViewport = mouseY >= scrollLineTop && mouseY < scrollLineBottom;
     for (GuiButton* button : controlList)
     {
         if (button != doneButton)
         {
+            // Hover feedback stops at the white separator lines.
+            button->hoverHighlightEnabled = cursorInsideViewport && button->yPosition >= scrollLineTop && button->yPosition + button->height <= scrollLineBottom;
             button->drawButton(mc, mouseX, mouseY);
         }
     }
@@ -726,6 +851,7 @@ bool GuiAdvancedOptions::updateScrolling(int mouseX, int mouseY)
     const int trackH = scrollLineBottom - scrollLineTop;
     const int contentH = group.scrollExtent + (scrollContentStart - scrollLineTop);
     const int maxScroll = contentH - trackH;
+    const bool touchMode = mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
 
     // Only the two-column option groups scroll, and only once their rows
     // overflow the viewport (13+ options at the default resolution).
@@ -733,28 +859,52 @@ bool GuiAdvancedOptions::updateScrolling(int mouseX, int mouseY)
     if (!active)
     {
         amountScrolled = 0.0f;
+        scrollVelocity = 0.0f;
+        scrollFling = false;
         scrollDragging = false;
         contentDragging = false;
+        touchScrollActive = false;
+        touchScrollFling = false;
+        touchScrollVelocity = 0.0f;
         return false;
     }
 
-    if (mc != nullptr && mc->gameSettings != nullptr && !mc->gameSettings->touchscreen)
+    // A finger drag owns the scroll position until it is lifted;
+    // clamping is still applied here so the list cannot overscroll.
+    if (touchScrollActive)
+    {
+        if (amountScrolled < 0.0f)
+        {
+            amountScrolled = 0.0f;
+        }
+        if (amountScrolled > static_cast<float>(maxScroll))
+        {
+            amountScrolled = static_cast<float>(maxScroll);
+        }
+        return true;
+    }
+
+    if (!touchMode && mc != nullptr)
     {
         int wheel = mc->getMouseDWheel();
         if (wheel != 0)
         {
             wheel = (wheel > 0) ? -1 : 1;
             amountScrolled += static_cast<float>(wheel) * 12.0f;
+            scrollVelocity = 0.0f;
+            scrollFling = false;
         }
     }
 
     const int scrollBarRight = scrollBarX + 6;
     const bool overViewport = mouseY >= scrollLineTop && mouseY < scrollLineBottom;
-    if (mc != nullptr && mc->isMouseButtonDown(0))
+    if (!touchMode && mc != nullptr && mc->isMouseButtonDown(0))
     {
         const bool overBar = mouseX >= scrollBarX && mouseX <= scrollBarRight && mouseY >= scrollLineTop && mouseY <= scrollLineBottom;
         if (!scrollDragging && !contentDragging)
         {
+            scrollVelocity = 0.0f;
+            scrollFling = false;
             if (overBar)
             {
                 scrollDragging = true;
@@ -782,17 +932,52 @@ bool GuiAdvancedOptions::updateScrolling(int mouseX, int mouseY)
             const int travel = trackH - thumbH;
             if (travel > 0)
             {
-                amountScrolled += (mouseY - scrollDragY) * static_cast<float>(maxScroll) / static_cast<float>(travel);
+                const float delta = static_cast<float>(mouseY - scrollDragY) * static_cast<float>(maxScroll) / static_cast<float>(travel);
+                amountScrolled += delta;
+                scrollVelocity = delta;
+                scrollFling = true;
             }
             scrollDragY = mouseY;
         }
         else if (contentDragging)
         {
+            const float before = amountScrolled;
             amountScrolled = contentDragStart - static_cast<float>(mouseY - contentDragY);
+            scrollVelocity = amountScrolled - before;
+            scrollFling = true;
         }
     }
     else
     {
+        // Inertial touch fling after the finger lifts, matching
+        // the pocket selection list 0.75 per-frame decay.
+        if (mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen &&
+            touchScrollFling && std::abs(touchScrollVelocity) > 0.01f)
+        {
+            amountScrolled += touchScrollVelocity;
+            touchScrollVelocity *= 0.75f;
+            if (std::abs(touchScrollVelocity) <= 0.01f)
+            {
+                touchScrollVelocity = 0.0f;
+                touchScrollFling = false;
+            }
+        }
+        else if (mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen &&
+            scrollFling && std::abs(scrollVelocity) > 0.01f)
+        {
+            amountScrolled += scrollVelocity;
+            scrollVelocity *= 0.75f;
+            if (std::abs(scrollVelocity) <= 0.01f)
+            {
+                scrollVelocity = 0.0f;
+                scrollFling = false;
+            }
+        }
+        else
+        {
+            scrollVelocity = 0.0f;
+            scrollFling = false;
+        }
         scrollDragging = false;
         contentDragging = false;
     }

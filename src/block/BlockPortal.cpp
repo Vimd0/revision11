@@ -4,6 +4,7 @@
 #include "block/BlockFire.h"
 #include "entity/Entity.h"
 #include "world/IBlockAccess.h"
+#include "world/PocketContent.h"
 #include "block/Material.h"
 #include "world/World.h"
 #include "util/AxisAlignedBB.h"
@@ -53,6 +54,11 @@ bool BlockPortal::renderAsNormalBlock()
 
 bool BlockPortal::tryToCreatePortal(World* world, int i, int j, int k)
 {
+    // Pocket has no Nether.
+    if (PocketContent::isPocketWorld(world))
+    {
+        return false;
+    }
     int l = 0;
     int i1 = 0;
     if (world->getBlockId(i - 1, j, k) == Block::obsidian->blockID || world->getBlockId(i + 1, j, k) == Block::obsidian->blockID)

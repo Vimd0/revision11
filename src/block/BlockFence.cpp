@@ -3,6 +3,7 @@
 #include "world/IBlockAccess.h"
 #include "block/Material.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
 #include "util/AxisAlignedBB.h"
 
 namespace RevisionEngine
@@ -16,8 +17,29 @@ BlockFence::BlockFence(int i, int j, Material* material) : Block(i, j, material)
 {
 }
 
+bool BlockFence::canPlaceBlockAt(World* world, int i, int j, int k)
+{
+    if (BetaContent::isBetaWorld(world))
+    {
+        if (world->getBlockId(i, j - 1, k) == blockID)
+        {
+            return true;
+        }
+        Material* below = world->getBlockMaterial(i, j - 1, k);
+        if (below == nullptr || !below->isSolid())
+        {
+            return false;
+        }
+    }
+    return Block::canPlaceBlockAt(world, i, j, k);
+}
+
 RevisionEngine::util::AxisAlignedBB* BlockFence::getCollisionBoundingBoxFromPool(World* world, int i, int j, int k)
 {
+    if (BetaContent::isBetaWorld(world))
+    {
+        return RevisionEngine::util::AxisAlignedBB::getBoundingBoxFromPool((float)i, j, (float)k, (float)i + 1.0f, (float)j + 1.5f, (float)k + 1.0f);
+    }
     bool flag = isFenceAt(world, i, j, k - 1);
     bool flag1 = isFenceAt(world, i, j, k + 1);
     bool flag2 = isFenceAt(world, i - 1, j, k);
@@ -47,6 +69,13 @@ RevisionEngine::util::AxisAlignedBB* BlockFence::getCollisionBoundingBoxFromPool
 
 void BlockFence::setBlockBoundsBasedOnState(IBlockAccess* iblockaccess, int i, int j, int k)
 {
+    if (BetaContent::isBetaBlockAccess(iblockaccess))
+    {
+        // Beta's fence ray trace/selection uses the default full block bounds;
+        // only the collision box is 1.5 blocks tall.
+        setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+        return;
+    }
     bool flag = isFenceAt(iblockaccess, i, j, k - 1);
     bool flag1 = isFenceAt(iblockaccess, i, j, k + 1);
     bool flag2 = isFenceAt(iblockaccess, i - 1, j, k);

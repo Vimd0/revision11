@@ -17,6 +17,14 @@ public:
     bool field_1177_c;
     bool jump;
     bool sneak;
+
+    float touchMoveStrafe;
+    float touchMoveForward;
+    bool touchForwardLatched;
+    bool touchJump;
+    bool touchSneak;
+    bool touchFlyUp;
+    bool touchFlyDown;
 };
 
 } // namespace RevisionEngine

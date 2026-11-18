@@ -21,6 +21,9 @@ public:
     void initGui() override;
     void actionPerformed(GuiButton* guibutton) override;
     void drawScreen(int i, int j, float f) override;
+    void mouseClicked(int mouseX, int mouseY, int button) override;
+    void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick) override;
+    void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
 
     void drawItemSprite(int i, int j, int k);
     void drawButtonBackground(int i, int j);

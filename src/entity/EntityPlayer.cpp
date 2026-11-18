@@ -1,6 +1,7 @@
 #include "entity/EntityPlayer.h"
 #include "client/Minecraft.h"
 #include "common/StatCollector.h"
+#include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 
 #include "entity/CombatTracker.h"
@@ -42,6 +43,8 @@
 #include "stats/StatBase.h"
 #include "stats/StatList.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "world/WorldInfo.h"
 #include "world/WorldProvider.h"
 #include "util/AxisAlignedBB.h"
@@ -112,27 +115,68 @@ EntityPlayer::EntityPlayer(World* world) : EntityLiving(world)
 void EntityPlayer::applySkin()
 {
     static const char* const skins[8] = {"/mob/char.png", "/mob/char1.png", "/mob/char2.png", "/mob/char3.png", "/mob/char4.png", "/mob/char5.png", "/mob/char6.png", "/mob/char7.png"};
-    // Index 0 (options.skin.auto) walks the list so every joining player gets the next skin.
-    static int autoSkinCursor = 0;
-    int index = 0;
-    if (client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr)
+
+    int selected = skinSelection;
+    if (selected < 0 && client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr)
     {
-        index = client::Minecraft::theMinecraft->gameSettings->playerSkin;
+        selected = client::Minecraft::theMinecraft->gameSettings->playerSkin;
     }
-    if (index >= 9 && client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr)
+    if (selected < 0)
     {
-        // Player-uploaded skin (%file% path). Fall back to the default when the
-        // file is missing so the player still renders.
+        selected = 1;
+    }
+
+    if (selected == 9 && skinSelection < 0 && client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr)
+    {
+        // Player-uploaded skin (%file% path).
         const std::string custom = client::Minecraft::theMinecraft->gameSettings->getSkinTexturePath();
-        texture = custom.empty() ? "/mob/char.png" : custom;
-        return;
+        if (!custom.empty())
+        {
+            skinId = 9;
+            texture = custom;
+            return;
+        }
+        selected = 1;
     }
-    if (index <= 0 || index > 8)
+
+    if (selected >= 1 && selected <= 8)
     {
-        index = (autoSkinCursor % 8) + 1;
-        ++autoSkinCursor;
+        skinId = selected;
     }
-    texture = skins[index - 1];
+    else
+    {
+        const int slot = playerNumber < 0 ? 0 : playerNumber;
+        skinId = (slot % 8) + 1;
+    }
+    texture = skins[skinId - 1];
+}
+
+void EntityPlayer::setPlayerNumber(int number)
+{
+    playerNumber = number < 0 ? 0 : number;
+}
+
+int EntityPlayer::getPlayerNumber() const
+{
+    return playerNumber;
+}
+
+void EntityPlayer::setSkinSelection(int selection)
+{
+    skinSelection = selection >= 0 && selection <= 9 ? selection : -1;
+}
+
+void EntityPlayer::setNetworkSkin(int skin)
+{
+    static const char* const skins[8] = {"/mob/char.png", "/mob/char1.png", "/mob/char2.png", "/mob/char3.png", "/mob/char4.png", "/mob/char5.png", "/mob/char6.png", "/mob/char7.png"};
+    skinSelection = -1;
+    skinId = skin >= 1 && skin <= 8 ? skin : 1;
+    texture = skins[skinId - 1];
+}
+
+int EntityPlayer::getSkinId() const
+{
+    return skinId;
 }
 
 int EntityPlayer::getMaxHealth()
@@ -404,6 +448,11 @@ void EntityPlayer::preparePlayerToSpawn()
 
 int EntityPlayer::func_35202_aE()
 {
+    // Beta 1.7.3 and Pocket advances the swing for eight ticks.
+    if (util::EnvironmentMode::usesLegacyLighting())
+    {
+        return 8;
+    }
     if (isPotionActive(Potion::digSpeed))
     {
         return 6 - (1 + getActivePotionEffect(Potion::digSpeed)->getAmplifier()) * 1;
@@ -649,6 +698,13 @@ void EntityPlayer::displayGUIEnchantment(int i, int j, int k)
 void EntityPlayer::displayGUIFurnace(IInventory* iinventory)
 {
     (void)iinventory;
+}
+
+void EntityPlayer::displayStonecutterGUI(int i, int j, int k)
+{
+    (void)i;
+    (void)j;
+    (void)k;
 }
 
 void EntityPlayer::displayGUIDispenser(IInventory* iinventory)
@@ -964,7 +1020,7 @@ void EntityPlayer::attackTargetEntityWithCurrentItem(Entity* entity)
     }
     if (i > 0 || k > 0)
     {
-        bool flag = fallDistance > 0.0f && !onGround && !isOnLadder() && !isInWater() && !isPotionActive(Potion::blindness) && ridingEntity == nullptr && entityliving != nullptr;
+        bool flag = !BetaContent::isBetaWorld(worldObj) && !PocketContent::isPocketWorld(worldObj) && fallDistance > 0.0f && !onGround && !isOnLadder() && !isInWater() && !isPotionActive(Potion::blindness) && ridingEntity == nullptr && entityliving != nullptr;
         if (flag)
         {
             i += rand->nextInt(i / 2 + 2);
@@ -1064,16 +1120,16 @@ EnumStatus EntityPlayer::sleepInBedAt(int i, int j, int k)
         {
             return EnumStatus::TOO_FAR_AWAY;
         }
-        // mean it is not safe to sleep.
-        double d = 8.0;
-        double d1 = 5.0;
-        std::vector<Entity*>& list = worldObj->getEntitiesWithinAABB<EntityMob>(
-            RevisionEngine::util::AxisAlignedBB::getBoundingBoxFromPool(
-                static_cast<double>(i) - d, static_cast<double>(j) - d1, static_cast<double>(k) - d,
-                static_cast<double>(i) + d, static_cast<double>(j) + d1, static_cast<double>(k) + d));
-        if (!list.empty())
+        // Beta 1.7.3 has no nearby-monster safety check.
+        if (!BetaContent::isBetaWorld(worldObj))
         {
-            return EnumStatus::NOT_SAFE;
+            double d = 8.0;
+            double d1 = 5.0;
+            std::vector<Entity*>& list = worldObj->getEntitiesWithinAABB<EntityMob>(RevisionEngine::util::AxisAlignedBB::getBoundingBoxFromPool(static_cast<double>(i) - d, static_cast<double>(j) - d1, static_cast<double>(k) - d, static_cast<double>(i) + d, static_cast<double>(j) + d1, static_cast<double>(k) + d));
+            if (!list.empty())
+            {
+                return EnumStatus::NOT_SAFE;
+            }
         }
     }
     setSize(0.2f, 0.2f);
@@ -1283,6 +1339,11 @@ void EntityPlayer::addStat(StatBase* statbase, int i)
 
 void EntityPlayer::jump()
 {
+    // A jump input can still be held on the tick that enables flight.
+    if (capabilities != nullptr && capabilities->isFlying)
+    {
+        return;
+    }
     EntityLiving::jump();
     addStat(StatList::jumpStat, 1);
     if (isSprinting())
@@ -1577,6 +1638,10 @@ void EntityPlayer::setInPortal()
 
 void EntityPlayer::increaseXP(int i)
 {
+    if (BetaContent::isBetaWorld(worldObj) || PocketContent::isPocketWorld(worldObj))
+    {
+        return;
+    }
     score += i;
     int j = 0x7fffffff - totalXP;
     if (i > j)
@@ -1630,6 +1695,12 @@ FoodStats* EntityPlayer::getFoodStats()
 
 bool EntityPlayer::canEat(bool flag)
 {
+    // Beta/Pocket food is health restoration, not hunger management.
+    // It can only be used when the player is actually missing health.
+    if (worldObj != nullptr && worldObj->usesLegacyFeatureRules())
+    {
+        return getEntityHealth() > 0 && getEntityHealth() < getMaxHealth() && !capabilities->disableDamage;
+    }
     return (flag || foodStats->needFood()) && !capabilities->disableDamage;
 }
 
@@ -1687,6 +1758,10 @@ void EntityPlayer::func_40182_b(int i)
 
 void EntityPlayer::copyPlayer(EntityPlayer* entityplayer, bool keepEverything)
 {
+    playerNumber = entityplayer->playerNumber;
+    skinSelection = entityplayer->skinSelection;
+    skinId = entityplayer->skinId;
+    texture = entityplayer->texture;
     if (keepEverything)
     {
         inventory->copyInventory(entityplayer->inventory);

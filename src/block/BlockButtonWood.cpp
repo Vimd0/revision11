@@ -19,4 +19,9 @@ int BlockButtonWood::tickRate()
     return 20;
 }
 
+const char* BlockButtonWood::getClickSound() const
+{
+    return "random.wood click";
+}
+
 } // namespace RevisionEngine

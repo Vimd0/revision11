@@ -56,6 +56,7 @@ private:
 
     int m_XZSize;
     bool flatNether;
+    bool betaNether;
 
     RevisionEngine::util::Random* hellRNG;
     NoiseGeneratorOctaves* field_4169_i;

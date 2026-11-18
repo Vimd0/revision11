@@ -21,6 +21,8 @@ Packet20NamedEntitySpawn::Packet20NamedEntitySpawn(EntityPlayer* entityplayer)
     pitch = static_cast<std::int8_t>(static_cast<int>((entityplayer->rotationPitch * 256.0f) / 360.0f));
     ItemStack* itemstack = entityplayer->inventory->getCurrentItem();
     currentItem = itemstack != nullptr ? itemstack->itemID : 0;
+    playerNumber = static_cast<std::int8_t>(entityplayer->getPlayerNumber());
+    skinId = static_cast<std::int8_t>(entityplayer->getSkinId());
 }
 
 void Packet20NamedEntitySpawn::readPacketData(DataInputBuffer& datainputstream)
@@ -33,6 +35,8 @@ void Packet20NamedEntitySpawn::readPacketData(DataInputBuffer& datainputstream)
     rotation = static_cast<std::int8_t>(datainputstream.readByte());
     pitch = static_cast<std::int8_t>(datainputstream.readByte());
     currentItem = datainputstream.readShort();
+    playerNumber = static_cast<std::int8_t>(datainputstream.readByte());
+    skinId = static_cast<std::int8_t>(datainputstream.readByte());
 }
 
 void Packet20NamedEntitySpawn::writePacketData(DataOutputBuffer& dataoutputstream)
@@ -45,6 +49,8 @@ void Packet20NamedEntitySpawn::writePacketData(DataOutputBuffer& dataoutputstrea
     dataoutputstream.writeByte(rotation);
     dataoutputstream.writeByte(pitch);
     dataoutputstream.writeShort(currentItem);
+    dataoutputstream.writeByte(playerNumber);
+    dataoutputstream.writeByte(skinId);
 }
 
 void Packet20NamedEntitySpawn::processPacket(NetHandler* nethandler)
@@ -54,7 +60,7 @@ void Packet20NamedEntitySpawn::processPacket(NetHandler* nethandler)
 
 int Packet20NamedEntitySpawn::getPacketSize()
 {
-    return 28;
+    return 30;
 }
 
 } // namespace RevisionEngine

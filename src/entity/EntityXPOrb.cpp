@@ -6,6 +6,8 @@
 #include "entity/EntityPlayer.h"
 #include "block/Material.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "util/AxisAlignedBB.h"
 #include "util/MathHelper.h"
 #include "util/Random.h"
@@ -180,7 +182,7 @@ void EntityXPOrb::readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound)
 
 void EntityXPOrb::onCollideWithPlayer(EntityPlayer* entityplayer)
 {
-    if (worldObj->multiplayerWorld)
+    if (BetaContent::isBetaWorld(worldObj) || PocketContent::isPocketWorld(worldObj) || worldObj->multiplayerWorld)
     {
         return;
     }

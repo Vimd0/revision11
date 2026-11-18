@@ -16,7 +16,7 @@ Platforms currently supported:
 Platforms not yet supported:
 * Android
 * Linux
-* Mac OS
+* MacOS
 * iOS
 * WebGL
 * Xbox 360 (this will probably never happen)
@@ -73,5 +73,8 @@ Your mom
 
 ## Showcase
 
-![Survival](img/survival.png)
+![Java](img/java.png)
+![Beta](img/beta.png)
+![Console](img/console.png)
+![Pocket](img/pocket.png)
 

@@ -124,6 +124,8 @@ private:
     std::unique_ptr<NetworkManager> netManager;
     std::string username;
     std::string remoteIp;
+    int playerNumber;
+    int requestedSkin;
     EntityOtherPlayerMP* playerEntity;
     ConnectionState state;
     int ticksExisted;

@@ -1,8 +1,11 @@
 #include "world/WorldProviderHell.h"
 #include "world/BiomeGenBase.h"
 #include "world/ChunkProviderHell.h"
+#include "world/EnumWorldType.h"
 #include "world/World.h"
 #include "world/WorldChunkManagerHell.h"
+#include "world/WorldGenPocket.h"
+#include "world/WorldInfo.h"
 #include "util/Vec3D.h"
 
 namespace RevisionEngine
@@ -39,6 +42,12 @@ void WorldProviderHell::generateLightBrightnessTable()
 
 IChunkProvider* WorldProviderHell::getChunkProvider()
 {
+    if (worldObj->getWorldInfo()->func_46133_t() == EnumWorldType::POCKET)
+    {
+        return new ChunkProviderPocket(worldObj, worldObj->getWorldSeed(), false, PocketDimensionStyle::NETHER);
+    }
+    // The beta client's Nether is the existing b1.7.3 generator; the provider
+    // only has to suppress the later fortress pass for that world type.
     return new ChunkProviderHell(worldObj, worldObj->getWorldSeed());
 }
 

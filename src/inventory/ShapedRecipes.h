@@ -14,12 +14,14 @@ class ShapedRecipes : public IRecipe
 public:
     const int recipeOutputItemID;
 
-    ShapedRecipes(int i, int j, const std::vector<ItemStack*>& aitemstack, ItemStack* itemstack);
+    ShapedRecipes(int i, int j, const std::vector<ItemStack*>& aitemstack, ItemStack* itemstack, bool betaOnly = false);
 
     ItemStack* getRecipeOutput() const override;
     bool matches(InventoryCrafting& inventorycrafting) override;
     ItemStack* getCraftingResult(InventoryCrafting& inventorycrafting) override;
     int getRecipeSize() const override;
+    bool isBetaCompatible() const override;
+    bool isPocketCompatible() const override;
 
 private:
     bool func_21137_a(InventoryCrafting& inventorycrafting, int i, int j, bool flag);
@@ -28,6 +30,7 @@ private:
     int recipeHeight;
     std::vector<ItemStack*> recipeItems;
     ItemStack* recipeOutput;
+    bool betaOnly;
 };
 
 } // namespace RevisionEngine

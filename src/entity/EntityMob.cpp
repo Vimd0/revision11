@@ -77,6 +77,9 @@ bool EntityMob::attackEntityFrom(DamageSource* damagesource, int i)
 
 bool EntityMob::attackEntityAsMob(Entity* entity)
 {
+    // Pocket starts an arm swing on a hit; the active rendering pipeline
+    // decides whether it runs for six or eight ticks.
+    swing();
     int i = attackStrength;
     if (isPotionActive(Potion::damageBoost))
     {

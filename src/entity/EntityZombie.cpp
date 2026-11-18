@@ -3,6 +3,8 @@
 #include "entity/DataWatcher.h"
 #include "item/Item.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "util/AxisAlignedBB.h"
 #include "util/MathHelper.h"
 
@@ -43,7 +45,7 @@ void EntityZombie::onLivingUpdate()
         float f = getEntityBrightness(1.0f);
         if (f > 0.5f && worldObj->canBlockSeeTheSky(MathHelper::floor_double(posX), MathHelper::floor_double(boundingBox->minY), MathHelper::floor_double(posZ)) && rand->nextFloat() * 30.0f < (f - 0.4f) * 2.0f)
         {
-            setFire(8);
+            setFire(BetaContent::isBetaWorld(worldObj) ? 15 : 8);
         }
     }
     EntityMob::onLivingUpdate();
@@ -71,7 +73,25 @@ std::string EntityZombie::getDeathSound()
 
 int EntityZombie::getDropItemId()
 {
-    return Item::rottenFlesh->shiftedIndex;
+    if (PocketContent::isPocketWorld(worldObj))
+    {
+        return 0;
+    }
+    return BetaContent::isBetaWorld(worldObj) ? Item::feather->shiftedIndex : Item::rottenFlesh->shiftedIndex;
+}
+
+void EntityZombie::dropFewItems(bool flag, int i)
+{
+    if (!PocketContent::isPocketWorld(worldObj))
+    {
+        EntityMob::dropFewItems(flag, i);
+        return;
+    }
+    // Pocket has a one-in-four chance to drop a feather.
+    if (rand->nextInt(4) == 0)
+    {
+        dropItem(Item::feather->shiftedIndex, rand->nextInt(1) + 1);
+    }
 }
 
 } // namespace RevisionEngine

@@ -1,5 +1,6 @@
 #include "world/WorldProvider.h"
 #include "client/Minecraft.h"
+#include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 #include "util/ConsoleColours.h"
 #include "world/BiomeGenBase.h"
@@ -13,6 +14,8 @@
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
 #include "world/WorldChunkManagerHell.h"
+#include "world/WorldGenBeta.h"
+#include "world/WorldGenPocket.h"
 #include "world/WorldInfo.h"
 #include "world/WorldProviderEnd.h"
 #include "world/WorldProviderHell.h"
@@ -45,7 +48,23 @@ void WorldProvider::registerWorld(World* world)
 
 void WorldProvider::generateLightBrightnessTable()
 {
-    float f = 0.0f;
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket Edition's ramp (Dimension::updateLightRamp) is the same
+        // rational curve as beta but addresses sixteen levels, and its
+        // ambient term is boosted threefold: level 0 is 0.15 rather than
+        // 0.05, and full daylight tops out at 0.9 instead of 1.0.
+        const float ambient = 0.05f;
+        for (int i = 0; i <= 15; i++)
+        {
+            const float v = 1.0f - (float)i / 16.0f;
+            lightBrightnessTable[i] = ((1.0f - v) / (v * 3.0f + 1.0f)) * (1.0f - ambient) + ambient * 3.0f;
+        }
+        return;
+    }
+    // Beta's table kept a 0.05 floor at level 0, so unlit caves and night were
+    // dim rather than black; Java 1.1 removed it and starts at 0.0.
+    float f = util::EnvironmentMode::isBeta() ? 0.05f : 0.0f;
     for (int i = 0; i <= 15; i++)
     {
         float f1 = 1.0f - (float)i / 15.0f;
@@ -55,31 +74,56 @@ void WorldProvider::generateLightBrightnessTable()
 
 void WorldProvider::registerWorldChunkManager()
 {
-    if (worldObj->getWorldInfo()->func_46133_t() == EnumWorldType::FLAT)
+    switch (worldObj->getWorldInfo()->func_46133_t())
     {
-        worldChunkMgr = new WorldChunkManagerHell(BiomeGenBase::plains, 0.5f, 0.5f);
-    }
-    else
-    {
-        worldChunkMgr = new WorldChunkManager(worldObj);
+        case EnumWorldType::FLAT:
+            worldChunkMgr = new WorldChunkManagerHell(BiomeGenBase::plains, 0.5f, 0.5f);
+            break;
+        case EnumWorldType::BETA:
+            worldChunkMgr = new WorldChunkManagerBeta(worldObj);
+            break;
+        case EnumWorldType::POCKET:
+            worldChunkMgr = new WorldChunkManagerPocket(worldObj);
+            break;
+        default:
+            worldChunkMgr = new WorldChunkManager(worldObj);
+            break;
     }
 }
 
 IChunkProvider* WorldProvider::getChunkProvider()
 {
-    if (field_46067_b == EnumWorldType::FLAT)
+    switch (field_46067_b)
     {
-        return new ChunkProviderFlat(worldObj, worldObj->getWorldSeed(), worldObj->getWorldInfo()->isMapFeaturesEnabled());
-    }
-    else
-    {
-        return new ChunkProviderGenerate(worldObj, worldObj->getWorldSeed(), worldObj->getWorldInfo()->isMapFeaturesEnabled());
+        case EnumWorldType::FLAT:
+            return new ChunkProviderFlat(worldObj, worldObj->getWorldSeed(), worldObj->getWorldInfo()->isMapFeaturesEnabled());
+        case EnumWorldType::BETA:
+            return new ChunkProviderBeta(worldObj, worldObj->getWorldSeed(), worldObj->getWorldInfo()->isMapFeaturesEnabled());
+        case EnumWorldType::POCKET:
+            return new ChunkProviderPocket(worldObj, worldObj->getWorldSeed(), worldObj->getWorldInfo()->isMapFeaturesEnabled());
+        default:
+            return new ChunkProviderGenerate(worldObj, worldObj->getWorldSeed(), worldObj->getWorldInfo()->isMapFeaturesEnabled());
     }
 }
 
 bool WorldProvider::canCoordinateBeSpawn(int i, int j)
 {
     int k = worldObj->getFirstUncoveredBlock(i, j);
+    if (k == 0 || Block::blocksList[static_cast<std::size_t>(k)] == nullptr)
+    {
+        return false;
+    }
+    if (field_46067_b == EnumWorldType::BETA)
+    {
+        // b1.7.3 chose sand columns, unlike the later grass spawn search.
+        return k == Block::sand->blockID;
+    }
+    if (field_46067_b == EnumWorldType::POCKET)
+    {
+        // Pocket accepted any solid-render top block,
+        // excluding liquids and other non-solid decorations.
+        return Block::blocksList[static_cast<std::size_t>(k)]->isOpaqueCube();
+    }
     return k == Block::grass->blockID;
 }
 
@@ -163,6 +207,15 @@ RevisionEngine::util::Vec3D WorldProvider::getFogColor(float f, float f1)
     {
         f2 = 1.0f;
     }
+    // Pocket Edition's fog used 0x80daff; Java's wetter 0xc0d8ff
+    // arrived with the later sky rewrite.
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket Edition applied the same brightness
+        // curve to all three channels instead of the Java blue ramp.
+        const float f6 = f2 * 0.94f + 0.06f;
+        return RevisionEngine::util::Vec3D(128.0f / 255.0f * f6, 218.0f / 255.0f * f6, f6);
+    }
     float f3 = 0.7529412f;
     float f4 = 0.8470588f;
     float f5 = 1.0f;
@@ -199,6 +252,16 @@ WorldProvider* WorldProvider::getProviderForDimension(int i)
 
 float WorldProvider::getCloudHeight()
 {
+    // Pocket Edition pinned its flat cloud sheet at y=128,
+    // while beta used y=108; neither followed the map height.
+    if (util::EnvironmentMode::isPocket())
+    {
+        return 128.0f;
+    }
+    if (util::EnvironmentMode::isBeta())
+    {
+        return 108.0f;
+    }
     return (float)worldObj->worldHeight;
 }
 
@@ -227,6 +290,16 @@ int WorldProvider::func_46066_g()
 bool WorldProvider::func_46064_i()
 {
     return field_46067_b != EnumWorldType::FLAT && !hasNoSky;
+}
+
+bool WorldProvider::hasWeather() const
+{
+    return !hasNoSky;
+}
+
+int WorldProvider::getMusicDimension() const
+{
+    return worldType;
 }
 
 double WorldProvider::func_46065_j()

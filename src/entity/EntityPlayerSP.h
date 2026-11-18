@@ -43,6 +43,7 @@ public:
     void displayWorkbenchGUI(int i, int j, int k) override;
     void displayGUIEnchantment(int i, int j, int k) override;
     void displayGUIFurnace(IInventory* iinventory) override;
+    void displayStonecutterGUI(int i, int j, int k) override;
     void displayGUIDispenser(IInventory* iinventory) override;
     void displayGUIEditSign(TileEntitySign* tileentitysign) override;
     void displayGUIBrewingStand(IInventory* iinventory) override;
@@ -63,6 +64,8 @@ public:
 
 private:
     bool isBlockTranslucent(int i, int j, int k);
+
+    int autoJumpTicks = 0;
 
     RevisionEngine::util::MouseFilter field_21903_bJ;
     RevisionEngine::util::MouseFilter field_21904_bK;

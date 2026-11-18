@@ -8,6 +8,7 @@
 #include "entity/EntityPlayer.h"
 #include "item/Item.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
 #include "util/AxisAlignedBB.h"
 #include "util/MathHelper.h"
 #include "util/Vec3D.h"
@@ -20,7 +21,7 @@ namespace RevisionEngine
 using RevisionEngine::util::MathHelper;
 using RevisionEngine::util::Vec3D;
 
-EntityGhast::EntityGhast(World* world) : EntityFlying(world), courseChangeCooldown(0), waypointX(0.0), waypointY(0.0), waypointZ(0.0), prevAttackCounter(0), field_40117_b(0), targetedEntity(nullptr), aggroCooldown(0)
+EntityGhast::EntityGhast(World* world) : EntityFlying(world), courseChangeCooldown(0), waypointX(0.0), waypointY(0.0), waypointZ(0.0), prevAttackCounter(0), field_40117_b(0), targetedEntity(nullptr), aggroCooldown(0), affectionateScreamPlayed(false)
 {
     entityInit();
     texture = "/mob/ghast.png";
@@ -106,6 +107,10 @@ void EntityGhast::updateEntityActionState()
     {
         targetedEntity = nullptr;
     }
+    if (targetedEntity == nullptr)
+    {
+        affectionateScreamPlayed = false;
+    }
     if (targetedEntity == nullptr || aggroCooldown-- <= 0)
     {
         targetedEntity = worldObj->getClosestVulnerablePlayerToEntity(this, 100.0);
@@ -123,6 +128,13 @@ void EntityGhast::updateEntityActionState()
         renderYawOffset = rotationYaw = (-(float)MathHelper::atan2(d5, d7) * 180.0f) / 3.141593f;
         if (canEntityBeSeen(targetedEntity))
         {
+            if (!affectionateScreamPlayed)
+            {
+                // Plays once when the Ghast first locks on;
+                // losing sight of the player re-arms the cue.
+                worldObj->playSoundAtEntity(this, "mob.ghast.affectionate scream", 1.0f, (rand->nextFloat() - rand->nextFloat()) * 0.2f + 1.0f);
+                affectionateScreamPlayed = true;
+            }
             if (field_40117_b == 10)
             {
                 worldObj->playAuxSFXAtEntity(nullptr, 1007, (int)posX, (int)posY, (int)posZ, 0);
@@ -142,13 +154,18 @@ void EntityGhast::updateEntityActionState()
                 field_40117_b = -40;
             }
         }
-        else if (field_40117_b > 0)
+        else
         {
-            field_40117_b--;
+            affectionateScreamPlayed = false;
+            if (field_40117_b > 0)
+            {
+                field_40117_b--;
+            }
         }
     }
     else
     {
+        affectionateScreamPlayed = false;
         renderYawOffset = rotationYaw = (-(float)MathHelper::atan2(motionX, motionZ) * 180.0f) / 3.141593f;
         if (field_40117_b > 0)
         {
@@ -211,6 +228,15 @@ int EntityGhast::getDropItemId()
 void EntityGhast::dropFewItems(bool flag, int i)
 {
     (void)flag;
+    if (BetaContent::isBetaWorld(worldObj))
+    {
+        int j = rand->nextInt(3);
+        for (int k = 0; k < j; k++)
+        {
+            dropItem(Item::gunpowder->shiftedIndex, 1);
+        }
+        return;
+    }
     int j = rand->nextInt(2) + rand->nextInt(1 + i);
     for (int k = 0; k < j; k++)
     {

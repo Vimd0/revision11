@@ -36,6 +36,8 @@ public:
     std::int8_t difficultySetting;
     std::int8_t worldHeight;
     std::int8_t maxPlayers;
+    std::int8_t playerSkin;
+    std::int8_t playerNumber;
 };
 
 } // namespace RevisionEngine

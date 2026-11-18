@@ -25,6 +25,11 @@ BlockButton::BlockButton(int i, int j, bool arrowSensitive) : Block(i, j, Materi
     setTickOnLoad(true);
 }
 
+const char* BlockButton::getClickSound() const
+{
+    return "random.click";
+}
+
 int BlockButton::tickRate()
 {
     return sensible ? 30 : 20;
@@ -223,7 +228,7 @@ bool BlockButton::blockActivated(World* world, int i, int j, int k, EntityPlayer
     }
     world->setBlockMetadataWithNotify(i, j, k, i1 + j1);
     world->markBlocksDirty(i, j, k, i, j, k);
-    world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, "random.click", 0.3f, 0.6f);
+    world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, getClickSound(), 0.3f, 0.6f);
     world->notifyBlocksOfNeighborChange(i, j, k, blockID);
     if (i1 == 1)
     {
@@ -353,7 +358,7 @@ void BlockButton::updateTick(World* world, int i, int j, int k, RevisionEngine::
     {
         world->notifyBlocksOfNeighborChange(i, j - 1, k, blockID);
     }
-    world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, "random.click", 0.3f, 0.5f);
+    world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, getClickSound(), 0.3f, 0.5f);
     world->markBlocksDirty(i, j, k, i, j, k);
 }
 
@@ -383,7 +388,7 @@ void BlockButton::func_82535_o(World* world, int i, int j, int k)
         world->setBlockMetadataWithNotify(i, j, k, i1 | 8);
         func_82536_d(world, i, j, k, i1);
         world->markBlocksDirty(i, j, k, i, j, k);
-        world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, "random.click", 0.3f, 0.6f);
+        world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, getClickSound(), 0.3f, 0.6f);
     }
 
     if (!flag1 && flag)
@@ -391,7 +396,7 @@ void BlockButton::func_82535_o(World* world, int i, int j, int k)
         world->setBlockMetadataWithNotify(i, j, k, i1);
         func_82536_d(world, i, j, k, i1);
         world->markBlocksDirty(i, j, k, i, j, k);
-        world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, "random.click", 0.3f, 0.5f);
+        world->playSoundEffect((double)i + 0.5, (double)j + 0.5, (double)k + 0.5, getClickSound(), 0.3f, 0.5f);
     }
 
     if (flag1)

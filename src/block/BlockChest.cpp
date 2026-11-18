@@ -12,6 +12,7 @@
 #include "tileentity/TileEntityChest.h"
 #include "world/World.h"
 #include "nbt/NBTTagCompound.h"
+#include "util/EnvironmentMode.h"
 #include "util/MathHelper.h"
 #include "util/Random.h"
 
@@ -21,27 +22,145 @@ namespace RevisionEngine
 BlockChest::BlockChest(int i) : BlockContainer(i, Material::wood)
 {
     random = new RevisionEngine::util::Random();
-    // Java 1.5.2 registers this block's icon as "wood",
-    // because the chest's visible faces come from the tile entity renderer and
-    // /item/chest.png rather than the terrain atlas (b1.8). The only consumer of this
-    // index is the block-destroy particle (EntityDiggingFX asks for side 0), so
-    // it has to be the oak plank tile. Tile 26 is now the emerald block atlas.
+    // Java 1.5.2 registers this block's icon as "wood".
     blockIndexInTexture = 4;
 }
 
 bool BlockChest::isOpaqueCube()
 {
-    return false;
+    // b1.7.3 chests are ordinary opaque full cubes.
+    return util::EnvironmentMode::isBetaTerrain();
 }
 
 bool BlockChest::renderAsNormalBlock()
 {
-    return false;
+    return util::EnvironmentMode::isBetaTerrain();
 }
 
 int BlockChest::getRenderType()
 {
-    return 22;
+    // Beta renders chests through the terrain atlas and the
+    // standard block renderer; Java uses the tile-entity chest model.
+    return util::EnvironmentMode::isBetaTerrain() ? 0 : 22;
+}
+
+int BlockChest::getBlockTextureFromSide(int i)
+{
+    if (!util::EnvironmentMode::isBetaTerrain())
+    {
+        return blockIndexInTexture;
+    }
+    // b1.7.3: 25 is the lid/base tile, 27 the back side and 26 the front/sides.
+    if (i == 1 || i == 0)
+    {
+        return 25;
+    }
+    if (i == 3)
+    {
+        return 27;
+    }
+    return 26;
+}
+
+int BlockChest::getBlockTextureFromSideAndMetadata(int i, int j)
+{
+    if (!util::EnvironmentMode::isBetaTerrain())
+    {
+        return Block::getBlockTextureFromSideAndMetadata(i, j);
+    }
+    return getBlockTextureFromSide(i);
+}
+
+int BlockChest::getBlockTexture(IBlockAccess* iblockaccess, int i, int j, int k, int l)
+{
+    if (!util::EnvironmentMode::isBetaTerrain())
+    {
+        return Block::getBlockTexture(iblockaccess, i, j, k, l);
+    }
+
+    // b1.7.3: The two chest halves select the left/right double-chest tiles 
+    // (42/58) based on the adjacent chest and the surrounding opaque blocks.
+    auto isOpaque = [iblockaccess](int x, int y, int z) { return iblockaccess->isBlockOpaqueCube(x, y, z); };
+    if (l == 1 || l == 0)
+    {
+        return 25;
+    }
+    const int zNeg = iblockaccess->getBlockId(i, j, k - 1);
+    const int zPos = iblockaccess->getBlockId(i, j, k + 1);
+    const int xNeg = iblockaccess->getBlockId(i - 1, j, k);
+    const int xPos = iblockaccess->getBlockId(i + 1, j, k);
+    if (zNeg == blockID || zPos == blockID)
+    {
+        if (l == 2 || l == 3)
+        {
+            return 26;
+        }
+        int sideOffset = 0;
+        if (zNeg == blockID)
+        {
+            sideOffset = -1;
+        }
+        const int zProbe = zNeg != blockID ? k + 1 : k - 1;
+        if (l == 4)
+        {
+            sideOffset = -1 - sideOffset;
+        }
+        int preferred = 5;
+        if ((isOpaque(i - 1, j, k) || isOpaque(i - 1, j, zProbe)) && !isOpaque(i + 1, j, k) && !isOpaque(i + 1, j, zProbe))
+        {
+            preferred = 5;
+        }
+        if ((isOpaque(i + 1, j, k) || isOpaque(i + 1, j, zProbe)) && !isOpaque(i - 1, j, k) && !isOpaque(i - 1, j, zProbe))
+        {
+            preferred = 4;
+        }
+        return (l != preferred ? 58 : 42) + sideOffset;
+    }
+    if (xNeg == blockID || xPos == blockID)
+    {
+        if (l == 4 || l == 5)
+        {
+            return 26;
+        }
+        int sideOffset = 0;
+        if (xNeg == blockID)
+        {
+            sideOffset = -1;
+        }
+        const int xProbe = xNeg != blockID ? i + 1 : i - 1;
+        if (l == 3)
+        {
+            sideOffset = -1 - sideOffset;
+        }
+        int preferred = 3;
+        if ((isOpaque(i, j, k - 1) || isOpaque(xProbe, j, k - 1)) && !isOpaque(i, j, k + 1) && !isOpaque(xProbe, j, k + 1))
+        {
+            preferred = 3;
+        }
+        if ((isOpaque(i, j, k + 1) || isOpaque(xProbe, j, k + 1)) && !isOpaque(i, j, k - 1) && !isOpaque(xProbe, j, k - 1))
+        {
+            preferred = 2;
+        }
+        return (l != preferred ? 58 : 42) + sideOffset;
+    }
+    int preferred = 3;
+    if (isOpaque(i, j, k - 1) && !isOpaque(i, j, k + 1))
+    {
+        preferred = 3;
+    }
+    if (isOpaque(i, j, k + 1) && !isOpaque(i, j, k - 1))
+    {
+        preferred = 2;
+    }
+    if (isOpaque(i - 1, j, k) && !isOpaque(i + 1, j, k))
+    {
+        preferred = 5;
+    }
+    if (isOpaque(i + 1, j, k) && !isOpaque(i - 1, j, k))
+    {
+        preferred = 4;
+    }
+    return l != preferred ? 26 : 27;
 }
 
 void BlockChest::onBlockAdded(World* world, int i, int j, int k)

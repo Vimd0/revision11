@@ -43,6 +43,84 @@ std::string ItemDye::getItemNameIS(ItemStack* itemstack)
 bool ItemDye::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)
 {
     (void)l;
+    if (world->isPocketWorldFeature())
+    {
+        if (itemstack->getItemDamage() != 15)
+        {
+            return false;
+        }
+        int i1 = world->getBlockId(i, j, k);
+        if (i1 == Block::sapling->blockID)
+        {
+            if (!world->multiplayerWorld)
+            {
+                ((BlockSapling*)Block::sapling)->growTree(world, i, j, k, world->rand);
+            }
+            itemstack->stackSize--;
+            return true;
+        }
+        if (i1 == Block::melonStem->blockID)
+        {
+            if (!world->multiplayerWorld)
+            {
+                ((BlockStem*)Block::blocksList[i1])->fertilizeStem(world, i, j, k);
+            }
+            itemstack->stackSize--;
+            return true;
+        }
+        if (i1 == Block::crops->blockID)
+        {
+            if (!world->multiplayerWorld)
+            {
+                ((BlockCrops*)Block::crops)->fertilize(world, i, j, k);
+            }
+            itemstack->stackSize--;
+            return true;
+        }
+        if (i1 == Block::grass->blockID)
+        {
+            if (!world->multiplayerWorld)
+            {
+                for (int j1 = 0; j1 < 32; j1++)
+                {
+                    int k1 = i;
+                    int l1 = j + 1;
+                    int i2 = k;
+                    bool invalid = false;
+                    for (int j2 = 0; j2 < j1 / 16; j2++)
+                    {
+                        k1 += world->rand->nextInt(3) - 1;
+                        l1 += (world->rand->nextInt(3) - 1) * world->rand->nextInt(3) / 2;
+                        i2 += world->rand->nextInt(3) - 1;
+                        if (world->getBlockId(k1, l1 - 1, i2) != Block::grass->blockID || world->isBlockNormalCube(k1, l1, i2))
+                        {
+                            invalid = true;
+                            break;
+                        }
+                    }
+                    if (invalid)
+                    {
+                        continue;
+                    }
+                    if (world->getBlockId(k1, l1, i2) != 0)
+                    {
+                        continue;
+                    }
+                    if (world->rand->nextInt(3) != 0)
+                    {
+                        world->setBlockWithNotify(k1, l1, i2, Block::plantYellow->blockID);
+                    }
+                    else
+                    {
+                        world->setBlockWithNotify(k1, l1, i2, Block::plantRed->blockID);
+                    }
+                }
+            }
+            itemstack->stackSize--;
+            return true;
+        }
+        return false;
+    }
     if (!entityplayer->canPlayerEdit(i, j, k))
     {
         return false;

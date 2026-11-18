@@ -201,6 +201,37 @@ void GuiSelectWorld::drawScreen(int mouseX, int mouseY, float partialTicks)
     GuiScreen::drawScreen(mouseX, mouseY, partialTicks);
 }
 
+void GuiSelectWorld::mouseClicked(int mouseX, int mouseY, int button)
+{
+    // Start the list gesture before the base class may act on a button and
+    // replace this screen (desktop presses fire actionPerformed immediately).
+    if (button == 0 && worldSlotContainer != nullptr)
+    {
+        worldSlotContainer->touchDown(mouseX, mouseY);
+    }
+    GuiScreen::mouseClicked(mouseX, mouseY, button);
+}
+
+void GuiSelectWorld::mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick)
+{
+    GuiScreen::mouseClickMove(mouseX, mouseY, clickedButton, timeSinceLastClick);
+    if (clickedButton == 0 && worldSlotContainer != nullptr)
+    {
+        worldSlotContainer->touchDrag(mouseX, mouseY);
+    }
+}
+
+void GuiSelectWorld::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    if (button == 0 && worldSlotContainer != nullptr &&
+        worldSlotContainer->touchUp(mouseX, mouseY))
+    {
+        // A double-click may have replaced this screen already.
+        return;
+    }
+    GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
+}
+
 void GuiSelectWorld::actionPerformed(GuiButton* button)
 {
     if (!button->enabled)

@@ -12,7 +12,7 @@ MapGenNetherBridge::MapGenNetherBridge()
 {
     field_40486_a.push_back(new SpawnListEntry("Blaze", 10, 2, 3));
     field_40486_a.push_back(new SpawnListEntry("PigZombie", 10, 4, 4));
-    field_40486_a.push_back(new SpawnListEntry("MagmaCube", 3, 4, 4));
+    field_40486_a.push_back(new SpawnListEntry("LavaSlime", 3, 4, 4));
 }
 
 std::vector<SpawnListEntry*>& MapGenNetherBridge::func_40485_b()
@@ -53,9 +53,7 @@ bool MapGenNetherBridge::canSpawnStructureAtCoords(int i, int j)
 
 StructureStart* MapGenNetherBridge::getStructureStart(int i, int j)
 {
-    StructureStart* start = new StructureNetherBridgeStart(worldObj, rand, i, j);
-    start->clipToWorldBounds(worldObj);
-    return start;
+    return new StructureNetherBridgeStart(worldObj, rand, i, j);
 }
 
 } // namespace RevisionEngine

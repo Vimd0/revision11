@@ -5,6 +5,7 @@
 #include "item/ItemStack.h"
 #include "potion/Potion.h"
 #include "potion/PotionEffect.h"
+#include "world/BetaContent.h"
 #include "world/World.h"
 
 namespace RevisionEngine
@@ -70,8 +71,20 @@ Item* ItemFood::setItemName(const std::string& s)
     return Item::setItemName(s);
 }
 
-ItemStack* ItemFood::onItemRightClick(ItemStack* itemstack, World*, EntityPlayer* entityplayer)
+ItemStack* ItemFood::onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
 {
+    if (BetaContent::isBetaWorld(world))
+    {
+        // Beta 1.7.3 food is consumed instantly and restores hearts directly.
+        // Its golden apple is the old 42-point healing item, not the later short regeneration variant.
+        if (!entityplayer->canEat(false))
+        {
+            return itemstack;
+        }
+        itemstack->stackSize--;
+        entityplayer->heal(this == Item::appleGold ? 42 : (this == Item::bowlSoup ? 10 : healAmount));
+        return itemstack;
+    }
     if (entityplayer->canEat(alwaysEdible))
     {
         entityplayer->setItemInUse(itemstack, getMaxItemUseDuration(itemstack));
@@ -79,9 +92,31 @@ ItemStack* ItemFood::onItemRightClick(ItemStack* itemstack, World*, EntityPlayer
     return itemstack;
 }
 
+int ItemFood::getItemStackLimit()
+{
+    return BetaContent::isCurrentWorldBeta() ? 1 : Item::getItemStackLimit();
+}
+
+int ItemFood::getIconFromDamage(int i)
+{
+    if (this == Item::porkCooked && BetaContent::isCurrentWorldBeta())
+    {
+        return Item::beefCooked->getIconFromDamage(i);
+    }
+    return Item::getIconFromDamage(i);
+}
+
 ItemStack* ItemFood::onFoodEaten(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
 {
     itemstack->stackSize--;
+    if (world->usesLegacyFeatureRules())
+    {
+        // Beta/Pocket food never touches the hunger bar. Pocket keeps the
+        // normal eat animation, but both modes restore hearts on completion.
+        entityplayer->heal(this == Item::appleGold ? 42 : (this == Item::bowlSoup ? 10 : healAmount));
+        world->playSoundAtEntity(entityplayer, "random.burp", 0.5f, world->rand->nextFloat() * 0.1f + 0.9f);
+        return itemstack;
+    }
     entityplayer->getFoodStats()->addStatsFrom(this);
     world->playSoundAtEntity(entityplayer, "random.burp", 0.5f, world->rand->nextFloat() * 0.1f + 0.9f);
     if (!world->multiplayerWorld && potionId > 0 && world->rand->nextFloat() < potionEffectProbability)

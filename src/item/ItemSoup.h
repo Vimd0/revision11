@@ -14,6 +14,7 @@ class ItemSoup : public ItemFood
 public:
     ItemSoup(int i, int j);
 
+    ItemStack* onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer) override;
     ItemStack* onFoodEaten(ItemStack* itemstack, World* world, EntityPlayer* entityplayer) override;
 };
 

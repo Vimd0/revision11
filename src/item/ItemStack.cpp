@@ -9,6 +9,7 @@
 #include "entity/PlayerCapabilities.h"
 #include "item/Item.h"
 #include "stats/StatList.h"
+#include "util/EnvironmentMode.h"
 #include "world/World.h"
 #include "nbt/NBTTagCompound.h"
 #include "nbt/NBTTagList.h"
@@ -307,6 +308,11 @@ void ItemStack::setTagCompound(NBTTagCompound* nbttagcompound)
 
 bool ItemStack::func_40713_r() const
 {
+    // Enchantment glint is disabled across the Beta rendering pipeline.
+    if (util::EnvironmentMode::isBeta())
+    {
+        return false;
+    }
     return getItem()->hasEffect(const_cast<ItemStack*>(this));
 }
 

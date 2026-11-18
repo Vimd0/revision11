@@ -92,6 +92,33 @@ void GuiStats::drawScreen(int i, int j, float f)
     GuiScreen::drawScreen(i, j, f);
 }
 
+void GuiStats::mouseClicked(int mouseX, int mouseY, int button)
+{
+    if (button == 0 && selectedSlot != nullptr)
+    {
+        selectedSlot->touchDown(mouseX, mouseY);
+    }
+    GuiScreen::mouseClicked(mouseX, mouseY, button);
+}
+
+void GuiStats::mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick)
+{
+    GuiScreen::mouseClickMove(mouseX, mouseY, clickedButton, timeSinceLastClick);
+    if (clickedButton == 0 && selectedSlot != nullptr)
+    {
+        selectedSlot->touchDrag(mouseX, mouseY);
+    }
+}
+
+void GuiStats::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    if (button == 0 && selectedSlot != nullptr && selectedSlot->touchUp(mouseX, mouseY))
+    {
+        return;
+    }
+    GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
+}
+
 void GuiStats::drawItemSprite(int i, int j, int k)
 {
     drawButtonBackground(i + 1, j + 1);

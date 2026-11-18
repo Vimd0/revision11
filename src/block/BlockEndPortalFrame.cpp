@@ -4,6 +4,7 @@
 #include "block/Material.h"
 #include "world/World.h"
 #include "util/AxisAlignedBB.h"
+#include "util/EnvironmentMode.h"
 #include "util/MathHelper.h"
 
 namespace RevisionEngine
@@ -15,6 +16,13 @@ BlockEndPortalFrame::BlockEndPortalFrame(int i) : Block(i, 159, Material::glass)
 
 int BlockEndPortalFrame::getBlockTextureFromSideAndMetadata(int i, int j)
 {
+    if (util::EnvironmentMode::isBetaTerrain())
+    {
+        // Beta 1.9-pre3 draws the frame itself as tile 158 (the crossed sprite),
+        // the eye overlays a full block around it.
+        (void)j;
+        return blockIndexInTexture;
+    }
     (void)j;
     if (i == 1)
     {

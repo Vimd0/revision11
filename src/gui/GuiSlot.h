@@ -30,6 +30,11 @@ public:
     // Main render + input method. Called by the owning screen's drawScreen().
     void drawScreen(int mouseX, int mouseY, float partialTicks);
 
+    // Touch screens forward their down/move/up stream here.
+    void touchDown(int x, int y);
+    void touchDrag(int x, int y);
+    bool touchUp(int x, int y);
+
 protected:
     virtual int getSize() = 0;
     virtual void elementClicked(int index, bool doubleClick) = 0;
@@ -64,6 +69,14 @@ private:
     float initialClickY;
     float scrollMultiplier;
     float amountScrolled;
+    float scrollVelocity;
+    bool scrollDragging;
+    bool touchActive;
+    bool touchMoved;
+    bool touchFling;
+    int touchStartY;
+    float touchStartScrolled;
+    float touchVelocity;
     int selectedElement;
     long long lastClicked;
     bool enableSelectionHighlight;

@@ -1,5 +1,6 @@
 #include "entity/EntityPlayerSP.h"
 
+#include "block/Block.h"
 #include "stats/Achievement.h"
 #include "stats/AchievementList.h"
 #include "entity/DamageSource.h"
@@ -15,6 +16,7 @@
 #include "gui/GuiEditSign.h"
 #include "gui/GuiEnchantment.h"
 #include "gui/GuiFurnace.h"
+#include "gui/GuiStonecutter.h"
 #include "gui/GuiIngame.h"
 #include "gui/GuiWinGame.h"
 #include "inventory/InventoryPlayer.h"
@@ -37,8 +39,10 @@
 #include "client/Minecraft.h"
 #include "nbt/NBTTagCompound.h"
 #include "util/AxisAlignedBB.h"
+#include "util/GameSettings.h"
 #include "util/MathHelper.h"
 
+#include <cmath>
 #include <string>
 
 namespace RevisionEngine
@@ -47,6 +51,7 @@ namespace RevisionEngine
 EntityPlayerSP::EntityPlayerSP(client::Minecraft* minecraft, World* world, Session* session, int i) : EntityPlayer(world), movementInput(nullptr), mc(minecraft), sprintToggleTimer(0), sprintingTicksLeft(0), renderArmYaw(0.0f), renderArmPitch(0.0f), prevRenderArmYaw(0.0f), prevRenderArmPitch(0.0f)
 {
     dimension = i;
+    // This doesn't even work lol.
     /*if (session != nullptr && session->username != "" && session->username.length() > 0)
     {
         skinUrl = "http://s3.amazonaws.com/MinecraftSkins/" + session->username + ".png";
@@ -97,6 +102,12 @@ bool EntityPlayerSP::func_44001_ad()
 
 void EntityPlayerSP::onLivingUpdate()
 {
+    if (worldObj->usesLegacyFeatureRules())
+    {
+        setSprinting(false);
+        sprintToggleTimer = 0;
+        sprintingTicksLeft = 0;
+    }
     if (sprintingTicksLeft > 0)
     {
         sprintingTicksLeft--;
@@ -195,9 +206,22 @@ void EntityPlayerSP::onLivingUpdate()
         timeUntilPortal--;
     }
     bool flag = movementInput->jump;
+    bool justEnabledFlight = false;
     float f = 0.8f;
     bool flag1 = movementInput->moveForward >= f;
+    const bool autoJumpPending = autoJumpTicks > 0;
+    if (autoJumpTicks > 0)
+    {
+        --autoJumpTicks;
+    }
+    const double moveStartX = posX;
+    const double moveStartZ = posZ;
     movementInput->updatePlayerMoveState(this);
+    if (autoJumpPending)
+    {
+        movementInput->jump = true;
+        isJumping = true;
+    }
     if (isUsingItem())
     {
         movementInput->moveStrafe *= 0.2f;
@@ -212,12 +236,15 @@ void EntityPlayerSP::onLivingUpdate()
     pushOutOfBlocks(posX - static_cast<double>(width) * 0.35, boundingBox->minY + 0.5, posZ - static_cast<double>(width) * 0.35);
     pushOutOfBlocks(posX + static_cast<double>(width) * 0.35, boundingBox->minY + 0.5, posZ - static_cast<double>(width) * 0.35);
     pushOutOfBlocks(posX + static_cast<double>(width) * 0.35, boundingBox->minY + 0.5, posZ + static_cast<double>(width) * 0.35);
-    bool flag2 = static_cast<float>(getFoodStats()->getFoodLevel()) > 6.0f;
+    const bool legacyFeature = worldObj->usesLegacyFeatureRules();
+    bool flag2 = !legacyFeature && static_cast<float>(getFoodStats()->getFoodLevel()) > 6.0f;
     if (usesConsoleFlight() && capabilities->allowFlying)
     {
         flag2 = true;
     }
-    if ((onGround || (usesConsoleFlight() && capabilities->isFlying)) && !flag1 && movementInput->moveForward >= f && !isSprinting() && flag2 && !isUsingItem() && !isPotionActive(Potion::blindness))
+    // Lateral touch movement only sustains an existing sprint.
+    const bool sprintInput = movementInput->moveForward >= f || (isSprinting() && movementInput->touchMoveStrafe != 0.0f && movementInput->touchMoveForward >= 0.0f);
+    if ((onGround || (usesConsoleFlight() && capabilities->isFlying)) && !flag1 && sprintInput && !isSprinting() && flag2 && !isUsingItem() && !isPotionActive(Potion::blindness))
     {
         if (sprintToggleTimer == 0)
         {
@@ -235,7 +262,7 @@ void EntityPlayerSP::onLivingUpdate()
     {
         sprintToggleTimer = 0;
     }
-    if (isSprinting() && (movementInput->moveForward < f || (isCollidedHorizontally && !usesConsoleFlight()) || !flag2))
+    if (isSprinting() && (!sprintInput || (isCollidedHorizontally && !usesConsoleFlight()) || !flag2))
     {
         setSprinting(false);
     }
@@ -249,17 +276,21 @@ void EntityPlayerSP::onLivingUpdate()
         {
             capabilities->isFlying = !capabilities->isFlying;
             flyToggleTimer = 0;
+            justEnabledFlight = capabilities->isFlying;
         }
     }
     if (capabilities->isFlying)
     {
+        // The touch D-pad provides held ascent/descent separately from the edge-triggered jump.
+        const bool flyUp = (!justEnabledFlight && movementInput->jump) || movementInput->touchFlyUp;
+        const bool flyDown = (!justEnabledFlight && movementInput->sneak) || movementInput->touchFlyDown;
         if (usesConsoleFlight())
         {
-            if (movementInput->sneak)
+            if (flyDown)
             {
                 motionY -= (0.15f + 0.42f);
             }
-            if (movementInput->jump)
+            if (flyUp)
             {
                 if (isInWater() || handleLavaMovement())
                 {
@@ -274,17 +305,46 @@ void EntityPlayerSP::onLivingUpdate()
         }
         else
         {
-            if (movementInput->sneak)
+            if (flyDown)
             {
                 motionY -= 0.15f;
             }
-            if (movementInput->jump)
+            if (flyUp)
             {
                 motionY += 0.15f;
             }
         }
     }
     EntityPlayer::onLivingUpdate();
+    if (mc->gameSettings->autoJump && autoJumpTicks == 0 && onGround &&
+        !isRiding() && !isUsingItem() && !movementInput->sneak)
+    {
+        const double dx = posX - moveStartX;
+        const double dz = posZ - moveStartZ;
+        const double distance = std::sqrt(dx * dx + dz * dz);
+        const bool crossedCell = util::MathHelper::floor_double(posX * 2.0) != util::MathHelper::floor_double(moveStartX * 2.0) || util::MathHelper::floor_double(posZ * 2.0) != util::MathHelper::floor_double(moveStartZ * 2.0);
+        if (crossedCell && distance > 0.0001)
+        {
+            const int stepX = util::MathHelper::floor_double(posX + dx / distance);
+            const int stepZ = util::MathHelper::floor_double(posZ + dz / distance);
+            const double feetPosition = posY - static_cast<double>(yOffset) + static_cast<double>(ySize);
+            const int feetY = util::MathHelper::floor_double(feetPosition);
+            const int stepId = worldObj->getBlockId(stepX, feetY, stepZ);
+            const int headId = worldObj->getBlockId(stepX, feetY + 1, stepZ);
+            const int upperHeadId = worldObj->getBlockId(stepX, feetY + 2, stepZ);
+            auto isSolid = [](int id)
+            {
+                return id > 0 && Block::blocksList[id] != nullptr && Block::blocksList[id]->blockMaterial->getIsSolid();
+            };
+            const bool excluded = stepId == Block::fence->blockID || stepId == Block::fenceGate->blockID || stepId == Block::stairSingle->blockID || stepId == Block::woodSingleSlab->blockID || stepId == Block::trapdoor->blockID || stepId == Block::signPost->blockID || stepId == Block::signWall->blockID || stepId == Block::netherFence->blockID || stepId == Block::web->blockID;
+            const bool renderShapeExcluded = stepId > 0 && Block::blocksList[stepId] != nullptr && Block::blocksList[stepId]->getRenderType() == 10;
+            if (!excluded && !renderShapeExcluded && isSolid(stepId) && !isSolid(headId) &&
+                !isSolid(upperHeadId))
+            {
+                autoJumpTicks = 1;
+            }
+        }
+    }
     if (onGround && capabilities->isFlying && (!usesConsoleFlight() || !capabilities->allowFlying))
     {
         capabilities->isFlying = false;
@@ -363,6 +423,11 @@ void EntityPlayerSP::displayGUIChest(IInventory* iinventory)
 void EntityPlayerSP::displayWorkbenchGUI(int i, int j, int k)
 {
     mc->displayGuiScreen(new GuiCrafting(inventory, mc->theWorld, i, j, k));
+}
+
+void EntityPlayerSP::displayStonecutterGUI(int i, int j, int k)
+{
+    mc->displayGuiScreen(new GuiStonecutter(inventory, mc->theWorld, i, j, k));
 }
 
 void EntityPlayerSP::displayGUIEnchantment(int i, int j, int k)
@@ -562,6 +627,10 @@ bool EntityPlayerSP::pushOutOfBlocks(double d, double d1, double d2)
 
 void EntityPlayerSP::setSprinting(bool flag)
 {
+    if (worldObj->usesLegacyFeatureRules())
+    {
+        flag = false;
+    }
     Entity::setSprinting(flag);
     if (!flag)
     {

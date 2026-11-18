@@ -33,6 +33,7 @@ public:
     static const char* const THIRD_PERSON_CAMERAS[2];
     static const char* const THIRD_PERSON_VIEWS[3];
     static const char* const UI_THEMES[3];
+    static const char* const TERRAIN_STYLES[3];
 
     float musicVolume;
     float soundVolume;
@@ -82,7 +83,7 @@ public:
     int particles;
     std::string language;
 
-    // Chat settings (Java 1.5.2 GameSettings)
+    // Java 1.5.2 Settings
     int chatVisibility;
     bool chatColours;
     bool chatLinks;
@@ -98,8 +99,9 @@ public:
     bool fullScreen;
     bool enableVsync;
     bool showCape;
+    bool heldItemTooltips;
 
-    // Custom settings
+    // Custom Settings
     std::string username;
     int playerSkin;
     int logo;
@@ -125,15 +127,23 @@ public:
     bool fancyGrass;
     int biomeColors;
     bool mipmapping;
+    int renderPipeline;
+    int terrainStyle;
+    bool monsterAttackAnimation;
     int uiTheme;
     int clickSound;
     bool buttonHighlight;
     float interfaceOpacity;
     float brightness;
     float pixelDensity;
-
-    // Java 1.5.2 GameSettings.heldItemTooltips: gates the hotbar item name.
-    bool heldItemTooltips;
+    bool hints;
+    bool gamertag;
+    bool splitControls;
+    bool autoJump;
+    bool swapJumpSneak;
+    bool showSneak;
+    bool leftHanded;
+    float dPadSize;
 
     GameSettings(client::Minecraft* minecraft, const std::filesystem::path& appDir);
     GameSettings();
@@ -161,12 +171,13 @@ public:
     float getPixelsPerMillimeter() const { return 3.0f + pixelDensity; }
 
     void cycleSkin(int dir);
-    std::filesystem::path customSkinFile() const { return optionsFile.parent_path() / "skin.png"; }
+    std::filesystem::path customSkinFile() const { return optionsFile.parent_path() / "custom.png"; }
     bool hasCustomSkin() const;
     std::string getSkinTexturePath() const;
 
 private:
     void initDefaults();
+    void applyRenderPipelineChange();
     float parseFloat(const std::string& value) const;
 
     static std::string sanitizeUsername(const std::string& value);

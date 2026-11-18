@@ -65,4 +65,31 @@ void GuiLanguage::updateScreen()
     refreshCounter--;
 }
 
+void GuiLanguage::mouseClicked(int mouseX, int mouseY, int button)
+{
+    if (button == 0 && slotLanguage != nullptr)
+    {
+        slotLanguage->touchDown(mouseX, mouseY);
+    }
+    GuiScreen::mouseClicked(mouseX, mouseY, button);
+}
+
+void GuiLanguage::mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick)
+{
+    GuiScreen::mouseClickMove(mouseX, mouseY, clickedButton, timeSinceLastClick);
+    if (clickedButton == 0 && slotLanguage != nullptr)
+    {
+        slotLanguage->touchDrag(mouseX, mouseY);
+    }
+}
+
+void GuiLanguage::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    if (button == 0 && slotLanguage != nullptr && slotLanguage->touchUp(mouseX, mouseY))
+    {
+        return;
+    }
+    GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
+}
+
 } // namespace RevisionEngine

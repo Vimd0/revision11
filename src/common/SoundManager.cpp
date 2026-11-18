@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
+#include <utility>
 
 // stb_vorbis: OGG Vorbis decoder (single-file library).
 // Vendored third-party code is compiled verbatim; silence the known /W4
@@ -91,14 +92,38 @@ SoundManager::DecodedAudio decodeOggFromPath(const std::filesystem::path& path)
     return result;
 }
 
+// OpenAL treats multi-channel buffers as non-positional, so a stereo jukebox
+// stream would ignore its 3D position and the 64-block record falloff.
+// Mix interleaved stereo samples down to mono for records;
+// music and SFX keep their original channel layout.
+bool downmixStereoToMono(SoundManager::DecodedAudio& audio)
+{
+    if (audio.format != AL_FORMAT_STEREO16)
+    {
+        return false;
+    }
+
+    const std::size_t sampleCount = audio.pcmData.size() & ~static_cast<std::size_t>(1);
+    std::vector<short> mono;
+    mono.reserve(sampleCount / 2);
+    for (std::size_t i = 0; i < sampleCount; i += 2)
+    {
+        const int left = static_cast<int>(audio.pcmData[i]);
+        const int right = static_cast<int>(audio.pcmData[i + 1]);
+        mono.push_back(static_cast<short>((left + right) / 2));
+    }
+    audio.pcmData.swap(mono);
+    audio.format = AL_FORMAT_MONO16;
+    return true;
+}
+
 bool startsWith(const std::string& s, const char* prefix)
 {
     return s.rfind(prefix, 0) == 0;
 }
 
-// Console applies a per-sound distance scaler rather than one flat falloff.
-// The falloff is gain = 1 - distance / distanceScaler, so the scaler
-// is the distance at which a sound is fully inaudible.
+constexpr float kRecordStreamingDistance = 64.0f; // Console applies a per-sound distance scaler rather than one flat falloff.
+
 float distanceScalerForSound(const std::string& name)
 {
     if (startsWith(name, "mob.enderdragon."))
@@ -637,6 +662,13 @@ void SoundManager::playStreaming(const std::string& name, float x, float y, floa
     DecodedAudio audio = decodeOggFromPath(std::filesystem::path(*filePath));
     if (audio.pcmData.empty()) return;
 
+    // Jukebox records must be mono so OpenAL spatializes the
+    // source and applies the 64-block linear falloff.
+    if (downmixStereoToMono(audio))
+    {
+        std::fprintf(stderr, "Downmixed stereo record %s to mono for positional audio\n", name.c_str());
+    }
+
     int idx = STREAMING_SOURCE;
     ALuint src = sources[idx].sourceId;
 
@@ -661,9 +693,11 @@ void SoundManager::playStreaming(const std::string& name, float x, float y, floa
     alSource3f(src, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
     alSourcei(src, AL_SOURCE_RELATIVE, AL_FALSE);
     alSourcei(src, AL_LOOPING, AL_FALSE);
-    alSourcef(src, AL_MAX_DISTANCE, 64.0f);
+    alSourcef(src, AL_MAX_DISTANCE, kRecordStreamingDistance);
     alSourcef(src, AL_ROLLOFF_FACTOR, 1.0f);
     alSourcef(src, AL_REFERENCE_DISTANCE, 0.0f);
+    alSourcef(src, AL_MIN_GAIN, 0.0f);
+    alSourcef(src, AL_MAX_GAIN, 1.0f);
     alSourcef(src, AL_PITCH, 1.0f);
 
     alSourcef(src, AL_GAIN, volume * options->musicVolume);

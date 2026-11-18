@@ -2,6 +2,7 @@
 
 #include "renderer/Tessellator.h"
 #include "world/World.h"
+#include "util/EnvironmentMode.h"
 #include "util/Random.h"
 
 #include <algorithm>
@@ -33,6 +34,11 @@ void EntityFlameFX::renderParticle(Tessellator* tessellator, float f, float f1, 
 
 int EntityFlameFX::getEntityBrightnessForRender(float f)
 {
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket's returned a fixed brightness of one.
+        return 0xf000f0;
+    }
     float f1 = (static_cast<float>(particleAge) + f) / static_cast<float>(particleMaxAge);
     if (f1 < 0.0f)
     {
@@ -55,6 +61,10 @@ int EntityFlameFX::getEntityBrightnessForRender(float f)
 
 float EntityFlameFX::getEntityBrightness(float f)
 {
+    if (util::EnvironmentMode::isPocket())
+    {
+        return 1.0f;
+    }
     float f1 = (static_cast<float>(particleAge) + f) / static_cast<float>(particleMaxAge);
     if (f1 < 0.0f)
     {

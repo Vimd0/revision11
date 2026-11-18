@@ -1,6 +1,7 @@
 #include "renderer/ModelBiped.h"
 
 #include "renderer/ModelRenderer.h"
+#include "util/EnvironmentMode.h"
 #include "util/MathHelper.h"
 
 namespace RevisionEngine
@@ -62,7 +63,11 @@ void ModelBiped::render(Entity* entity, float f, float f1, float f2, float f3, f
     bipedLeftArm->render(f5);
     bipedRightLeg->render(f5);
     bipedLeftLeg->render(f5);
-    bipedHeadwear->render(f5);
+    // Pocket's HumanoidModel has no hat pass.
+    if (!util::EnvironmentMode::isPocket())
+    {
+        bipedHeadwear->render(f5);
+    }
 }
 
 void ModelBiped::setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5)

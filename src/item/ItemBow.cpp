@@ -8,6 +8,8 @@
 #include "item/Item.h"
 #include "item/ItemStack.h"
 #include "entity/PlayerCapabilities.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "world/World.h"
 
 namespace RevisionEngine
@@ -36,8 +38,20 @@ int ItemBow::getItemEnchantability()
     return 1;
 }
 
-ItemStack* ItemBow::onItemRightClick(ItemStack* itemstack, World*, EntityPlayer* entityplayer)
+ItemStack* ItemBow::onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
 {
+    if (BetaContent::isBetaWorld(world))
+    {
+        if (entityplayer->inventory->consumeInventoryItem(Item::arrow->shiftedIndex))
+        {
+            world->playSoundAtEntity(entityplayer, "random.bow", 1.0f, 1.0f / (Item::itemRand.nextFloat() * 0.4f + 0.8f));
+            if (!world->multiplayerWorld)
+            {
+                world->spawnEntityInWorld(new EntityArrow(world, entityplayer, 1.0f));
+            }
+        }
+        return itemstack;
+    }
     if (entityplayer->capabilities->depleteBuckets || entityplayer->inventory->hasItem(Item::arrow->shiftedIndex))
     {
         entityplayer->setItemInUse(itemstack, getMaxItemUseDuration(itemstack));
@@ -71,7 +85,7 @@ void ItemBow::onPlayerStoppedUsing(ItemStack* itemstack, World* world, EntityPla
         // The draw strength reaches the EntityArrow ctor, which launches at
         // (f * 2.0F) * 1.5F = f * 3.0F net speed (full power 3.0 at f == 1.0F).
         EntityArrow* entityarrow = new EntityArrow(world, entityplayer, f * 2.0f);
-        if (f == 1.0f)
+        if (f == 1.0f && !BetaContent::isBetaWorld(world) && !PocketContent::isPocketWorld(world))
         {
             entityarrow->arrowCritical = true;
         }
@@ -95,7 +109,9 @@ void ItemBow::onPlayerStoppedUsing(ItemStack* itemstack, World* world, EntityPla
         {
             entityplayer->inventory->consumeInventoryItem(Item::arrow->shiftedIndex);
         }
-        else
+        // Creative arrows stay player-owned so they can be collected and
+        // discarded by EntityArrow's creative pickup path.
+        else if (!entityplayer->capabilities->depleteBuckets)
         {
             entityarrow->doesArrowBelongToPlayer = false;
         }

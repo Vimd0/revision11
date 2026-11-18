@@ -41,6 +41,7 @@ private:
     void func_82536_d(World* world, int i, int j, int k, int l);
 
 protected:
+    virtual const char* getClickSound() const;
     bool sensible;
 };
 

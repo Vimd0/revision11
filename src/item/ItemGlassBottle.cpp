@@ -1,15 +1,13 @@
 #include "item/ItemGlassBottle.h"
 
+#include "block/Material.h"
 #include "entity/EntityPlayer.h"
-#include "util/EnumMovingObjectType.h"
+#include "entity/PlayerCapabilities.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
 #include "item/ItemPotion.h"
 #include "item/ItemStack.h"
-#include "block/Material.h"
-#include "common/MovingObjectPosition.h"
 #include "world/World.h"
-#include "util/MovingObjectPosition.h"
 
 namespace RevisionEngine
 {
@@ -18,40 +16,44 @@ ItemGlassBottle::ItemGlassBottle(int i) : Item(i)
 {
 }
 
-ItemStack* ItemGlassBottle::onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
+bool ItemGlassBottle::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)
 {
-    RevisionEngine::util::MovingObjectPosition* movingobjectposition = func_40402_a(world, entityplayer, true);
-    if (movingobjectposition == nullptr)
+    (void)l;
+    if (itemstack == nullptr || entityplayer == nullptr || world == nullptr ||
+        entityplayer->inventory == nullptr)
     {
-        return itemstack;
+        return false;
     }
-    if (movingobjectposition->typeOfHit == RevisionEngine::util::MovingObjectType::Tile)
+    if (!world->canMineBlock(entityplayer, i, j, k) ||
+        !entityplayer->canPlayerEdit(i, j, k))
     {
-        int i = movingobjectposition->blockX;
-        int j = movingobjectposition->blockY;
-        int k = movingobjectposition->blockZ;
-        if (!world->canMineBlock(entityplayer, i, j, k))
-        {
-            return itemstack;
-        }
-        if (!entityplayer->canPlayerEdit(i, j, k))
-        {
-            return itemstack;
-        }
-        if (world->getBlockMaterial(i, j, k) == Material::water)
-        {
-            itemstack->stackSize--;
-            if (itemstack->stackSize <= 0)
-            {
-                return new ItemStack(static_cast<Item*>(Item::potion));
-            }
-            if (!entityplayer->inventory->addItemStackToInventory(new ItemStack(static_cast<Item*>(Item::potion))))
-            {
-                entityplayer->dropPlayerItem(new ItemStack(Item::potion->shiftedIndex, 1, 0));
-            }
-        }
+        return false;
     }
-    return itemstack;
+    if (world->getBlockMaterial(i, j, k) != Material::water)
+    {
+        return false;
+    }
+    if (itemstack->stackSize <= 0)
+    {
+        return false;
+    }
+
+    // This is the same target-block path as the bucket: the clicked water
+    // block is collected without a center screen raycast.
+    itemstack->stackSize--;
+    if (itemstack->stackSize <= 0)
+    {
+        itemstack->itemID = Item::potion->shiftedIndex;
+        itemstack->stackSize = 1;
+        itemstack->setItemDamage(0);
+        return true;
+    }
+
+    if (!entityplayer->inventory->addItemStackToInventory(new ItemStack(static_cast<Item*>(Item::potion))))
+    {
+        entityplayer->dropPlayerItem(new ItemStack(Item::potion->shiftedIndex, 1, 0));
+    }
+    return true;
 }
 
 } // namespace RevisionEngine

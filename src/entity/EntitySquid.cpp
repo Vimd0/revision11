@@ -6,6 +6,7 @@
 #include "item/ItemStack.h"
 #include "block/Material.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
 #include "util/AxisAlignedBB.h"
 #include "util/MathHelper.h"
 #include "util/Random.h"
@@ -79,7 +80,7 @@ int EntitySquid::getDropItemId()
 void EntitySquid::dropFewItems(bool flag, int i)
 {
     (void)flag;
-    int j = rand->nextInt(3 + i) + 1;
+    int j = BetaContent::isBetaWorld(worldObj) ? rand->nextInt(3) + 1 : rand->nextInt(3 + i) + 1;
     for (int k = 0; k < j; k++)
     {
         entityDropItem(new ItemStack(Item::dyePowder->shiftedIndex, 1, 0), 0.0f);

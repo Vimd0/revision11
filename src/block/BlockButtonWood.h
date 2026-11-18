@@ -12,6 +12,9 @@ public:
 
     int getBlockTextureFromSide(int i) override;
     int tickRate() override;
+
+protected:
+    const char* getClickSound() const override;
 };
 
 } // namespace RevisionEngine

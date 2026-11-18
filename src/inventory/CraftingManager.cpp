@@ -16,6 +16,8 @@
 #include "inventory/RecipesWeapons.h"
 #include "inventory/ShapedRecipes.h"
 #include "inventory/ShapelessRecipes.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -64,6 +66,7 @@ CraftingManager::CraftingManager()
     addRecipe(new ItemStack(Block::woodSingleSlab, 6, 0), { RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 0)), });
     addRecipe(new ItemStack(Block::woodSingleSlab, 6, 1), { RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 1)), });
     addRecipe(new ItemStack(Block::woodSingleSlab, 6, 2), { RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 2)), });
+    addRecipe(new ItemStack(Block::stairSingle, 3, 2), { RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, -1)), }, true); // Beta's wooden slab uses Block.stairSingle metadata 2.
     addRecipe(new ItemStack(Block::woodenButton, 1), { RecipeObject("#"), RecipeObject('#', Block::planks), });
     addRecipe(new ItemStack(Block::ladder, 2), { RecipeObject("# #"), RecipeObject("###"), RecipeObject("# #"), RecipeObject('#', Item::stick), });
     addRecipe(new ItemStack(Item::doorWood, 1), { RecipeObject("##"), RecipeObject("##"), RecipeObject("##"), RecipeObject('#', Block::planks), });
@@ -73,6 +76,7 @@ CraftingManager::CraftingManager()
     addRecipe(new ItemStack(Item::cake, 1), { RecipeObject("AAA"), RecipeObject("BEB"), RecipeObject("CCC"), RecipeObject('A', Item::bucketMilk), RecipeObject('B', Item::sugar), RecipeObject('C', Item::wheat), RecipeObject('E', Item::egg), });
     addRecipe(new ItemStack(Item::sugar, 1), { RecipeObject("#"), RecipeObject('#', Item::reed), });
     addRecipe(new ItemStack(Block::planks, 4, 0), { RecipeObject("#"), RecipeObject('#', new ItemStack(Block::wood, 1, 0)), });
+    addRecipe(new ItemStack(Block::planks, 4, 0), { RecipeObject("#"), RecipeObject('#', new ItemStack(Block::wood, 1, -1)), }, true); // Beta has one planks block, so every log variant makes base planks.
     addRecipe(new ItemStack(Block::planks, 4, 1), { RecipeObject("#"), RecipeObject('#', new ItemStack(Block::wood, 1, 1)), });
     addRecipe(new ItemStack(Block::planks, 4, 2), { RecipeObject("#"), RecipeObject('#', new ItemStack(Block::wood, 1, 2)), });
     addRecipe(new ItemStack(Item::stick, 4), { RecipeObject("#"), RecipeObject("#"), RecipeObject('#', Block::planks), });
@@ -94,6 +98,7 @@ CraftingManager::CraftingManager()
     addRecipe(new ItemStack(Item::flintAndSteel, 1), { RecipeObject("A "), RecipeObject(" B"), RecipeObject('A', Item::ingotIron), RecipeObject('B', Item::flint), });
     addRecipe(new ItemStack(Item::bread, 1), { RecipeObject("###"), RecipeObject('#', Item::wheat), });
     addRecipe(new ItemStack(Block::stairCompactPlanks, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 0)), });
+    addRecipe(new ItemStack(Block::stairCompactPlanks, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, -1)), }, true); // Beta has one wooden-stairs block and accepts any wood type.
     addRecipe(new ItemStack(Block::stairsWoodSpruce, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 1)), });
     addRecipe(new ItemStack(Block::stairsWoodBirch, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', new ItemStack(Block::planks, 1, 2)), });
     addRecipe(new ItemStack(Item::fishingRod, 1), { RecipeObject("  #"), RecipeObject(" #X"), RecipeObject("# X"), RecipeObject('#', Item::stick), RecipeObject('X', Item::silk), });
@@ -104,6 +109,7 @@ CraftingManager::CraftingManager()
     addRecipe(new ItemStack(Block::stairsSandStone, 4), { RecipeObject("#  "), RecipeObject("## "), RecipeObject("###"), RecipeObject('#', Block::sandStone), });
     addRecipe(new ItemStack(Item::painting, 1), { RecipeObject("###"), RecipeObject("#X#"), RecipeObject("###"), RecipeObject('#', Item::stick), RecipeObject('X', Block::cloth), });
     addRecipe(new ItemStack(Item::appleGold, 1), { RecipeObject("###"), RecipeObject("#X#"), RecipeObject("###"), RecipeObject('#', Item::goldNugget), RecipeObject('X', Item::appleRed), });
+    addRecipe(new ItemStack(Item::appleGold, 1), { RecipeObject("###"), RecipeObject("#X#"), RecipeObject("###"), RecipeObject('#', Block::blockGold), RecipeObject('X', Item::appleRed), }, true); // Beta 1.7.3: eight gold blocks around an apple, not gold nuggets.
     addRecipe(new ItemStack(Block::lever, 1), { RecipeObject("X"), RecipeObject("#"), RecipeObject('#', Block::cobblestone), RecipeObject('X', Item::stick), });
     addRecipe(new ItemStack(Block::torchRedstoneActive, 1), { RecipeObject("X"), RecipeObject("#"), RecipeObject('#', Item::stick), RecipeObject('X', Item::redstone), });
     addRecipe(new ItemStack(Item::redstoneRepeater, 1), { RecipeObject("#X#"), RecipeObject("III"), RecipeObject('#', Block::torchRedstoneActive), RecipeObject('X', Item::redstone), RecipeObject('I', Block::stone), });
@@ -124,7 +130,7 @@ CraftingManager::CraftingManager()
     std::fprintf(stderr, "Recipes loaded: %zu\n", recipes.size());
 }
 
-void CraftingManager::addRecipe(ItemStack* itemstack, const std::vector<RecipeObject>& aobj)
+void CraftingManager::addRecipe(ItemStack* itemstack, const std::vector<RecipeObject>& aobj, bool betaOnly)
 {
     std::string s;
     std::size_t i = 0;
@@ -166,7 +172,7 @@ void CraftingManager::addRecipe(ItemStack* itemstack, const std::vector<RecipeOb
             aitemstack[i1] = it->second->copy();
         }
     }
-    recipes.push_back(new ShapedRecipes(j, k, aitemstack, itemstack));
+    recipes.push_back(new ShapedRecipes(j, k, aitemstack, itemstack, betaOnly));
 }
 
 void CraftingManager::addShapelessRecipe(ItemStack* itemstack, const std::vector<RecipeObject>& aobj)
@@ -201,7 +207,7 @@ ItemStack* CraftingManager::findMatchingRecipe(InventoryCrafting& inventorycraft
         }
         i++;
     }
-    if (i == 2 && itemstack->itemID == itemstack1->itemID && itemstack->stackSize == 1 && itemstack1->stackSize == 1 && Item::itemsList[static_cast<std::size_t>(itemstack->itemID)]->isDamageable())
+    if (!BetaContent::isCurrentWorldBeta() && !PocketContent::isCurrentWorldPocket() && i == 2 && itemstack->itemID == itemstack1->itemID && itemstack->stackSize == 1 && itemstack1->stackSize == 1 && Item::itemsList[static_cast<std::size_t>(itemstack->itemID)]->isDamageable())
     {
         Item* item = Item::itemsList[static_cast<std::size_t>(itemstack->itemID)];
         const int l = item->getMaxDamage() - itemstack->getItemDamageForDisplay();
@@ -219,7 +225,21 @@ ItemStack* CraftingManager::findMatchingRecipe(InventoryCrafting& inventorycraft
         IRecipe* irecipe = recipes[k];
         if (irecipe->matches(inventorycrafting))
         {
-            return irecipe->getCraftingResult(inventorycrafting);
+            ItemStack* result = irecipe->getCraftingResult(inventorycrafting);
+            if (BetaContent::isCurrentWorldBeta())
+            {
+                result->setItemDamage(BetaContent::normalizeMetadata(result->itemID, result->getItemDamage()));
+                // Beta forbids food stacking.
+                if (result->getMaxStackSize() == 1)
+                {
+                    result->stackSize = 1;
+                }
+            }
+            else if (PocketContent::isCurrentWorldPocket())
+            {
+                result->setItemDamage(PocketContent::normalizeMetadata(result->itemID, result->getItemDamage()));
+            }
+            return result;
         }
     }
     return nullptr;

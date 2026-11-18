@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GuiScreen.h"
+#include "world/EnumWorldFeature.h"
 #include "world/EnumWorldSize.h"
 
 #include <string>
@@ -60,6 +61,7 @@ private:
     std::string localizedNewWorldText;
     int worldTypeId;
     EnumWorldSize worldSize;
+    EnumWorldFeature worldFeature;
 
     GuiButton* buttonGameMode;
     GuiButton* moreWorldOptions;

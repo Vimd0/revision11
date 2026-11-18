@@ -2,6 +2,7 @@
 
 #include "renderer/Tessellator.h"
 #include "world/World.h"
+#include "util/EnvironmentMode.h"
 #include "util/Random.h"
 
 namespace RevisionEngine
@@ -19,12 +20,22 @@ EntitySmokeFX::EntitySmokeFX(World* world, double d, double d1, double d2, doubl
     motionX += d3;
     motionY += d4;
     motionZ += d5;
-    particleRed = particleGreen = particleBlue = static_cast<float>(rand->nextDouble() * 0.30000001192092896);
     particleScale *= 0.75f;
     particleScale *= f;
     smokeParticleScale = particleScale;
-    particleMaxAge = static_cast<int>(8.0 / (rand->nextDouble() * 0.8 + 0.2));
-    particleMaxAge *= static_cast<int>(f);
+    if (util::EnvironmentMode::isPocket())
+    {
+        // Pocket's SmokeParticle is darker and scales the lifespan before
+        // truncating, so large smoke lives about a quarter as long as the Java formula.
+        particleRed = particleGreen = particleBlue = static_cast<float>(rand->nextDouble() * 0.5);
+        particleMaxAge = static_cast<int>(f * 8.0 / (rand->nextDouble() * 0.8 + 0.2));
+    }
+    else
+    {
+        particleRed = particleGreen = particleBlue = static_cast<float>(rand->nextDouble() * 0.30000001192092896);
+        particleMaxAge = static_cast<int>(8.0 / (rand->nextDouble() * 0.8 + 0.2));
+        particleMaxAge *= static_cast<int>(f);
+    }
     noClip = false;
 }
 

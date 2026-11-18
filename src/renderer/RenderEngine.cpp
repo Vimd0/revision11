@@ -1,6 +1,7 @@
 #include "renderer/RenderEngine.h"
 
 #include "renderer/GLAllocation.h"
+#include "renderer/PatchManager.h"
 #include "renderer/TextureFX.h"
 #include "renderer/TexturePackBase.h"
 #include "renderer/TexturePackList.h"
@@ -12,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <queue>
 #include <system_error>
 #include <vector>
 
@@ -45,6 +47,88 @@ std::shared_ptr<std::vector<unsigned char>> readFileBytes(const std::string& pat
 
 constexpr int kMipLevels = 2;
 
+void bleedTransparentPixels(std::vector<unsigned char>& pixels, int width, int height, int tileWidth = 0, int tileHeight = 0)
+{
+    const int regionWidth = tileWidth > 0 ? tileWidth : width;
+    const int regionHeight = tileHeight > 0 ? tileHeight : height;
+
+    for (int regionY = 0; regionY < height; regionY += regionHeight)
+    {
+        for (int regionX = 0; regionX < width; regionX += regionWidth)
+        {
+            const int w = std::min(regionWidth, width - regionX);
+            const int h = std::min(regionHeight, height - regionY);
+            const int count = w * h;
+            std::vector<unsigned char> colours(static_cast<std::size_t>(count) * 3);
+            std::vector<unsigned char> filled(static_cast<std::size_t>(count), 0);
+            std::queue<int> frontier;
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    const int local = y * w + x;
+                    const std::size_t source = (static_cast<std::size_t>(regionY + y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(regionX + x)) * 4;
+                    colours[static_cast<std::size_t>(local) * 3 + 0] = pixels[source + 0];
+                    colours[static_cast<std::size_t>(local) * 3 + 1] = pixels[source + 1];
+                    colours[static_cast<std::size_t>(local) * 3 + 2] = pixels[source + 2];
+                    if (pixels[source + 3] != 0)
+                    {
+                        filled[static_cast<std::size_t>(local)] = 1;
+                        frontier.push(local);
+                    }
+                }
+            }
+
+            if (frontier.empty())
+            {
+                continue;
+            }
+
+            static const int offsets[8][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
+            while (!frontier.empty())
+            {
+                const int local = frontier.front();
+                frontier.pop();
+                const int x = local % w;
+                const int y = local / w;
+                for (const auto& offset : offsets)
+                {
+                    const int nx = x + offset[0];
+                    const int ny = y + offset[1];
+                    if (nx < 0 || nx >= w || ny < 0 || ny >= h)
+                    {
+                        continue;
+                    }
+                    const int next = ny * w + nx;
+                    if (filled[static_cast<std::size_t>(next)] != 0)
+                    {
+                        continue;
+                    }
+                    filled[static_cast<std::size_t>(next)] = 1;
+                    for (int channel = 0; channel < 3; channel++)
+                    {
+                        colours[static_cast<std::size_t>(next) * 3 + channel] = colours[static_cast<std::size_t>(local) * 3 + channel];
+                    }
+                    frontier.push(next);
+                }
+            }
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    const int local = y * w + x;
+                    const std::size_t target = (static_cast<std::size_t>(regionY + y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(regionX + x)) * 4;
+                    pixels[target + 0] = colours[static_cast<std::size_t>(local) * 3 + 0];
+                    pixels[target + 1] = colours[static_cast<std::size_t>(local) * 3 + 1];
+                    pixels[target + 2] = colours[static_cast<std::size_t>(local) * 3 + 2];
+                }
+            }
+        }
+    }
+}
+
 std::vector<unsigned char> downsampleRgba(const std::vector<unsigned char>& src, int srcWidth, int srcHeight, int& dstWidth, int& dstHeight)
 {
     dstWidth = std::max(1, srcWidth >> 1);
@@ -64,6 +148,9 @@ std::vector<unsigned char> downsampleRgba(const std::vector<unsigned char>& src,
             int r = 0;
             int g = 0;
             int b = 0;
+            int plainR = 0;
+            int plainG = 0;
+            int plainB = 0;
             for (int yy = 0; yy < 2; yy++)
             {
                 for (int xx = 0; xx < 2; xx++)
@@ -74,6 +161,9 @@ std::vector<unsigned char> downsampleRgba(const std::vector<unsigned char>& src,
                     r += p[0] * a;
                     g += p[1] * a;
                     b += p[2] * a;
+                    plainR += p[0];
+                    plainG += p[1];
+                    plainB += p[2];
                 }
             }
             unsigned char* out = &dst[(static_cast<std::size_t>(y) * static_cast<std::size_t>(dstWidth) + static_cast<std::size_t>(x)) * 4];
@@ -86,9 +176,12 @@ std::vector<unsigned char> downsampleRgba(const std::vector<unsigned char>& src,
             }
             else
             {
-                out[0] = 0;
-                out[1] = 0;
-                out[2] = 0;
+                // Keep the colour even when the whole 2x2 block is transparent;
+                // the alpha remains zero, but a later linear mip blend must not
+                // pull black into the visible edge.
+                out[0] = static_cast<unsigned char>((plainR + 2) / 4);
+                out[1] = static_cast<unsigned char>((plainG + 2) / 4);
+                out[2] = static_cast<unsigned char>((plainB + 2) / 4);
             }
         }
     }
@@ -111,6 +204,7 @@ RenderEngine::RenderEngine(TexturePackList* texturepacklist, util::GameSettings*
     {
         missingTextureImage->fillRect(x, 0, 1, 64, static_cast<int>(0xFF000000));
     }
+    PatchManager::instance().reload();
 }
 
 const std::vector<int>& RenderEngine::getTextureContents(const std::string& s)
@@ -158,6 +252,7 @@ const std::vector<int>& RenderEngine::getTextureContents(const std::string& s)
         {
             bufferedimage = missingTextureImage;
         }
+        applyTexturePatches(s, bufferedimage);
         std::vector<int> ai = getImageContentsAndAllocate(bufferedimage);
         textureContentsMap[s] = ai;
         return textureContentsMap[s];
@@ -202,6 +297,16 @@ int RenderEngine::getTexture(const std::string& s)
         GLAllocation::generateTextureNames(singleIntBuffer);
         int i = singleIntBuffer.get(0);
         const bool mipmap = shouldMipmapTexture(s);
+        auto setupLoadedTexture = [&](const std::shared_ptr<ImageData>& bufferedimage)
+        {
+            if (bufferedimage != nullptr && bufferedimage != missingTextureImage)
+            {
+                applyTexturePatches(s, bufferedimage);
+                setupTexture(bufferedimage, i, mipmap);
+                return;
+            }
+            setupTexture(missingTextureImage, i, mipmap);
+        };
         if (s.rfind("##", 0) == 0)
         {
             std::shared_ptr<ImageData> bufferedimage = unwrapImageByColumns(readTextureImage(texturepackbase->getResourceAsStream(s.substr(2))));
@@ -209,7 +314,7 @@ int RenderEngine::getTexture(const std::string& s)
             {
                 bufferedimage = missingTextureImage;
             }
-            setupTexture(bufferedimage, i, mipmap);
+            setupLoadedTexture(bufferedimage);
         }
         else if (s.rfind("%clamp%", 0) == 0)
         {
@@ -219,7 +324,7 @@ int RenderEngine::getTexture(const std::string& s)
             {
                 bufferedimage = missingTextureImage;
             }
-            setupTexture(bufferedimage, i, mipmap);
+            setupLoadedTexture(bufferedimage);
             clampTexture = false;
         }
         else if (s.rfind("%blur%", 0) == 0)
@@ -230,7 +335,7 @@ int RenderEngine::getTexture(const std::string& s)
             {
                 bufferedimage = missingTextureImage;
             }
-            setupTexture(bufferedimage, i, mipmap);
+            setupLoadedTexture(bufferedimage);
             blurTexture = false;
         }
         else if (s.rfind("%blurclamp%", 0) == 0)
@@ -242,7 +347,7 @@ int RenderEngine::getTexture(const std::string& s)
             {
                 bufferedimage = missingTextureImage;
             }
-            setupTexture(bufferedimage, i, mipmap);
+            setupLoadedTexture(bufferedimage);
             blurTexture = false;
             clampTexture = false;
         }
@@ -262,7 +367,7 @@ int RenderEngine::getTexture(const std::string& s)
                     bufferedimage = missingTextureImage;
                 }
             }
-            setupTexture(bufferedimage, i, mipmap);
+            setupLoadedTexture(bufferedimage);
         }
         else
         {
@@ -280,7 +385,7 @@ int RenderEngine::getTexture(const std::string& s)
                     bufferedimage = missingTextureImage;
                 }
             }
-            setupTexture(bufferedimage, i, mipmap);
+            setupLoadedTexture(bufferedimage);
         }
         textureMap[s] = i;
         return i;
@@ -373,6 +478,11 @@ void RenderEngine::setupTexture(const std::shared_ptr<ImageData>& bufferedimage,
         abyte0[static_cast<std::size_t>(l * 4 + 3)] = static_cast<unsigned char>(j1);
     }
 
+    if (mipmap)
+    {
+        bleedTransparentPixels(abyte0, j, k, 16, 16);
+    }
+
     imageData.clear();
     imageData.put(abyte0.data(), abyte0.size());
     imageData.position = 0;
@@ -432,6 +542,7 @@ void RenderEngine::uploadTileMipmaps(int x, int y, const unsigned char* tile)
     // A 16x16 block texture is one atlas cell. Its levels sit at the matching
     // (x >> level, y >> level) corner of each level per-tile update of the stitched atlas.
     std::vector<unsigned char> src(tile, tile + 16 * 16 * 4);
+    bleedTransparentPixels(src, 16, 16);
     int srcWidth = 16;
     int srcHeight = 16;
     for (int level = 1; level <= kMipLevels; ++level)
@@ -551,8 +662,19 @@ void RenderEngine::updateDynamicTextures()
     {
         texturefx->anaglyphEnabled = options->anaglyph;
         texturefx->onTick();
+        const bool mipmappedTile = texturefx->tileImage == 0 && options != nullptr && options->mipmapping;
+        std::vector<unsigned char> tileData;
+        const unsigned char* tilePixels = texturefx->imageData.data();
+        if (mipmappedTile)
+        {
+            // Animated textures need the same level-0 edge colours as the
+            // static atlas; the mip levels alone are not enough.
+            tileData.assign(texturefx->imageData.begin(), texturefx->imageData.end());
+            bleedTransparentPixels(tileData, 16, 16);
+            tilePixels = tileData.data();
+        }
         imageData.clear();
-        imageData.put(texturefx->imageData.data(), texturefx->imageData.size());
+        imageData.put(tilePixels, texturefx->imageData.size());
         imageData.position = 0;
         imageData.limit = texturefx->imageData.size();
         if (texturefx->iconIndex != i)
@@ -567,7 +689,7 @@ void RenderEngine::updateDynamicTextures()
                 RevisionEngine::platform::glTexSubImage2D(3553, 0, (texturefx->iconIndex % 16) * 16 + k * 16, (texturefx->iconIndex / 16) * 16 + l * 16, 16, 16, 6408, 5121, imageData);
             }
         }
-        if (texturefx->tileImage == 0 && options != nullptr && options->mipmapping)
+        if (mipmappedTile)
         {
             // Animated blocks (water, lava, fire, portal) keep their distance
             // levels in step with the frame just written. This runs after the
@@ -576,7 +698,7 @@ void RenderEngine::updateDynamicTextures()
             {
                 for (int l = 0; l < texturefx->tileSize; l++)
                 {
-                    uploadTileMipmaps((texturefx->iconIndex % 16) * 16 + k * 16, (texturefx->iconIndex / 16) * 16 + l * 16, texturefx->imageData.data());
+                    uploadTileMipmaps((texturefx->iconIndex % 16) * 16 + k * 16, (texturefx->iconIndex / 16) * 16 + l * 16, tilePixels);
                 }
             }
         }
@@ -633,9 +755,11 @@ void RenderEngine::refreshTextures()
             else
             {
                 bufferedimage1 = readTextureImage(texturepackbase->getResourceAsStream(s));
-            }            int j = textureMap[s];
+            }
+            int j = textureMap[s];
             if (bufferedimage1 != nullptr)
             {
+                applyTexturePatches(s, bufferedimage1);
                 setupTexture(bufferedimage1, j, shouldMipmapTexture(s));
             }
             blurTexture = false;
@@ -673,6 +797,7 @@ void RenderEngine::refreshTextures()
             }
             if (bufferedimage2 != nullptr)
             {
+                applyTexturePatches(s1, bufferedimage2);
                 getImageContents(bufferedimage2, textureContentsMap[s1]);
             }
             blurTexture = false;
@@ -694,14 +819,61 @@ std::shared_ptr<ImageData> RenderEngine::readTextureImage(const std::shared_ptr<
     return ImageData::load(inputstream->data(), inputstream->size());
 }
 
+void RenderEngine::applyTexturePatches(const std::string& s, const std::shared_ptr<ImageData>& image) const
+{
+    if (image == nullptr || image == missingTextureImage)
+    {
+        return;
+    }
+
+    // Beta uses its own pig and cow skins. They live beside the terrain
+    // patches so they can be swapped without touching the base texture pack.
+    if (options != nullptr && options->renderPipeline == 1)
+    {
+        std::string path = s;
+        while (!path.empty() && (path.front() == '/' || path.front() == '\\'))
+        {
+            path.erase(path.begin());
+        }
+        const char* patchFile = nullptr;
+        if (path == "mob/pig.png")
+        {
+            patchFile = "pig.png";
+        }
+        else if (path == "mob/cow.png")
+        {
+            patchFile = "cow.png";
+        }
+        if (patchFile != nullptr)
+        {
+            const std::shared_ptr<std::vector<unsigned char>> bytes = TexturePackBase::readResource(std::string("/patches/") + patchFile);
+            const std::shared_ptr<ImageData> patch = bytes != nullptr ? ImageData::load(bytes->data(), bytes->size()) : nullptr;
+            if (patch != nullptr && patch->width == image->width && patch->height == image->height)
+            {
+                image->argb = patch->argb;
+                return;
+            }
+            std::fprintf(stderr, "RenderEngine: beta texture patch /patches/%s is missing or has the wrong size\n", patchFile);
+        }
+    }
+
+    PatchManager::instance().apply(*image, s, options != nullptr ? options->terrainStyle : 0);
+}
+
 std::shared_ptr<ImageData> RenderEngine::loadTextureImage(const std::string& s)
 {
+    std::shared_ptr<ImageData> image;
     if (s.rfind("%file%", 0) == 0)
     {
-        return readTextureImage(readFileBytes(s.substr(6)));
+        image = readTextureImage(readFileBytes(s.substr(6)));
     }
-    TexturePackBase* texturepackbase = texturePack->selectedTexturePack;
-    return readTextureImage(texturepackbase->getResourceAsStream(s));
+    else
+    {
+        TexturePackBase* texturepackbase = texturePack->selectedTexturePack;
+        image = readTextureImage(texturepackbase->getResourceAsStream(s));
+    }
+    applyTexturePatches(s, image);
+    return image;
 }
 
 void RenderEngine::bindTexture(int i)

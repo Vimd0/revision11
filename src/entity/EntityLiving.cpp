@@ -2,6 +2,7 @@
 
 #include "block/Block.h"
 #include "client/Minecraft.h"
+#include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 #include "entity/CombatEntry.h"
 #include "entity/CombatTracker.h"
@@ -29,6 +30,8 @@
 #include "potion/PotionHelper.h"
 #include "block/StepSound.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "nbt/NBTTagCompound.h"
 #include "nbt/NBTTagList.h"
 #include "util/AxisAlignedBB.h"
@@ -72,6 +75,8 @@ EntityLiving::EntityLiving(World* world) : Entity(world)
     jumpMovementFactor = 0.02f;
     prevSwingProgress = 0.0f;
     swingProgress = 0.0f;
+    swinging = false;
+    swingTime = 0;
     health = 0;
     prevHealth = 0;
     carryoverDamage = 0;
@@ -228,6 +233,26 @@ void EntityLiving::playLivingSound()
 void EntityLiving::onEntityUpdate()
 {
     prevSwingProgress = swingProgress;
+    // Java's player swing is six ticks (reduced by Haste); Beta and Pocket's
+    // humanoid swing is eight. Non-player humanoids follow the active
+    // pipeline's player speed so their attack animation matches the world.
+    if (!isPlayer())
+    {
+        const int swingDuration = util::EnvironmentMode::usesLegacyLighting() ? 8 : 6;
+        if (swinging)
+        {
+            if (++swingTime >= swingDuration)
+            {
+                swingTime = 0;
+                swinging = false;
+            }
+        }
+        else
+        {
+            swingTime = 0;
+        }
+        swingProgress = static_cast<float>(swingTime) / static_cast<float>(swingDuration);
+    }
     Entity::onEntityUpdate();
     Profiler::startSection("mobBaseTick");
     if (rand->nextInt(1000) < livingSoundTime++)
@@ -264,6 +289,11 @@ void EntityLiving::onEntityUpdate()
     }
     else
     {
+        // A player that surfaces after exhausting all air refills with a breath.
+        if (getAir() <= 0 && isPlayer())
+        {
+            worldObj->playSoundAtEntity(this, "random.breath", 1.0f, (rand->nextFloat() - rand->nextFloat()) * 0.2f + 1.0f);
+        }
         setAir(300);
     }
     prevCameraPitch = cameraPitch;
@@ -305,7 +335,7 @@ void EntityLiving::onDeathUpdate()
     deathTime++;
     if (deathTime == 20)
     {
-        if (!worldObj->multiplayerWorld && (recentlyHit > 0 || isPlayer()) && !isChild())
+        if (!worldObj->multiplayerWorld && !BetaContent::isBetaWorld(worldObj) && !PocketContent::isPocketWorld(worldObj) && (recentlyHit > 0 || isPlayer()) && !isChild())
         {
             int i = getExperiencePoints(attackingPlayer);
             while (i > 0)
@@ -413,7 +443,10 @@ void EntityLiving::onUpdate()
         f2 = f * 3.0f;
         f1 = static_cast<float>((RevisionEngine::util::MathHelper::atan2(d1, d) * 180.0) / 3.1415926535897931) - 90.0f;
     }
-    if (swingProgress > 0.0f)
+    // Snapping the rendered body yaw to the look yaw during a swing is the
+    // global body adjustment of the attack animation. Players always keep it;
+    // the Monster Attack Animation option gates it for every other entity.
+    if (swingProgress > 0.0f && (isPlayer() || util::EnvironmentMode::monsterAttackAnimationEnabled()))
     {
         f1 = rotationYaw;
     }
@@ -492,7 +525,12 @@ void EntityLiving::heal(int i)
     {
         health = getMaxHealth();
     }
+    // Beta's food heal sets half the counter.
     heartsLife = heartsHalvesLife / 2;
+    if (worldObj != nullptr && worldObj->usesLegacyFeatureRules())
+    {
+        heartsLife++;
+    }
 }
 
 int EntityLiving::getEntityHealth()
@@ -757,6 +795,7 @@ void EntityLiving::onDeath(DamageSource* damagesource)
         {
             i = EnchantmentHelper::getLootingModifier(static_cast<EntityPlayer*>(entity)->inventory);
         }
+        // Suppresses loot for babies;
         if (!isChild())
         {
             dropFewItems(recentlyHit > 0, i);
@@ -772,7 +811,7 @@ void EntityLiving::dropFewItems(bool flag, int i)
     if (j > 0)
     {
         int k = rand->nextInt(3);
-        if (i > 0)
+        if (!BetaContent::isBetaWorld(worldObj) && !PocketContent::isPocketWorld(worldObj) && i > 0)
         {
             k += rand->nextInt(i + 1);
         }
@@ -1091,9 +1130,15 @@ void EntityLiving::onLivingUpdate()
     moveForward *= 0.98f;
     randomYawVelocity *= 0.9f;
     float f = landMovementFactor;
+    float f1 = jumpMovementFactor;
     landMovementFactor *= getSpeedModifier();
+    if (PocketContent::isPocketWorld(worldObj) && !isPlayer())
+    {
+        jumpMovementFactor *= 0.7f;
+    }
     moveEntityWithHeading(moveStrafing, moveForward);
     landMovementFactor = f;
+    jumpMovementFactor = f1;
     Profiler::startSection("push");
     std::vector<Entity*>& list = worldObj->getEntitiesWithinAABBExcludingEntity(this, boundingBox->expand(0.20000000298023224, 0.0, 0.20000000298023224));
     if (list.size() > 0)
@@ -1331,6 +1376,23 @@ float EntityLiving::getSwingProgress(float f)
     return prevSwingProgress + f1 * f;
 }
 
+void EntityLiving::swing()
+{
+    // The Monster Attack Animation option removes the swing for every
+    // non-player entity, not just its body-yaw adjustment. Players keep their
+    // own swingItem animation, which never goes through this method.
+    if (!isPlayer() && !util::EnvironmentMode::monsterAttackAnimationEnabled())
+    {
+        return;
+    }
+    if (!swinging || swingTime >= 3 || swingTime < 0)
+    {
+        // Pocket's swing starts at -1 so the first update advances it to 0.
+        swingTime = -1;
+        swinging = true;
+    }
+}
+
 RevisionEngine::util::Vec3D* EntityLiving::getPosition(float f)
 {
     if (f == 1.0f)
@@ -1380,12 +1442,17 @@ float EntityLiving::func_35159_aC()
 
 RevisionEngine::util::MovingObjectPosition* EntityLiving::rayTrace(double d, float f)
 {
+    return rayTrace(d, f, false);
+}
+
+RevisionEngine::util::MovingObjectPosition* EntityLiving::rayTrace(double d, float f, bool includeLiquid)
+{
     RevisionEngine::util::Vec3D* vec3d = getPosition(f);
     RevisionEngine::util::Vec3D* vec3d1 = getLook(f);
     RevisionEngine::util::Vec3D* vec3d2 = vec3d->addVector(vec3d1->xCoord * d, vec3d1->yCoord * d, vec3d1->zCoord * d);
     // This is the camera/crosshair ray (EntityRenderer::getMouseOver).
     // It must not select the console illusion ring or the fake continuation blocks.
-    return worldObj->rayTraceBlocksForPlayer(vec3d, vec3d2);
+    return worldObj->rayTraceBlocksForPlayer(vec3d, vec3d2, includeLiquid);
 }
 
 int EntityLiving::getMaxSpawnedInChunk()
@@ -1520,6 +1587,11 @@ PotionEffect* EntityLiving::getActivePotionEffect(Potion* potion)
 
 void EntityLiving::addPotionEffect(PotionEffect* potioneffect)
 {
+    // Beta 1.7.3 predates potions.
+    if (worldObj != nullptr && worldObj->usesLegacyFeatureRules())
+    {
+        return;
+    }
     if (!func_40126_a(potioneffect))
     {
         return;
@@ -1587,6 +1659,12 @@ float EntityLiving::getSpeedModifier()
     if (isPotionActive(Potion::moveSlowdown))
     {
         f *= 1.0f - 0.15f * (float)(getActivePotionEffect(Potion::moveSlowdown)->getAmplifier() + 1);
+    }
+    // Pocket returns 0.7 for every mob. The local player
+    // overrides it with 1.0, so player movement is unaffected.
+    if (PocketContent::isPocketWorld(worldObj) && !isPlayer())
+    {
+        f *= 0.7f;
     }
     return f;
 }

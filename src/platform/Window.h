@@ -5,11 +5,28 @@
 #include <SDL2/SDL.h>
 
 #include <array>
+#include <cstdint>
 #include <string>
 #include <vector>
 
 namespace RevisionEngine::platform
 {
+
+struct PointerEvent
+{
+    enum class Type
+    {
+        Down,
+        Move,
+        Up
+    };
+
+    Type type;
+    int x;
+    int y;
+    bool fromTouch;
+    std::uint64_t pointerId = 0; // 0 = desktop mouse
+};
 
 class Window
 {
@@ -21,6 +38,7 @@ public:
     Window& operator=(const Window&) = delete;
 
     bool init(int width, int height, const std::string& title);
+    bool initHeadless(int width, int height, const std::string& title);
     void destroy();
 
     void pollEvents();
@@ -44,6 +62,7 @@ public:
     void setRelativeMouse(bool enabled);
 
     void consumeTextInput(std::vector<std::string>& out);
+    void consumePointerEvents(std::vector<PointerEvent>& out);
 
     bool toggleFullscreen();
     bool isFullscreen() const { return fullscreen; }
@@ -80,6 +99,7 @@ private:
     int mouseDY;
     int mouseDWheel;
     SDL_Event lastEvent;
+    std::vector<PointerEvent> pointerEvents;
     std::vector<std::string> textInputBuffer;
 };
 

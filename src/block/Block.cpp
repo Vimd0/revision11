@@ -6,13 +6,21 @@
 #include "entity/EntityXPOrb.h"
 #include "stats/StatList.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 #include "util/AxisAlignedBB.h"
+#include "util/EnvironmentMode.h"
 #include "util/MovingObjectPosition.h"
 #include "util/Vec3D.h"
 
 #include "block/BlockBed.h"
 #include "block/BlockBookshelf.h"
+#include "block/BlockCarriedGrass.h"
+#include "block/BlockCarriedLeaves.h"
+#include "block/BlockGlowingObsidian.h"
+#include "block/BlockNetherReactor.h"
+#include "block/BlockStonecutter.h"
 #include "block/BlockBrewingStand.h"
 #include "block/BlockButton.h"
 #include "block/BlockButtonWood.h"
@@ -271,6 +279,14 @@ Block* Block::endPortal = nullptr;
 Block* Block::endPortalFrame = nullptr;
 Block* Block::whiteStone = nullptr;
 Block* Block::dragonEgg = nullptr;
+Block* Block::stonecutterBench = nullptr;
+Block* Block::glowingObsidian = nullptr;
+Block* Block::netherReactor = nullptr;
+Block* Block::info_updateGame1 = nullptr;
+Block* Block::info_updateGame2 = nullptr;
+Block* Block::grass_carried = nullptr;
+Block* Block::leaves_carried = nullptr;
+Block* Block::info_reserved6 = nullptr;
 
 Block::Block(int i, Material* material) : blockIndexInTexture(0), blockID(i), blockHardness(0.0f), blockResistance(0.0f), blockConstructorCalled(true), enableStats(true), minX(0.0), minY(0.0), minZ(0.0), maxX(0.0), maxY(0.0), maxZ(0.0), stepSound(soundPowderFootstep), blockParticleGravity(1.0f), blockMaterial(material), slipperiness(0.6f), blockName()
 {
@@ -425,7 +441,11 @@ void Block::setBlockBounds(float f, float f1, float f2, float f3, float f4, floa
 
 float Block::getBlockBrightness(IBlockAccess* iblockaccess, int i, int j, int k)
 {
-    return iblockaccess->getBrightness(i, j, k, lightValue[static_cast<std::size_t>(blockID)]);
+    // Beta maxes the sampled light with the block's own emission.
+    // Pocket's getBrightness samples the level directly, so a light-source cell
+    // uses whatever light reached it instead of being forced to full.
+    const int emission = util::EnvironmentMode::isBeta() ? lightValue[static_cast<std::size_t>(blockID)] : 0;
+    return iblockaccess->getBrightness(i, j, k, emission);
 }
 
 int Block::getMixedBrightnessForBlock(IBlockAccess* iblockaccess, int i, int j, int k)
@@ -703,7 +723,7 @@ void Block::dropBlockAsItemWithChance(World* world, int i, int j, int k, int l, 
 
 void Block::dropXpOnBlockBreak(World* world, int i, int j, int k, int l)
 {
-    if (world->multiplayerWorld)
+    if (BetaContent::isBetaWorld(world) || PocketContent::isPocketWorld(world) || world->multiplayerWorld)
     {
         return;
     }
@@ -719,6 +739,10 @@ void Block::dropXpOnBlockBreak(World* world, int i, int j, int k, int l)
 void Block::dropBlockAsItem_do(World* world, int i, int j, int k, ItemStack* itemstack)
 {
     if (world->multiplayerWorld)
+    {
+        return;
+    }
+    if (PocketContent::isPocketWorld(world) && !PocketContent::isAllowedStack(itemstack))
     {
         return;
     }
@@ -810,6 +834,12 @@ int Block::colorMultiplier(IBlockAccess*, int, int, int)
 
 float Block::getAmbientOcclusionLightValue(IBlockAccess* iblockaccess, int i, int j, int k)
 {
+    if (util::EnvironmentMode::usesLegacyLighting())
+    {
+        // Beta and Pocket Edition did not have a separate geometric (0.2) corner occlusion.
+        const int emission = util::EnvironmentMode::isBeta() ? lightValue[static_cast<std::size_t>(blockID)] : 0;
+        return iblockaccess->getBrightness(i, j, k, emission);
+    }
     return iblockaccess->isBlockNormalCube(i, j, k) ? 0.2f : 1.0f;
 }
 
@@ -843,6 +873,16 @@ std::string Block::getBlockName()
     return blockName;
 }
 
+int Block::transformToValidBlockId(int blockId, int x, int y, int z)
+{
+    if (blockId == 0 || blocksList[static_cast<std::size_t>(blockId)] != nullptr)
+    {
+        return blockId;
+    }
+    Block* replacement = ((x + y + z) & 1) == 0 ? info_updateGame1 : info_updateGame2;
+    return replacement != nullptr ? replacement->blockID : 0;
+}
+
 bool Block::getEnableStats()
 {
     return enableStats;
@@ -868,7 +908,7 @@ void Block::initializeBlocks()
     }
     initialized = true;
 
-    // Blocks
+    // Initial Java 1.1 Blocks
     stone = (new BlockStone(1, 1))->setHardness(1.5f)->setResistance(10.0f)->setStepSound(soundStoneFootstep)->setBlockName("stone");
     grass = static_cast<BlockGrass*>((new BlockGrass(2))->setHardness(0.6f)->setStepSound(soundGrassFootstep)->setBlockName("grass"));
     dirt = (new BlockDirt(3, 2))->setHardness(0.5f)->setStepSound(soundGravelFootstep)->setBlockName("dirt");
@@ -994,9 +1034,21 @@ void Block::initializeBlocks()
     endPortalFrame = (new BlockEndPortalFrame(120))->setStepSound(soundGlassFootstep)->setLightValue(0.125f)->setHardness(-1.0f)->setBlockName("endPortalFrame")->setRequiresSelfNotify()->setResistance(6000000.0f);
     whiteStone = (new Block(121, 175, Material::rock))->setHardness(3.0f)->setResistance(15.0f)->setStepSound(soundStoneFootstep)->setBlockName("whiteStone");
     dragonEgg = (new BlockDragonEgg(122, 167))->setHardness(3.0f)->setResistance(15.0f)->setStepSound(soundStoneFootstep)->setLightValue(0.125f)->setBlockName("dragonEgg");
+
+    // Blocks from Java 1.5.2
     stairsSandStone = (new BlockStairs(128, sandStone, 0))->setBlockName("stairsSandStone")->setRequiresSelfNotify();
     stairsWoodSpruce = (new BlockStairs(134, planks, 1))->setBlockName("stairsWoodSpruce")->setRequiresSelfNotify();
     stairsWoodBirch = (new BlockStairs(135, planks, 2))->setBlockName("stairsWoodBirch")->setRequiresSelfNotify();
+
+    // Blocks from Pocket Edition
+    stonecutterBench = (new BlockStonecutter(245, 13 + 2 * 16))->setHardness(2.5f)->setStepSound(soundStoneFootstep)->setBlockName("stonecutter");
+    glowingObsidian = (new BlockGlowingObsidian(246, 10 + 16 * 13))->setHardness(10.0f)->setResistance(2000.0f)->setLightValue(14.0f / 16.0f)->setStepSound(soundStoneFootstep)->setBlockName("glowingobsidian");
+    netherReactor = (new BlockNetherReactor(247, 10 + 14 * 16))->setHardness(3.0f)->setStepSound(soundMetalFootstep)->setBlockName("netherreactor");
+    info_updateGame1 = (new Block(248, 252, Material::ground))->setHardness(1.0f)->setStepSound(soundGravelFootstep)->setBlockName("info_update");
+    info_updateGame2 = (new Block(249, 253, Material::ground))->setHardness(1.0f)->setStepSound(soundGravelFootstep)->setBlockName("info_update");
+    grass_carried = (new BlockCarriedGrass(253, 3))->setHardness(0.6f)->setStepSound(soundGrassFootstep)->setBlockName("grass");
+    leaves_carried = (new BlockCarriedLeaves(254, 11 + 14 * 16))->setHardness(0.2f)->setLightOpacity(1)->setStepSound(soundGrassFootstep)->setBlockName("leaves");
+    info_reserved6 = (new Block(255, 1, Material::ground))->setHardness(1.0f)->setStepSound(soundGravelFootstep)->setBlockName("info_reserved6");
 
     // Auxiliary
     Item::itemsList[static_cast<std::size_t>(cloth->blockID)] = (new ItemCloth(cloth->blockID - 256))->setItemName("cloth");

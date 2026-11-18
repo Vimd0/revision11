@@ -2,8 +2,11 @@
 
 #include "platform/GL.h"
 #include "entity/EntityDragon.h"
+#include "world/World.h"
 #include "renderer/ModelRenderer.h"
 #include "util/MathHelper.h"
+
+#include <cmath>
 
 namespace RevisionEngine
 {
@@ -112,6 +115,33 @@ void ModelDragon::setLivingAnimations(EntityLiving* entityliving, float f, float
     field_40317_s = f2;
 }
 
+float ModelDragon::headPartYOffset(EntityDragon* dragon, int partIndex, double bodyY, double partY) const
+{
+    const int action = dragon->getAction();
+    if (action == EntityDragon::LANDING || action == EntityDragon::TAKEOFF)
+    {
+        const int podiumY = dragon->worldObj->getTopSolidOrLiquidBlock(0, 0);
+        const double dx = dragon->posX;
+        const double dy = dragon->posY - static_cast<double>(podiumY);
+        const double dz = dragon->posZ;
+        float distance = static_cast<float>(std::sqrt(dx * dx + dy * dy + dz * dz) / 4.0);
+        if (distance < 1.0f)
+        {
+            distance = 1.0f;
+        }
+        return static_cast<float>(partIndex) / distance;
+    }
+    if (action == EntityDragon::SITTING_FLAMING || action == EntityDragon::SITTING_SCANNING || action == EntityDragon::SITTING_ATTACKING)
+    {
+        return static_cast<float>(partIndex);
+    }
+    if (partIndex == 6)
+    {
+        return 0.0f;
+    }
+    return static_cast<float>(partY - bodyY);
+}
+
 void ModelDragon::render(Entity* entity, float f, float f1, float f2, float f3, float f4, float f5)
 {
     (void)f;
@@ -150,7 +180,7 @@ void ModelDragon::render(Entity* entity, float f, float f1, float f2, float f3, 
         entitydragon->func_40160_a(5 - i, field_40317_s, ad3);
         f14 = (float)RevisionEngine::util::MathHelper::cos((float)i * 0.45f + f15) * 0.15f;
         neck->rotateAngleY = ((updateRotations(ad3[0] - ad[0]) * 3.141593f) / 180.0f) * f11;
-        neck->rotateAngleX = f14 + (((float)(ad3[1] - ad[1]) * 3.141593f) / 180.0f) * f11 * 5.0f;
+        neck->rotateAngleX = f14 + (headPartYOffset(entitydragon, i, ad[1], ad3[1]) * 3.141593f) / 180.0f * f11 * 5.0f;
         neck->rotateAngleZ = ((-updateRotations(ad3[0] - (double)f13) * 3.141593f) / 180.0f) * f11;
         neck->rotationPointY = f8;
         neck->rotationPointZ = f9;
@@ -167,6 +197,7 @@ void ModelDragon::render(Entity* entity, float f, float f1, float f2, float f3, 
     double ad1[3];
     entitydragon->func_40160_a(0, field_40317_s, ad1);
     head->rotateAngleY = ((updateRotations(ad1[0] - ad[0]) * 3.141593f) / 180.0f) * 1.0f;
+    head->rotateAngleX = (headPartYOffset(entitydragon, 6, ad[1], ad1[1]) * 3.141593f) / 180.0f * f11 * 5.0f;
     head->rotateAngleZ = ((-updateRotations(ad1[0] - (double)f13) * 3.141593f) / 180.0f) * 1.0f;
     head->render(f5);
     glPushMatrix();

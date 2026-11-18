@@ -5,6 +5,9 @@
 #include "util/GameSettings.h"
 #include "util/KeyBinding.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace RevisionEngine
 {
 
@@ -32,10 +35,22 @@ void MovementInputFromOptions::updatePlayerMoveState(EntityPlayer* entityplayer)
     {
         moveStrafe--;
     }
-    jump = gameSettings->keyBindJump->pressed;
-    sneak = gameSettings->keyBindSneak->pressed;
+    // Pocket feeds the analog D-pad values straight into moveRelative, which
+    // normalizes the combined vector. Clamping each axis first would distort
+    // the forward/strafe ratio while the forward latch adds its +1.
+    moveStrafe += touchMoveStrafe;
+    moveForward += touchMoveForward;
+    jump = gameSettings->keyBindJump->pressed || touchJump;
+    sneak = gameSettings->keyBindSneak->pressed || touchSneak;
     if (sneak && !(entityplayer != nullptr && entityplayer->usesConsoleFlight() && entityplayer->capabilities->isFlying))
     {
+        // Touch can stack multiple D-pad contributions.
+        const float magnitude = std::sqrt(moveStrafe * moveStrafe + moveForward * moveForward);
+        if (magnitude > 1.0f)
+        {
+            moveStrafe /= magnitude;
+            moveForward /= magnitude;
+        }
         moveStrafe *= (float)0.29999999999999999;
         moveForward *= (float)0.29999999999999999;
     }

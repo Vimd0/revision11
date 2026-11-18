@@ -57,6 +57,7 @@ private:
     void getImageContents(const std::shared_ptr<ImageData>& bufferedimage, std::vector<int>& ai);
     std::shared_ptr<ImageData> unwrapImageByColumns(const std::shared_ptr<ImageData>& bufferedimage);
     std::shared_ptr<ImageData> readTextureImage(const std::shared_ptr<std::vector<unsigned char>>& inputstream);
+    void applyTexturePatches(const std::string& s, const std::shared_ptr<ImageData>& image) const;
     bool shouldMipmapTexture(const std::string& s) const;
     void uploadMipmaps(const std::vector<unsigned char>& base, int width, int height);
     void uploadTileMipmaps(int x, int y, const unsigned char* tile);

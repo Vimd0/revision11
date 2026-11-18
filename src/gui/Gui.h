@@ -83,6 +83,7 @@ protected:
     void drawCenteredString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color);
     void drawString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color);
     void drawTexturedModalRect(int x, int y, int u, int v, int width, int height);
+    void drawTexturedModalRect(int x, int y, int u, int v, int width, int height, int textureWidth, int textureHeight);
 };
 
 } // namespace RevisionEngine

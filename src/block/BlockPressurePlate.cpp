@@ -1,6 +1,7 @@
 #include "block/BlockPressurePlate.h"
 
 #include "block/Block.h"
+#include "block/Material.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityPlayer.h"
 #include "world/World.h"
@@ -19,6 +20,11 @@ BlockPressurePlate::BlockPressurePlate(int i, int j, EnumMobType enummobtype, Ma
 int BlockPressurePlate::tickRate()
 {
     return 20;
+}
+
+const char* BlockPressurePlate::getClickSound() const
+{
+    return blockMaterial == Material::wood ? "random.wood click" : "random.click";
 }
 
 RevisionEngine::util::AxisAlignedBB* BlockPressurePlate::getCollisionBoundingBoxFromPool(World* world, int i, int j, int k)
@@ -134,7 +140,7 @@ void BlockPressurePlate::setStateIfMobInteractsWithPlate(World* world, int i, in
         world->notifyBlocksOfNeighborChange(i, j, k, blockID);
         world->notifyBlocksOfNeighborChange(i, j - 1, k, blockID);
         world->markBlocksDirty(i, j, k, i, j, k);
-        world->playSoundEffect((double)i + 0.5, (double)j + 0.1, (double)k + 0.5, "random.click", 0.3f, 0.6f);
+        world->playSoundEffect((double)i + 0.5, (double)j + 0.1, (double)k + 0.5, getClickSound(), 0.3f, 0.6f);
     }
     if (!flag1 && flag)
     {
@@ -142,7 +148,7 @@ void BlockPressurePlate::setStateIfMobInteractsWithPlate(World* world, int i, in
         world->notifyBlocksOfNeighborChange(i, j, k, blockID);
         world->notifyBlocksOfNeighborChange(i, j - 1, k, blockID);
         world->markBlocksDirty(i, j, k, i, j, k);
-        world->playSoundEffect((double)i + 0.5, (double)j + 0.1, (double)k + 0.5, "random.click", 0.3f, 0.5f);
+        world->playSoundEffect((double)i + 0.5, (double)j + 0.1, (double)k + 0.5, getClickSound(), 0.3f, 0.5f);
     }
     if (flag1)
     {

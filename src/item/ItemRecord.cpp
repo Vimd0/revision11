@@ -9,9 +9,14 @@
 namespace RevisionEngine
 {
 
-ItemRecord::ItemRecord(int i, const std::string& s) : Item(i), recordName(s)
+ItemRecord::ItemRecord(int i, const std::string& s, const std::string& title, const std::string& artist) : Item(i), recordName(s), recordTitle(title.empty() ? s : title), recordArtist(artist)
 {
     maxStackSize = 1;
+}
+
+std::string ItemRecord::getRecordDisplayText() const
+{
+    return recordArtist + " - " + recordTitle;
 }
 
 EnumRarity ItemRecord::getRarity(ItemStack* itemstack)
@@ -22,7 +27,7 @@ EnumRarity ItemRecord::getRarity(ItemStack* itemstack)
 
 void ItemRecord::addInformation(ItemStack*, std::vector<std::string>& list)
 {
-    list.push_back("C418 - " + recordName);
+    list.push_back(getRecordDisplayText());
 }
 
 bool ItemRecord::onItemUse(ItemStack* itemstack, EntityPlayer*, World* world, int i, int j, int k, int)

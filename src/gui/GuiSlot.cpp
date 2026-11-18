@@ -11,11 +11,12 @@
 #include "util/GameSettings.h"
 
 #include <chrono>
+#include <cmath>
 
 namespace RevisionEngine
 {
 
-GuiSlot::GuiSlot(client::Minecraft* minecraft, int width, int height, int top, int bottom, int slotHeight) : mc(minecraft), width(width), height(height), top(top), bottom(bottom), slotHeight(slotHeight), field_35409_k(0), field_35408_l(0), left(0), right(width), scrollUpButtonID(-1), scrollDownButtonID(-1), initialClickY(-2.0f), scrollMultiplier(0.0f), amountScrolled(0.0f), selectedElement(-1), lastClicked(0LL), enableSelectionHighlight(true), hasHeader(false), headerHeight(0)
+GuiSlot::GuiSlot(client::Minecraft* minecraft, int width, int height, int top, int bottom, int slotHeight) : mc(minecraft), width(width), height(height), top(top), bottom(bottom), slotHeight(slotHeight), field_35409_k(0), field_35408_l(0), left(0), right(width), scrollUpButtonID(-1), scrollDownButtonID(-1), initialClickY(-2.0f), scrollMultiplier(0.0f), amountScrolled(0.0f), scrollVelocity(0.0f), scrollDragging(false), touchActive(false), touchMoved(false), touchFling(false), touchStartY(0), touchStartScrolled(0.0f), touchVelocity(0.0f), selectedElement(-1), lastClicked(0LL), enableSelectionHighlight(true), hasHeader(false), headerHeight(0)
 {
 }
 
@@ -85,12 +86,18 @@ void GuiSlot::actionPerformed(GuiButton* guibutton)
     {
         amountScrolled -= (slotHeight * 2) / 3;
         initialClickY = -2.0f;
+        scrollVelocity = 0.0f;
+        touchFling = false;
+        touchVelocity = 0.0f;
         bindAmountScrolled();
     }
     else if (guibutton->id == scrollDownButtonID)
     {
         amountScrolled += (slotHeight * 2) / 3;
         initialClickY = -2.0f;
+        scrollVelocity = 0.0f;
+        touchFling = false;
+        touchVelocity = 0.0f;
         bindAmountScrolled();
     }
 }
@@ -112,17 +119,93 @@ void GuiSlot::func_27257_b(int, int)
 {
 }
 
+void GuiSlot::touchDown(int, int y)
+{
+    if (mc == nullptr || mc->gameSettings == nullptr || !mc->gameSettings->touchscreen || y < top || y > bottom)
+    {
+        return;
+    }
+    touchActive = true;
+    touchMoved = false;
+    touchFling = false;
+    touchStartY = y;
+    touchStartScrolled = amountScrolled;
+    touchVelocity = 0.0f;
+    initialClickY = -2.0f; // Do not leave the legacy mouse-drag state armed while a touch gesture owns the list.
+    scrollDragging = false;
+    scrollVelocity = 0.0f;
+}
+
+void GuiSlot::touchDrag(int, int y)
+{
+    if (!touchActive)
+    {
+        return;
+    }
+    if (!touchMoved && std::abs(y - touchStartY) > 5)
+    {
+        touchMoved = true;
+    }
+    if (!touchMoved)
+    {
+        return;
+    }
+    const float before = amountScrolled;
+    amountScrolled = touchStartScrolled - static_cast<float>(y - touchStartY);
+    touchVelocity = amountScrolled - before;
+    bindAmountScrolled();
+}
+
+bool GuiSlot::touchUp(int x, int y)
+{
+    if (!touchActive)
+    {
+        return false;
+    }
+    touchActive = false;
+    if (touchMoved)
+    {
+        touchFling = std::abs(touchVelocity) > 0.01f;
+        return false;
+    }
+
+    const int slot = getSlotIndexFromScreenCoords(x, y);
+    if (slot < 0)
+    {
+        return false;
+    }
+    const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    const bool doubleClick = slot == selectedElement && now - lastClicked < 250LL;
+    selectedElement = slot;
+    lastClicked = now;
+    elementClicked(slot, doubleClick);
+    return true;
+}
+
 void GuiSlot::drawScreen(int mouseX, int mouseY, float)
 {
     field_35409_k = mouseX;
     field_35408_l = mouseY;
     drawBackground();
+    const bool touchMode = mc->gameSettings->touchscreen;
+
+    // Inertia from a touch drag continues while the finger is lifted.
+    if (mc->gameSettings->touchscreen && touchFling && !touchActive)
+    {
+        amountScrolled += touchVelocity;
+        touchVelocity *= 0.75f;
+        if (std::abs(touchVelocity) <= 0.01f)
+        {
+            touchVelocity = 0.0f;
+            touchFling = false;
+        }
+        bindAmountScrolled();
+    }
     int k = getSize();
     int scrollBarLeft = getScrollBarX();
     int scrollBarRight = scrollBarLeft + 6;
 
-    // LWJGL Mouse.isButtonDown(0) = left button.
-    if (mc->isMouseButtonDown(0))
+    if (!touchMode && mc->isMouseButtonDown(0))
     {
         if (initialClickY == -1.0f)
         {
@@ -171,10 +254,13 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
                 if (flag)
                 {
                     initialClickY = static_cast<float>(mouseY);
+                    scrollVelocity = 0.0f;
+                    scrollDragging = true;
                 }
                 else
                 {
                     initialClickY = -2.0f;
+                    scrollDragging = false;
                 }
             }
             else
@@ -184,16 +270,19 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
         }
         else if (initialClickY >= 0.0f)
         {
-            amountScrolled -= (static_cast<float>(mouseY) - initialClickY) * scrollMultiplier;
+            const float delta = static_cast<float>(mouseY) - initialClickY;
+            amountScrolled -= delta * scrollMultiplier;
+            // Remember the last drag delta and let it coast after release.
+            scrollVelocity = -delta * scrollMultiplier;
             initialClickY = static_cast<float>(mouseY);
         }
     }
-    else
+    else if (!touchMode)
     {
         // LWJGL Mouse.next()/getEventDWheel() drains the event queue.
         // Our SDL port accumulates the delta per frame via getMouseDWheel().
         // Java: while (!touchscreen && Mouse.next()) — touchscreen mode has no scroll-wheel handling.
-        int j1 = mc->gameSettings->touchscreen ? 0 : mc->getMouseDWheel();
+        int j1 = mc->getMouseDWheel();
         if (j1 != 0)
         {
             if (j1 > 0)
@@ -205,7 +294,12 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
                 j1 = 1;
             }
             amountScrolled += static_cast<float>((j1 * slotHeight) / 2);
+            scrollVelocity = 0.0f;
         }
+        // Touch inertia is handled above by touchFling/touchVelocity.
+        // This branch is reachable only when touchscreen input is off.
+        scrollVelocity = 0.0f;
+        scrollDragging = false;
         initialClickY = -1.0f;
     }
 

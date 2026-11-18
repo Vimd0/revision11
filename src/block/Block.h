@@ -175,9 +175,6 @@ public:
     static Block* fenceGate;
     static Block* stairsBrick;
     static Block* stairsStoneBrickSmooth;
-    static Block* stairsSandStone;
-    static Block* stairsWoodSpruce;
-    static Block* stairsWoodBirch;
     static BlockMycelium* mycelium;
     static Block* waterlily;
     static Block* netherBrick;
@@ -191,6 +188,22 @@ public:
     static Block* endPortalFrame;
     static Block* whiteStone;
     static Block* dragonEgg;
+
+    static Block* stairsSandStone;
+    static Block* stairsWoodSpruce;
+    static Block* stairsWoodBirch;
+
+    static Block* stonecutterBench;
+    static Block* glowingObsidian;
+    static Block* netherReactor;
+    static Block* info_updateGame1;
+    static Block* info_updateGame2;
+    static Block* grass_carried;
+    static Block* leaves_carried;
+    static Block* info_reserved6;
+
+    // Keeps unknown block IDs loadable by substituting an update block.
+    static int transformToValidBlockId(int blockId, int x, int y, int z);
 
     virtual ~Block() = default;
 

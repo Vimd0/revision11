@@ -4,6 +4,7 @@
 #include "entity/EntityChicken.h"
 #include "entity/EntityLiving.h"
 #include "world/World.h"
+#include "util/EnvironmentMode.h"
 #include "util/MathHelper.h"
 #include "util/MovingObjectPosition.h"
 #include "util/Random.h"
@@ -65,7 +66,9 @@ void EntityEgg::onThrowableCollision(MovingObjectPosition* movingobjectposition)
             worldObj->spawnEntityInWorld(entitychicken);
         }
     }
-    for (int k = 0; k < 8; k++)
+    // Pocket emits six poof particles, not Java's eight.
+    const int poofCount = util::EnvironmentMode::isPocket() ? 6 : 8;
+    for (int k = 0; k < poofCount; k++)
     {
         worldObj->spawnParticle("snowballpoof", posX, posY, posZ, 0.0, 0.0, 0.0);
     }

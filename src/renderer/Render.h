@@ -49,6 +49,7 @@ protected:
 
 private:
     void renderEntityOnFire(Entity* entity, double d, double d1, double d2, float f);
+    void renderEntityOnFirePocket(Entity* entity, double d, double d1, double d2);
     void renderShadow(Entity* entity, double d, double d1, double d2, float f, float f1);
     World* getWorldFromRenderManager();
     void renderShadowOnBlock(Block* block, double d, double d1, double d2, int i, int j, int k, float f, float f1, double d3, double d4, double d5);

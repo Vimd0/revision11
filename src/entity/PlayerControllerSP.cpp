@@ -7,6 +7,7 @@
 #include "entity/EntityPlayer.h"
 #include "entity/PlayerCapabilities.h"
 #include "entity/PlayerControllerCreative.h"
+#include "gui/GuiIngame.h"
 #include "item/ItemStack.h"
 #include "common/SoundManager.h"
 #include "renderer/RenderGlobal.h"
@@ -136,11 +137,19 @@ void PlayerControllerSP::setPartialTime(float f)
     if (curBlockDamage <= 0.0f)
     {
         mc->renderGlobal->damagePartialTime = 0.0f;
+        if (mc->ingameGUI != nullptr)
+        {
+            mc->ingameGUI->damageGuiPartialTime = 0.0f;
+        }
     }
     else
     {
         float f1 = prevBlockDamage + (curBlockDamage - prevBlockDamage) * f;
         mc->renderGlobal->damagePartialTime = f1;
+        if (mc->ingameGUI != nullptr)
+        {
+            mc->ingameGUI->damageGuiPartialTime = f1;
+        }
     }
 }
 
@@ -176,11 +185,7 @@ void PlayerControllerSP::updateController()
     prevBlockDamage = curBlockDamage;
     if (mc->sndManager != nullptr)
     {
-        int dimension = 0;
-        if (mc->theWorld != nullptr && mc->theWorld->worldProvider != nullptr)
-        {
-            dimension = mc->theWorld->worldProvider->worldType;
-        }
+        const int dimension = mc->theWorld != nullptr && mc->theWorld->worldProvider != nullptr ? mc->theWorld->worldProvider->getMusicDimension() : 0;
         mc->sndManager->playRandomMusicIfReady(dimension);
     }
 }

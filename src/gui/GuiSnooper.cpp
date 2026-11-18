@@ -100,7 +100,7 @@ void GuiSnooper::collectSnooperStats()
     field_74096_d.push_back(sizeof(void*) == 8 ? "amd64" : "x86");
 
     field_74098_c.push_back("version");
-    field_74096_d.push_back("v1.0.0");
+    field_74096_d.push_back(client::Minecraft::VERSION);
 
     field_74098_c.push_back("memory_total");
     field_74096_d.push_back(trimString(std::to_string(0)));

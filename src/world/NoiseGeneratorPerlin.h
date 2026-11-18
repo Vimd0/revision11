@@ -21,6 +21,8 @@ public:
     explicit NoiseGeneratorPerlin(RevisionEngine::util::Random& random);
 
     double lerp(double d, double d1, double d2);
+    double generateNoise(double d, double d1, double d2);
+    double func_801_a(double d, double d1);
     double func_4110_a(int i, double d, double d1);
     double grad(int i, double d, double d1, double d2);
     void func_805_a(double ad[], double d, double d1, double d2, int i, int j, int k, double d3, double d4, double d5, double d6);

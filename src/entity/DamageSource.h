@@ -25,6 +25,7 @@ public:
     static DamageSource* generic;
     static DamageSource* explosion;
     static DamageSource* magic;
+    static DamageSource* dragonbreath;
 
     static DamageSource* causeMobDamage(EntityLiving* entityliving);
     static DamageSource* causePlayerDamage(EntityPlayer* entityplayer);

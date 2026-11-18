@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityLiving;
 class EntityMooshroom;
 class ModelBase;
+class ModelCowBeta;
 
 class RenderMooshroom : public RenderLiving
 {
@@ -23,6 +24,9 @@ protected:
 private:
     void func_40273_a(EntityMooshroom* entitymooshroom, double d, double d1, double d2, float f, float f1);
     void func_40272_a(EntityMooshroom* entitymooshroom, float f);
+
+    ModelBase* javaModel;
+    ModelCowBeta* betaModel;
 };
 
 } // namespace RevisionEngine

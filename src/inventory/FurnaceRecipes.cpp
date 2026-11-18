@@ -3,6 +3,8 @@
 #include "block/Block.h"
 #include "item/Item.h"
 #include "item/ItemStack.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 namespace RevisionEngine
 {
@@ -43,6 +45,14 @@ ItemStack* FurnaceRecipes::getSmeltingResult(int i)
 {
     const std::map<int, ItemStack*>::iterator it = smeltingList.find(i);
     if (it == smeltingList.end())
+    {
+        return nullptr;
+    }
+    if (BetaContent::isCurrentWorldBeta() && !BetaContent::isAllowedStack(it->second))
+    {
+        return nullptr;
+    }
+    if (PocketContent::isCurrentWorldPocket() && !PocketContent::isAllowedStack(it->second))
     {
         return nullptr;
     }

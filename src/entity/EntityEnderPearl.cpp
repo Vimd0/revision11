@@ -52,6 +52,7 @@ void EntityEnderPearl::onThrowableCollision(MovingObjectPosition* movingobjectpo
     {
         if (throwingEntity != nullptr)
         {
+            worldObj->playSoundEffect(posX, posY, posZ, "mob.endermen.portal", 1.0f, 1.0f); // Not present, but cool to have.
             throwingEntity->teleportToLocation(posX, posY, posZ);
             throwingEntity->fallDistance = 0.0f;
             throwingEntity->attackEntityFrom(DamageSource::fall, 5);

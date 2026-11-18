@@ -11,7 +11,10 @@
 #include "world/WorldInfo.h"
 
 #include "client/Minecraft.h"
+#include "util/GameSettings.h"
 #include "platform/GL.h"
+
+#include <algorithm>
 
 namespace RevisionEngine
 {
@@ -81,7 +84,17 @@ void GuiGameOver::actionPerformed(GuiButton* guibutton)
 
 void GuiGameOver::drawScreen(int mouseX, int mouseY, float f)
 {
-    drawGradientRect(0, 0, width, height, 0x60500000, 0xa0803030);
+    if (mc->gameSettings != nullptr && mc->gameSettings->uiTheme == 1 && mc->thePlayer != nullptr)
+    {
+        const int deathFade = std::min(mc->thePlayer->deathTime, 21);
+        const int alpha = static_cast<int>(220.0f * static_cast<float>(deathFade) / 21.0f);
+        const int color = (alpha << 24) | 0x00200000;
+        drawGradientRect(0, 0, width, height, color, color);
+    }
+    else
+    {
+        drawGradientRect(0, 0, width, height, 0x60500000, 0xa0803030);
+    }
     glPushMatrix();
     glScalef(2.0f, 2.0f, 2.0f);
     if (mc->theWorld != nullptr && mc->theWorld->getWorldInfo() != nullptr &&

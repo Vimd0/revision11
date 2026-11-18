@@ -11,6 +11,7 @@
 #include "renderer/RenderHelper.h"
 #include "renderer/RenderManager.h"
 #include "renderer/Tessellator.h"
+#include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 #include "util/MathHelper.h"
 
@@ -84,7 +85,7 @@ void RenderLiving::doRenderLiving(EntityLiving* entityliving, double d, double d
             }
             renderPassModel->setLivingAnimations(entityliving, f8, f7, f1);
             renderPassModel->render(entityliving, f8, f7, f5, f3 - f2, f4, f6);
-            if ((j & 0xf) == 0xf)
+            if ((j & 0xf) == 0xf && !util::EnvironmentMode::isBeta())
             {
                 float f10 = static_cast<float>(entityliving->ticksExisted) + f1;
                 loadTexture("%blur%/misc/glint.png");

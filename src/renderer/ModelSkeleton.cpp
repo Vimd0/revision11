@@ -1,6 +1,7 @@
 #include "renderer/ModelSkeleton.h"
 
 #include "renderer/ModelRenderer.h"
+#include "util/EnvironmentMode.h"
 
 namespace RevisionEngine
 {
@@ -28,7 +29,11 @@ ModelSkeleton::ModelSkeleton()
 
 void ModelSkeleton::setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5)
 {
-    aimedBow = true;
+    // Pocket skeletons always draw the bow, even when they are not using it.
+    if (util::EnvironmentMode::isPocket())
+    {
+        aimedBow = true;
+    }
     ModelZombie::setRotationAngles(f, f1, f2, f3, f4, f5);
 }
 

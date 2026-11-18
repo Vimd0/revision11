@@ -29,6 +29,8 @@ public:
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
     void actionPerformed(GuiButton* button) override;
     void mouseClicked(int mouseX, int mouseY, int button) override;
+    void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick) override;
+    void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
 
 private:
     struct ActionDef
@@ -79,11 +81,19 @@ private:
     int scrollContentStart = 0;
     int scrollBarX = 0;
     float amountScrolled = 0.0f;
+    float scrollVelocity = 0.0f;
+    bool scrollFling = false;
     bool scrollDragging = false;
     int scrollDragY = 0;
     bool contentDragging = false;
     int contentDragY = 0;
     float contentDragStart = 0.0f;
+    bool touchScrollActive = false;
+    bool touchScrollMoved = false;
+    bool touchScrollFling = false;
+    int touchScrollStartY = 0;
+    float touchScrollStartAmount = 0.0f;
+    float touchScrollVelocity = 0.0f;
 };
 
 } // namespace RevisionEngine

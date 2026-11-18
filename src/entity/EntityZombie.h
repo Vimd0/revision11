@@ -21,6 +21,7 @@ protected:
     std::string getHurtSound() override;
     std::string getDeathSound() override;
     int getDropItemId() override;
+    void dropFewItems(bool flag, int i) override;
 };
 
 } // namespace RevisionEngine

@@ -6,6 +6,8 @@
 #include "block/Material.h"
 #include "block/StepSound.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 namespace RevisionEngine
 {
@@ -29,6 +31,14 @@ int ItemBlock::getIconFromDamage(int i)
 
 bool ItemBlock::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)
 {
+    if (BetaContent::isBetaWorld(world) && !BetaContent::isAllowedStack(itemstack))
+    {
+        return false;
+    }
+    if (PocketContent::isPocketWorld(world) && !PocketContent::isAllowedStack(itemstack))
+    {
+        return false;
+    }
     int i1 = world->getBlockId(i, j, k);
     if (i1 == Block::snow->blockID)
     {

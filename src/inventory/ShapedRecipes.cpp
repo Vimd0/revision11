@@ -2,13 +2,15 @@
 
 #include "inventory/InventoryCrafting.h"
 #include "item/ItemStack.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 #include <cstddef>
 
 namespace RevisionEngine
 {
 
-ShapedRecipes::ShapedRecipes(int i, int j, const std::vector<ItemStack*>& aitemstack, ItemStack* itemstack) : recipeOutputItemID(itemstack->itemID), recipeWidth(i), recipeHeight(j), recipeItems(aitemstack), recipeOutput(itemstack)
+ShapedRecipes::ShapedRecipes(int i, int j, const std::vector<ItemStack*>& aitemstack, ItemStack* itemstack, bool betaOnly) : recipeOutputItemID(itemstack->itemID), recipeWidth(i), recipeHeight(j), recipeItems(aitemstack), recipeOutput(itemstack), betaOnly(betaOnly)
 {
 }
 
@@ -19,6 +21,19 @@ ItemStack* ShapedRecipes::getRecipeOutput() const
 
 bool ShapedRecipes::matches(InventoryCrafting& inventorycrafting)
 {
+    // Marks recipes that exist only in the Beta 1.7.3 or Pocket Edition 0.7.6 alpha.
+    if (betaOnly && !BetaContent::isCurrentWorldBeta())
+    {
+        return false;
+    }
+    if (BetaContent::isCurrentWorldBeta() && !isBetaCompatible())
+    {
+        return false;
+    }
+    if (PocketContent::isCurrentWorldPocket() && !isPocketCompatible())
+    {
+        return false;
+    }
     for (int i = 0; i <= 3 - recipeWidth; i++)
     {
         for (int j = 0; j <= 3 - recipeHeight; j++)
@@ -87,6 +102,38 @@ ItemStack* ShapedRecipes::getCraftingResult(InventoryCrafting& inventorycrafting
 int ShapedRecipes::getRecipeSize() const
 {
     return recipeWidth * recipeHeight;
+}
+
+bool ShapedRecipes::isBetaCompatible() const
+{
+    if (!BetaContent::isAllowedStack(recipeOutput))
+    {
+        return false;
+    }
+    for (ItemStack* ingredient : recipeItems)
+    {
+        if (ingredient != nullptr && !BetaContent::isAllowedStack(ingredient))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ShapedRecipes::isPocketCompatible() const
+{
+    if (!PocketContent::isAllowedStack(recipeOutput))
+    {
+        return false;
+    }
+    for (ItemStack* ingredient : recipeItems)
+    {
+        if (ingredient != nullptr && !PocketContent::isAllowedStack(ingredient))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace RevisionEngine

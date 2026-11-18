@@ -4,6 +4,7 @@
 #include "renderer/RenderHelper.h"
 #include "renderer/Tessellator.h"
 #include "world/World.h"
+#include "util/EnvironmentMode.h"
 #include "util/Random.h"
 
 #include "platform/GL.h"
@@ -23,6 +24,11 @@ EntityLargeExplodeFX::EntityLargeExplodeFX(RenderEngine* renderengine, World* wo
 
 void EntityLargeExplodeFX::renderParticle(Tessellator* tessellator, float f, float f1, float f2, float f3, float f4, float f5)
 {
+    // Beta has no misc/explosion burst.
+    if (util::EnvironmentMode::isBeta())
+    {
+        return;
+    }
     int i = static_cast<int>((((static_cast<float>(field_35130_a) + f) * 15.0f) / static_cast<float>(field_35129_ay)));
     if (i > 15)
     {

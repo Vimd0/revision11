@@ -67,6 +67,8 @@ public:
     float jumpMovementFactor;
     float prevSwingProgress;
     float swingProgress;
+    bool swinging;
+    int swingTime;
     int prevHealth;
     int hurtTime;
     int maxHurtTime;
@@ -136,11 +138,13 @@ public:
     virtual bool getCanSpawnHere();
     virtual void finalizeMobSpawn(); // console: run after a spawn egg creates the mob
     float getSwingProgress(float f);
+    void swing();
     RevisionEngine::util::Vec3D* getPosition(float f);
     RevisionEngine::util::Vec3D* getLookVec() override;
     RevisionEngine::util::Vec3D* getLook(float f);
     float func_35159_aC();
     RevisionEngine::util::MovingObjectPosition* rayTrace(double d, float f);
+    RevisionEngine::util::MovingObjectPosition* rayTrace(double d, float f, bool includeLiquid);
     int getMaxSpawnedInChunk();
     virtual ItemStack* getHeldItem();
     void handleHealthUpdate(std::int8_t byte0) override;
@@ -193,6 +197,8 @@ protected:
     void onNewPotionEffect(PotionEffect* potioneffect);
     void onChangedPotionEffect(PotionEffect* potioneffect);
     void onFinishedPotionEffect(PotionEffect* potioneffect);
+
+protected:
     virtual float getSpeedModifier();
 
     int health;

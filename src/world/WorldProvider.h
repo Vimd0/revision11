@@ -52,6 +52,8 @@ public:
     virtual int func_46066_g();
     virtual bool func_46064_i();
     virtual double func_46065_j();
+    virtual bool hasWeather() const;
+    virtual int getMusicDimension() const;
 
 private:
     std::array<float, 4> colorsSunriseSunset;

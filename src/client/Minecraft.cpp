@@ -8,6 +8,7 @@
 #include "renderer/FontRenderer.h"
 #include "gui/GuiScreen.h"
 #include "gui/GuiChat.h"
+#include "gui/GuiSleepMP.h"
 #include "gui/GuiDisconnected.h"
 #include "gui/GuiMultiplayer.h"
 #include "gui/GuiCrafting.h"
@@ -66,6 +67,7 @@
 #include "world/IChunkProvider.h"
 #include "world/ChunkProviderLoadOrGenerate.h"
 #include "world/ChunkCoordinates.h"
+#include "world/EnumWorldSize.h"
 #include "world/WorldInfo.h"
 #include "entity/EntityOtherPlayerMP.h"
 #include "entity/EntityPlayer.h"
@@ -94,6 +96,7 @@
 #include "util/MovingObjectPosition.h"
 #include "util/Profiler.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -125,16 +128,6 @@ namespace RevisionEngine::client
 
 namespace
 {
-
-enum CreativeClickState
-{
-    CREATIVE_CLICK_INVALID = 0,
-    CREATIVE_CLICK_INIT,
-    CREATIVE_CLICK_MOVING,
-    CREATIVE_CLICK_STOPPED,
-    CREATIVE_CLICK_DISABLED,
-    CREATIVE_CLICK_OLD_REPEAT
-};
 
 std::filesystem::path defaultAppDataDir()
 {
@@ -258,8 +251,9 @@ int sdlScancodeFromLwjglKey(int lwjglKeyCode)
 } // namespace
 
 Minecraft* Minecraft::theMinecraft = nullptr;
+const char* const Minecraft::VERSION = "v1.0.0";
 
-Minecraft::Minecraft() : running_(false), width(0), height(0), gameSettings(nullptr), texturePackList(nullptr), renderEngine(nullptr), fontRenderer(nullptr), theWorld(nullptr), thePlayer(nullptr), renderViewEntity(nullptr), renderGlobal(nullptr), effectRenderer(nullptr), playerController(nullptr), statFileWriter(nullptr), session(nullptr), mouseHelper(nullptr), objectMouseOver(nullptr), displayWidth(0), displayHeight(0), inGameHasFocus(false), skipRenderWorld(false), currentScreen(nullptr), guiParticles(nullptr), loadingScreen(nullptr), glCapabilities(nullptr), ingameGUI(nullptr), guiAchievement(nullptr), sndManager(nullptr), hideQuitButton(false), isGamePaused(false), isTakingScreenshot(false), panoramaRequested(false), attackRepeatTimer(0), useKeyWasDown(false), creativeClickRepeatState(0), creativeRepeatX(0.0f), creativeRepeatY(0.0f), creativeRepeatZ(0.0f), creativeRepeatDX(0.0f), creativeRepeatDY(0.0f), creativeRepeatDZ(0.0f), creativeRepeatTolerance(0.0f), frameTimes{}, tickTimes{}, numRecordedFrameTimes(0), prevFrameTime(-1), lastTickNanos(0), debugProfilerName("root"), enableProfiling(false), debug(""), fpsCounter(0), debugUpdateTime(0), saveLoader(nullptr), saveHandler(nullptr), prevKeys{}, prevMouseButtons{}, window(std::make_unique<platform::Window>())
+Minecraft::Minecraft() : running_(false), width(0), height(0), turnBuild(touchControls), gameSettings(nullptr), texturePackList(nullptr), renderEngine(nullptr), fontRenderer(nullptr), theWorld(nullptr), thePlayer(nullptr), renderViewEntity(nullptr), renderGlobal(nullptr), effectRenderer(nullptr), playerController(nullptr), statFileWriter(nullptr), session(nullptr), mouseHelper(nullptr), objectMouseOver(nullptr), displayWidth(0), displayHeight(0), inGameHasFocus(false), skipRenderWorld(false), currentScreen(nullptr), guiParticles(nullptr), loadingScreen(nullptr), glCapabilities(nullptr), ingameGUI(nullptr), guiAchievement(nullptr), sndManager(nullptr), hideQuitButton(false), isGamePaused(false), isTakingScreenshot(false), panoramaRequested(false), leftClickCounter(0), rightClickDelayTimer(0), attackRepeatTimer(0), useKeyWasDown(false), creativeClickRepeatState(0), creativeRepeatX(0.0f), creativeRepeatY(0.0f), creativeRepeatZ(0.0f), creativeRepeatDX(0.0f), creativeRepeatDY(0.0f), creativeRepeatDZ(0.0f), creativeRepeatTolerance(0.0f), frameTimes{}, tickTimes{}, numRecordedFrameTimes(0), prevFrameTime(-1), lastTickNanos(0), debugProfilerName("root"), enableProfiling(false), debug(""), fpsCounter(0), debugUpdateTime(0), saveLoader(nullptr), saveHandler(nullptr), prevKeys{}, prevMouseButtons{}, window(std::make_unique<platform::Window>())
 {
     theMinecraft = this;
     commandManager = std::make_unique<ServerCommandManager>();
@@ -992,13 +986,32 @@ void Minecraft::usePortal(int dimension)
     double d = thePlayer->posX;
     double d1 = thePlayer->posZ;
     double d2 = 1.0;
+    const RevisionEngine::EnumWorldSize worldSize = theWorld->getWorldInfo()->getWorldSize();
     if (j > -1 && thePlayer->dimension == -1)
     {
-        d2 = 0.125;
+        // Console level scales (3 overworld blocks per Nether block);
+        // Have Pocket use matching 1:1 maps, so no displacement is needed.
+        if (worldSize == RevisionEngine::EnumWorldSize::CONSOLE)
+        {
+            d2 = 1.0 / static_cast<double>(RevisionEngine::CONSOLE_HELL_SCALE);
+        }
+        // EnumWorldSize::INFINITE collides with the Windows INFINITE macro;
+        // after CONSOLE and POCKET are handled, the remaining size is infinite.
+        else if (worldSize != RevisionEngine::EnumWorldSize::POCKET)
+        {
+            d2 = 0.125;
+        }
     }
     else if (j == -1 && thePlayer->dimension > -1)
     {
-        d2 = 8.0;
+        if (worldSize == RevisionEngine::EnumWorldSize::CONSOLE)
+        {
+            d2 = static_cast<double>(RevisionEngine::CONSOLE_HELL_SCALE);
+        }
+        else if (worldSize != RevisionEngine::EnumWorldSize::POCKET)
+        {
+            d2 = 8.0;
+        }
     }
     d *= d2;
     d1 *= d2;
@@ -1044,6 +1057,17 @@ void Minecraft::usePortal(int dimension)
     thePlayer->worldObj = theWorld;
     if (thePlayer->isEntityAlive() && j < 1)
     {
+        // A portal can sit close enough to a finite map's edge that the
+        // scaled return coordinate falls outside it. Keep the arrival inside
+        // the destination map before the portal search and final placement.
+        if (theWorld != nullptr && theWorld->isFiniteWorld())
+        {
+            const double margin = 8.0;
+            const double minXZ = static_cast<double>(theWorld->getWorldMinBlock()) + margin;
+            const double maxXZ = static_cast<double>(theWorld->getWorldMaxBlock()) - margin;
+            d = std::max(minXZ, std::min(maxXZ, d));
+            d1 = std::max(minXZ, std::min(maxXZ, d1));
+        }
         thePlayer->setLocationAndAngles(d, thePlayer->posY, d1, thePlayer->rotationYaw, thePlayer->rotationPitch);
         theWorld->updateEntityWithOptionalForce(thePlayer, false);
         RevisionEngine::Teleporter teleporter;
@@ -1054,6 +1078,11 @@ void Minecraft::usePortal(int dimension)
 
 void Minecraft::displayGuiScreen(RevisionEngine::GuiScreen* screen)
 {
+    if (touchUseHeld)
+    {
+        touchStopBreaking();
+    }
+    touchControls.reset();
     RevisionEngine::GuiScreen* oldScreen = currentScreen;
     if (oldScreen != nullptr)
     {
@@ -1087,7 +1116,15 @@ void Minecraft::displayGuiScreen(RevisionEngine::GuiScreen* screen)
         currentScreen->setWorldAndResolution(this, scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
         if (dynamic_cast<RevisionEngine::GuiContainer*>(screen) != nullptr)
         {
-            window->centerMouse();
+            bool mouseButtonHeld = false;
+            for (int button = 0; button < 3; button++)
+            {
+                mouseButtonHeld |= isMouseButtonDown(button);
+            }
+            if (!mouseButtonHeld)
+            {
+                window->centerMouse();
+            }
         }
     }
     else
@@ -1180,10 +1217,46 @@ void Minecraft::setIngameFocus()
     inGameHasFocus = true;
     if (mouseHelper != nullptr)
     {
-        mouseHelper->grabMouseCursor();
+        if (turnBuild.usesTouchscreen(*this))
+        {
+            mouseHelper->ungrabMouseCursor();
+        }
+        else
+        {
+            mouseHelper->grabMouseCursor();
+        }
     }
     displayGuiScreen(nullptr);
     leftClickCounter = 10000;
+}
+
+void Minecraft::refreshTouchscreenInput(bool enteringTouchscreen)
+{
+    if (enteringTouchscreen && currentScreen != nullptr)
+    {
+        currentScreen->suppressNextTouchRelease();
+    }
+    if (touchUseHeld)
+    {
+        touchStopBreaking();
+    }
+    touchControls.reset();
+    if (entityRenderer != nullptr)
+    {
+        entityRenderer->resetSmoothCamera();
+    }
+    if (mouseHelper == nullptr)
+    {
+        return;
+    }
+    if (turnBuild.usesTouchscreen(*this))
+    {
+        mouseHelper->ungrabMouseCursor();
+    }
+    else if (inGameHasFocus)
+    {
+        mouseHelper->grabMouseCursor();
+    }
 }
 
 void Minecraft::setIngameNotInFocus()
@@ -1269,7 +1342,75 @@ void Minecraft::updatePixelCalc()
 
 void Minecraft::pollMouseAndKeyboard()
 {
+    const bool touchMode = turnBuild.usesTouchscreen(*this);
+
+    // Pointer events are queued by the platform layer, so a complete tap
+    // survives even when down and up occur between two game ticks.
+    // Native finger events and left-button mouse events share this path in touch
+    // mode, so a quick click cannot disappear between state samples.
+    std::vector<RevisionEngine::platform::PointerEvent> pointerEvents;
+    window->consumePointerEvents(pointerEvents);
+    for (const RevisionEngine::platform::PointerEvent& event : pointerEvents)
+    {
+        RevisionEngine::ScaledResolution scaledresolution(*gameSettings, displayWidth, displayHeight);
+        const int tx = event.x * scaledresolution.getScaledWidth() / std::max(1, displayWidth);
+        const int ty = event.y * scaledresolution.getScaledHeight() / std::max(1, displayHeight);
+
+        if (currentScreen != nullptr)
+        {
+            // A finger must work on every screen. A queued mouse click is
+            // used for screens only in touch mode; otherwise the ordinary
+            // state-based mouse path below handles it.
+            if (!event.fromTouch && !touchMode)
+            {
+                continue;
+            }
+            if (event.type == RevisionEngine::platform::PointerEvent::Type::Down)
+            {
+                currentScreen->mouseClicked(tx, ty, 0);
+            }
+            else if (event.type == RevisionEngine::platform::PointerEvent::Type::Move)
+            {
+                // Screens need the move stream for touch drag-scrolling and
+                // slot dragging; the desktop path polls button state instead.
+                currentScreen->mouseClickMove(tx, ty, 0, 0);
+            }
+            else if (event.type == RevisionEngine::platform::PointerEvent::Type::Up)
+            {
+                currentScreen->mouseMovedOrUp(tx, ty, 0);
+            }
+            continue;
+        }
+        if (!touchMode)
+        {
+            continue;
+        }
+        switch (event.type)
+        {
+            case RevisionEngine::platform::PointerEvent::Type::Down:
+                turnBuild.pointerDown(*this, tx, ty, event.pointerId);
+                break;
+            case RevisionEngine::platform::PointerEvent::Type::Move:
+                turnBuild.pointerMove(*this, tx, ty, event.pointerId);
+                break;
+            case RevisionEngine::platform::PointerEvent::Type::Up:
+                turnBuild.pointerUp(*this, tx, ty, event.pointerId);
+                break;
+        }
+    }
+
     bool screenOpen = currentScreen != nullptr;
+    int touchX = 0;
+    int touchY = 0;
+    if (touchMode)
+    {
+        int rawX = 0;
+        int rawY = 0;
+        window->getMousePosition(rawX, rawY);
+        RevisionEngine::ScaledResolution scaledresolution(*gameSettings, displayWidth, displayHeight);
+        touchX = rawX * scaledresolution.getScaledWidth() / std::max(1, displayWidth);
+        touchY = rawY * scaledresolution.getScaledHeight() / std::max(1, displayHeight);
+    }
     for (int button = 1; button < 8; button++)
     {
         const bool pressed = window->isMouseButtonDown(button);
@@ -1287,6 +1428,29 @@ void Minecraft::pollMouseAndKeyboard()
             default: lwjglButton = button; break; // X1/X2 (unbound)
         }
         const int lwjglKeyCode = lwjglButton - 100;
+        // In touch mode the queued pointer path above owns the left button.
+        // Do not process the same physical click a second time from state.
+        if (touchMode && lwjglButton == 0)
+        {
+            continue;
+        }
+        // Touch mode uses absolute pointer coordinates only. The left button
+        // is a finger down/up/move gesture and never reaches the desktop attack/use bindings.
+        if (!screenOpen && touchMode)
+        {
+            if (lwjglButton == 0)
+            {
+                if (pressed)
+                {
+                    turnBuild.pointerDown(*this, touchX, touchY);
+                }
+                else
+                {
+                    turnBuild.pointerUp(*this, touchX, touchY);
+                }
+            }
+            continue;
+        }
         // Guard keybind state: when a screen is open, Java's handleInput()
         // already consumed the events so the guarded block never runs.
         if (!screenOpen)
@@ -1307,14 +1471,8 @@ void Minecraft::pollMouseAndKeyboard()
             int my = rawMy * scaledresolution.getScaledHeight() / displayHeight;
             if (pressed)
             {
-                // Java GuiScreen.handleMouseInput: in touchscreen mode the
-                // first press (and release) is swallowed as a position probe.
                 if (currentScreen != nullptr)
                 {
-                    if (gameSettings->touchscreen && currentScreen->touchscreenClickCount++ > 0)
-                    {
-                        continue;
-                    }
                     currentScreen->mouseClicked(mx, my, lwjglButton);
                 }
             }
@@ -1322,15 +1480,17 @@ void Minecraft::pollMouseAndKeyboard()
             {
                 if (currentScreen != nullptr)
                 {
-                    if (gameSettings->touchscreen && --currentScreen->touchscreenClickCount > 0)
-                    {
-                        continue;
-                    }
                     currentScreen->mouseMovedOrUp(mx, my, lwjglButton);
                 }
             }
         }
     }
+    // Dragging with the left button drives swipe-look and hold-to-break.
+    if (touchMode && currentScreen == nullptr)
+    {
+        turnBuild.pointerMove(*this, touchX, touchY);
+    }
+
     screenOpen = currentScreen != nullptr;
     const int wheel = window->getMouseDWheel();
     if (!screenOpen)
@@ -1607,6 +1767,7 @@ void Minecraft::runTick()
     }
     util::Profiler::endStartSection("pick");
     entityRenderer->getMouseOver(1.0f);
+    tickTouchControls();
     util::Profiler::endStartSection("centerChunkSource");
     if (thePlayer != nullptr)
     {
@@ -1645,10 +1806,21 @@ void Minecraft::runTick()
         {
             displayGuiScreen(nullptr);
         }
+        else if (thePlayer->isPlayerSleeping() && theWorld != nullptr)
+        {
+            // All input modes get the in-bed screen. Touch keeps its buttons;
+            // desktop has no controls and opens chat from the key binding.
+            displayGuiScreen(new RevisionEngine::GuiSleepMP());
+        }
     }
     else if (currentScreen != nullptr)
     {
         currentScreen->updateScreen();
+        if (dynamic_cast<RevisionEngine::GuiSleepMP*>(currentScreen) != nullptr &&
+            thePlayer != nullptr && !thePlayer->isPlayerSleeping())
+        {
+            displayGuiScreen(nullptr);
+        }
     }
     if (leftClickCounter > 0)
     {
@@ -1683,7 +1855,7 @@ void Minecraft::runTick()
     // with "/" (key.command, LWJGL slash = 53).
     if (currentScreen == nullptr && gameSettings->keyBindCommand->isPressed())
     {
-        displayGuiScreen(new RevisionEngine::GuiChat("/"));
+        displayGuiScreen(new RevisionEngine::GuiChat(std::string("/")));
     }
     // Smooth Camera is a rebindable toggle (Controls screen; C by default)
     // rather than the old hard-coded F9. isPressed() is a one-shot edge, so
@@ -1726,7 +1898,9 @@ void Minecraft::runTick()
         }
         if (thePlayer->isUsingItem())
         {
-            if (!useDown)
+            // As in the non-console branch, a touch hold owns the item-use
+            // lifetime and must not be cancelled because no physical use key is held down.
+            if (turnBuild.usesDesktopInput(*this) && !useDown)
             {
                 playerController->onStoppedUsingItem(thePlayer);
             }
@@ -1756,7 +1930,10 @@ void Minecraft::runTick()
     {
         if (thePlayer != nullptr && thePlayer->isUsingItem())
         {
-            if (!gameSettings->keyBindUseItem->pressed)
+            // The touch hold owns its own item-use lifetime; the keyboard
+            // release path must not cancel a bow draw or sword block on the
+            // next tick just because the use key is not physically held.
+            if (turnBuild.usesDesktopInput(*this) && !gameSettings->keyBindUseItem->pressed)
             {
                 playerController->onStoppedUsingItem(thePlayer);
             }
@@ -1784,7 +1961,12 @@ void Minecraft::runTick()
             clickMouse(1);
         }
     }
-    sendClickBlockToController(0, currentScreen == nullptr && gameSettings->keyBindAttack->pressed && inGameHasFocus);
+    // Pocket does nothing while an item is in use. The touch hold may overlap a block,
+    // but a bow draw or sword block must not also damage that block.
+    ItemStack* touchHeldItem = thePlayer != nullptr && thePlayer->inventory != nullptr ? thePlayer->inventory->getCurrentItem() : nullptr;
+    const bool touchHoldingBow = touchHeldItem != nullptr && touchHeldItem->getItem() == Item::bow;
+    const bool touchAttack = turnBuild.usesTouchscreen(*this) && touchControls.isBreaking() && !touchHoldingBow && !touchControls.isForceUse() && (thePlayer == nullptr || !thePlayer->isUsingItem());
+    sendClickBlockToController(0, currentScreen == nullptr && (touchAttack || gameSettings->keyBindAttack->pressed) && inGameHasFocus);
     if (theWorld != nullptr)
     {
         if (thePlayer != nullptr)
@@ -1802,6 +1984,7 @@ void Minecraft::runTick()
         {
             entityRenderer->updateRenderer();
         }
+        turnBuild.applyMovement(*this);
         util::Profiler::endStartSection("levelRenderer");
         if (!isGamePaused)
         {
@@ -1813,6 +1996,12 @@ void Minecraft::runTick()
             if (theWorld->lightningFlash > 0)
             {
                 theWorld->lightningFlash--;
+            }
+            // Touching its void returns the player to the overworld spawn.
+            if (thePlayer != nullptr && theWorld->worldProvider != nullptr && theWorld->worldProvider->worldType == 1 && theWorld->getWorldInfo()->func_46133_t() == RevisionEngine::EnumWorldType::BETA && thePlayer->posY < 0.0 && thePlayer->getEntityHealth() > 0)
+            {
+                respawn(false, 0, true);
+                return;
             }
             theWorld->updateEntities();
         }
@@ -1840,6 +2029,22 @@ void Minecraft::runTick()
     systemTime = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+void Minecraft::tickTouchControls()
+{
+    turnBuild.tick(*this);
+    if (touchUseHeld)
+    {
+        if (!turnBuild.usesTouchscreen(*this) || currentScreen != nullptr || !touchControls.isBreaking())
+        {
+            touchStopBreaking();
+        }
+        else
+        {
+            touchContinueHold();
+        }
+    }
+}
+
 void Minecraft::sendClickBlockToController(int i, bool flag)
 {
     if (!flag)
@@ -1855,6 +2060,13 @@ void Minecraft::sendClickBlockToController(int i, bool flag)
         const int j = objectMouseOver->blockX;
         const int k = objectMouseOver->blockY;
         const int l = objectMouseOver->blockZ;
+        // Buckets and bottles may select a source block for interaction,
+        // but water and lava must never enter the block-damage stream.
+        if (theWorld != nullptr && theWorld->isLiquidBlock(j, k, l))
+        {
+            playerController->resetBlockRemoving();
+            return;
+        }
         playerController->onPlayerDamageBlock(j, k, l, objectMouseOver->sideHit);
         if (thePlayer->canPlayerEdit(j, k, l) && effectRenderer != nullptr)
         {
@@ -1865,6 +2077,142 @@ void Minecraft::sendClickBlockToController(int i, bool flag)
     else
     {
         playerController->resetBlockRemoving();
+    }
+}
+
+void Minecraft::touchBeginBreaking()
+{
+    if (thePlayer == nullptr || playerController == nullptr || currentScreen != nullptr)
+    {
+        return;
+    }
+    leftClickCounter = 0;
+    touchUseHeld = true;
+    touchUseHeldItem();
+}
+
+void Minecraft::touchContinueHold()
+{
+    if (!touchUseHeld || thePlayer == nullptr || playerController == nullptr)
+    {
+        return;
+    }
+    if (currentScreen != nullptr)
+    {
+        touchStopBreaking();
+        return;
+    }
+    // Long-use items (food, bow, potions) own their countdown through itemInUse
+    // Instant-use items repeat at the normal use delay. Keep this on the
+    // item-use path even when the crosshair is over a block; otherwise
+    // food and other usable items would fall back to placement logic.
+    if (thePlayer->isUsingItem())
+    {
+        return;
+    }
+    if (rightClickDelayTimer == 0)
+    {
+        // Entity interaction uses the same cooldown as a desktop right click.
+        // Re-issuing it every tick made held touches consume or attack far faster than the mouse path.
+        if (objectMouseOver != nullptr && objectMouseOver->typeOfHit == util::MovingObjectType::Entity &&
+            objectMouseOver->entityHit != nullptr)
+        {
+            rightClickDelayTimer = (gameSettings->interactionStyle == 1) ? 5 : 4;
+            playerController->interactWithEntity(thePlayer, objectMouseOver->entityHit);
+            return;
+        }
+        touchUseHeldItem();
+    }
+}
+
+void Minecraft::touchStopBreaking()
+{
+    touchUseHeld = false;
+    if (playerController == nullptr)
+    {
+        return;
+    }
+    sendClickBlockToController(0, false);
+    if (thePlayer != nullptr && thePlayer->isUsingItem())
+    {
+        playerController->onStoppedUsingItem(thePlayer);
+    }
+}
+
+void Minecraft::touchTapWorld()
+{
+    if (thePlayer == nullptr || currentScreen != nullptr || objectMouseOver == nullptr)
+    {
+        return;
+    }
+    // Pocket use/place on a block, attack an entity, and do nothing in empty air.
+    if (objectMouseOver->typeOfHit == util::MovingObjectType::Entity)
+    {
+        leftClickCounter = 0;
+        clickMouse(0);
+    }
+    else if (objectMouseOver->typeOfHit == util::MovingObjectType::Tile)
+    {
+        touchTapBlock();
+    }
+}
+
+void Minecraft::touchUseHeldItem()
+{
+    if (thePlayer == nullptr || playerController == nullptr || theWorld == nullptr ||
+        currentScreen != nullptr)
+    {
+        return;
+    }
+    ItemStack* itemstack = thePlayer->inventory->getCurrentItem();
+    if (itemstack == nullptr)
+    {
+        return;
+    }
+    rightClickDelayTimer = (gameSettings->interactionStyle == 1) ? 5 : 4;
+    if (playerController->sendUseItem(thePlayer, theWorld, itemstack))
+    {
+        if (entityRenderer != nullptr && entityRenderer->itemRenderer != nullptr)
+        {
+            entityRenderer->itemRenderer->func_9450_c();
+        }
+    }
+}
+
+void Minecraft::touchTapBlock()
+{
+    if (thePlayer == nullptr || playerController == nullptr || theWorld == nullptr ||
+        currentScreen != nullptr || objectMouseOver == nullptr ||
+        objectMouseOver->typeOfHit != util::MovingObjectType::Tile)
+    {
+        return;
+    }
+
+    // A quick tap is the build/place path. It intentionally has no sendUseItem
+    // fallback: tapping a block with food or another usable item must not eat,
+    // throw, or otherwise use the item. Placement therefore only happens when
+    // the held stack's own onItemUse/onItemRightClick logic places a block or placeable item.
+    ItemStack* itemstack = thePlayer->inventory->getCurrentItem();
+    const int stackSize = itemstack == nullptr ? 0 : itemstack->stackSize;
+    rightClickDelayTimer = (gameSettings->interactionStyle == 1) ? 5 : 4;
+    if (playerController->onPlayerRightClick(thePlayer, theWorld, itemstack, objectMouseOver->blockX, objectMouseOver->blockY, objectMouseOver->blockZ, objectMouseOver->sideHit))
+    {
+        thePlayer->swingItem();
+        if (itemstack == nullptr)
+        {
+            return;
+        }
+        if (itemstack->stackSize == 0)
+        {
+            thePlayer->inventory->mainInventory[thePlayer->inventory->currentItem] = nullptr;
+        }
+        else if (itemstack->stackSize != stackSize || playerController->isInCreativeMode())
+        {
+            if (entityRenderer != nullptr && entityRenderer->itemRenderer != nullptr)
+            {
+                entityRenderer->itemRenderer->func_9449_b();
+            }
+        }
     }
 }
 
@@ -1910,7 +2258,11 @@ bool Minecraft::clickMouse(int i)
         const int i1 = objectMouseOver->sideHit;
         if (i == 0)
         {
-            playerController->clickBlock(j, k, l, objectMouseOver->sideHit);
+            // A liquid is a valid item-use target for a bucket or bottle, but it is not breakable.
+            if (theWorld == nullptr || !theWorld->isLiquidBlock(j, k, l))
+            {
+                playerController->clickBlock(j, k, l, objectMouseOver->sideHit);
+            }
         }
         else
         {
@@ -1931,7 +2283,10 @@ bool Minecraft::clickMouse(int i)
             }
             else if (itemstack2->stackSize != j1 || playerController->isInCreativeMode())
             {
-                entityRenderer->itemRenderer->func_9449_b();
+                if (entityRenderer != nullptr && entityRenderer->itemRenderer != nullptr)
+                {
+                    entityRenderer->itemRenderer->func_9449_b();
+                }
             }
         }
     }
@@ -1940,7 +2295,10 @@ bool Minecraft::clickMouse(int i)
         RevisionEngine::ItemStack* itemstack1 = thePlayer->inventory->getCurrentItem();
         if (itemstack1 != nullptr && playerController->sendUseItem(thePlayer, theWorld, itemstack1))
         {
-            entityRenderer->itemRenderer->func_9450_c();
+            if (entityRenderer != nullptr && entityRenderer->itemRenderer != nullptr)
+            {
+                entityRenderer->itemRenderer->func_9450_c();
+            }
         }
     }
     return i == 1 && !flag;

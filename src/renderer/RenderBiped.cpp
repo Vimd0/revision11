@@ -10,6 +10,7 @@
 #include "renderer/ModelRenderer.h"
 #include "renderer/RenderBlocks.h"
 #include "renderer/RenderManager.h"
+#include "world/World.h"
 
 namespace RevisionEngine
 {
@@ -18,12 +19,25 @@ RenderBiped::RenderBiped(ModelBiped* modelbiped, float f) : RenderLiving(modelbi
 {
 }
 
+void RenderBiped::doRenderLiving(EntityLiving* entityliving, double d, double d1, double d2, float f, float f1)
+{
+    ItemStack* itemstack = entityliving->getHeldItem();
+    modelBipedMain->heldItemRight = itemstack == nullptr ? 0 : 1;
+    modelBipedMain->aimedBow = false;
+    RenderLiving::doRenderLiving(entityliving, d, d1, d2, f, f1);
+    modelBipedMain->heldItemRight = 0;
+    modelBipedMain->aimedBow = false;
+}
+
 void RenderBiped::renderEquippedItems(EntityLiving* entityliving, float f)
 {
     (void)f;
     ItemStack* itemstack = entityliving->getHeldItem();
     if (itemstack != nullptr)
     {
+        // b1.7.3 RenderBiped has no bow-specific transform,
+        // so Beta mobs use the ordinary full-3D/2D held-item branch.
+        const bool betaHeldItem = entityliving->worldObj != nullptr && entityliving->worldObj->isBetaWorldFeature();
         glPushMatrix();
         modelBipedMain->bipedRightArm->postRender(0.0625f);
         glTranslatef(-0.0625f, 0.4375f, 0.0625f);
@@ -36,7 +50,7 @@ void RenderBiped::renderEquippedItems(EntityLiving* entityliving, float f)
             glRotatef(45.0f, 0.0f, 1.0f, 0.0f);
             glScalef(f1, -f1, f1);
         }
-        else if (itemstack->itemID == Item::bow->shiftedIndex)
+        else if (!betaHeldItem && itemstack->itemID == Item::bow->shiftedIndex)
         {
             float f2 = 0.625f;
             glTranslatef(0.0f, 0.125f, 0.3125f);

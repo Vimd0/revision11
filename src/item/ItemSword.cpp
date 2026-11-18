@@ -3,6 +3,8 @@
 #include "block/Block.h"
 #include "entity/EntityPlayer.h"
 #include "item/ItemStack.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 
 namespace RevisionEngine
 {
@@ -22,7 +24,7 @@ bool ItemSword::isFull3D()
 EnumAction ItemSword::getItemUseAction(ItemStack* itemstack)
 {
     (void)itemstack;
-    return EnumAction::block;
+    return BetaContent::isCurrentWorldBeta() || PocketContent::isCurrentWorldPocket() ? EnumAction::none : EnumAction::block;
 }
 
 int ItemSword::getMaxItemUseDuration(ItemStack* itemstack)
@@ -66,8 +68,11 @@ int ItemSword::getDamageVsEntity(Entity* entity)
 
 ItemStack* ItemSword::onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
 {
-    (void)world;
-    entityplayer->setItemInUse(itemstack, getMaxItemUseDuration(itemstack));
+    (void)entityplayer;
+    if (!BetaContent::isBetaWorld(world) && !PocketContent::isPocketWorld(world))
+    {
+        entityplayer->setItemInUse(itemstack, getMaxItemUseDuration(itemstack));
+    }
     return itemstack;
 }
 

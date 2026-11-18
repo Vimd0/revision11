@@ -1,6 +1,7 @@
 #include "block/BlockTorch.h"
 
 #include "block/Material.h"
+#include "world/BetaContent.h"
 #include "world/World.h"
 #include "util/AxisAlignedBB.h"
 #include "util/MovingObjectPosition.h"
@@ -43,6 +44,11 @@ bool BlockTorch::canPlaceTorchOn(World* world, int i, int j, int k)
     else
     {
         int l = world->getBlockId(i, j, k);
+        if (BetaContent::isBetaWorld(world) && (l == Block::fence->blockID || l == Block::netherFence->blockID))
+        {
+            // Beta 1.7.3 does not treat a fence top as torch support.
+            return false;
+        }
         return l == Block::fence->blockID || l == Block::netherFence->blockID;
     }
 }

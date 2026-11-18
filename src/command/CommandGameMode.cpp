@@ -3,10 +3,14 @@
 #include "client/Minecraft.h"
 #include "command/CommandException.h"
 #include "common/StringTranslate.h"
+#include "entity/EntityOtherPlayerMP.h"
 #include "entity/EntityPlayer.h"
 #include "entity/PlayerCapabilities.h"
 #include "entity/PlayerControllerCreative.h"
 #include "entity/PlayerControllerSP.h"
+#include "network/Packet70Bed.h"
+#include "server/LanServerManager.h"
+#include "server/NetServerHandler.h"
 #include "world/World.h"
 #include "world/WorldInfo.h"
 
@@ -79,6 +83,24 @@ void CommandGameMode::applyGameType(EntityPlayer* player, EnumGameType gameType)
     }
     configurePlayerCapabilities(player, gameType);
     player->sendPlayerAbilities();
+
+    if (player == mc->thePlayer)
+    {
+        player->addChatMessage("gameMode.changed");
+    }
+    else if (LanServerManager* lanServer = mc->getLanServer(); lanServer != nullptr && lanServer->isRunning())
+    {
+        lanServer->forEachHandler([player, gameType](NetServerHandler* handler)
+            {
+                if (handler != nullptr && static_cast<EntityPlayer*>(handler->getPlayerEntity()) == player)
+                {
+                    Packet70Bed* packet = new Packet70Bed();
+                    packet->bedState = 3;
+                    packet->gameMode = static_cast<int>(gameType);
+                    handler->sendPacket(packet);
+                }
+            });
+    }
 }
 
 void CommandGameMode::configurePlayerCapabilities(EntityPlayer* player, EnumGameType gameType)

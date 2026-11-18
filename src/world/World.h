@@ -93,6 +93,7 @@ public:
     bool findingSpawnPoint;
     MapStorage* mapStorage;
     bool multiplayerWorld;
+    bool nightMode = false;
     IChunkProvider* chunkProvider;
 
     World(ISaveHandler* isavehandler, const std::string& s, WorldProvider* worldprovider, WorldSettings* worldsettings);
@@ -130,6 +131,7 @@ public:
     virtual bool setBlockAndMetadata(int i, int j, int k, int l, int i1);
     virtual bool setBlock(int i, int j, int k, int l);
     Material* getBlockMaterial(int i, int j, int k) override;
+    bool isLiquidBlock(int i, int j, int k);
     int getBlockMetadata(int i, int j, int k) override;
     void setBlockMetadataWithNotify(int i, int j, int k, int l);
     virtual bool setBlockMetadata(int i, int j, int k, int l);
@@ -152,15 +154,18 @@ public:
     float getBrightness(int i, int j, int k, int l) override;
     float getLightBrightness(int i, int j, int k) override;
     bool isDaytime();
+    bool isNightMode() const;
+    void setNightMode(bool flag);
     RevisionEngine::util::MovingObjectPosition* rayTraceBlocks(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1);
     RevisionEngine::util::MovingObjectPosition* rayTraceBlocks(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1, bool hitOutsideBounds);
     RevisionEngine::util::MovingObjectPosition* rayTraceBlocks_do(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1, bool flag);
     RevisionEngine::util::MovingObjectPosition* rayTraceBlocks_do_do(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1, bool flag, bool flag1, bool skipIllusion = false, bool hitOutsideBounds = false);
     RevisionEngine::util::MovingObjectPosition* rayTraceBlocksForPlayer(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1);
+    RevisionEngine::util::MovingObjectPosition* rayTraceBlocksForPlayer(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1, bool includeLiquid);
 
     void playSoundAtEntity(Entity* entity, const std::string& s, float f, float f1);
     void playSoundEffect(double d, double d1, double d2, const std::string& s, float f, float f1);
-    void playRecord(const std::string& s, int i, int j, int k);
+    void playRecord(const std::string& s, const std::string& displayName, int i, int j, int k);
     void spawnParticle(const std::string& s, double d, double d1, double d2, double d3, double d4, double d5);
     bool addWeatherEffect(Entity* entity);
     virtual bool spawnEntityInWorld(Entity* entity);
@@ -213,6 +218,7 @@ public:
     bool func_40481_q(int i, int j, int k);
     bool isBlockHydrated(int i, int j, int k, bool flag);
     bool canSnowAt(int i, int j, int k);
+    bool isPrecipitationColdAt(int i, int j, int k);
     void updateAllLightTypes(int i, int j, int k);
     void updateLightByType(EnumSkyBlock enumskyblock, int i, int j, int k);
     virtual bool tickUpdates(bool flag);
@@ -277,6 +283,9 @@ public:
     void playNoteAt(int i, int j, int k, int l, int i1);
     ISaveHandler* getSaveHandler();
     WorldInfo* getWorldInfo();
+    bool isBetaWorldFeature() const;
+    bool isPocketWorldFeature() const;
+    bool usesLegacyFeatureRules() const;
     int getWorldSizeBlocks();
     bool isFiniteWorld();
     bool hasWorldFloor();
@@ -330,6 +339,7 @@ protected:
     int lastLightningBolt;
     std::int64_t lockTimestamp;
     int autosavePeriod;
+    int saveTimer = 0;
     bool canNotSave = false;
     std::vector<IWorldAccess*> worldAccesses;
     ISaveHandler* const saveHandler;

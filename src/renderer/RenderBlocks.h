@@ -85,6 +85,7 @@ public:
     int consoleTopColor;
     int consoleBlockColor;
     bool consoleGrassOverlay;
+    bool pocketHeldGrass;
     std::array<bool, 256> catchesLight;
 
     double renderMinX;

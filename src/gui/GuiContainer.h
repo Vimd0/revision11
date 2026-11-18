@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class Container;
 class FontRenderer;
+class ItemStack;
 class RenderEngine;
 class Slot;
 
@@ -50,13 +51,14 @@ public:
     void updateCraftingInventoryInfo(Container* container, int i, int j) override;
 
     bool isPointInRegion(int rectX, int rectY, int rectW, int rectH, int pointX, int pointY);
+    bool hasActiveTouchTransition() const;
 
     int getModifiers();
 
 protected:
     Slot* getSlotAtPosition(int x, int y);
     void renderTooltip(int mouseX, int mouseY);
-    void drawHoveringText(const std::vector<std::string>& textLines, int x, int y, FontRenderer* font);
+    void drawHoveringText(const std::vector<std::string>& textLines, int x, int y, FontRenderer* font, float alpha = 1.0f);
 
 protected:
     virtual void handleMouseClick(Slot* slot, int slotId, int mouseButton, bool shift);
@@ -66,6 +68,62 @@ private:
     void drawItemStack(ItemStack* itemstack, int x, int y, const std::string& altText = "");
     void func_85141_a(ItemStack* itemstack, int i, int j, bool flag);
     int func_85144_a(int i);
+
+    // Touchscreen tap-to-select / tap-to-place state.
+    bool touchUi() const;
+    void handleTouchTap(int mouseX, int mouseY);
+    void dropTouchSelection();
+    void clearTouchSelection();
+    void updateTouchHold();
+    void updateTouchSplitFromPointer(int mouseX);
+    void executeTouchMove(Slot* target);
+    void executeTouchSplit(Slot* target);
+    void executeTouchDoubleTap(Slot* selected);
+    bool collectTouchStacks(Slot* selected);
+    void quickMoveTouchStack(Slot* source);
+    Slot* findTouchHotbarTarget(Slot* source, ItemStack* stack) const;
+    bool sameTouchStack(ItemStack* first, ItemStack* second) const;
+    int touchMergeLimit(Slot* slot, ItemStack* stack) const;
+    void startTouchTransition(Slot* destination, ItemStack* sourceStack, int count, int fromX, int fromY);
+    void drawTouchTransitions();
+    void clearTouchTransitions();
+    std::vector<std::string> tooltipLinesFor(ItemStack* itemstack) const;
+    void setTouchTooltipVisible(bool visible);
+    float touchTooltipAlpha() const;
+    void drawTouchSelectionBackground();
+    void drawTouchSelectionOutline();
+    void drawTouchTooltip();
+    void drawTouchSplitTooltip();
+    void drawCloseButton(int mouseX, int mouseY);
+    bool isCloseButtonHit(int mouseX, int mouseY) const;
+    bool isCreativeCatalogSlot(Slot* slot) const;
+    bool isPlayerHotbarSlot(Slot* slot) const;
+
+    Slot* touchSelectedSlot = nullptr;
+    bool touchPointerDown = false;
+    bool touchSplitMode = false;
+    int touchSplitCount = 0;
+    int touchSplitBaseCount = 0;
+    int touchPressX = 0;
+    int touchLastX = 0;
+    long long touchPressTimeMs = 0;
+    long long touchLastTapTimeMs = 0;
+    Slot* touchLastTapSlot = nullptr;
+    struct TouchTransition
+    {
+        ItemStack* stack = nullptr;
+        int fromX = 0;
+        int fromY = 0;
+        int toX = 0;
+        int toY = 0;
+        long long startMs = 0;
+    };
+    std::vector<TouchTransition> touchTransitions;
+    std::vector<std::string> touchTooltipLines;
+    bool touchTooltipTargetVisible = false;
+    float touchTooltipFadeFrom = 0.0f;
+    long long touchTooltipFadeStartMs = 0;
+    long long touchTooltipFadeDurationMs = 1;
 
     Slot* clickedSlot;
     bool isRightMouseClick;
@@ -87,6 +145,8 @@ private:
     ItemStack* shiftClickedSlot;
     Slot* field_92033_y;
     long field_92032_z;
+    int suppressedMouseButtons = 0;
+    bool initialMouseGuardArmed = false;
 };
 
 } // namespace RevisionEngine

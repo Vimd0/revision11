@@ -1,5 +1,6 @@
 #pragma once
 
+#include "client/TouchControls.h"
 #include "renderer/PixelCalc.h"
 #include "util/Timer.h"
 
@@ -60,6 +61,9 @@ class MovingObjectPosition;
 namespace RevisionEngine::client
 {
 
+class TouchInputHarness;
+class Harness;
+
 class Minecraft
 {
 public:
@@ -70,6 +74,8 @@ public:
     Minecraft& operator=(const Minecraft&) = delete;
 
     static Minecraft* theMinecraft;
+
+    static const char* const VERSION;
 
     static bool isGuiEnabled();
     static bool isFancyGraphicsEnabled();
@@ -159,6 +165,11 @@ public:
     void usePortal(int dimension);
     bool hideQuitButton;
 
+    // Touch build/hold feedback
+    float feedbackAlpha = -0.05f;
+    TouchControls touchControls;
+    TurnBuildInput turnBuild;
+
     std::string debug;
     util::GameSettings* gameSettings;
     RevisionEngine::TexturePackList* texturePackList;
@@ -202,8 +213,25 @@ public:
     void displayInGameMenu();
     void displayGuiScreen(RevisionEngine::GuiScreen* screen);
     void setIngameFocus();
+    void refreshTouchscreenInput(bool enteringTouchscreen = false);
+    void touchBeginBreaking();
+    void touchContinueHold();
+    void touchStopBreaking();
+    void touchTapWorld();
+    void touchUseHeldItem();
+    void touchTapBlock();
 
 private:
+    enum CreativeClickState
+    {
+        CREATIVE_CLICK_INVALID = 0,
+        CREATIVE_CLICK_INIT,
+        CREATIVE_CLICK_MOVING,
+        CREATIVE_CLICK_STOPPED,
+        CREATIVE_CLICK_DISABLED,
+        CREATIVE_CLICK_OLD_REPEAT
+    };
+
     void releasePendingWorlds();
 
     void loadScreen();
@@ -216,6 +244,7 @@ private:
     void clickMiddleMouseButton();
     void creativeModeHandleMouseClick(int button, bool buttonPressed);
     void pollMouseAndKeyboard();
+    void tickTouchControls();
     void handleKeyboardInput(int lwjglKeyCode, const std::string& typedText);
     void forceReload();
     void screenshotListener();
@@ -232,6 +261,7 @@ private:
     int rightClickDelayTimer;
     int attackRepeatTimer;
     bool useKeyWasDown;
+    bool touchUseHeld = false;
     int creativeClickRepeatState;
     float creativeRepeatX;
     float creativeRepeatY;
@@ -283,6 +313,9 @@ private:
     std::vector<std::string> pendingDetailArgs;
 
     int applicationIconIsDay = -1;
+
+    friend class TouchInputHarness;
+    friend class Harness;
 };
 
 } // namespace RevisionEngine::client

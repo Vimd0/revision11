@@ -29,6 +29,7 @@ public:
 
 protected:
     BlockPressurePlate(int i, int j, EnumMobType enummobtype, Material* material);
+    virtual const char* getClickSound() const;
 
 private:
     void setStateIfMobInteractsWithPlate(World* world, int i, int j, int k);

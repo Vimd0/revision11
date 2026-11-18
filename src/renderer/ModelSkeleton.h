@@ -5,8 +5,8 @@
 namespace RevisionEngine
 {
 
-// with its four limbs rebuilt as thin 2x12x2 sticks, and the aimed-bow
-// arm pose forced on every frame via aimedBow = true.
+// with its four limbs rebuilt as thin 2x12x2 sticks. Pocket forces the
+// aimed-bow arm pose every frame; the Java pipelines keep the zombie arms.
 class ModelSkeleton : public ModelZombie
 {
 public:

@@ -4,6 +4,7 @@
 #include "block/BlockGrass.h"
 #include "world/IBlockAccess.h"
 #include "renderer/Tessellator.h"
+#include "util/EnvironmentMode.h"
 #include "world/World.h"
 
 namespace RevisionEngine
@@ -12,7 +13,10 @@ namespace RevisionEngine
 EntityDiggingFX::EntityDiggingFX(World* world, double d, double d1, double d2, double d3, double d4, double d5, Block* block, int, int j) : EntityFX(world, d, d1, d2, d3, d4, d5)
 {
     blockInstance = block;
-    setParticleTextureIndex(block->getBlockTextureFromSideAndMetadata(0, j));
+    // Pocketalways sampled the north face, both for block
+    // breaking and for the hit crack particle.
+    const int face = util::EnvironmentMode::isPocket() ? 2 : 0;
+    setParticleTextureIndex(block->getBlockTextureFromSideAndMetadata(face, j));
     particleGravity = block->blockParticleGravity;
     particleRed = particleGreen = particleBlue = 0.6f;
     particleScale /= 2.0f;

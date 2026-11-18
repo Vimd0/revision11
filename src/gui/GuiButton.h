@@ -26,6 +26,7 @@ public:
     virtual void mouseDragged(client::Minecraft* minecraft, int mouseX, int mouseY);
     virtual void mouseReleased(int mouseX, int mouseY);
     virtual bool mousePressed(client::Minecraft* minecraft, int mouseX, int mouseY);
+    bool isMouseOver(int mouseX, int mouseY) const;
 
     int id;
     int xPosition;
@@ -35,6 +36,7 @@ public:
     std::string displayString;
     bool enabled;
     bool visible;
+    bool hoverHighlightEnabled = true;
 
 protected:
     virtual int getHoverState(bool mouseOver);

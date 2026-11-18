@@ -1,11 +1,16 @@
 #include "util/GameSettings.h"
+#include "platform/AppPlatform.h"
+#include "util/EnvironmentMode.h"
 
 #include "client/Minecraft.h"
 #include "common/StringTranslate.h"
 #include "entity/EntityPlayer.h"
 #include "gui/GuiIngame.h"
+#include "renderer/EntityRenderer.h"
 #include "util/KeyNames.h"
 #include "util/MathHelper.h"
+#include "world/World.h"
+#include "world/WorldProvider.h"
 
 #include <algorithm>
 #include <cmath>
@@ -31,6 +36,7 @@ const char* const GameSettings::FLIGHT_STYLES[2] = {"options.flight.java", "opti
 const char* const GameSettings::THIRD_PERSON_CAMERAS[2] = {"options.frontThirdPerson.java", "options.frontThirdPerson.console"};
 const char* const GameSettings::THIRD_PERSON_VIEWS[3] = {"options.thirdPerson.off", "options.thirdPerson.behind", "options.thirdPerson.front"};
 const char* const GameSettings::UI_THEMES[3] = {"options.uiTheme.java", "options.uiTheme.console", "options.uiTheme.pocket"};
+const char* const GameSettings::TERRAIN_STYLES[3] = {"options.terrain.default", "options.terrain.beta", "options.terrain.pocket"};
 
 namespace
 {
@@ -134,6 +140,8 @@ void GameSettings::initDefaults()
     language = "en_US";
     username = "Steve";
     heldItemTooltips = true;
+    hints = true;
+    gamertag = true;
     chatVisibility = 0;
     chatColours = true;
     chatLinks = true;
@@ -144,7 +152,13 @@ void GameSettings::initDefaults()
     chatHeightUnfocused = 0.44366196f;
     chatHeightFocused = 1.0f;
     snooperEnabled = true;
-    touchscreen = false;
+    touchscreen = platform::AppPlatform::get().isTouchscreen();
+    splitControls = false;
+    autoJump = false;
+    swapJumpSneak = false;
+    showSneak = true;
+    leftHanded = false;
+    dPadSize = 0.5f;
     serverTextures = true;
     fullScreen = false;
     enableVsync = true;
@@ -173,6 +187,9 @@ void GameSettings::initDefaults()
     fancyGrass = true;
     biomeColors = 0;
     mipmapping = false;
+    renderPipeline = 0;
+    terrainStyle = 0;
+    monsterAttackAnimation = false;
     uiTheme = 0;
     clickSound = 0;
     buttonHighlight = false;
@@ -209,6 +226,12 @@ void GameSettings::setKeyBinding(int index, int keyCode)
 
 void GameSettings::setOptionFloatValue(EnumOptions option, float value)
 {
+    // The legacy pipelines have no gamma stage: they sample the light
+    // table verbatim, so the slider is disabled rather than misleading.
+    if (option == EnumOptions::Gamma && renderPipeline != 0)
+    {
+        return;
+    }
     if (option == EnumOptions::Music)
     {
         musicVolume = value;
@@ -300,6 +323,10 @@ void GameSettings::setOptionFloatValue(EnumOptions option, float value)
     if (option == EnumOptions::DebugCamRate)
     {
         debugCamRate = value;
+    }
+    if (option == EnumOptions::DPadSize)
+    {
+        dPadSize = std::max(0.0f, std::min(1.0f, value));
     }
 }
 
@@ -416,6 +443,30 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     if (option == EnumOptions::Touchscreen)
     {
         touchscreen = !touchscreen;
+        if (mc != nullptr)
+        {
+            mc->refreshTouchscreenInput(touchscreen);
+        }
+    }
+    if (option == EnumOptions::SplitControls)
+    {
+        splitControls = !splitControls;
+    }
+    if (option == EnumOptions::AutoJump)
+    {
+        autoJump = !autoJump;
+    }
+    if (option == EnumOptions::SwapJumpSneak)
+    {
+        swapJumpSneak = !swapJumpSneak;
+    }
+    if (option == EnumOptions::ShowSneak)
+    {
+        showSneak = !showSneak;
+    }
+    if (option == EnumOptions::Lefty)
+    {
+        leftHanded = !leftHanded;
     }
     if (option == EnumOptions::Skin)
     {
@@ -495,6 +546,14 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     {
         villagerHood = !villagerHood;
     }
+    if (option == EnumOptions::Hints)
+    {
+        hints = !hints;
+    }
+    if (option == EnumOptions::Gamertag)
+    {
+        gamertag = !gamertag;
+    }
     if (option == EnumOptions::HurtSound)
     {
         hurtSound = !hurtSound;
@@ -550,6 +609,27 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
             mc->refreshTextures();
         }
     }
+    if (option == EnumOptions::RenderPipeline)
+    {
+        renderPipeline = (renderPipeline + dir + 3) % 3;
+        applyRenderPipelineChange();
+    }
+    if (option == EnumOptions::MonsterAttackAnimation)
+    {
+        monsterAttackAnimation = !monsterAttackAnimation;
+    }
+    if (option == EnumOptions::Terrain)
+    {
+        const int previous = terrainStyle;
+        terrainStyle = (terrainStyle + dir + 3) % 3;
+        if (terrainStyle != previous && mc != nullptr)
+        {
+            // The block and item atlases are uploaded from the patched image;
+            // chest/frame geometry is baked into the chunk meshes as well.
+            mc->refreshTextures();
+            mc->onRenderOptionsChanged();
+        }
+    }
     if (option == EnumOptions::UITheme)
     {
         uiTheme = (uiTheme + dir + 3) % 3;
@@ -569,6 +649,10 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     if (option == EnumOptions::SmoothCamera)
     {
         smoothCamera = !smoothCamera;
+        if (mc != nullptr && mc->entityRenderer != nullptr)
+        {
+            mc->entityRenderer->resetSmoothCamera();
+        }
     }
     if (option == EnumOptions::ClickSound)
     {
@@ -677,6 +761,14 @@ void GameSettings::setOptionOrdinalValue(EnumOptions option, int value)
     {
         villagerHood = (value != 0);
     }
+    if (option == EnumOptions::Hints)
+    {
+        hints = (value != 0);
+    }
+    if (option == EnumOptions::Gamertag)
+    {
+        gamertag = (value != 0);
+    }
     if (option == EnumOptions::HurtSound)
     {
         hurtSound = (value != 0);
@@ -726,6 +818,32 @@ void GameSettings::setOptionOrdinalValue(EnumOptions option, int value)
             }
         }
     }
+    if (option == EnumOptions::RenderPipeline)
+    {
+        const int clamped = std::max(0, std::min(2, value));
+        if (renderPipeline != clamped)
+        {
+            renderPipeline = clamped;
+            applyRenderPipelineChange();
+        }
+    }
+    if (option == EnumOptions::MonsterAttackAnimation)
+    {
+        monsterAttackAnimation = (value != 0);
+    }
+    if (option == EnumOptions::Terrain)
+    {
+        const int clamped = std::max(0, std::min(2, value));
+        if (terrainStyle != clamped)
+        {
+            terrainStyle = clamped;
+            if (mc != nullptr)
+            {
+                mc->refreshTextures();
+                mc->onRenderOptionsChanged();
+            }
+        }
+    }
     if (option == EnumOptions::UITheme)
     {
         uiTheme = value;
@@ -746,9 +864,33 @@ void GameSettings::setOptionOrdinalValue(EnumOptions option, int value)
     {
         debugCamEnable = (value != 0);
     }
+    if (option == EnumOptions::SplitControls)
+    {
+        splitControls = (value != 0);
+    }
+    if (option == EnumOptions::AutoJump)
+    {
+        autoJump = (value != 0);
+    }
+    if (option == EnumOptions::SwapJumpSneak)
+    {
+        swapJumpSneak = (value != 0);
+    }
+    if (option == EnumOptions::ShowSneak)
+    {
+        showSneak = (value != 0);
+    }
     if (option == EnumOptions::SmoothCamera)
     {
         smoothCamera = (value != 0);
+        if (mc != nullptr && mc->entityRenderer != nullptr)
+        {
+            mc->entityRenderer->resetSmoothCamera();
+        }
+    }
+    if (option == EnumOptions::Lefty)
+    {
+        leftHanded = (value != 0);
     }
 }
 
@@ -814,6 +956,10 @@ float GameSettings::getOptionFloatValue(EnumOptions option) const
     {
         return debugCamRate;
     }
+    if (option == EnumOptions::DPadSize)
+    {
+        return dPadSize;
+    }
     return 0.0f;
 }
 
@@ -849,6 +995,16 @@ bool GameSettings::getOptionOrdinalValue(EnumOptions option) const
             return showCape;
         case EnumOptions::Touchscreen:
             return touchscreen;
+        case EnumOptions::SplitControls:
+            return splitControls;
+        case EnumOptions::AutoJump:
+            return autoJump;
+        case EnumOptions::SwapJumpSneak:
+            return swapJumpSneak;
+        case EnumOptions::ShowSneak:
+            return showSneak;
+        case EnumOptions::Lefty:
+            return leftHanded;
         case EnumOptions::DebugOverlay:
             return debugOverlay;
         case EnumOptions::AnimatedCharacter:
@@ -869,6 +1025,10 @@ bool GameSettings::getOptionOrdinalValue(EnumOptions option) const
             return items3D;
         case EnumOptions::VillagerHood:
             return villagerHood;
+        case EnumOptions::Hints:
+            return hints;
+        case EnumOptions::Gamertag:
+            return gamertag;
         case EnumOptions::HurtSound:
             return hurtSound;
         case EnumOptions::BackgroundType:
@@ -899,6 +1059,10 @@ bool GameSettings::getOptionOrdinalValue(EnumOptions option) const
             return biomeColors != 0;
         case EnumOptions::Mipmapping:
             return mipmapping;
+        case EnumOptions::RenderPipeline:
+            return renderPipeline != 0;
+        case EnumOptions::MonsterAttackAnimation:
+            return monsterAttackAnimation;
         default:
             return false;
     }
@@ -980,6 +1144,10 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
             std::snprintf(buffer, sizeof(buffer), "%.2fx", static_cast<double>(f));
             return s + buffer;
         }
+        if (option == EnumOptions::DPadSize)
+        {
+            return s + std::to_string(static_cast<int>(50.0f + f * 100.0f + 0.5f)) + "%";
+        }
         if (f == 0.0f)
         {
             return s + stringtranslate->translateKey("options.off");
@@ -1019,6 +1187,28 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
     if (option == EnumOptions::BiomeColors)
     {
         return s + stringtranslate->translateKey(biomeColors != 0 ? "options.biomeColors.pocket" : "options.biomeColors.java");
+    }
+    if (option == EnumOptions::RenderPipeline)
+    {
+        const char* key = "options.renderPipeline.java";
+        if (renderPipeline == 1)
+        {
+            key = "options.renderPipeline.beta";
+        }
+        else if (renderPipeline == 2)
+        {
+            key = "options.renderPipeline.pocket";
+        }
+        return s + stringtranslate->translateKey(key);
+    }
+    if (option == EnumOptions::Terrain)
+    {
+        int i = terrainStyle;
+        if (i < 0 || i > 2)
+        {
+            i = 0;
+        }
+        return s + stringtranslate->translateKey(TERRAIN_STYLES[i]);
     }
     if (isBooleanOption(option))
     {
@@ -1099,6 +1289,29 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
         return s + stringtranslate->translateKey("options.graphics.fast");
     }
     return s;
+}
+
+void GameSettings::applyRenderPipelineChange()
+{
+    if (mc == nullptr)
+    {
+        return;
+    }
+    if (mc->theWorld != nullptr && mc->theWorld->worldProvider != nullptr)
+    {
+        // The per-chunk sky/block light levels stay as they are; only the
+        // table that maps them to brightness differs between the versions.
+        mc->theWorld->worldProvider->generateLightBrightnessTable();
+    }
+    if (mc->entityRenderer != nullptr)
+    {
+        mc->entityRenderer->refreshLightmap();
+    }
+    // Terrain bakes its light values into the chunk display lists.
+    mc->onRenderOptionsChanged();
+    // The Beta pig/cow skins are selected while the texture is loaded, so a
+    // pipeline change has to reload the cached entity textures too.
+    mc->refreshTextures();
 }
 
 void GameSettings::loadOptions()
@@ -1241,6 +1454,30 @@ void GameSettings::loadOptions()
                 {
                     touchscreen = value == "true";
                 }
+                if (key == "splitControls")
+                {
+                    splitControls = value == "true";
+                }
+                if (key == "autoJump")
+                {
+                    autoJump = value == "true";
+                }
+                if (key == "swapJumpSneak")
+                {
+                    swapJumpSneak = value == "true";
+                }
+                if (key == "showSneak")
+                {
+                    showSneak = value == "true";
+                }
+                if (key == "leftHanded")
+                {
+                    leftHanded = value == "true";
+                }
+                if (key == "dPadSize")
+                {
+                    dPadSize = std::max(0.0f, std::min(1.0f, parseFloat(value)));
+                }
                 if (key == "serverTextures")
                 {
                     serverTextures = value == "true";
@@ -1372,6 +1609,18 @@ void GameSettings::loadOptions()
                 {
                     mipmapping = value == "true";
                 }
+                if (key == "renderPipeline" || key == "environment")
+                {
+                    renderPipeline = (value == "true") ? 1 : ((value == "false") ? 0 : std::max(0, std::min(2, std::stoi(value))));
+                }
+                if (key == "terrainStyle")
+                {
+                    terrainStyle = (value == "true") ? 1 : ((value == "false") ? 0 : std::max(0, std::min(2, std::stoi(value))));
+                }
+                if (key == "monsterAttackAnimation")
+                {
+                    monsterAttackAnimation = value == "true";
+                }
                 if (key == "uiTheme")
                 {
                     uiTheme = std::max(0, std::min(2, std::stoi(value)));
@@ -1403,6 +1652,14 @@ void GameSettings::loadOptions()
                 if (key == "heldItemTooltips")
                 {
                     heldItemTooltips = value == "true";
+                }
+                if (key == "hints")
+                {
+                    hints = value == "true";
+                }
+                if (key == "gamertag")
+                {
+                    gamertag = value == "true";
                 }
                 if (key == "chatHeightFocused")
                 {
@@ -1440,6 +1697,12 @@ void GameSettings::loadOptions()
         keyBindInventory->keyCode = 23;
     }
     KeyBinding::resetKeyBindingArrayAndHash();
+    // A touch-native platform has no usable desktop mouse look; do not let an
+    // old options file turn its primary input scheme off.
+    if (platform::AppPlatform::get().isTouchscreen())
+    {
+        touchscreen = true;
+    }
 }
 
 float GameSettings::parseFloat(const std::string& value) const
@@ -1533,6 +1796,9 @@ void GameSettings::saveOptions() const
     out << "fancyGrass:" << (fancyGrass ? "true" : "false") << "\n";
     out << "biomeColors:" << biomeColors << "\n";
     out << "mipmapping:" << (mipmapping ? "true" : "false") << "\n";
+    out << "renderPipeline:" << renderPipeline << "\n";
+    out << "terrainStyle:" << terrainStyle << "\n";
+    out << "monsterAttackAnimation:" << (monsterAttackAnimation ? "true" : "false") << "\n";
     out << "uiTheme:" << uiTheme << "\n";
     out << "clickSound:" << clickSound << "\n";
     out << "buttonHighlight:" << (buttonHighlight ? "true" : "false") << "\n";
@@ -1548,12 +1814,20 @@ void GameSettings::saveOptions() const
     out << "chatLinksPrompt:" << (chatLinksPrompt ? "true" : "false") << "\n";
     out << "chatOpacity:" << javaFloat(chatOpacity) << "\n";
     out << "heldItemTooltips:" << (heldItemTooltips ? "true" : "false") << "\n";
+    out << "hints:" << (hints ? "true" : "false") << "\n";
+    out << "gamertag:" << (gamertag ? "true" : "false") << "\n";
     out << "chatHeightFocused:" << javaFloat(chatHeightFocused) << "\n";
     out << "chatHeightUnfocused:" << javaFloat(chatHeightUnfocused) << "\n";
     out << "chatScale:" << javaFloat(chatScale) << "\n";
     out << "chatWidth:" << javaFloat(chatWidth) << "\n";
     out << "snooperEnabled:" << (snooperEnabled ? "true" : "false") << "\n";
     out << "touchscreen:" << (touchscreen ? "true" : "false") << "\n";
+    out << "splitControls:" << (splitControls ? "true" : "false") << "\n";
+    out << "autoJump:" << (autoJump ? "true" : "false") << "\n";
+    out << "swapJumpSneak:" << (swapJumpSneak ? "true" : "false") << "\n";
+    out << "showSneak:" << (showSneak ? "true" : "false") << "\n";
+    out << "leftHanded:" << (leftHanded ? "true" : "false") << "\n";
+    out << "dPadSize:" << javaFloat(dPadSize) << "\n";
     out << "serverTextures:" << (serverTextures ? "true" : "false") << "\n";
     out << "fullscreen:" << (fullScreen ? "true" : "false") << "\n";
     out << "enableVsync:" << (enableVsync ? "true" : "false") << "\n";
@@ -1566,7 +1840,9 @@ void GameSettings::saveOptions() const
 
 bool GameSettings::shouldRenderClouds() const
 {
-    return renderDistance < 2 && clouds;
+    // Java only draws its clouds at the two shortest distances.
+    // Pocket's flat cloud sheet was part of the sky and ignored the view distance.
+    return clouds && (renderDistance < 2 || util::EnvironmentMode::isPocket());
 }
 
 void GameSettings::toggleVsync()

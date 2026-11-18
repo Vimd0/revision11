@@ -2,6 +2,7 @@
 
 #include "block/Block.h"
 #include "client/Minecraft.h"
+#include "util/GameSettings.h"
 #include "common/Session.h"
 #include "entity/DataWatcher.h"
 #include "entity/Entity.h"
@@ -15,6 +16,7 @@
 #include "entity/EntityFallingSand.h"
 #include "entity/EntityItemFrame.h"
 #include "entity/EntityFireball.h"
+#include "entity/EntityDragonFireball.h"
 #include "entity/EntityFishHook.h"
 #include "entity/EntityItem.h"
 #include "entity/EntityLightningBolt.h"
@@ -214,6 +216,8 @@ void NetClientHandler::handleLogin(Packet1Login* packet1login)
     // The local player keeps id 0 (vanilla convention) so it can never collide
     // with a server-assigned entity id; the protocol version is not an entity id.
     mc->thePlayer->entityId = 0;
+    mc->thePlayer->setPlayerNumber(packet1login->playerNumber);
+    mc->thePlayer->applySkin();
     currentServerMaxPlayers = packet1login->maxPlayers;
     static_cast<PlayerControllerMP*>(mc->playerController)->setCreative(packet1login->serverMode == 1);
     // Everything after this point may touch worldClient / thePlayer.
@@ -272,6 +276,11 @@ void NetClientHandler::handleVehicleSpawn(Packet23VehicleSpawn* packet23vehicles
     if (packet23vehiclespawn->type == 72)
     {
         obj = new EntityEnderEye(worldClient, d, d1, d2);
+    }
+    if (packet23vehiclespawn->type == 79)
+    {
+        obj = new EntityDragonFireball(worldClient, d, d1, d2, static_cast<double>(packet23vehiclespawn->speedX) / 8000.0, static_cast<double>(packet23vehiclespawn->speedY) / 8000.0, static_cast<double>(packet23vehiclespawn->speedZ) / 8000.0);
+        packet23vehiclespawn->throwerEntityId = 0;
     }
     if (packet23vehiclespawn->type == 63)
     {
@@ -419,6 +428,8 @@ void NetClientHandler::handleNamedEntitySpawn(Packet20NamedEntitySpawn* packet20
     float f = static_cast<float>(packet20namedentityspawn->rotation * 360) / 256.0f;
     float f1 = static_cast<float>(packet20namedentityspawn->pitch * 360) / 256.0f;
     EntityOtherPlayerMP* entityotherplayermp = new EntityOtherPlayerMP(mc->theWorld, packet20namedentityspawn->name);
+    entityotherplayermp->setPlayerNumber(packet20namedentityspawn->playerNumber);
+    entityotherplayermp->setNetworkSkin(packet20namedentityspawn->skinId);
     entityotherplayermp->prevPosX = entityotherplayermp->lastTickPosX = entityotherplayermp->serverPosX = packet20namedentityspawn->xPosition;
     entityotherplayermp->prevPosY = entityotherplayermp->lastTickPosY = entityotherplayermp->serverPosY = packet20namedentityspawn->yPosition;
     entityotherplayermp->prevPosZ = entityotherplayermp->lastTickPosZ = entityotherplayermp->serverPosZ = packet20namedentityspawn->zPosition;
@@ -674,7 +685,12 @@ void NetClientHandler::handleHandshake(Packet2Handshake* packet2handshake)
     // username at face value, so they still work.
     (void)packet2handshake;
     std::fprintf(stderr, "[cli] got handshake, sending login as '%s'\n", mc->session->username.c_str());
-    addToSendQueue(new Packet1Login(mc->session->username, 23));
+    Packet1Login* login = new Packet1Login(mc->session->username, 23);
+    if (mc->gameSettings != nullptr)
+    {
+        login->playerSkin = static_cast<std::int8_t>(mc->gameSettings->playerSkin);
+    }
+    addToSendQueue(login);
 }
 
 void NetClientHandler::handleMobSpawn(Packet24MobSpawn* packet24mobspawn)

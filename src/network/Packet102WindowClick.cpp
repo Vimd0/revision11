@@ -18,7 +18,7 @@ void Packet102WindowClick::readPacketData(DataInputBuffer& datainputstream)
 {
     window_Id = datainputstream.readByteOrEof();
     inventorySlot = datainputstream.readShort();
-    mouseClick = datainputstream.readByteOrEof();
+    mouseClick = static_cast<std::int8_t>(datainputstream.readByteOrEof());
     action = static_cast<std::int16_t>(datainputstream.readShort());
     holdingShift = datainputstream.readBoolean();
     itemStack = func_40187_b(datainputstream);

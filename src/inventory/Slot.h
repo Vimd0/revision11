@@ -13,6 +13,7 @@ public:
     int slotNumber;
     int xDisplayPosition;
     int yDisplayPosition;
+    int getSlotIndex() const { return slotIndex; }
 
     Slot(IInventory* iinventory, int i, int j, int k);
 

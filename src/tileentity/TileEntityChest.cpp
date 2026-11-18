@@ -6,6 +6,7 @@
 #include "world/World.h"
 #include "nbt/NBTTagCompound.h"
 #include "nbt/NBTTagList.h"
+#include "util/EnvironmentMode.h"
 #include "util/Random.h"
 
 namespace RevisionEngine
@@ -194,7 +195,7 @@ void TileEntityChest::updateEntity()
         {
             d += 0.5;
         }
-        worldObj->playSoundEffect(d, static_cast<double>(yCoord) + 0.5, d1, "random.chestopen", 0.5f, worldObj->rand->nextFloat() * 0.1f + 0.9f);
+        worldObj->playSoundEffect(d, static_cast<double>(yCoord) + 0.5, d1, util::EnvironmentMode::isBetaTerrain() ? "random.door_open" : "random.chestopen", 0.5f, worldObj->rand->nextFloat() * 0.1f + 0.9f);
     }
     if ((numUsingPlayers == 0 && lidAngle > 0.0f) || (numUsingPlayers > 0 && lidAngle < 1.0f))
     {
@@ -224,7 +225,7 @@ void TileEntityChest::updateEntity()
             {
                 d2 += 0.5;
             }
-            worldObj->playSoundEffect(d2, static_cast<double>(yCoord) + 0.5, d3, "random.chestclosed", 0.5f, worldObj->rand->nextFloat() * 0.1f + 0.9f);
+            worldObj->playSoundEffect(d2, static_cast<double>(yCoord) + 0.5, d3, util::EnvironmentMode::isBetaTerrain() ? "random.door_close" : "random.chestclosed", 0.5f, worldObj->rand->nextFloat() * 0.1f + 0.9f);
         }
         if (lidAngle < 0.0f)
         {

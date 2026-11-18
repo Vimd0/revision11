@@ -1,6 +1,7 @@
 #include "entity/EntityThrowable.h"
 
 #include "entity/EntityLiving.h"
+#include "entity/EntityPlayer.h"
 #include "world/World.h"
 #include "nbt/NBTTagCompound.h"
 #include "util/AxisAlignedBB.h"
@@ -36,6 +37,13 @@ EntityThrowable::EntityThrowable(World* world, EntityLiving* entityliving) : Ent
 
 void EntityThrowable::launch()
 {
+    // A player's throw follows the pick direction (the freeform touch point, or the normal look vector).
+    // Other throwers keep the head-angle launch and their up-angle offset.
+    if (EntityPlayer* player = dynamic_cast<EntityPlayer*>(throwingEntity))
+    {
+        setThrowableHeading(player->aimX, player->aimY, player->aimZ, func_40077_c(), 1.0f);
+        return;
+    }
     float f = 0.4f;
     motionX = -MathHelper::sin((rotationYaw / 180.0f) * 3.141593f) * MathHelper::cos((rotationPitch / 180.0f) * 3.141593f) * f;
     motionZ = MathHelper::cos((rotationYaw / 180.0f) * 3.141593f) * MathHelper::cos((rotationPitch / 180.0f) * 3.141593f) * f;

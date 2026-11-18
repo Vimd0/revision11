@@ -29,6 +29,8 @@
 #include "renderer/Tessellator.h"
 #include "world/World.h"
 #include "world/WorldInfo.h"
+#include "util/EnvironmentMode.h"
+#include "util/MovingObjectPosition.h"
 #include "util/Random.h"
 
 #include "client/Minecraft.h"
@@ -144,7 +146,7 @@ void getProcessMemory(std::uint64_t& maxMemory, std::uint64_t& totalMemory, std:
 
 RenderItem GuiIngame::itemRenderer;
 
-GuiIngame::GuiIngame(client::Minecraft* minecraft) : chatMessageList(), mc(minecraft), updateCounter(0), recordPlaying(""), recordPlayingUpFor(0), recordIsPlaying(false), prevVignetteBrightness(1.0f), animatedCharacterTimer(0), hudAlpha(1.0f), hudOpacityTimer(0), lastSelectedSlot(-1), remainingHighlightTicks(0), highlightingItemStack(nullptr), damageGuiPartialTime(0.0f), field_933_a(""), sentMessages(), chatLines(), scrollOffset(0), isScrolled(false)
+GuiIngame::GuiIngame(client::Minecraft* minecraft) : chatMessageList(), mc(minecraft), updateCounter(0), recordPlaying(""), recordPlayingUpFor(0), recordIsPlaying(false), prevVignetteBrightness(1.0f), animatedCharacterTimer(0), hudAlpha(1.0f), hudOpacityTimer(0), lastSelectedSlot(-1), lastHotbarSelectionSequence(0), remainingHighlightTicks(0), highlightingItemStack(nullptr), damageGuiPartialTime(0.0f), field_933_a(""), sentMessages(), chatLines(), scrollOffset(0), isScrolled(false)
 {
     rand = new RevisionEngine::util::Random();
 }
@@ -176,6 +178,7 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
 
     const bool consoleUI = mc->gameSettings->uiTheme == 1;
     const bool pocketUI = mc->gameSettings->uiTheme == 2;
+    const bool legacyUI = mc->theWorld != nullptr && mc->theWorld->usesLegacyFeatureRules();
     hudAlpha = mc->gameSettings->interfaceOpacity;
     if (hudOpacityTimer > 0 && hudAlpha < 1.0f)
     {
@@ -248,25 +251,103 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
         glColor4f(1.0f, 1.0f, 1.0f, hudAlpha);
         InventoryPlayer* inventoryplayer = mc->thePlayer->inventory;
         zLevel = -90.0f;
+        const bool touchUi = mc->gameSettings->touchscreen;
+        // Touch reserves the tenth cell for the "more items" inventory button,
+        // leaving nine item cells; desktop keeps the ordinary Java bar.
+        const int hotbarItemCount = touchUi ? TouchControls::ItemSlotCount : 9;
+        const int hotbarWidth = touchUi ? 2 + TouchControls::MaxSlots * 20 : 182;
+        const int hotbarX = k / 2 - hotbarWidth / 2;
         const int barY = hotbarTop;
+        const bool pocketOpaqueHotbar = pocketUI && util::EnvironmentMode::isPocket();
+        // Pocket's hotbar (0.1.0 - 0.7.6) is fully opaque at 100% Interface Opacity,
+        // but it still has to fade with the option like every other theme.
+        const float pocketHotbarAlpha = pocketOpaqueHotbar ? hudAlpha : 0.65f * hudAlpha;
+        const float hotbarContentAlpha = hudAlpha;
         glDisable(2929);
         mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/gui.png"));
-        if (consoleUI || pocketUI)
+        if (pocketOpaqueHotbar)
         {
             glEnable(3042);
+            glBlendColor(0.0f, 0.0f, 0.0f, hudAlpha);
+            glBlendFunc(32771, 32772);
+            glEnable(3008);  // GL_ALPHA_TEST
+            glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+        else if (pocketUI)
+        {
+            glEnable(3042);
+            glBlendFunc(770, 771);
+            glColor4f(1.0f, 1.0f, 1.0f, pocketHotbarAlpha);
+        }
+        else if (consoleUI)
+        {
+            glEnable(3042);
+            // Console fades the bar through constant alpha.
             glBlendColor(0.0f, 0.0f, 0.0f, hudAlpha);
             // GL_CONSTANT_ALPHA / GL_ONE_MINUS_CONSTANT_ALPHA (0x8003/0x8004).
             glBlendFunc(32771, 32772);
             glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         }
-        // Hotbar background
-        drawTexturedModalRect(k / 2 - 91, barY, 0, 0, 182, 22);
+        const int baseBarWidth = hotbarWidth < 182 ? hotbarWidth : 182;
+        drawTexturedModalRect(hotbarX, barY, 0, 0, baseBarWidth, 22);
+        if (hotbarWidth > 182)
+        {
+            // Add a ten-cell touch bar.
+            const int tailWidth = hotbarWidth - 182 + 2;
+            drawTexturedModalRect(hotbarX + 180, barY, 182 - tailWidth, 0, tailWidth, 22);
+        }
         if (consoleUI || pocketUI)
         {
             glEnable(3008);  // GL_ALPHA_TEST
         }
-        drawTexturedModalRect((k / 2 - 91 - 1) + inventoryplayer->currentItem * 20, barY - 1, 0, 22, 24, 22);
+        const int heldHotbarSlot = touchUi ? mc->touchControls.heldHotbarSlot() : -1;
+        const float dropProgress = touchUi ? mc->touchControls.hotbarDropProgress() : 0.0f;
+        if (touchUi && heldHotbarSlot >= 0 && heldHotbarSlot < hotbarItemCount &&
+            inventoryplayer->mainInventory[heldHotbarSlot] != nullptr)
+        {
+            const int fillX = hotbarX + 3 + heldHotbarSlot * 20;
+            const int fillBottom = barY + 19;
+            const int fillH = static_cast<int>(17.0f * dropProgress);
+            const int fillAlpha = static_cast<int>(0x80 * hudAlpha);
+            if (fillH > 0 && fillAlpha > 0)
+            {
+                glEnable(3042);
+                glBlendFunc(770, 771);
+                drawRect(fillX, fillBottom - fillH, fillX + 16, fillBottom,
+                    (fillAlpha << 24) | 0x0000ff00);
+            }
+        }
+        if (inventoryplayer->currentItem >= 0 && inventoryplayer->currentItem < hotbarItemCount)
+        {
+            const bool greenHeldSlot = touchUi && heldHotbarSlot >= 0 && heldHotbarSlot < hotbarItemCount && inventoryplayer->mainInventory[heldHotbarSlot] != nullptr && dropProgress >= 3.0f / 40.0f;
+            // Pocket path keeps its constant-alpha fade through the
+            // selection sprite, so the outline follows Interface Opacity too.
+            if (pocketOpaqueHotbar)
+            {
+                glEnable(3042);
+                glBlendColor(0.0f, 0.0f, 0.0f, pocketHotbarAlpha);
+                glBlendFunc(32771, 32772);
+            }
+            else
+            {
+                glEnable(3042);
+                glBlendFunc(770, 771);
+            }
+            const float outlineAlpha = pocketUI ? pocketHotbarAlpha : hudAlpha;
+            if (greenHeldSlot)
+            {
+                glColor4f(0.0f, 1.0f, 0.0f, outlineAlpha);
+            }
+            else
+            {
+                glColor4f(1.0f, 1.0f, 1.0f, outlineAlpha);
+            }
+            drawTexturedModalRect((hotbarX - 1) + inventoryplayer->currentItem * 20, barY - 1, 0, 22, 24, 22);
+            glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        }
         glEnable(2929);
+        glEnable(3042);
+        glBlendFunc(770, 771);
 
         // Crosshair from /gui/icons.png, faded with "Interface Opacity".
         mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
@@ -281,10 +362,16 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
         else
         {
             // Java and Pocket use the inverted crosshair blend.
-            glBlendFunc(775, 769);
-            glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+            glBlendFunc(775, 771);
+            glColor4f(hudAlpha, hudAlpha, hudAlpha, hudAlpha);
         }
-        drawTexturedModalRect(k / 2 - 7, l / 2 - 7, 0, 0, 16, 16);
+        ItemStack* currentItem = mc->thePlayer != nullptr && mc->thePlayer->inventory != nullptr ? mc->thePlayer->inventory->getCurrentItem() : nullptr;
+        ItemStack* useItem = mc->thePlayer != nullptr ? mc->thePlayer->getItemInUse() : nullptr;
+        const bool usingBow = currentItem != nullptr && useItem == currentItem && currentItem->getItem() == Item::bow;
+        if (!touchUi || mc->touchControls.splitControls(*mc) || usingBow)
+        {
+            drawTexturedModalRect(k / 2 - 7, l / 2 - 7, 0, 0, 16, 16);
+        }
         // Restore the HUD alpha for the status icons/bar.
         glBlendFunc(770, 771);
         glColor4f(1.0f, 1.0f, 1.0f, hudAlpha);
@@ -297,8 +384,12 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
             // Hearts
             int health = mc->thePlayer->getEntityHealth();
             int healthPrev = mc->thePlayer->prevHealth;
-            int heartsLeft = pocketUI ? 2 : k / 2 - 91;
-            int heartsTop = pocketUI ? 2 : hudTop - 39 - statusShift;
+            const bool legacyPocketLayout = legacyUI && pocketUI;
+            const bool legacyTouchLayout = legacyUI && touchUi && !pocketUI;
+            const int legacyHeartTop = hotbarTop - 10;
+            const int legacyAirTop = hotbarTop - 19;
+            int heartsLeft = legacyPocketLayout ? 2 : (legacyTouchLayout ? hotbarX : (legacyUI ? k / 2 - 91 : (pocketUI ? 2 : k / 2 - 91)));
+            int heartsTop = legacyPocketLayout ? 2 : (legacyUI ? legacyHeartTop : (pocketUI ? 2 : hudTop - 39 - statusShift));
             bool isPoisoned = mc->thePlayer->isPotionActive(Potion::poison);
             bool isRegen = mc->thePlayer->isPotionActive(Potion::regeneration);
 
@@ -333,7 +424,7 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
 
                 // Hardcore offset
                 int hardcoreOffset = 0;
-                if (mc->theWorld != nullptr && mc->theWorld->getWorldInfo()->isHardcoreModeEnabled())
+                if (!legacyUI && mc->theWorld != nullptr && mc->theWorld->getWorldInfo()->isHardcoreModeEnabled())
                 {
                     hardcoreOffset = 5;
                 }
@@ -379,21 +470,47 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
 
             // Armor
             int armorValue = mc->thePlayer->getTotalArmorValue();
-            int armorTop = pocketUI ? 12 : hudTop - 39 - 10 - statusShift;  // j9 = k8 - 10
+            int armorTop = legacyPocketLayout ? 2 : (legacyUI ? legacyHeartTop : (pocketUI ? 12 : hudTop - 39 - 10 - statusShift));  // j9 = k8 - 10
             if (armorValue > 0)
             {
                 for (int idx = 0; idx < 10; idx++)
                 {
-                    // Pocket swaps the armor/bubbles rows: armour sits under
-                    // the hearts at the top-left.
-                    int hx = pocketUI ? (2 + idx * 8) : (heartsLeft + idx * 8);
+                    int hx;
+                    if (legacyPocketLayout)
+                    {
+                        // Pocket: armor starts at x = hearts + 80 + 4.
+                        hx = 86 + idx * 8;
+                    }
+                    else if (legacyTouchLayout)
+                    {
+                        hx = hotbarX + hotbarWidth - 9 - idx * 8;
+                    }
+                    else if (legacyUI)
+                    {
+                        hx = k / 2 + 91 - idx * 8 - 9;
+                    }
+                    else if (pocketUI)
+                    {
+                        hx = 2 + idx * 8;
+                    }
+                    else
+                    {
+                        hx = heartsLeft + idx * 8;
+                    }
                     if (idx * 2 + 1 < armorValue)
                     {
                         drawTexturedModalRect(hx, armorTop, 34, 9, 9, 9);
                     }
                     else if (idx * 2 + 1 == armorValue)
                     {
-                        drawTexturedModalRect(hx, armorTop, 25, 9, 9, 9);
+                        if (legacyUI && !pocketUI)
+                        {
+                            drawTexturedModalRect(hx, armorTop, 34, 9, 9, 9, -9, 9);
+                        }
+                        else
+                        {
+                            drawTexturedModalRect(hx, armorTop, 25, 9, 9, 9);
+                        }
                     }
                     else if (idx * 2 + 1 > armorValue)
                     {
@@ -406,7 +523,7 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
             int foodLevel = mc->thePlayer->getFoodStats()->getFoodLevel();
             int foodRight = pocketUI ? (k - 2) : k / 2 + 91;  // j7 = hotbar right
 
-            for (int idx = 0; idx < 10; idx++)
+            for (int idx = 0; idx < 10 && !legacyUI; idx++)
             {
                 int hx = foodRight - idx * 8 - 9;  // l13 = j7 - i11 * 8 - 9
 
@@ -446,12 +563,30 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
                 int airSupply = mc->thePlayer->getAir();
                 int fullBubbles = static_cast<int>(std::ceil((static_cast<double>(airSupply - 2) * 10.0) / 300.0));
                 int totalBubbles = static_cast<int>(std::ceil((static_cast<double>(airSupply) * 10.0) / 300.0)) - fullBubbles;
-                int airY = pocketUI ? 12 : hudTop - 49 - statusShift;  // Java: j9 = (l-39) - 10 = l - 49
+                int airY = legacyPocketLayout ? 12 : (legacyUI ? legacyAirTop : (pocketUI ? 12 : hudTop - 49 - statusShift));  // Java: j9 = (l-39) - 10 = l - 49
                 for (int idx = 0; idx < fullBubbles + totalBubbles; idx++)
                 {
-                    // Pocket swaps the armor/bubbles rows: bubbles sit under
-                    // the hunger bar at the top-right.
-                    int ax = pocketUI ? (k - 2 - idx * 8 - 9) : (foodRight - idx * 8 - 9);
+                    int ax;
+                    if (legacyPocketLayout)
+                    {
+                        ax = 2 + idx * 8;
+                    }
+                    else if (legacyTouchLayout)
+                    {
+                        ax = hotbarX + idx * 8;
+                    }
+                    else if (legacyUI)
+                    {
+                        ax = k / 2 - 91 + idx * 8;
+                    }
+                    else if (pocketUI)
+                    {
+                        ax = k - 2 - idx * 8 - 9;
+                    }
+                    else
+                    {
+                        ax = foodRight - idx * 8 - 9;
+                    }
                     if (idx < fullBubbles)
                     {
                         drawTexturedModalRect(ax, airY, 16, 18, 9, 9);
@@ -466,7 +601,7 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
             // XP bar
             mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
             int xpBarCap = mc->thePlayer->xpBarCap();
-            if (xpBarCap > 0)
+            if (xpBarCap > 0 && !legacyUI)
             {
                 int xpBarX = k / 2 - 91;
                 int xpBarWidth = static_cast<int>(mc->thePlayer->currentXP * static_cast<float>(182 + 1));
@@ -485,16 +620,17 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
             mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/icons.png"));
         }
 
-        // Hotbar items. Blending stays on so the icons fade with "Interface Opacity".
+        // Hotbar items. Pocket + Pocket keeps the whole bar opaque; other
+        // themes fade the icons with "Interface Opacity".
         glEnable(3042);
         glBlendFunc(770, 771);
         glEnable(32826);
         RenderHelper::func_41089_c();
-        itemRenderer.guiAlpha = hudAlpha;
-        Tessellator::setColorAlphaMultiplier(hudAlpha);
-        for (int slot = 0; slot < 9; slot++)
+        itemRenderer.guiAlpha = hotbarContentAlpha;
+        Tessellator::setColorAlphaMultiplier(hotbarContentAlpha);
+        for (int slot = 0; slot < hotbarItemCount; slot++)
         {
-            int sx = (k / 2 - 90) + slot * 20 + 2;
+            int sx = hotbarX + 3 + slot * 20;
             int sy = hudTop - 16 - 3;
             renderInventorySlot(slot, sx, sy, f);
         }
@@ -502,6 +638,24 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
         Tessellator::setColorAlphaMultiplier(1.0f);
         RenderHelper::disableStandardItemLighting();
         glDisable(32826);
+
+        // Touch uses terrain tile 13|13 as the "more items" glyph in the ninth cell.
+        if (touchUi)
+        {
+            mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/terrain.png"));
+            glDisable(2929);
+            glEnable(3042);
+            glBlendFunc(770, 771);
+            glColor4f(1.0f, 1.0f, 1.0f, hotbarContentAlpha);
+            drawTexturedModalRect(hotbarX + 3 + TouchControls::InventorySlot * 20, hudTop - 16 - 3, 13 * 16, 13 * 16, 16, 16);
+            glColor4f(1.0f, 1.0f, 1.0f, hotbarContentAlpha);
+            glEnable(2929);
+        }
+    }
+
+    if (mc->gameSettings->touchscreen && mc->currentScreen == nullptr)
+    {
+        renderTouchControls(k, l);
     }
 
     // Sleep overlay
@@ -524,7 +678,7 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
     // XP level number (1.5.2: func_78763_f() gate is true for the MP/SP host
     // controller, so the level renders in every game mode — creative included).
     const bool pocketCreative = pocketUI && mc->thePlayer != nullptr && mc->thePlayer->capabilities != nullptr && mc->thePlayer->capabilities->depleteBuckets;
-    if (mc->thePlayer != nullptr && mc->thePlayer->playerLevel > 0 && hudAlphaByte > 0 && !pocketCreative)
+    if (mc->thePlayer != nullptr && mc->thePlayer->playerLevel > 0 && hudAlphaByte > 0 && !pocketCreative && !legacyUI)
     {
         int j1 = 0x80ff20;
         std::string s = std::to_string(mc->thePlayer->playerLevel);
@@ -577,8 +731,6 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
         if (k1 > 255) k1 = 255;
         if (k1 > 0)
         {
-            glPushMatrix();
-            glTranslatef(static_cast<float>(k / 2), static_cast<float>(l - 48), 0.0f);
             glEnable(3042);
             glBlendFunc(770, 771);
             int k2 = 0xffffff;
@@ -586,16 +738,31 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
             {
                 k2 = hsbToRgb(f2 / 50.0f, 0.7f, 0.6f) & 0xffffff;
             }
-            fontrenderer->drawString(recordPlaying,
-                -fontrenderer->getStringWidth(recordPlaying) / 2, -4,
-                k2 + (k1 << 24));
+            if (consoleUI)
+            {
+                // Console draws the now-playing line at the same 2/3 scale as
+                // the selected-item hint and anchors it one line above the hint's survival/creative position.
+                const bool canHurtPlayer = mc->playerController->shouldDrawHUD();
+                const int hintY = hotbarTop - (canHurtPlayer ? 57 : 41);
+                const float textWidth = static_cast<float>(fontrenderer->getStringWidth(recordPlaying)) * consoleHudTextScale;
+                const float textX = (static_cast<float>(k) - textWidth) * 0.5f;
+                drawConsoleHudString(fontrenderer, recordPlaying, textX, static_cast<float>(hintY - 8), k2 + (k1 << 24));
+            }
+            else
+            {
+                glPushMatrix();
+                glTranslatef(static_cast<float>(k / 2), static_cast<float>(l - 48), 0.0f);
+                fontrenderer->drawString(recordPlaying,
+                    -fontrenderer->getStringWidth(recordPlaying) / 2, -4,
+                    k2 + (k1 << 24));
+                glPopMatrix();
+            }
             glDisable(3042);
-            glPopMatrix();
         }
     }
 
     // Held item tooltip
-    if (mc->gameSettings->heldItemTooltips)
+    if (mc->gameSettings->heldItemTooltips && mc->gameSettings->hints)
     {
         if (remainingHighlightTicks > 0 && highlightingItemStack != nullptr)
         {
@@ -622,14 +789,30 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
                 }
             }
 
-            // Console shows the selected-item name for 3 s and fades it in the
-            // last 1s; Java uses 40 ticks with a 10-tick fade.
-            const int nameDenom = consoleUI ? 20 : 10;
-            int alphaI = static_cast<int>(static_cast<float>(remainingHighlightTicks) * 256.0f / static_cast<float>(nameDenom));
-
-            if (alphaI > 255)
+            // Java: "40 ticks with a 10-tick fade.
+            // Console: shows the selected-item name for 3 s and fades it out in the last 1 s;
+            // Pocket: one second total, full alpha for 0.75 s, then a smooth 0.25 s fade-out.
+            int alphaI;
+            if (pocketUI)
             {
-                alphaI = 255;
+                if (remainingHighlightTicks >= 5)
+                {
+                    alphaI = 255;
+                }
+                else
+                {
+                    const float t = static_cast<float>(std::max(0, remainingHighlightTicks)) / 5.0f;
+                    alphaI = static_cast<int>(t * t * (3.0f - 2.0f * t) * 255.0f);
+                }
+            }
+            else
+            {
+                const int nameDenom = consoleUI ? 20 : 10;
+                alphaI = static_cast<int>(static_cast<float>(remainingHighlightTicks) * 256.0f / static_cast<float>(nameDenom));
+                if (alphaI > 255)
+                {
+                    alphaI = 255;
+                }
             }
 
             alphaI = static_cast<int>(static_cast<float>(alphaI) * hudAlpha);
@@ -699,7 +882,9 @@ void GuiIngame::renderBossHealth()
     const int l = scaledresolution.getScaledHeight();
     const bool consoleUI = mc->gameSettings->uiTheme == 1;
 
-    const std::string s = "Ender Dragon";
+    // Using lang translation now let's us show the Ender Dragon's name in different languages.
+    StringTranslate* stringtranslate = StringTranslate::getInstance();
+    const std::string s = stringtranslate->translateKey("entity.EnderDragon.name"); // Boss Health
 
     if (consoleUI)
     {
@@ -844,7 +1029,8 @@ void GuiIngame::renderDebugInfo(int k, int l)
     // Java translates by (0, 32) only when Minecraft.hasPaidCheckTime > 0;
     // the hasPaidCheck thread is not ported (always 0), so no translate.
     FontRenderer* fontrenderer = mc->fontRenderer;
-    fontrenderer->drawStringWithShadow("Revision11 v1.0.0 (" + mc->debug + ")", 2, 2, 0xffffff); // Minecraft 1.1
+    const std::string versionLine = std::string("Revision11 ") + client::Minecraft::VERSION + " (" + mc->debug + ")"; // Minecraft 1.1
+    fontrenderer->drawStringWithShadow(versionLine, 2, 2, 0xffffff);
     fontrenderer->drawStringWithShadow(mc->debugInfoRenders(), 2, 12, 0xffffff);
     fontrenderer->drawStringWithShadow(mc->func_6262_n(), 2, 22, 0xffffff);
     fontrenderer->drawStringWithShadow(mc->debugInfoEntities(), 2, 32, 0xffffff);
@@ -898,6 +1084,11 @@ void GuiIngame::updateTick()
         hudOpacityTimer--;
     }
 
+    const bool touchscreen = mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
+    const int hotbarSequence = touchscreen ? mc->touchControls.hotbarSelectionSequence() : 0;
+    const bool hotbarReselected = touchscreen && hotbarSequence != lastHotbarSelectionSequence;
+    lastHotbarSelectionSequence = hotbarSequence;
+
     if (mc->thePlayer != nullptr)
     {
         // A hotbar scroll pulses the HUD even when the slot being selected is empty.
@@ -914,6 +1105,14 @@ void GuiIngame::updateTick()
         {
             remainingHighlightTicks = 0;
         }
+        else if (hotbarReselected)
+        {
+            // Pocket resets the name time on every hotbar click, even
+            // when the active slot was already selected, so the hint returns.
+            const bool consoleUI = mc->gameSettings->uiTheme == 1;
+            const bool pocketUI = mc->gameSettings->uiTheme == 2;
+            remainingHighlightTicks = pocketUI ? 20 : (consoleUI ? 60 : 40);
+        }
         else if (highlightingItemStack != nullptr && var1->itemID == highlightingItemStack->itemID
             && ItemStack::areItemStackTagsEqual(var1, highlightingItemStack)
             && (var1->isItemStackDamageable() || var1->getItemDamage() == highlightingItemStack->getItemDamage()))
@@ -925,11 +1124,13 @@ void GuiIngame::updateTick()
         }
         else
         {
-            // Console shows the selected-item name for 3 s (60 ticks);
-            // Java 1.5.2 uses 40 ticks. Selecting a slot also starts the
-            // 6s HUD-opacity pulse on both themes (Console sets a 120-tick countdown).
+            // Java: uses 40 ticks.
+            // Console: shows the selected-item name for 3 s (60 ticks).
+            // Pocket: uses 20 ticks.
+            // Selecting a slot also starts the 6s HUD-opacity pulse.
             const bool consoleUI = mc->gameSettings->uiTheme == 1;
-            remainingHighlightTicks = consoleUI ? 60 : 40;
+            const bool pocketUI = mc->gameSettings->uiTheme == 2;
+            remainingHighlightTicks = pocketUI ? 20 : (consoleUI ? 60 : 40);
             hudOpacityTimer = 120;
         }
 
@@ -1013,6 +1214,233 @@ void GuiIngame::addChatMessageTranslate(const std::string& s)
     addChatMessage(StringTranslate::getInstance()->translateKey(s));
 }
 
+void GuiIngame::renderTouchControls(int k, int l)
+{
+    if (mc->currentScreen != nullptr || mc->thePlayer == nullptr)
+    {
+        return;
+    }
+
+    TouchControls& touch = mc->touchControls;
+    touch.layout(*mc, k, l);
+
+    glEnable(3042);
+    glDisable(2929);
+    glDisable(3008);
+    glBlendFunc(770, 771);
+    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/gui/gui2.png"));
+
+    const float touchAlpha = std::max(0.0f, std::min(1.0f, hudAlpha));
+    constexpr float buttonAlpha = 0.49804f;
+    constexpr float pauseAlpha = 80.0f / 255.0f;
+    constexpr float pressedComponent = 0.75294f;
+    constexpr float discreetAlpha = buttonAlpha * 0.25f;
+    auto drawPad = [&](TouchControls::PadButton button, int u, int v, bool dim)
+    {
+        const TouchRect& rect = touch.getPadRect(button);
+        if (dim)
+        {
+            glColor4f(1.0f, 1.0f, 1.0f, touchAlpha * discreetAlpha);
+        }
+        else if (touch.isPadPressed(button))
+        {
+            glColor4f(pressedComponent, pressedComponent, pressedComponent, touchAlpha * buttonAlpha);
+        }
+        else
+        {
+            glColor4f(1.0f, 1.0f, 1.0f, touchAlpha * buttonAlpha);
+        }
+        drawTexturedModalRect(rect.x, rect.y, u, v, rect.width, rect.height, 26, 26);
+    };
+
+    const bool flying = mc->thePlayer->capabilities != nullptr && mc->thePlayer->capabilities->isFlying;
+    const bool changingFlightHeight = touch.isChangingFlightHeight();
+    const bool centerFlightHeight = touch.isJumpAtCenter() && changingFlightHeight;
+    const bool northDiagonals = !centerFlightHeight && (touch.isNorthJump() || touch.isForwardLatched());
+
+    const bool dimPadSides = northDiagonals || centerFlightHeight;
+    drawPad(TouchControls::PadButton::Left, 26, 107, dimPadSides);
+    drawPad(TouchControls::PadButton::Right, 78, 107, dimPadSides);
+    drawPad(TouchControls::PadButton::Forward, centerFlightHeight ? 52 : 0, centerFlightHeight ? 133 : 107, false);
+    if (northDiagonals)
+    {
+        // The forward-left/forward-right cells that indicate dynamic strafe.
+        drawPad(TouchControls::PadButton::UpLeft, 0, 133, false);
+        drawPad(TouchControls::PadButton::UpRight, 26, 133, false);
+    }
+    drawPad(TouchControls::PadButton::Back, centerFlightHeight ? 78 : 52, centerFlightHeight ? 133 : 107, northDiagonals);
+    if (touch.isJumpAtCenter())
+    {
+        drawPad(TouchControls::PadButton::Jump, 104, flying ? 133 : 107, flying && northDiagonals);
+    }
+    else
+    {
+        // Jump is the standalone right-hand control in the standard layout.
+        const TouchRect& jump = touch.getJumpRect();
+        if (touch.isJumpButtonDown())
+        {
+            glColor4f(pressedComponent, pressedComponent, pressedComponent, touchAlpha * buttonAlpha);
+        }
+        else
+        {
+            glColor4f(1.0f, 1.0f, 1.0f, touchAlpha * buttonAlpha);
+        }
+        drawTexturedModalRect(jump.x, jump.y, 104, flying ? 133 : 107, jump.width, jump.height, 26, 26);
+        if (flying)
+        {
+            const TouchRect& up = touch.getFlyUpRect();
+            const TouchRect& down = touch.getFlyDownRect();
+            glColor4f(1.0f, 1.0f, 1.0f, touchAlpha * buttonAlpha);
+            if (touch.isFlyUpHeld())
+            {
+                glColor4f(pressedComponent, pressedComponent, pressedComponent, touchAlpha * buttonAlpha);
+            }
+            drawTexturedModalRect(up.x, up.y, 52, 133, up.width, up.height, 26, 26);
+            glColor4f(1.0f, 1.0f, 1.0f, touchAlpha * buttonAlpha);
+            if (touch.isFlyDownHeld())
+            {
+                glColor4f(pressedComponent, pressedComponent, pressedComponent, touchAlpha * buttonAlpha);
+            }
+            drawTexturedModalRect(down.x, down.y, 78, 133, down.width, down.height, 26, 26);
+        }
+    }
+
+    const TouchRect& sneak = touch.getSneakRect();
+    const bool sneaking = touch.isSneakActive() && mc->thePlayer->isSneaking();
+    const int sneakRenderWidth = std::max(1, (sneak.width * 18 + 13) / 26);
+    const int sneakRenderHeight = std::max(1, (sneak.height * 18 + 13) / 26);
+    const int sneakX = sneak.x + (sneak.width - sneakRenderWidth) / 2;
+    const int sneakY = sneak.y + (sneak.height - sneakRenderHeight) / 2;
+    if (sneaking)
+    {
+        glColor4f(pressedComponent, pressedComponent, pressedComponent, touchAlpha * buttonAlpha);
+    }
+    else
+    {
+        glColor4f(1.0f, 1.0f, 1.0f, touchAlpha * buttonAlpha);
+    }
+    if (sneak.width > 0 && sneak.height > 0)
+    {
+        drawTexturedModalRect(sneakX, sneakY, 218, sneaking ? 64 : 82, sneakRenderWidth, sneakRenderHeight, 18, 18);
+    }
+
+    const TouchRect& chat = touch.getChatRect();
+    glColor4f(1.0f, 1.0f, 1.0f, touchAlpha * buttonAlpha);
+    drawTexturedModalRect(chat.x, chat.y, 200, 82, chat.width, chat.height, 18, 18);
+    const TouchRect& pause = touch.getPauseRect();
+    glColor4f(1.0f, 1.0f, 1.0f, touchAlpha * pauseAlpha);
+    drawTexturedModalRect(pause.x, pause.y, 200, 64, pause.width, pause.height, 18, 18);
+
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+    glEnable(3008);
+    glEnable(2929);
+    renderTouchFeedback(k, l);
+}
+
+void GuiIngame::renderTouchFeedback(int, int)
+{
+    if (mc->touchControls.splitControls(*mc))
+    {
+        return;
+    }
+    if (!mc->touchControls.hasLookPosition() || mc->thePlayer == nullptr ||
+        mc->thePlayer->inventory == nullptr)
+    {
+        return;
+    }
+
+    // Pocket shows the crosshair instead of the ring while a bow is selected,
+    // whether or not it is currently being drawn.
+    ItemStack* currentItem = mc->thePlayer->inventory->getCurrentItem();
+    if (currentItem != nullptr && currentItem->getItem() == Item::bow)
+    {
+        return;
+    }
+
+    if (mc->touchControls.hasPointer() && !mc->touchControls.feedbackAllowed(*mc))
+    {
+        return;
+    }
+
+    const float feedback = mc->feedbackAlpha;
+    const float progress = std::max(0.0f, std::min(1.0f, damageGuiPartialTime));
+    if (feedback <= 0.0f && progress <= 0.0f)
+    {
+        return;
+    }
+    const float intensity = feedback > 1.0f ? 1.0f : (feedback > 0.0f ? feedback : 0.0f);
+    const bool hasTarget = mc->objectMouseOver != nullptr && (mc->objectMouseOver->typeOfHit == util::MovingObjectType::Tile || mc->objectMouseOver->typeOfHit == util::MovingObjectType::Entity);
+    const float idleAlpha = hasTarget ? intensity * 0.8f : std::min(intensity * 0.4f, 0.4f);
+    const float ringAlpha = progress > 0.0f ? intensity * 0.8f : idleAlpha;
+
+    const TouchControls& touch = mc->touchControls;
+    RevisionEngine::ScaledResolution feedbackScaled(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
+    const float invGuiScale = 1.0f / static_cast<float>(std::max(1, feedbackScaled.scaleFactor));
+    const float outerRadius = std::min(40.0f, mc->pixelCalc.millimetersToPixels(12.0f) * invGuiScale);
+    const float innerEdge = outerRadius * 0.95f;
+    const float centerX = static_cast<float>(touch.lookPointerX());
+    const float centerY = static_cast<float>(touch.lookPointerY());
+
+    glDisable(3553);
+    glEnable(3042);
+    glDisable(2929);
+    glDisable(2884);
+    glDisable(3008);
+    glBlendFunc(770, 771);
+
+    Tessellator& tessellator = Tessellator::instance;
+    const int segments = 24;
+    if (ringAlpha > 0.0f)
+    {
+        tessellator.startDrawingQuads();
+        tessellator.setColorRGBA_F(1.0f, 1.0f, 1.0f, ringAlpha);
+        for (int i = 0; i < segments; i++)
+        {
+            const float a0 = static_cast<float>(i) * 6.2831853f / static_cast<float>(segments);
+            const float a1 = static_cast<float>(i + 1) * 6.2831853f / static_cast<float>(segments);
+            const float c0 = std::cos(a0);
+            const float s0 = std::sin(a0);
+            const float c1 = std::cos(a1);
+            const float s1 = std::sin(a1);
+            tessellator.addVertex(static_cast<double>(centerX) + c0 * outerRadius, static_cast<double>(centerY) + s0 * outerRadius, 0.0);
+            tessellator.addVertex(static_cast<double>(centerX) + c1 * outerRadius, static_cast<double>(centerY) + s1 * outerRadius, 0.0);
+            tessellator.addVertex(static_cast<double>(centerX) + c1 * innerEdge, static_cast<double>(centerY) + s1 * innerEdge, 0.0);
+            tessellator.addVertex(static_cast<double>(centerX) + c0 * innerEdge, static_cast<double>(centerY) + s0 * innerEdge, 0.0);
+        }
+        tessellator.draw();
+    }
+
+    if (progress > 0.0f)
+    {
+        // The inner mesh is the 95%-radius fan scaled by 0.5 + progress/2.
+        const float innerRadius = innerEdge * (0.5f + progress * 0.5f);
+        if (mc->gameSettings->uiTheme == 1)
+        {
+            glBlendFunc(770, 771);
+        }
+        else
+        {
+            glBlendFunc(0x0307, 0x0301);
+        }
+        tessellator.startDrawing(6);
+        tessellator.setColorRGBA_F(1.0f, 1.0f, 1.0f, 1.0f);
+        tessellator.addVertex(static_cast<double>(centerX), static_cast<double>(centerY), 0.0);
+        for (int i = 0; i <= segments; i++)
+        {
+            const float angle = static_cast<float>(i) * 6.2831853f / static_cast<float>(segments);
+            tessellator.addVertex(static_cast<double>(centerX) + std::cos(angle) * innerRadius, static_cast<double>(centerY) + std::sin(angle) * innerRadius, 0.0);
+        }
+        tessellator.draw();
+    }
+
+    glBlendFunc(770, 771);
+    glEnable(3008);
+    glEnable(2884);
+    glEnable(3553);
+    glEnable(2929);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+}
+
 void GuiIngame::renderInventorySlot(int slot, int x, int y, float partialTicks)
 {
     ItemStack* itemstack = mc->thePlayer->inventory->mainInventory[slot];
@@ -1034,7 +1462,7 @@ void GuiIngame::renderInventorySlot(int slot, int x, int y, float partialTicks)
         glTranslatef(static_cast<float>(-(x + 8)), static_cast<float>(-(y + 12)), 0.0f);
     }
     // The enchanted-item glint path disables blending; re-enable it each slot
-    // so the subsequent icons keep fading with "Interface Opacity".
+    // so the subsequent icons keep the active hotbar alpha.
     glEnable(3042);
     glBlendFunc(770, 771);
     itemRenderer.renderItemIntoGUI(mc->fontRenderer, mc->renderEngine, itemstack, x, y, true);
@@ -1057,7 +1485,8 @@ void GuiIngame::renderInventorySlot(int slot, int x, int y, float partialTicks)
         // top-left in a half-size font, light grey with a shadow,
         // caps at "99+", and is hidden entirely in creative.
         std::string s = itemstack->stackSize >= 100 ? std::string("99+") : std::to_string(itemstack->stackSize);
-        const int countA = (hudAlpha <= 0.0f) ? 0 : std::max(4, static_cast<int>(hudAlpha * 255.0f));
+        const float countAlpha = hudAlpha;
+        const int countA = (countAlpha <= 0.0f) ? 0 : std::max(4, static_cast<int>(countAlpha * 255.0f));
         if (countA > 0)
         {
             glDisable(2896);

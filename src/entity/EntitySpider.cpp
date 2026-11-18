@@ -6,6 +6,8 @@
 #include "potion/Potion.h"
 #include "potion/PotionEffect.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "util/MathHelper.h"
 
 namespace RevisionEngine
@@ -18,7 +20,7 @@ EntitySpider::EntitySpider(World* world) : EntityMob(world)
     entityInit();
     texture = "/mob/spider.png";
     setSize(1.4f, 0.9f);
-    moveSpeed = 0.8f;
+    moveSpeed = PocketContent::isPocketWorld(world) ? 0.5f : 0.8f;
     setEntityHealth(getMaxHealth());
 }
 
@@ -140,7 +142,7 @@ int EntitySpider::getDropItemId()
 void EntitySpider::dropFewItems(bool flag, int i)
 {
     EntityMob::dropFewItems(flag, i);
-    if (flag && (rand->nextInt(3) == 0 || rand->nextInt(1 + i) > 0))
+    if (!BetaContent::isBetaWorld(worldObj) && !PocketContent::isPocketWorld(worldObj) && flag && (rand->nextInt(3) == 0 || rand->nextInt(1 + i) > 0))
     {
         dropItem(Item::spiderEye->shiftedIndex, 1);
     }

@@ -44,7 +44,8 @@ void EntitySilverfish::entityInit()
 
 bool EntitySilverfish::canTriggerWalking()
 {
-    return false;
+    // Allow special step sound.
+    return true;
 }
 
 Entity* EntitySilverfish::findPlayerToAttack()

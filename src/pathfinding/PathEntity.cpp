@@ -21,6 +21,11 @@ bool PathEntity::isFinished() const
     return pathIndex >= pathLength;
 }
 
+PathPoint* PathEntity::getFinalPathPoint() const
+{
+    return pathLength > 0 ? points[pathLength - 1] : nullptr;
+}
+
 RevisionEngine::util::Vec3D* PathEntity::getPosition(Entity* entity)
 {
     double d = static_cast<double>(points[pathIndex]->xCoord) + static_cast<double>(static_cast<int>(entity->width + 1.0f)) * 0.5;

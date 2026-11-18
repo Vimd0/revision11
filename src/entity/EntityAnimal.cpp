@@ -9,6 +9,8 @@
 #include "item/Item.h"
 #include "item/ItemStack.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "nbt/NBTTagCompound.h"
 #include "util/AxisAlignedBB.h"
 #include "util/MathHelper.h"
@@ -39,6 +41,12 @@ int EntityAnimal::getDelay()
 
 void EntityAnimal::setDelay(int i)
 {
+    // Beta worlds have no baby animals. Clamp negative ages here so natural
+    // spawning, spawn eggs, breeding and NBT loading all produce adults.
+    if (i < 0 && BetaContent::isBetaWorld(worldObj))
+    {
+        i = 0;
+    }
     dataWatcher->updateObject(12, static_cast<std::int32_t>(i));
 }
 
@@ -153,6 +161,19 @@ void EntityAnimal::attackEntity(Entity* entity, float f)
 
 void EntityAnimal::procreate(EntityAnimal* entityanimal)
 {
+    if (BetaContent::isBetaWorld(worldObj))
+    {
+        inLove = 0;
+        breeding = 0;
+        entityToAttack = nullptr;
+        if (entityanimal != nullptr)
+        {
+            entityanimal->inLove = 0;
+            entityanimal->breeding = 0;
+            entityanimal->entityToAttack = nullptr;
+        }
+        return;
+    }
     EntityAnimal* entityanimal1 = spawnBabyAnimal(entityanimal);
     if (entityanimal1 != nullptr)
     {
@@ -174,9 +195,12 @@ void EntityAnimal::procreate(EntityAnimal* entityanimal)
             worldObj->spawnParticle("heart", (posX + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), posY + 0.5 + static_cast<double>(rand->nextFloat() * height), (posZ + static_cast<double>(rand->nextFloat() * width * 2.0f)) - static_cast<double>(width), d, d1, d2);
         }
         worldObj->spawnEntityInWorld(entityanimal1);
-        // Breeding pays out 1-7 XP at the parent.
+        // Breeding pays out 1-7 XP at the parent. Beta 1.7.3 predates XP.
         // Drawn last so the orb value comes after every particle rand.
-        worldObj->spawnEntityInWorld(new EntityXPOrb(worldObj, posX, posY, posZ, rand->nextInt(7) + 1));
+        if (!BetaContent::isBetaWorld(worldObj) && !PocketContent::isPocketWorld(worldObj))
+        {
+            worldObj->spawnEntityInWorld(new EntityXPOrb(worldObj, posX, posY, posZ, rand->nextInt(7) + 1));
+        }
     }
 }
 
@@ -188,9 +212,14 @@ void EntityAnimal::attackBlockedEntity(Entity* entity, float f)
 
 bool EntityAnimal::attackEntityFrom(DamageSource* damagesource, int i)
 {
-    fleeingTick = 60;
-    entityToAttack = nullptr;
-    inLove = 0;
+    // Beta animals never enter the panic/flee state,
+    // and being hurt does not cancel their in-love state.
+    if (!BetaContent::isBetaWorld(worldObj))
+    {
+        fleeingTick = 60;
+        entityToAttack = nullptr;
+        inLove = 0;
+    }
     return EntityCreature::attackEntityFrom(damagesource, i);
 }
 
@@ -214,7 +243,7 @@ void EntityAnimal::readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound)
 {
     EntityCreature::readEntityFromNBT(nbttagcompound);
     setDelay(nbttagcompound->getInteger("Age"));
-    inLove = nbttagcompound->getInteger("InLove");
+    inLove = BetaContent::isBetaWorld(worldObj) ? 0 : nbttagcompound->getInteger("InLove");
 }
 
 Entity* EntityAnimal::findPlayerToAttack()
@@ -236,7 +265,7 @@ Entity* EntityAnimal::findPlayerToAttack()
             }
         }
     }
-    else if (getDelay() == 0)
+    else if (getDelay() == 0 && !BetaContent::isBetaWorld(worldObj))
     {
         std::vector<Entity*>& list1 = worldObj->getEntitiesWithinAABB<EntityPlayer>(boundingBox->expand(f, f, f));
         for (int j = 0; j < static_cast<int>(list1.size()); j++)
@@ -294,6 +323,12 @@ bool EntityAnimal::isWheat(ItemStack* itemstack)
 
 bool EntityAnimal::interact(EntityPlayer* entityplayer)
 {
+    // Beta animals cannot be fed or put into love mode. Wolves handle their
+    // own meat healing in EntityWolf::interact before calling this base path.
+    if (BetaContent::isBetaWorld(worldObj))
+    {
+        return false;
+    }
     ItemStack* itemstack = entityplayer->inventory->getCurrentItem();
     if (itemstack != nullptr && isWheat(itemstack) && getDelay() == 0)
     {

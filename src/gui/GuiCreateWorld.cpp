@@ -57,7 +57,7 @@ std::string sanitizePathCharacters(const std::string& s)
 
 } // namespace
 
-GuiCreateWorld::GuiCreateWorld(GuiScreen* parent) : parentGuiScreen(parent), textboxWorldName(nullptr), textboxSeed(nullptr), gameMode("survival"), generateStructures(true), commandsAllowed(false), commandsToggled(false), bonusItems(false), isHardcore(false), createClicked(false), moreOptions(false), seed(""), worldTypeId(0), worldSize(EnumWorldSize::INFINITE), buttonGameMode(nullptr), moreWorldOptions(nullptr), buttonGenerateStructures(nullptr), buttonBonusItems(nullptr), buttonWorldType(nullptr), buttonAllowCommands(nullptr), buttonWorldFeature(nullptr), buttonWorldSize(nullptr)
+GuiCreateWorld::GuiCreateWorld(GuiScreen* parent) : parentGuiScreen(parent), textboxWorldName(nullptr), textboxSeed(nullptr), gameMode("survival"), generateStructures(true), commandsAllowed(false), commandsToggled(false), bonusItems(false), isHardcore(false), createClicked(false), moreOptions(false), seed(""), worldTypeId(0), worldSize(EnumWorldSize::INFINITE), worldFeature(EnumWorldFeature::DEFAULT), buttonGameMode(nullptr), moreWorldOptions(nullptr), buttonGenerateStructures(nullptr), buttonBonusItems(nullptr), buttonWorldType(nullptr), buttonAllowCommands(nullptr), buttonWorldFeature(nullptr), buttonWorldSize(nullptr)
 {
     localizedNewWorldText = StatCollector::translateToLocal("selectWorld.newWorld");
 }
@@ -90,7 +90,7 @@ void GuiCreateWorld::initGui()
     buttonGenerateStructures = new GuiButton(4, width / 2 - 155, 100, 150, 20, stringtranslate->translateKey("selectWorld.mapFeatures"));
     buttonGenerateStructures->visible = false;
     controlList.push_back(buttonGenerateStructures);
-    buttonBonusItems = new GuiButton(7, width / 2 + 5, 151, 150, 20, stringtranslate->translateKey("selectWorld.bonusItems"));
+    buttonBonusItems = new GuiButton(7, width / 2 - 155, 125, 150, 20, stringtranslate->translateKey("selectWorld.bonusItems"));
     buttonBonusItems->visible = false;
     controlList.push_back(buttonBonusItems);
     buttonWorldType = new GuiButton(5, width / 2 + 5, 100, 150, 20, stringtranslate->translateKey("selectWorld.mapType"));
@@ -99,9 +99,8 @@ void GuiCreateWorld::initGui()
     buttonAllowCommands = new GuiButton(6, width / 2 - 155, 151, 150, 20, stringtranslate->translateKey("selectWorld.allowCommands"));
     buttonAllowCommands->visible = false;
     controlList.push_back(buttonAllowCommands);
-    buttonWorldFeature = new GuiButton(8, width / 2 - 155, 125, 150, 20, stringtranslate->translateKey("selectWorld.worldFeature"));
+    buttonWorldFeature = new GuiButton(8, width / 2 + 5, 151, 150, 20, stringtranslate->translateKey("selectWorld.worldFeature"));
     buttonWorldFeature->visible = false;
-    buttonWorldFeature->enabled = false;
     controlList.push_back(buttonWorldFeature);
     buttonWorldSize = new GuiButton(9, width / 2 + 5, 125, 150, 20, stringtranslate->translateKey("selectWorld.worldSize"));
     buttonWorldSize->visible = false;
@@ -185,6 +184,9 @@ void GuiCreateWorld::updateButtonText()
     }
 
     buttonWorldSize->displayString = stringtranslate->translateKey("selectWorld.worldSize") + " " + stringtranslate->translateKey(func_46137_a(worldSize));
+
+    const char* featureKey = worldFeature == EnumWorldFeature::BETA ? "selectWorld.worldFeature.beta" : (worldFeature == EnumWorldFeature::POCKET ? "selectWorld.worldFeature.pocket" : "selectWorld.worldFeature.default");
+    buttonWorldFeature->displayString = stringtranslate->translateKey("selectWorld.worldFeature") + " " + stringtranslate->translateKey(featureKey);
 }
 
 std::string GuiCreateWorld::generateUnusedFolderName(ISaveFormat* isaveformat, const std::string& s)
@@ -250,7 +252,7 @@ void GuiCreateWorld::actionPerformed(GuiButton* guibutton)
             }
         }
 
-        WorldSettings* worldsettings = new WorldSettings(l, gameMode == "creative" ? 1 : 0, generateStructures, isHardcore, static_cast<EnumWorldType>(worldTypeId), worldSize);
+        WorldSettings* worldsettings = new WorldSettings(l, gameMode == "creative" ? 1 : 0, generateStructures, isHardcore, static_cast<EnumWorldType>(worldTypeId), worldSize, worldFeature);
         if (bonusItems && !isHardcore)
         {
             worldsettings->enableBonusChest();
@@ -332,12 +334,25 @@ void GuiCreateWorld::actionPerformed(GuiButton* guibutton)
     }
     else if (guibutton->id == 5)
     {
-        // Java cycles WorldType.worldTypes, skipping null/non-creatable
-        // entries; our port supports the three creatable 1.5.2 types.
-        ++worldTypeId;
-        if (worldTypeId >= 3)
+        // Java cycles WorldType.worldTypes, skipping null/non-creatable entries.
+        // The enum values are save ids, not the display cycle, so walk the five reatable entries explicitly.
+        switch (static_cast<EnumWorldType>(worldTypeId))
         {
-            worldTypeId = 0;
+            case EnumWorldType::DEFAULT:
+                worldTypeId = static_cast<int>(EnumWorldType::FLAT);
+                break;
+            case EnumWorldType::FLAT:
+                worldTypeId = static_cast<int>(EnumWorldType::LARGE_BIOMES);
+                break;
+            case EnumWorldType::LARGE_BIOMES:
+                worldTypeId = static_cast<int>(EnumWorldType::BETA);
+                break;
+            case EnumWorldType::BETA:
+                worldTypeId = static_cast<int>(EnumWorldType::POCKET);
+                break;
+            default:
+                worldTypeId = static_cast<int>(EnumWorldType::DEFAULT);
+                break;
         }
         updateButtonText();
         setMoreOptions(moreOptions);
@@ -346,6 +361,23 @@ void GuiCreateWorld::actionPerformed(GuiButton* guibutton)
     {
         commandsToggled = true;
         commandsAllowed = !commandsAllowed;
+        updateButtonText();
+    }
+    else if (guibutton->id == 8)
+    {
+        switch (worldFeature)
+        {
+            case EnumWorldFeature::DEFAULT:
+                worldFeature = EnumWorldFeature::BETA;
+                break;
+            case EnumWorldFeature::BETA:
+                worldFeature = EnumWorldFeature::POCKET;
+                break;
+            case EnumWorldFeature::POCKET:
+            case EnumWorldFeature::Count:
+                worldFeature = EnumWorldFeature::DEFAULT;
+                break;
+        }
         updateButtonText();
     }
     else if (guibutton->id == 9)
@@ -471,6 +503,7 @@ void GuiCreateWorld::func_82286_a(const WorldInfo* worldinfo)
     worldSize = worldinfo->getWorldSize();
     generateStructures = worldinfo->isMapFeaturesEnabled();
     commandsAllowed = worldinfo->areCommandsAllowed();
+    worldFeature = worldinfo->getWorldFeature();
 
     if (worldinfo->isHardcoreModeEnabled())
     {

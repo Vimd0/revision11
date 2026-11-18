@@ -8,6 +8,7 @@
 #include "tileentity/TileEntityEndPortal.h"
 #include "tileentity/TileEntityFurnace.h"
 #include "tileentity/TileEntityMobSpawner.h"
+#include "tileentity/TileEntityNetherReactor.h"
 #include "tileentity/TileEntityNote.h"
 #include "tileentity/TileEntityPiston.h"
 #include "tileentity/TileEntityRecordPlayer.h"
@@ -69,6 +70,10 @@ TileEntity* TileEntity::createAndLoadEntity(RevisionEngine::nbt::NBTTagCompound*
     else if (s == "Music")
     {
         tileentity = new TileEntityNote();
+    }
+    else if (s == "NetherReactor")
+    {
+        tileentity = new TileEntityNetherReactor();
     }
     else if (s == "RecordPlayer")
     {

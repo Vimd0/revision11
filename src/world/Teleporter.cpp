@@ -4,6 +4,7 @@
 #include "block/BlockPortal.h"
 #include "entity/Entity.h"
 #include "block/Material.h"
+#include "world/EnumWorldType.h"
 #include "world/World.h"
 #include "world/WorldProvider.h"
 #include "world/WorldInfo.h"
@@ -12,6 +13,26 @@
 
 namespace RevisionEngine
 {
+
+namespace
+{
+
+void placeEndPlatform(World* world, int x, int y, int z)
+{
+    for (int dx = -2; dx <= 2; dx++)
+    {
+        for (int dz = -2; dz <= 2; dz++)
+        {
+            for (int dy = -1; dy < 3; dy++)
+            {
+                const bool floor = dy < 0;
+                world->setBlockWithNotify(x + dx, y + dy, z + dz, floor ? Block::obsidian->blockID : 0);
+            }
+        }
+    }
+}
+
+} // namespace
 
 Teleporter::Teleporter()
 {
@@ -22,25 +43,24 @@ void Teleporter::placeInPortal(World* world, Entity* entity)
 {
     if (world->worldProvider->worldType == 1)
     {
+        // Beta End terrain is a natural sky island. Build the standard End
+        // obsidian pad into its surface, and snap there because the world-entry
+        // position is applied before the destination world has loaded chunks.
+        if (world->getWorldInfo()->func_46133_t() == EnumWorldType::BETA)
+        {
+            const int x = util::MathHelper::floor_double(entity->posX);
+            const int z = util::MathHelper::floor_double(entity->posZ);
+            const int surface = world->getTopSolidOrLiquidBlock(x, z);
+            const int standingY = surface > 0 ? surface : 96;
+            placeEndPlatform(world, x, standingY, z);
+            entity->setLocationAndAngles(entity->posX, static_cast<double>(standingY), entity->posZ, entity->rotationYaw, 0.0f);
+            entity->motionX = entity->motionY = entity->motionZ = 0.0;
+            return;
+        }
         int i = util::MathHelper::floor_double(entity->posX);
         int j = util::MathHelper::floor_double(entity->posY) - 1;
         int k = util::MathHelper::floor_double(entity->posZ);
-        int l = 1;
-        int i1 = 0;
-        for (int j1 = -2; j1 <= 2; j1++)
-        {
-            for (int k1 = -2; k1 <= 2; k1++)
-            {
-                for (int l1 = -1; l1 < 3; l1++)
-                {
-                    int i2 = i + k1 * l + j1 * i1;
-                    int j2 = j + l1;
-                    int k2 = (k + k1 * i1) - j1 * l;
-                    bool flag = l1 < 0;
-                    world->setBlockWithNotify(i2, j2, k2, flag ? Block::obsidian->blockID : 0);
-                }
-            }
-        }
+        placeEndPlatform(world, i, j, k);
         entity->setLocationAndAngles(i, j, k, entity->rotationYaw, 0.0f);
         entity->motionX = entity->motionY = entity->motionZ = 0.0;
         return;

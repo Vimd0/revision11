@@ -57,7 +57,7 @@ void GuiButton::drawButton(client::Minecraft* minecraft, int mouseX, int mouseY)
     minecraft->renderEngine->bindTexture(minecraft->renderEngine->getTexture("/gui/gui.png"));
     glColor4f(1.0f, 1.0f, 1.0f, getGuiAlpha());
 
-    bool mouseOver = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width && mouseY < yPosition + height;
+    bool mouseOver = hoverHighlightEnabled && mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width && mouseY < yPosition + height;
 
     int hoverState = getHoverState(mouseOver);
     drawTexturedModalRect(xPosition, yPosition, 0, 46 + hoverState * 20, width / 2, height);
@@ -105,7 +105,12 @@ void GuiButton::mouseReleased(int, int)
 
 bool GuiButton::mousePressed(client::Minecraft*, int mouseX, int mouseY)
 {
-    return enabled && visible && mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width && mouseY < yPosition + height;
+    return enabled && visible && isMouseOver(mouseX, mouseY);
+}
+
+bool GuiButton::isMouseOver(int mouseX, int mouseY) const
+{
+    return mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width && mouseY < yPosition + height;
 }
 
 } // namespace RevisionEngine

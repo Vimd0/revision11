@@ -15,6 +15,8 @@ public:
     virtual ItemStack* getCraftingResult(InventoryCrafting& inventorycrafting) = 0;
     virtual int getRecipeSize() const = 0;
     virtual ItemStack* getRecipeOutput() const = 0;
+    virtual bool isBetaCompatible() const { return true; }
+    virtual bool isPocketCompatible() const { return true; }
 };
 
 } // namespace RevisionEngine

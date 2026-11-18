@@ -24,6 +24,35 @@
 namespace RevisionEngine::platform
 {
 
+namespace
+{
+
+class DesktopAppPlatform final : public AppPlatform
+{
+public:
+    const char* name() const override { return "desktop"; }
+    bool isTouchscreen() const override { return false; }
+};
+
+class TouchscreenAppPlatform final : public AppPlatform
+{
+public:
+    const char* name() const override { return "touchscreen"; }
+    bool isTouchscreen() const override { return true; }
+};
+
+} // namespace
+
+AppPlatform& AppPlatform::get()
+{
+#if defined(__ANDROID__) || defined(__IOS__)
+    static TouchscreenAppPlatform platform;
+#else
+    static DesktopAppPlatform platform;
+#endif
+    return platform;
+}
+
 std::filesystem::path appDataDir()
 {
     std::filesystem::path base;

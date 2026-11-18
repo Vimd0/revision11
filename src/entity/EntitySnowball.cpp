@@ -4,6 +4,7 @@
 #include "entity/EntityDamageSourceIndirect.h"
 #include "entity/EntityLiving.h"
 #include "world/World.h"
+#include "util/EnvironmentMode.h"
 #include "util/MovingObjectPosition.h"
 
 namespace RevisionEngine
@@ -46,7 +47,9 @@ void EntitySnowball::onThrowableCollision(MovingObjectPosition* movingobjectposi
         // factory is not ported, so build the indirect "thrown" source here.
         movingobjectposition->entityHit->attackEntityFrom((new EntityDamageSourceIndirect("thrown", this, throwingEntity))->setProjectile(), incomingDamage);
     }
-    for (int i = 0; i < 8; i++)
+    // Pocket emits six poof particles, not Java's eight.
+    const int poofCount = util::EnvironmentMode::isPocket() ? 6 : 8;
+    for (int i = 0; i < poofCount; i++)
     {
         worldObj->spawnParticle("snowballpoof", posX, posY, posZ, 0.0, 0.0, 0.0);
     }

@@ -1,142 +1,142 @@
 #include "item/ItemBucket.h"
 
 #include "block/Block.h"
-#include "entity/EntityCow.h"
+#include "block/Material.h"
 #include "entity/EntityPlayer.h"
-#include "util/EnumMovingObjectType.h"
+#include "entity/PlayerCapabilities.h"
 #include "item/Item.h"
 #include "item/ItemStack.h"
-#include "block/Material.h"
-#include "common/MovingObjectPosition.h"
-#include "entity/PlayerCapabilities.h"
 #include "world/World.h"
 #include "world/WorldProvider.h"
-#include "util/MovingObjectPosition.h"
 
 namespace RevisionEngine
 {
+
+namespace
+{
+void replaceHeldBucket(ItemStack* itemstack, Item* item)
+{
+    if (itemstack == nullptr || item == nullptr)
+    {
+        return;
+    }
+    itemstack->itemID = item->shiftedIndex;
+    itemstack->stackSize = 1;
+    itemstack->setItemDamage(0);
+}
+
+} // namespace
 
 ItemBucket::ItemBucket(int i, int j) : Item(i), isFull(j)
 {
     maxStackSize = 1;
 }
 
-ItemStack* ItemBucket::onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
+bool ItemBucket::isLiquidClipItem() const
 {
-    float f = 1.0f;
-    double d = entityplayer->prevPosX + (entityplayer->posX - entityplayer->prevPosX) * static_cast<double>(f);
-    double d1 = (entityplayer->prevPosY + (entityplayer->posY - entityplayer->prevPosY) * static_cast<double>(f) + 1.6200000000000001) - static_cast<double>(entityplayer->yOffset);
-    double d2 = entityplayer->prevPosZ + (entityplayer->posZ - entityplayer->prevPosZ) * static_cast<double>(f);
-    bool flag = isFull == 0;
-    RevisionEngine::util::MovingObjectPosition* movingobjectposition = func_40402_a(world, entityplayer, flag);
-    if (movingobjectposition == nullptr)
+    return isFull == 0;
+}
+
+bool ItemBucket::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)
+{
+    if (itemstack == nullptr || entityplayer == nullptr || world == nullptr ||
+        entityplayer->capabilities == nullptr)
     {
-        return itemstack;
+        return false;
     }
-    if (movingobjectposition->typeOfHit == RevisionEngine::util::MovingObjectType::Tile)
+    if (!world->canMineBlock(entityplayer, i, j, k))
     {
-        int i1 = movingobjectposition->blockX;
-        int j1 = movingobjectposition->blockY;
-        int k1 = movingobjectposition->blockZ;
-        if (!world->canMineBlock(entityplayer, i1, j1, k1))
+        return false;
+    }
+
+    if (isFull == 0)
+    {
+        // Empty bucket: collect only a source block at the exact block the
+        // player touched. Flowing liquid and non-source metadata stay put.
+        if (!entityplayer->canPlayerEdit(i, j, k))
         {
-            return itemstack;
+            return false;
         }
-        if (isFull == 0)
+        if (world->getBlockMetadata(i, j, k) != 0)
         {
-            if (!entityplayer->canPlayerEdit(i1, j1, k1))
-            {
-                return itemstack;
-            }
-            if (world->getBlockMaterial(i1, j1, k1) == Material::water && world->getBlockMetadata(i1, j1, k1) == 0)
-            {
-                world->setBlockWithNotify(i1, j1, k1, 0);
-                if (entityplayer->capabilities->depleteBuckets)
-                {
-                    return itemstack;
-                }
-                else
-                {
-                    return new ItemStack(Item::bucketWater);
-                }
-            }
-            if (world->getBlockMaterial(i1, j1, k1) == Material::lava && world->getBlockMetadata(i1, j1, k1) == 0)
-            {
-                world->setBlockWithNotify(i1, j1, k1, 0);
-                if (entityplayer->capabilities->depleteBuckets)
-                {
-                    return itemstack;
-                }
-                else
-                {
-                    return new ItemStack(Item::bucketLava);
-                }
-            }
+            return false;
         }
-        else
+        Material* material = world->getBlockMaterial(i, j, k);
+        if (material == Material::water)
         {
-            if (isFull < 0)
+            world->setBlockWithNotify(i, j, k, 0);
+            if (!entityplayer->capabilities->depleteBuckets)
             {
-                return new ItemStack(Item::bucketEmpty);
+                replaceHeldBucket(itemstack, Item::bucketWater);
             }
-            if (movingobjectposition->sideHit == 0)
+            return true;
+        }
+        if (material == Material::lava)
+        {
+            world->setBlockWithNotify(i, j, k, 0);
+            if (!entityplayer->capabilities->depleteBuckets)
             {
-                j1--;
+                replaceHeldBucket(itemstack, Item::bucketLava);
             }
-            if (movingobjectposition->sideHit == 1)
-            {
-                j1++;
-            }
-            if (movingobjectposition->sideHit == 2)
-            {
-                k1--;
-            }
-            if (movingobjectposition->sideHit == 3)
-            {
-                k1++;
-            }
-            if (movingobjectposition->sideHit == 4)
-            {
-                i1--;
-            }
-            if (movingobjectposition->sideHit == 5)
-            {
-                i1++;
-            }
-            if (!entityplayer->canPlayerEdit(i1, j1, k1))
-            {
-                return itemstack;
-            }
-            if (world->isAirBlock(i1, j1, k1) || !world->getBlockMaterial(i1, j1, k1)->isSolid())
-            {
-                if (world->worldProvider->isHellWorld && isFull == Block::waterMoving->blockID)
-                {
-                    world->playSoundEffect(d + 0.5, d1 + 0.5, d2 + 0.5, "random.fizz", 0.5f, 2.6f + (world->rand->nextFloat() - world->rand->nextFloat()) * 0.8f);
-                    for (int l = 0; l < 8; l++)
-                    {
-                        world->spawnParticle("largesmoke", static_cast<double>(i1) + static_cast<double>(world->rand->nextFloat()), static_cast<double>(j1) + static_cast<double>(world->rand->nextFloat()), static_cast<double>(k1) + static_cast<double>(world->rand->nextFloat()), 0.0, 0.0, 0.0);
-                    }
-                }
-                else
-                {
-                    world->setBlockAndMetadataWithNotify(i1, j1, k1, isFull, 0);
-                }
-                if (entityplayer->capabilities->depleteBuckets)
-                {
-                    return itemstack;
-                }
-                else
-                {
-                    return new ItemStack(Item::bucketEmpty);
-                }
-            }
+            return true;
+        }
+        return false;
+    }
+
+    if (isFull < 0)
+    {
+        return false;
+    }
+
+    // Full bucket: use the touched block and face directly. No center
+    // raycast is involved, so a touch on a side of the target places there.
+    switch (l)
+    {
+        case 0: --j; break;
+        case 1: ++j; break;
+        case 2: --k; break;
+        case 3: ++k; break;
+        case 4: --i; break;
+        case 5: ++i; break;
+        default: return false;
+    }
+
+    if (!entityplayer->canPlayerEdit(i, j, k))
+    {
+        return false;
+    }
+    Material* destination = world->getBlockMaterial(i, j, k);
+    if (!world->isAirBlock(i, j, k) && destination != nullptr && destination->isSolid())
+    {
+        return false;
+    }
+
+    if (world->worldProvider != nullptr && world->worldProvider->isHellWorld &&
+        isFull == Block::waterMoving->blockID)
+    {
+        const double soundX = entityplayer->posX + 0.5;
+        const double soundY = entityplayer->posY + 0.5;
+        const double soundZ = entityplayer->posZ + 0.5;
+        world->playSoundEffect(soundX, soundY, soundZ, "random.fizz", 0.5f, 2.6f + (world->rand->nextFloat() - world->rand->nextFloat()) * 0.8f);
+        for (int particle = 0; particle < 8; ++particle)
+        {
+            world->spawnParticle("largesmoke",
+                static_cast<double>(i) + static_cast<double>(world->rand->nextFloat()),
+                static_cast<double>(j) + static_cast<double>(world->rand->nextFloat()),
+                static_cast<double>(k) + static_cast<double>(world->rand->nextFloat()),
+                0.0, 0.0, 0.0);
         }
     }
-    else if (isFull == 0 && dynamic_cast<EntityCow*>(movingobjectposition->entityHit) != nullptr)
+    else
     {
-        return new ItemStack(Item::bucketMilk);
+        world->setBlockAndMetadataWithNotify(i, j, k, isFull, 0);
     }
-    return itemstack;
+
+    if (!entityplayer->capabilities->depleteBuckets)
+    {
+        replaceHeldBucket(itemstack, Item::bucketEmpty);
+    }
+    return true;
 }
 
 } // namespace RevisionEngine

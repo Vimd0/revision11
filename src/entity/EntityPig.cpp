@@ -9,6 +9,7 @@
 #include "entity/EntityPigZombie.h"
 #include "item/Item.h"
 #include "world/World.h"
+#include "world/PocketContent.h"
 #include "nbt/NBTTagCompound.h"
 #include "util/Random.h"
 
@@ -99,7 +100,7 @@ std::string EntityPig::getDeathSound()
 
 int EntityPig::getDropItemId()
 {
-    if (isBurning())
+    if (isBurning() && !PocketContent::isPocketWorld(worldObj))
     {
         return Item::porkCooked->shiftedIndex;
     }

@@ -15,6 +15,7 @@
 #include "renderer/Tessellator.h"
 #include "world/World.h"
 #include "util/AxisAlignedBB.h"
+#include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 #include "util/MathHelper.h"
 
@@ -45,6 +46,11 @@ bool Render::loadDownloadableImageTexture(const std::string& s, const std::strin
 
 void Render::renderEntityOnFire(Entity* entity, double d, double d1, double d2, float f)
 {
+    if (util::EnvironmentMode::isPocket())
+    {
+        renderEntityOnFirePocket(entity, d, d1, d2);
+        return;
+    }
     (void)f;
     glDisable(2896);
     int i = Block::fire->blockIndexInTexture;
@@ -108,9 +114,63 @@ void Render::renderEntityOnFire(Entity* entity, double d, double d1, double d2, 
         tessellator.addVertexWithUV(f10 - f11, 1.4f - f13, f14, f4, f6);
         f12 -= 0.45f;
         f13 -= 0.45f;
-        f10 *= 0.9f;
+        // Pocket's flame overlay keeps every layer at the bottom layer's
+        // width instead of tapering the middle and top layers.
+        if (!util::EnvironmentMode::isPocket())
+        {
+            f10 *= 0.9f;
+        }
         f14 += 0.03f;
         l++;
+    }
+    tessellator.draw();
+    glPopMatrix();
+    glEnable(2896);
+}
+
+void Render::renderEntityOnFirePocket(Entity* entity, double d, double d1, double d2)
+{
+    glDisable(2896);
+    const int texture = Block::fire->blockIndexInTexture;
+    const int textureX = (texture & 0xf) << 4;
+    const int textureY = texture & 0xf0;
+    const float u0 = static_cast<float>(textureX) / 256.0f;
+    const float u1 = (static_cast<float>(textureX) + 15.99f) / 256.0f;
+    const float v0 = static_cast<float>(textureY) / 256.0f;
+    const float v1 = (static_cast<float>(textureY) + 15.99f) / 256.0f;
+
+    glPushMatrix();
+    // Pocket's entity position is its eye/foot offset; the base renderer
+    // subtracted that offset from the flame's model bounds instead.
+    glTranslatef(static_cast<float>(d), static_cast<float>(d1) - entity->yOffset, static_cast<float>(d2));
+    const float scale = entity->width * 1.4f;
+    glScalef(scale, scale, scale);
+    glRotatef(-renderManager->playerViewY, 0.0f, 1.0f, 0.0f);
+
+    // Pocket derives the number of flame layers from height / width,
+    // not from the scaled height used by the Java path.
+    const float layerHeight = entity->height / entity->width;
+    glTranslatef(0.0f, 0.0f, -0.4f + static_cast<float>(static_cast<int>(layerHeight)) * 0.02f);
+    loadTexture("/terrain.png");
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
+    Tessellator& tessellator = Tessellator::instance;
+    tessellator.startDrawingQuads();
+    tessellator.setNormal(0.0f, 1.0f, 0.0f);
+    float right = 1.0f;
+    const float halfWidth = 0.5f;
+    float verticalOffset = 0.0f;
+    float layer = 0.0f;
+    while (layerHeight - layer > 0.0f)
+    {
+        const float depth = -0.04f * layer;
+        tessellator.addVertexWithUV(right - halfWidth, 0.0f - verticalOffset, depth, u1, v1);
+        tessellator.addVertexWithUV(-halfWidth, 0.0f - verticalOffset, depth, u0, v1);
+        tessellator.addVertexWithUV(-halfWidth, 1.4f - verticalOffset, depth, u0, v0);
+        tessellator.addVertexWithUV(right - halfWidth, 1.4f - verticalOffset, depth, u1, v0);
+        verticalOffset -= 1.0f;
+        right *= 0.9f;
+        layer += 1.0f;
     }
     tessellator.draw();
     glPopMatrix();

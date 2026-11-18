@@ -3,6 +3,8 @@
 #include "item/Item.h"
 #include "item/ItemStack.h"
 #include "world/World.h"
+#include "world/BetaContent.h"
+#include "world/PocketContent.h"
 #include "util/Random.h"
 
 namespace RevisionEngine
@@ -105,6 +107,25 @@ int EntityChicken::getDropItemId()
 void EntityChicken::dropFewItems(bool flag, int i)
 {
     (void)flag;
+    if (PocketContent::isPocketWorld(worldObj))
+    {
+        int j = rand->nextInt(3);
+        for (int k = 0; k < j; k++)
+        {
+            dropItem(Item::feather->shiftedIndex, 1);
+        }
+        dropItem(Item::chickenRaw->shiftedIndex, 1);
+        return;
+    }
+    if (BetaContent::isBetaWorld(worldObj))
+    {
+        int j = rand->nextInt(3);
+        for (int k = 0; k < j; k++)
+        {
+            dropItem(Item::feather->shiftedIndex, 1);
+        }
+        return;
+    }
     int j = rand->nextInt(3) + rand->nextInt(1 + i);
     for (int k = 0; k < j; k++)
     {

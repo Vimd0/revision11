@@ -1,22 +1,21 @@
 #pragma once
 
-#include "GuiChat.h"
+#include "GuiScreen.h"
 
 namespace RevisionEngine
 {
 
-class GuiSleepMP : public GuiChat
+class GuiSleepMP : public GuiScreen
 {
 public:
     GuiSleepMP() = default;
     ~GuiSleepMP() = default;
 
     void initGui() override;
-    void onGuiClosed() override;
-    void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+    void keyTyped(const std::string& c, int keyCode) override;
+    bool doesGuiPauseGame() override;
 
 protected:
-    void keyTyped(const std::string& c, int keyCode) override;
     void actionPerformed(GuiButton* button) override;
 
 private:
@@ -24,4 +23,3 @@ private:
 };
 
 } // namespace RevisionEngine
-

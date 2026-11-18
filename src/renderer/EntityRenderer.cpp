@@ -3,6 +3,7 @@
 #include "platform/GL.h"
 
 #include "client/Minecraft.h"
+#include "client/TouchControls.h"
 #include "renderer/ActiveRenderInfo.h"
 #include "world/BiomeGenBase.h"
 #include "block/Block.h"
@@ -23,6 +24,8 @@
 #include "gui/GuiScreen.h"
 #include "common/ImageData.h"
 #include "inventory/InventoryPlayer.h"
+#include "item/Item.h"
+#include "item/ItemStack.h"
 #include "renderer/ItemRenderer.h"
 #include "block/Material.h"
 #include "gui/MouseHelper.h"
@@ -37,11 +40,14 @@
 #include "renderer/ScaledResolution.h"
 #include "renderer/Tessellator.h"
 #include "world/World.h"
+#include "world/WorldInfo.h"
+#include "world/EnumWorldType.h"
 #include "world/ChunkProviderLoadOrGenerate.h"
 #include "world/WorldChunkManager.h"
 #include "world/WorldProvider.h"
 
 #include "util/AxisAlignedBB.h"
+#include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 #include "util/MathHelper.h"
 #include "util/MovingObjectPosition.h"
@@ -146,6 +152,18 @@ EntityRenderer::EntityRenderer(client::Minecraft* minecraft)
     viewportTexture = -1;
     viewportTextureWidth = 0;
     viewportTextureHeight = 0;
+    pickIdentity = RevisionEngine::GLAllocation::createDirectFloatBuffer(16);
+    for (int row = 0; row < 4; row++)
+    {
+        for (int column = 0; column < 4; column++)
+        {
+            pickIdentity.put(row == column ? 1.0f : 0.0f);
+        }
+    }
+    pickIdentity.clear();
+    pickProjection = RevisionEngine::GLAllocation::createDirectFloatBuffer(16);
+    pickViewport = RevisionEngine::GLAllocation::createDirectIntBuffer(16);
+    pickObjectCoords = RevisionEngine::GLAllocation::createDirectFloatBuffer(3);
 }
 
 void EntityRenderer::updateRenderer()
@@ -185,6 +203,60 @@ void EntityRenderer::updateRenderer()
     addRainParticles();
 }
 
+namespace
+{
+void cameraSpaceToWorld(double (&v)[3], float cameraYaw, float pitch)
+{
+    auto rotateY = [](double& x, double& y, double& z, float degrees)
+    {
+        (void)y;
+        const double r = static_cast<double>(degrees) * 0.017453292519943295;
+        const double c = std::cos(r);
+        const double s = std::sin(r);
+        const double nx = x * c + z * s;
+        const double nz = -x * s + z * c;
+        x = nx;
+        z = nz;
+    };
+    auto rotateX = [](double& x, double& y, double& z, float degrees)
+    {
+        (void)x;
+        const double r = static_cast<double>(degrees) * 0.017453292519943295;
+        const double c = std::cos(r);
+        const double s = std::sin(r);
+        const double ny = y * c - z * s;
+        const double nz = y * s + z * c;
+        y = ny;
+        z = nz;
+    };
+    rotateX(v[0], v[1], v[2], -pitch);
+    rotateY(v[0], v[1], v[2], -cameraYaw);
+}
+
+bool freeformSelectionVisible(const client::Minecraft& mc)
+{
+    if (!mc.turnBuild.usesTouchscreen(mc) || mc.gameSettings->splitControls)
+    {
+        return true;
+    }
+    return mc.touchControls.hasPointer() && mc.touchControls.isLookPointer();
+}
+
+bool liquidBlockSelected(const client::Minecraft& mc)
+{
+    if (mc.objectMouseOver == nullptr ||
+        mc.objectMouseOver->typeOfHit != util::MovingObjectType::Tile ||
+        mc.theWorld == nullptr)
+    {
+        return false;
+    }
+    Material* material = mc.theWorld->getBlockMaterial(
+        mc.objectMouseOver->blockX, mc.objectMouseOver->blockY,
+        mc.objectMouseOver->blockZ);
+    return material != nullptr && material->getIsLiquid();
+}
+} // namespace
+
 void EntityRenderer::getMouseOver(float f)
 {
     if (mc->renderViewEntity == nullptr)
@@ -195,10 +267,82 @@ void EntityRenderer::getMouseOver(float f)
     {
         return;
     }
+    if (mc->turnBuild.usesTouchscreen(*mc) && !mc->gameSettings->splitControls &&
+        (!mc->touchControls.hasPointer() || !mc->touchControls.isLookPointer()))
+    {
+        return;
+    }
     double d = mc->playerController->getBlockReachDistance();
-    mc->objectMouseOver = mc->renderViewEntity->rayTrace(d, f);
-    double d1 = d;
     RevisionEngine::util::Vec3D* vec3d = mc->renderViewEntity->getPosition(f);
+    RevisionEngine::util::Vec3D* vec3d1 = mc->renderViewEntity->getLook(f);
+    bool freeformPick = false;
+
+    if (mc->turnBuild.usesTouchscreen(*mc) && !mc->gameSettings->splitControls &&
+        mc->touchControls.hasLookPosition() && pickViewport.remaining() >= 4)
+    {
+        RevisionEngine::ScaledResolution scaled(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
+        const int scaledWidth = std::max(1, scaled.getScaledWidth());
+        const int scaledHeight = std::max(1, scaled.getScaledHeight());
+        const int viewportX = pickViewport.get(0);
+        const int viewportY = pickViewport.get(1);
+        const int viewportWidth = pickViewport.get(2);
+        const int viewportHeight = pickViewport.get(3);
+        const GLBfloat mouseX = static_cast<GLBfloat>(viewportX) + static_cast<GLBfloat>(mc->touchControls.lookPointerX()) / static_cast<GLBfloat>(scaledWidth) * static_cast<GLBfloat>(viewportWidth);
+        const GLBfloat mouseY = static_cast<GLBfloat>(viewportY) + (1.0f - static_cast<GLBfloat>(mc->touchControls.lookPointerY()) / static_cast<GLBfloat>(scaledHeight)) * static_cast<GLBfloat>(viewportHeight);
+
+        platform::GLFloatBuffer coords = pickObjectCoords;
+        double farPoint[3] = {0.0, 0.0, 0.0};
+        const bool haveFar = viewportWidth > 0 && viewportHeight > 0 && RevisionEngine::platform::gluUnProject(mouseX, mouseY, 1.0f, pickIdentity, pickProjection, pickViewport, coords);
+        if (haveFar)
+        {
+            farPoint[0] = static_cast<double>(coords.get(0));
+            farPoint[1] = static_cast<double>(coords.get(1));
+            farPoint[2] = static_cast<double>(coords.get(2));
+        }
+        coords.clear();
+        double nearPoint[3] = {0.0, 0.0, 0.0};
+        if (haveFar && RevisionEngine::platform::gluUnProject(mouseX, mouseY, 0.0f, pickIdentity, pickProjection, pickViewport, coords))
+        {
+            nearPoint[0] = static_cast<double>(coords.get(0));
+            nearPoint[1] = static_cast<double>(coords.get(1));
+            nearPoint[2] = static_cast<double>(coords.get(2));
+
+            // Eye-space near/far points; their difference is the finger
+            // direction, which cameraSpaceToWorld rotates into the world.
+            const double dx = farPoint[0] - nearPoint[0];
+            const double dy = farPoint[1] - nearPoint[1];
+            const double dz = farPoint[2] - nearPoint[2];
+            const double length = std::sqrt(dx * dx + dy * dy + dz * dz);
+            if (length > 1.0e-6)
+            {
+                double direction[3] = {dx / length, dy / length, dz / length};
+                const float currentYaw = mc->renderViewEntity->prevRotationYaw + (mc->renderViewEntity->rotationYaw - mc->renderViewEntity->prevRotationYaw) * f;
+                const float currentPitch = mc->renderViewEntity->prevRotationPitch + (mc->renderViewEntity->rotationPitch - mc->renderViewEntity->prevRotationPitch) * f;
+                // The camera adds 180 degrees to the head yaw, except in the
+                // front third-person view, which uses the bare yaw.
+                const bool frontCameraView = mc->gameSettings->thirdPersonCamera != 0 && mc->gameSettings->thirdPersonView == 2;
+                const float pickYaw = currentYaw + (frontCameraView ? 0.0f : 180.0f);
+                cameraSpaceToWorld(direction, pickYaw, currentPitch);
+
+                vec3d1 = RevisionEngine::util::Vec3D::createVector(direction[0], direction[1], direction[2]);
+                freeformPick = true;
+            }
+        }
+    }
+
+    if (mc->thePlayer != nullptr)
+    {
+        mc->thePlayer->aimX = static_cast<float>(vec3d1->xCoord);
+        mc->thePlayer->aimY = static_cast<float>(vec3d1->yCoord);
+        mc->thePlayer->aimZ = static_cast<float>(vec3d1->zCoord);
+    }
+
+    RevisionEngine::util::Vec3D* vec3d2 = vec3d->addVector(vec3d1->xCoord * d, vec3d1->yCoord * d, vec3d1->zCoord * d);
+    ItemStack* heldPickItem = mc->thePlayer != nullptr && mc->thePlayer->inventory != nullptr ? mc->thePlayer->inventory->getCurrentItem() : nullptr;
+    Item* heldPickType = heldPickItem != nullptr ? heldPickItem->getItem() : nullptr;
+    const bool liquidTarget = heldPickType != nullptr && (heldPickType == Item::glassBottle || heldPickType->isLiquidClipItem());
+    mc->objectMouseOver = freeformPick ? mc->theWorld->rayTraceBlocksForPlayer(RevisionEngine::util::Vec3D::createVector(vec3d->xCoord, vec3d->yCoord, vec3d->zCoord), RevisionEngine::util::Vec3D::createVector(vec3d2->xCoord, vec3d2->yCoord, vec3d2->zCoord), liquidTarget) : mc->renderViewEntity->rayTrace(d, f, liquidTarget);
+    double d1 = d;
     if (mc->objectMouseOver != nullptr)
     {
         d1 = mc->objectMouseOver->hitVec->distanceTo(*vec3d);
@@ -215,8 +359,7 @@ void EntityRenderer::getMouseOver(float f)
         }
         d = d1;
     }
-    RevisionEngine::util::Vec3D* vec3d1 = mc->renderViewEntity->getLook(f);
-    RevisionEngine::util::Vec3D* vec3d2 = vec3d->addVector(vec3d1->xCoord * d, vec3d1->yCoord * d, vec3d1->zCoord * d);
+    vec3d2 = vec3d->addVector(vec3d1->xCoord * d, vec3d1->yCoord * d, vec3d1->zCoord * d);
     pointedEntity = nullptr;
     float f1 = 1.0f;
     std::vector<Entity*>& list = mc->theWorld->getEntitiesWithinAABBExcludingEntity(mc->renderViewEntity, mc->renderViewEntity->boundingBox->addCoord(vec3d1->xCoord * d, vec3d1->yCoord * d, vec3d1->zCoord * d)->expand(f1, f1, f1));
@@ -596,9 +739,22 @@ void EntityRenderer::resetSmoothCamera()
     mouseFilterYAxis.reset();
 }
 
+void EntityRenderer::queueTouchLook(float yawDelta, float pitchDelta)
+{
+    if (mc == nullptr || mc->gameSettings == nullptr || !mc->gameSettings->smoothCamera)
+    {
+        return;
+    }
+    smoothCamYaw += yawDelta;
+    smoothCamPitch += pitchDelta;
+}
+
 void EntityRenderer::setupCameraTransform(float f, int i)
 {
     farPlaneDistance = static_cast<float>(256 >> mc->gameSettings->renderDistance);
+    // Pocket camera stopped at the view distance itself, where Java kept a
+    // second view distance of depth behind the fully fogged terrain.
+    const float cameraFar = util::EnvironmentMode::isPocket() ? farPlaneDistance : farPlaneDistance * 2.0f;
     glMatrixMode(5889);
     glLoadIdentity();
     float f1 = 0.07f;
@@ -610,11 +766,11 @@ void EntityRenderer::setupCameraTransform(float f, int i)
     {
         glTranslatef(static_cast<float>(cameraYaw), static_cast<float>(-cameraPitch), 0.0f);
         glScaled(cameraZoom, cameraZoom, 1.0);
-        gluPerspective(getFOVModifier(f, true), static_cast<float>(mc->displayWidth) / static_cast<float>(mc->displayHeight), 0.05f, farPlaneDistance * 2.0f);
+        gluPerspective(getFOVModifier(f, true), static_cast<float>(mc->displayWidth) / static_cast<float>(mc->displayHeight), 0.05f, cameraFar);
     }
     else
     {
-        gluPerspective(getFOVModifier(f, true), static_cast<float>(mc->displayWidth) / static_cast<float>(mc->displayHeight), 0.05f, farPlaneDistance * 2.0f);
+        gluPerspective(getFOVModifier(f, true), static_cast<float>(mc->displayWidth) / static_cast<float>(mc->displayHeight), 0.05f, cameraFar);
     }
     if (mc->playerController->func_35643_e())
     {
@@ -677,6 +833,12 @@ void EntityRenderer::setupCameraTransform(float f, int i)
             glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
         }
     }
+
+    // Keep the world projection and viewport for the next frame's freeform
+    // touch pick. The view rotation is rebuilt from the live camera angles in
+    // getMouseOver, so the one-frame-old modelview is never needed.
+    RevisionEngine::platform::glGetFloat(2983, pickProjection);
+    RevisionEngine::platform::glGetInteger(2978, pickViewport);
 }
 
 void EntityRenderer::renderHand(float f, int i)
@@ -685,6 +847,7 @@ void EntityRenderer::renderHand(float f, int i)
     {
         return;
     }
+    const float handFar = util::EnvironmentMode::isPocket() ? farPlaneDistance : farPlaneDistance * 2.0f;
     glMatrixMode(5889);
     glLoadIdentity();
     float f1 = 0.07f;
@@ -696,11 +859,11 @@ void EntityRenderer::renderHand(float f, int i)
     {
         glTranslatef(static_cast<float>(cameraYaw), static_cast<float>(-cameraPitch), 0.0f);
         glScaled(cameraZoom, cameraZoom, 1.0);
-        gluPerspective(getFOVModifier(f, false), static_cast<float>(mc->displayWidth) / static_cast<float>(mc->displayHeight), 0.05f, farPlaneDistance * 2.0f);
+        gluPerspective(getFOVModifier(f, false), static_cast<float>(mc->displayWidth) / static_cast<float>(mc->displayHeight), 0.05f, handFar);
     }
     else
     {
-        gluPerspective(getFOVModifier(f, false), static_cast<float>(mc->displayWidth) / static_cast<float>(mc->displayHeight), 0.05f, farPlaneDistance * 2.0f);
+        gluPerspective(getFOVModifier(f, false), static_cast<float>(mc->displayWidth) / static_cast<float>(mc->displayHeight), 0.05f, handFar);
     }
     if (mc->playerController->func_35643_e())
     {
@@ -782,11 +945,51 @@ void EntityRenderer::updateTorchFlicker()
     lightmapUpdateNeeded = true;
 }
 
+void EntityRenderer::refreshLightmap()
+{
+    lightmapUpdateNeeded = true;
+    if (mc->theWorld != nullptr)
+    {
+        updateLightmap();
+    }
+}
+
 void EntityRenderer::updateLightmap()
 {
     World* world = mc->theWorld;
     if (world == nullptr)
     {
+        return;
+    }
+    if (util::EnvironmentMode::usesLegacyLighting())
+    {
+        const int skyDarken = world->skylightSubtracted;
+        for (int i = 0; i < 256; i++)
+        {
+            const int sky = i / 16;
+            const int block = i % 16;
+            int level = std::max(sky - skyDarken, block);
+            if (level < 0)
+            {
+                level = 0;
+            }
+            if (level > 15)
+            {
+                level = 15;
+            }
+            const float brightness = world->worldProvider->lightBrightnessTable[static_cast<std::size_t>(level)];
+            int c = static_cast<int>(brightness * 255.0f);
+            if (c < 0)
+            {
+                c = 0;
+            }
+            if (c > 255)
+            {
+                c = 255;
+            }
+            lightmapColors[i] = (0xFF << 24) | (c << 16) | (c << 8) | c;
+        }
+        mc->renderEngine->createTextureFromBytes(lightmapColors, 16, 16, emptyTexture);
         return;
     }
     for (int i = 0; i < 256; i++)
@@ -810,7 +1013,7 @@ void EntityRenderer::updateLightmap()
         f9 = f9 * 0.96f + 0.03f;
         f10 = f10 * 0.96f + 0.03f;
         f11 = f11 * 0.96f + 0.03f;
-        if (world->worldProvider->worldType == 1)
+        if (world->worldProvider->worldType == 1 && world->worldProvider->hasNoSky)
         {
             f9 = 0.22f + f6 * 0.75f;
             f10 = 0.28f + f7 * 0.75f;
@@ -973,7 +1176,7 @@ void EntityRenderer::updateCameraAndRender(float f)
         prevFrameTime = currentTimeMillis();
     }
     RevisionEngine::util::Profiler::startSection("mouse");
-    if (mc->inGameHasFocus)
+    if (mc->inGameHasFocus && mc->turnBuild.usesDesktopInput(*mc))
     {
         mc->mouseHelper->mouseXYChange();
         float f1 = mc->gameSettings->mouseSensitivity * 0.6f + 0.2f;
@@ -998,6 +1201,15 @@ void EntityRenderer::updateCameraAndRender(float f)
         {
             mc->thePlayer->setAngles(f3, f4 * static_cast<float>(l));
         }
+    }
+    else if (mc->inGameHasFocus && mc->turnBuild.usesTouchscreen(*mc) && mc->gameSettings->smoothCamera && mc->thePlayer != nullptr)
+    {
+        // Touch look has already been accumulated by queueTouchLook.
+        const float f5 = f - smoothCamPartialTicks;
+        smoothCamPartialTicks = f;
+        mc->thePlayer->rotationYaw += smoothCamFilterX * f5;
+        mc->thePlayer->rotationPitch += smoothCamFilterY * f5;
+        mc->thePlayer->rotationPitch = std::max(-90.0f, std::min(90.0f, mc->thePlayer->rotationPitch));
     }
     RevisionEngine::util::Profiler::endSection();
     if (mc->skipRenderWorld)
@@ -1118,6 +1330,10 @@ void EntityRenderer::updateCameraAndRender(float f)
 void EntityRenderer::renderWorld(float f, long long l)
 {
     RevisionEngine::util::Profiler::startSection("lightTex");
+    if (util::EnvironmentMode::usesLegacyLighting())
+    {
+        lightmapUpdateNeeded = true;
+    }
     if (lightmapUpdateNeeded)
     {
         updateLightmap();
@@ -1174,7 +1390,38 @@ void EntityRenderer::renderWorld(float f, long long l)
         RevisionEngine::ActiveRenderInfo::updateRenderInfo(mc->thePlayer, mc->gameSettings->thirdPersonView == 2);
         RevisionEngine::util::Profiler::endStartSection("frustrum");
         RevisionEngine::ClippingHelperImpl::getInstance();
-        if (mc->gameSettings->renderDistance < 2)
+        if (util::EnvironmentMode::isPocket())
+        {
+            glMatrixMode(5889);
+            glPushMatrix();
+            glLoadIdentity();
+            gluPerspective(getFOVModifier(f, true), static_cast<float>(mc->displayWidth) / static_cast<float>(mc->displayHeight), 2.0f, farPlaneDistance * 512.0f);
+            glMatrixMode(5888);
+            glPushMatrix();
+            setupFog(0, f);
+            glDepthMask(false);
+            glEnable(2912);
+            glFogf(2915, farPlaneDistance * 0.2f);
+            glFogf(2916, farPlaneDistance * 0.75f);
+            RevisionEngine::util::Profiler::endStartSection("sky");
+            renderglobal->renderSky(f);
+            glFogf(2915, farPlaneDistance * 4.2f * 0.6f);
+            glFogf(2916, farPlaneDistance * 4.2f);
+            if (mc->gameSettings->shouldRenderClouds())
+            {
+                glDepthMask(false);
+                renderglobal->renderClouds(f);
+            }
+            glFogf(2915, farPlaneDistance * 0.7f);
+            glFogf(2916, farPlaneDistance);
+            glDisable(2912);
+            glDepthMask(true);
+            glPopMatrix();
+            glMatrixMode(5889);
+            glPopMatrix();
+            glMatrixMode(5888);
+        }
+        else if (mc->gameSettings->renderDistance < 2)
         {
             setupFog(-1, f);
             RevisionEngine::util::Profiler::endStartSection("sky");
@@ -1235,7 +1482,7 @@ void EntityRenderer::renderWorld(float f, long long l)
                 mc->effectRenderer->renderParticles(entityliving, f);
             }
             disableLightmap(f);
-            if (mc->objectMouseOver != nullptr && !panoramaCapture && entityliving->isInsideOfMaterial(RevisionEngine::Material::water) && dynamic_cast<EntityPlayer*>(entityliving) != nullptr)
+            if (mc->objectMouseOver != nullptr && !panoramaCapture && freeformSelectionVisible(*mc) && !liquidBlockSelected(*mc) && entityliving->isInsideOfMaterial(RevisionEngine::Material::water) && dynamic_cast<EntityPlayer*>(entityliving) != nullptr)
             {
                 EntityPlayer* entityplayer = static_cast<EntityPlayer*>(entityliving);
                 glDisable(3008);
@@ -1291,7 +1538,7 @@ void EntityRenderer::renderWorld(float f, long long l)
         glDepthMask(true);
         glEnable(2884);
         glDisable(3042);
-        if (cameraZoom == 1.0 && !panoramaCapture && dynamic_cast<EntityPlayer*>(entityliving) != nullptr && mc->objectMouseOver != nullptr && !entityliving->isInsideOfMaterial(RevisionEngine::Material::water))
+        if (cameraZoom == 1.0 && !panoramaCapture && dynamic_cast<EntityPlayer*>(entityliving) != nullptr && mc->objectMouseOver != nullptr && freeformSelectionVisible(*mc) && !liquidBlockSelected(*mc) && !entityliving->isInsideOfMaterial(RevisionEngine::Material::water))
         {
             EntityPlayer* entityplayer1 = static_cast<EntityPlayer*>(entityliving);
             glDisable(3008);
@@ -1303,9 +1550,9 @@ void EntityRenderer::renderWorld(float f, long long l)
         RevisionEngine::util::Profiler::endStartSection("weather");
         renderRainSnow(f);
         glDisable(2912);
-        // Deferred: Java's empty `if (pointedEntity == null);` statement has
-        // no effect and is omitted.
-        if (mc->gameSettings->shouldRenderClouds())
+        // Deferred: Java's empty `if (pointedEntity == null);` statement has no effect and is omitted.
+        // Pocket's clouds already went out with the sky pass above.
+        if (!util::EnvironmentMode::isPocket() && mc->gameSettings->shouldRenderClouds())
         {
             RevisionEngine::util::Profiler::endStartSection("clouds");
             glPushMatrix();
@@ -1339,6 +1586,11 @@ void EntityRenderer::renderWorld(float f, long long l)
 void EntityRenderer::addRainParticles()
 {
     if (mc->theWorld == nullptr || mc->renderViewEntity == nullptr || mc->effectRenderer == nullptr)
+    {
+        return;
+    }
+    // Pocket Edition has no weather particles.
+    if (util::EnvironmentMode::isPocket())
     {
         return;
     }
@@ -1377,7 +1629,7 @@ void EntityRenderer::addRainParticles()
         int l1 = (k + random.nextInt(byte0)) - random.nextInt(byte0);
         int i2 = world->getPrecipitationHeight(k1, l1);
         int j2 = world->getBlockId(k1, i2 - 1, l1);
-        if (i2 > j + byte0 || i2 < j - byte0 || !world->getWorldChunkManager()->getBiomeGenAt(k1, l1)->canSpawnLightningBolt() || world->getWorldChunkManager()->getTemperature(k1, i2, l1) <= 0.2f)
+        if (i2 > j + byte0 || i2 < j - byte0 || !world->getWorldChunkManager()->getBiomeGenAt(k1, l1)->canSpawnLightningBolt() || world->isPrecipitationColdAt(k1, i2, l1))
         {
             continue;
         }
@@ -1418,6 +1670,10 @@ void EntityRenderer::addRainParticles()
 
 void EntityRenderer::renderRainSnow(float f)
 {
+    if (util::EnvironmentMode::isPocket())
+    {
+        return;
+    }
     float f1 = mc->theWorld->getRainStrength(f);
     if (f1 <= 0.0f)
     {
@@ -1441,6 +1697,11 @@ void EntityRenderer::renderRainSnow(float f)
     }
     EntityLiving* entityliving = mc->renderViewEntity;
     World* world = mc->theWorld;
+    // b1.7.3 and Pocket classify precipitation from the biome itself: snowy
+    // biomes always draw snow, while the remaining biomes draw rain only when
+    // canSpawnLightningBolt() is true. The Java 1.1 path keeps its temperature cutoff.
+    const EnumWorldType worldType = world->getWorldInfo()->func_46133_t();
+    const bool legacyClimate = worldType == EnumWorldType::BETA || worldType == EnumWorldType::POCKET;
     int k = RevisionEngine::util::MathHelper::floor_double(entityliving->posX);
     int l = RevisionEngine::util::MathHelper::floor_double(entityliving->posY);
     int i1 = RevisionEngine::util::MathHelper::floor_double(entityliving->posZ);
@@ -1508,7 +1769,8 @@ void EntityRenderer::renderRainSnow(float f)
             // unsigned wrapper reproduces the two's-complement wrap.
             random.setSeed(static_cast<std::int64_t>(static_cast<std::uint32_t>(static_cast<std::uint32_t>(j2) * static_cast<std::uint32_t>(j2) * 3121u + static_cast<std::uint32_t>(j2) * 0x2b24abbu) ^ static_cast<std::uint32_t>(static_cast<std::uint32_t>(i2) * static_cast<std::uint32_t>(i2) * 0x66397u + static_cast<std::uint32_t>(i2) * 13761u)));
             float f9 = af[l1 - 1];
-            if (world->getWorldChunkManager()->getTemperatureAtHeight(f9, l2) >= 0.15f)
+            const bool snowing = legacyClimate ? biomegenbase->getEnableSnow() : world->getWorldChunkManager()->getTemperatureAtHeight(f9, l2) < 0.15f;
+            if (!snowing)
             {
                 if (byte0 != 0)
                 {
@@ -1596,6 +1858,9 @@ void EntityRenderer::updateFogColor(float f)
     {
         return;
     }
+    const bool pocketFog = util::EnvironmentMode::isPocket();
+    // Pocket used the same distance blend toward the sky
+    // colour as Java; only the sky/fog palettes differ.
     float f1 = 1.0f / static_cast<float>(4 - mc->gameSettings->renderDistance);
     f1 = 1.0f - static_cast<float>(std::pow(static_cast<double>(f1), 0.25));
     RevisionEngine::util::Vec3D* vec3d = world->getSkyColor(mc->renderViewEntity, f);
@@ -1606,9 +1871,19 @@ void EntityRenderer::updateFogColor(float f)
     fogColorRed = static_cast<float>(vec3d1->xCoord);
     fogColorGreen = static_cast<float>(vec3d1->yCoord);
     fogColorBlue = static_cast<float>(vec3d1->zCoord);
-    if (mc->gameSettings->renderDistance < 2)
+    if (pocketFog || (util::EnvironmentMode::isJava() && mc->gameSettings->renderDistance < 2))
     {
-        RevisionEngine::util::Vec3D* vec3d2 = RevisionEngine::util::MathHelper::sin(world->getCelestialAngleRadians(f)) <= 0.0f ? RevisionEngine::util::Vec3D::createVector(1.0, 0.0, 0.0) : RevisionEngine::util::Vec3D::createVector(-1.0, 0.0, 0.0);
+        // Pocket keeps Java's sunrise tint but uses beta's celestial plane,
+        // which is Java's orbit without the extra -90 degree Y turn.
+        RevisionEngine::util::Vec3D* vec3d2;
+        if (pocketFog)
+        {
+            vec3d2 = RevisionEngine::util::MathHelper::sin(world->getCelestialAngleRadians(f)) <= 0.0f ? RevisionEngine::util::Vec3D::createVector(0.0, 0.0, -1.0) : RevisionEngine::util::Vec3D::createVector(0.0, 0.0, 1.0);
+        }
+        else
+        {
+            vec3d2 = RevisionEngine::util::MathHelper::sin(world->getCelestialAngleRadians(f)) <= 0.0f ? RevisionEngine::util::Vec3D::createVector(1.0, 0.0, 0.0) : RevisionEngine::util::Vec3D::createVector(-1.0, 0.0, 0.0);
+        }
         float f6 = static_cast<float>(entityliving->getLook(f)->dotProduct(*vec3d2));
         if (f6 < 0.0f)
         {
@@ -1630,7 +1905,8 @@ void EntityRenderer::updateFogColor(float f)
     fogColorRed += (f2 - fogColorRed) * f1;
     fogColorGreen += (f3 - fogColorGreen) * f1;
     fogColorBlue += (f4 - fogColorBlue) * f1;
-    float f5 = world->getRainStrength(f);
+    // Pocket Edition had no weather, so its fog kept the dimension colour.
+    float f5 = pocketFog ? 0.0f : world->getRainStrength(f);
     if (f5 > 0.0f)
     {
         float f7 = 1.0f - f5 * 0.5f;
@@ -1639,7 +1915,7 @@ void EntityRenderer::updateFogColor(float f)
         fogColorGreen *= f7;
         fogColorBlue *= f9;
     }
-    float f8 = world->getWeightedThunderStrength(f);
+    float f8 = pocketFog ? 0.0f : world->getWeightedThunderStrength(f);
     if (f8 > 0.0f)
     {
         float f10 = 1.0f - f8 * 0.5f;
@@ -1684,7 +1960,8 @@ void EntityRenderer::updateFogColor(float f)
             d = 0.0;
         }
     }
-    if (d < 1.0)
+    const bool betaSkyIslands = world->worldProvider->worldType == 1 && !world->worldProvider->hasNoSky;
+    if (util::EnvironmentMode::isJava() && !betaSkyIslands && d < 1.0)
     {
         if (d < 0.0)
         {
@@ -1817,7 +2094,10 @@ void EntityRenderer::setupFog(int i, float f)
     else
     {
         float f5 = farPlaneDistance;
-        if (mc->theWorld->worldProvider->func_46064_i() && !flag)
+        // Java's void fog shortened the far distance by camera height above
+        // the bottom of the world. Pocket had no height term at all: its fog
+        // always ran from 60% of the view distance to the view distance.
+        if (util::EnvironmentMode::isJava() && mc->theWorld->worldProvider->func_46064_i() && !flag)
         {
             double d = static_cast<double>((entityliving->getEntityBrightnessForRender(f) & 0xf00000) >> 20) / 16.0 + (entityliving->lastTickPosY + (entityliving->posY - entityliving->lastTickPosY) * static_cast<double>(f) + 4.0) / 32.0;
             if (d < 1.0)
@@ -1842,15 +2122,16 @@ void EntityRenderer::setupFog(int i, float f)
         if (i < 0)
         {
             glFogf(2915, 0.0f);
-            glFogf(2916, f5 * 0.8f);
+            // Pocket ran the sky fog all the way to the view distance; Java stopped it at 80%.
+            glFogf(2916, util::EnvironmentMode::isPocket() ? f5 : f5 * 0.8f);
         }
         else
         {
-            glFogf(2915, f5 * 0.25f);
+            // Pocket starts terrain fog at 70% of the view distance; Java starts at 25%.
+            glFogf(2915, f5 * (util::EnvironmentMode::isPocket() ? 0.7f : 0.25f));
             glFogf(2916, f5);
         }
-        // Deferred: GL_NV_fog_distance branch omitted (see above).
-        if (mc->theWorld->worldProvider->isAlternateDimension)
+        if (mc->theWorld->worldProvider->isAlternateDimension && mc->theWorld->worldProvider->hasNoSky)
         {
             glFogf(2915, 0.0f);
         }

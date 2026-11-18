@@ -256,7 +256,9 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\common\WeightedRandomChestContent.cpp" />
     <ClCompile Include="..\..\src\world\WorldGeneratorBonusChest.cpp" />
     <ClCompile Include="..\..\src\main.cpp" />
+    <ClCompile Include="..\..\src\client\TouchInputHarness.cpp" />
     <ClCompile Include="..\..\src\client\Minecraft.cpp" />
+    <ClCompile Include="..\..\src\client\TouchControls.cpp" />
     <ClCompile Include="..\..\src\platform\GL.cpp" />
     <ClCompile Include="..\..\src\platform\SystemMemory.cpp" />
     <ClCompile Include="..\..\src\platform\Window.cpp" />
@@ -406,6 +408,14 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\block\Block.cpp" />
     <ClCompile Include="..\..\src\block\BlockBed.cpp" />
     <ClCompile Include="..\..\src\block\BlockBookshelf.cpp" />
+    <ClCompile Include="..\..\src\block\BlockCarriedGrass.cpp" />
+    <ClCompile Include="..\..\src\block\BlockCarriedLeaves.cpp" />
+    <ClCompile Include="..\..\src\block\BlockGlowingObsidian.cpp" />
+    <ClCompile Include="..\..\src\block\BlockNetherReactor.cpp" />
+    <ClCompile Include="..\..\src\block\BlockStonecutter.cpp" />
+    <ClCompile Include="..\..\src\block\NetherReactorPattern.cpp" />
+    <ClCompile Include="..\..\src\gui\GuiStonecutter.cpp" />
+    <ClCompile Include="..\..\src\tileentity\TileEntityNetherReactor.cpp" />
     <ClCompile Include="..\..\src\block\BlockBreakable.cpp" />
     <ClCompile Include="..\..\src\block\BlockBrewingStand.cpp" />
     <ClCompile Include="..\..\src\block\BlockButton.cpp" />
@@ -520,6 +530,9 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\world\MapGenStronghold.cpp" />
     <ClCompile Include="..\..\src\world\MapGenStructure.cpp" />
     <ClCompile Include="..\..\src\world\MapGenVillage.cpp" />
+    <ClCompile Include="..\..\src\world\RandomScatteredLargeFeature.cpp" />
+    <ClCompile Include="..\..\src\world\ScatteredFeaturePieces.cpp" />
+    <ClCompile Include="..\..\src\world\StructureScatteredFeatureStart.cpp" />
     <ClCompile Include="..\..\src\world\MapGenWaterlily.cpp" />
     <ClCompile Include="..\..\src\world\MapInfo.cpp" />
     <ClCompile Include="..\..\src\renderer\MapItemRenderer.cpp" />
@@ -622,6 +635,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\entity\EntityDamageSource.cpp" />
     <ClCompile Include="..\..\src\entity\EntityDamageSourceIndirect.cpp" />
     <ClCompile Include="..\..\src\entity\EntityDragon.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityDragonFireball.cpp" />
     <ClCompile Include="..\..\src\entity\EntityDragonBase.cpp" />
     <ClCompile Include="..\..\src\entity\EntityEnderman.cpp" />
     <ClCompile Include="..\..\src\entity\EntityEgg.cpp" />
@@ -697,6 +711,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\renderer\EntityPortalFX.cpp" />
     <ClCompile Include="..\..\src\renderer\EntityRainFX.cpp" />
     <ClCompile Include="..\..\src\renderer\EntityReddustFX.cpp" />
+    <ClCompile Include="..\..\src\renderer\EntityDragonBreathFX.cpp" />
     <ClCompile Include="..\..\src\renderer\EntitySmokeFX.cpp" />
     <ClCompile Include="..\..\src\renderer\EntitySnowShovelFX.cpp" />
     <ClCompile Include="..\..\src\renderer\EntitySpellParticleFX.cpp" />
@@ -925,6 +940,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\world\RegionFile.cpp" />
     <ClCompile Include="..\..\src\world\RegionFileCache.cpp" />
     <ClCompile Include="..\..\src\world\RegionFileChunkBuffer.cpp" />
+    <ClCompile Include="..\..\src\renderer\PatchManager.cpp" />
     <ClCompile Include="..\..\src\renderer\Render.cpp" />
     <ClCompile Include="..\..\src\renderer\RenderBlocks.cpp" />
     <ClCompile Include="..\..\src\renderer\RenderEnchantmentTable.cpp" />
@@ -1001,6 +1017,8 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\tileentity\TileEntitySign.cpp" />
     <ClCompile Include="..\..\src\renderer\TileEntitySignRenderer.cpp" />
     <ClCompile Include="..\..\src\renderer\TileEntitySpecialRenderer.cpp" />
+    <ClCompile Include="..\..\src\world\BetaContent.cpp" />
+    <ClCompile Include="..\..\src\world\PocketContent.cpp" />
     <ClCompile Include="..\..\src\world\WorldInfo.cpp" />
     <ClCompile Include="..\..\src\world\World.cpp" />
     <ClCompile Include="..\..\src\world\WorldChunkManager.cpp" />
@@ -1008,6 +1026,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\world\WorldGenBigMushroom.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenBigTree.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenCactus.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenBeta.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenClay.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenDeadBush.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenDungeons.cpp" />
@@ -1017,6 +1036,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\world\WorldGenLakes.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenLiquids.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenMinable.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenPocket.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenPumpkin.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenReed.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenSand.cpp" />
@@ -1144,6 +1164,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\renderer\RenderSheep.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\src\client\TouchControls.h" />
     <ClInclude Include="..\..\src\entity\CombatEntry.h" />
     <ClInclude Include="..\..\src\entity\CombatTracker.h" />
     <ClInclude Include="..\..\src\inventory\ContainerBrewingStand.h" />
@@ -1226,8 +1247,11 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClInclude Include="..\..\src\tileentity\TileEntityRecordPlayer.h" />
     <ClInclude Include="..\..\src\world\WorldProviderHell.h" />
     <ClInclude Include="..\..\src\world\WorldProviderEnd.h" />
+    <ClInclude Include="..\..\src\world\ClimateBiome.h" />
+    <ClInclude Include="..\..\src\world\WorldGenBeta.h" />
     <ClInclude Include="..\..\src\world\WorldGenFire.h" />
     <ClInclude Include="..\..\src\world\WorldGenGlowStone1.h" />
+    <ClInclude Include="..\..\src\world\WorldGenPocket.h" />
     <ClInclude Include="..\..\src\world\WorldGenGlowStone2.h" />
     <ClInclude Include="..\..\src\world\WorldGenHellLava.h" />
     <ClInclude Include="..\..\src\world\MapGenCavesHell.h" />

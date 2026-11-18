@@ -3,6 +3,7 @@
 #include "block/Block.h"
 #include "block/BlockFire.h"
 #include "entity/DamageSource.h"
+#include "entity/EntityDragon.h"
 #include "entity/DataWatcher.h"
 #include "world/World.h"
 #include "util/MathHelper.h"
@@ -79,8 +80,11 @@ bool EntityEnderCrystal::canBeCollidedWith()
 
 bool EntityEnderCrystal::attackEntityFrom(DamageSource* damagesource, int i)
 {
-    (void)damagesource;
     (void)i;
+    if (damagesource != nullptr && dynamic_cast<EntityDragon*>(damagesource->getEntity()) != nullptr)
+    {
+        return false;
+    }
     if (!isDead && !worldObj->multiplayerWorld)
     {
         field_41031_b = 0;
@@ -90,6 +94,16 @@ bool EntityEnderCrystal::attackEntityFrom(DamageSource* damagesource, int i)
             {
                 setEntityDead();
                 worldObj->createExplosion(nullptr, posX, posY, posZ, 6.0f);
+                std::vector<Entity*>& entities = worldObj->getLoadedEntityList();
+                for (Entity* e : entities)
+                {
+                    EntityDragon* dragon = dynamic_cast<EntityDragon*>(e);
+                    if (dragon != nullptr)
+                    {
+                        dragon->handleCrystalDestroyed(damagesource);
+                        break;
+                    }
+                }
             }
             else
             {

@@ -77,6 +77,8 @@ public:
     virtual WorldGenerator* getRandomWorldGenForTrees(RevisionEngine::util::Random& random);
     void func_35477_a(World* world, RevisionEngine::util::Random& random, int i, int j);
     bool getEnableSnow() const;
+    void setSnowfallEnabled(bool enabled) { enableSnow = enabled; }
+    void setRainfallEnabled(bool enabled) { enableRain = enabled; }
     bool canSpawnLightningBolt() const;
     float getSpawningChance() const;
     std::vector<SpawnListEntry*>& getSpawnableList(EnumCreatureType* enumcreaturetype);

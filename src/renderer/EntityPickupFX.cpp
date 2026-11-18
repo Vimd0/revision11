@@ -4,6 +4,7 @@
 #include "renderer/OpenGlHelper.h"
 #include "renderer/RenderManager.h"
 #include "renderer/Tessellator.h"
+#include "util/EnvironmentMode.h"
 #include "util/MathHelper.h"
 
 #include "platform/GL.h"
@@ -25,6 +26,11 @@ EntityPickupFX::EntityPickupFX(World* world, Entity* entity, Entity* entity1, fl
 
 void EntityPickupFX::renderParticle(Tessellator*, float f, float, float, float, float, float)
 {
+    // Pocket's pickup animation particle is not drawn.
+    if (util::EnvironmentMode::isPocket())
+    {
+        return;
+    }
     float f6 = (static_cast<float>(age) + f) / static_cast<float>(maxAge);
     f6 *= f6;
     double d = field_675_a->posX;

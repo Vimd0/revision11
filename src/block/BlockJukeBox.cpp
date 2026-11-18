@@ -69,7 +69,7 @@ void BlockJukeBox::insertDisc(World* world, int i, int j, int k)
     else
     {
         world->playAuxSFX(1005, i, j, k, 0);
-        world->playRecord("", i, j, k);
+        world->playRecord("", "", i, j, k);
         tileentityrecordplayer->record = 0;
         tileentityrecordplayer->onInventoryChanged();
         world->setBlockMetadataWithNotify(i, j, k, 0);

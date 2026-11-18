@@ -8,10 +8,8 @@
 namespace RevisionEngine
 {
 
-ContainerChest::ContainerChest(IInventory* iinventory, IInventory* iinventory1)
+ContainerChest::ContainerChest(IInventory* iinventory, IInventory* iinventory1) : lowerChestInventory(iinventory1), numRows(iinventory1->getSizeInventory() / 9), chestClosed(false)
 {
-    lowerChestInventory = iinventory1;
-    numRows = iinventory1->getSizeInventory() / 9;
     iinventory1->openChest();
     int i = (numRows - 4) * 18;
     for (int j = 0; j < numRows; j++)
@@ -68,10 +66,23 @@ ItemStack* ContainerChest::transferStackInSlot(int i)
     return itemstack;
 }
 
+ContainerChest::~ContainerChest()
+{
+    if (!chestClosed && lowerChestInventory != nullptr)
+    {
+        chestClosed = true;
+        lowerChestInventory->closeChest();
+    }
+}
+
 void ContainerChest::onCraftGuiClosed(EntityPlayer* entityplayer)
 {
     Container::onCraftGuiClosed(entityplayer);
-    lowerChestInventory->closeChest();
+    if (!chestClosed && lowerChestInventory != nullptr)
+    {
+        chestClosed = true;
+        lowerChestInventory->closeChest();
+    }
 }
 
 } // namespace RevisionEngine

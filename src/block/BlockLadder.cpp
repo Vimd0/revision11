@@ -3,6 +3,7 @@
 #include "block/Material.h"
 #include "world/World.h"
 #include "util/AxisAlignedBB.h"
+#include "world/BetaContent.h"
 
 namespace RevisionEngine
 {
@@ -13,11 +14,29 @@ BlockLadder::BlockLadder(int i, int j) : Block(i, j, Material::circuits)
 
 RevisionEngine::util::AxisAlignedBB* BlockLadder::getCollisionBoundingBoxFromPool(World* world, int i, int j, int k)
 {
-    (void)world;
-    (void)i;
-    (void)j;
-    (void)k;
-    return nullptr;
+    if (!BetaContent::isBetaWorld(world))
+    {
+        return nullptr;
+    }
+    int l = world->getBlockMetadata(i, j, k);
+    float f = 0.125f;
+    if (l == 2)
+    {
+        setBlockBounds(0.0f, 0.0f, 1.0f - f, 1.0f, 1.0f, 1.0f);
+    }
+    if (l == 3)
+    {
+        setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, f);
+    }
+    if (l == 4)
+    {
+        setBlockBounds(1.0f - f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+    }
+    if (l == 5)
+    {
+        setBlockBounds(0.0f, 0.0f, 0.0f, f, 1.0f, 1.0f);
+    }
+    return Block::getCollisionBoundingBoxFromPool(world, i, j, k);
 }
 
 RevisionEngine::util::AxisAlignedBB* BlockLadder::getSelectedBoundingBoxFromPool(World* world, int i, int j, int k)

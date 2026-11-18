@@ -1,5 +1,7 @@
 #include "entity/EntityGiantZombie.h"
 
+#include "util/AxisAlignedBB.h"
+#include "util/MathHelper.h"
 #include "world/World.h"
 
 namespace RevisionEngine
@@ -29,6 +31,18 @@ void EntityGiantZombie::entityInit()
 int EntityGiantZombie::getMaxHealth()
 {
     return 100;
+}
+
+bool EntityGiantZombie::getCanSpawnHere()
+{
+    const int i = RevisionEngine::util::MathHelper::floor_double(posX);
+    const int j = RevisionEngine::util::MathHelper::floor_double(boundingBox->minY);
+    const int k = RevisionEngine::util::MathHelper::floor_double(posZ);
+    if (worldObj->getBlockLightValue(i, j, k) < 8)
+    {
+        return false;
+    }
+    return EntityLiving::getCanSpawnHere();
 }
 
 float EntityGiantZombie::getBlockPathWeight(int i, int j, int k)

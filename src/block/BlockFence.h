@@ -12,6 +12,7 @@ public:
     BlockFence(int i, int j);
     BlockFence(int i, int j, Material* material);
 
+    bool canPlaceBlockAt(World* world, int i, int j, int k) override;
     void setBlockBoundsBasedOnState(IBlockAccess* iblockaccess, int i, int j, int k) override;
     bool isOpaqueCube() override;
     bool renderAsNormalBlock() override;

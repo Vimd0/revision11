@@ -33,6 +33,7 @@
 #include "network/Packet2Handshake.h"
 #include "network/Packet21PickupSpawn.h"
 #include "network/Packet22Collect.h"
+#include "entity/EntityDragonFireball.h"
 #include "network/Packet23VehicleSpawn.h"
 #include "network/Packet24MobSpawn.h"
 #include "network/Packet25EntityPainting.h"
@@ -141,7 +142,7 @@ std::string makeUniqueUsername(const LanServerManager* lanServer, const NetServe
 
 } // namespace
 
-NetServerHandler::NetServerHandler(LanServerManager* server, std::unique_ptr<Socket> socket, World* world) : server(server), world(world), netManager(std::make_unique<NetworkManager>(std::move(socket), "LAN Client", this)), playerEntity(nullptr), state(ConnectionState::WaitingForHandshake), ticksExisted(0), ticksSinceLastKeepAlive(0), entitySyncCounter(0), openContainer(nullptr), openTileEntity(nullptr), openWindowId(-1), nextWindowId(1), chunkIndex(0), lastChunkCenterX(0), lastChunkCenterZ(0), streamedChunkCount(0), loginSent(false), clientX(0.0), clientY(0.0), clientZ(0.0), clientYaw(0.0f), clientPitch(0.0f), clientOnGround(true), lastMyX(0), lastMyY(0), lastMyZ(0), lastHostX(0), lastHostY(0), lastHostZ(0), lastMyYaw(0), lastMyPitch(0), lastHostYaw(0), lastHostPitch(0), remoteIp(socket != nullptr ? socket->getRemoteAddress() : std::string())
+NetServerHandler::NetServerHandler(LanServerManager* server, std::unique_ptr<Socket> socket, World* world) : server(server), world(world), netManager(std::make_unique<NetworkManager>(std::move(socket), "LAN Client", this)), playerEntity(nullptr), state(ConnectionState::WaitingForHandshake), ticksExisted(0), ticksSinceLastKeepAlive(0), entitySyncCounter(0), openContainer(nullptr), openTileEntity(nullptr), openWindowId(-1), nextWindowId(1), chunkIndex(0), lastChunkCenterX(0), lastChunkCenterZ(0), streamedChunkCount(0), loginSent(false), clientX(0.0), clientY(0.0), clientZ(0.0), clientYaw(0.0f), clientPitch(0.0f), clientOnGround(true), lastMyX(0), lastMyY(0), lastMyZ(0), lastHostX(0), lastHostY(0), lastHostZ(0), lastMyYaw(0), lastMyPitch(0), lastHostYaw(0), lastHostPitch(0), remoteIp(socket != nullptr ? socket->getRemoteAddress() : std::string()), playerNumber(0), requestedSkin(0)
 {
     sendHandshake();
     std::fprintf(stderr, "[srv] accepted from %s\n", remoteIp.c_str());
@@ -227,6 +228,8 @@ void NetServerHandler::handleLogin(Packet1Login* packet1login)
         username = packet1login->username;
     }
     username = makeUniqueUsername(server, this, username);
+    playerNumber = server != nullptr ? server->allocatePlayerNumber(username) : 0;
+    requestedSkin = packet1login->playerSkin >= 0 && packet1login->playerSkin <= 9 ? packet1login->playerSkin : 0;
 
     // ServerConfigurationManager.allowUserToConnect: bans, whitelist, name steal.
     const ServerConfigurationManager* config = server->getConfigurationManager();
@@ -292,6 +295,9 @@ void NetServerHandler::handleLogin(Packet1Login* packet1login)
     }
     const int spawnBlockY = static_cast<int>(std::floor(spawnY)) - 1;
     playerEntity = new EntityOtherPlayerMP(world, username);
+    playerEntity->setPlayerNumber(playerNumber);
+    playerEntity->setSkinSelection(requestedSkin);
+    playerEntity->applySkin();
     playerEntity->setPositionAndRotation(spawnX, spawnY, spawnZ, 0.0f, 0.0f);
     world->spawnEntityInWorld(playerEntity);
 
@@ -310,6 +316,8 @@ void NetServerHandler::handleLogin(Packet1Login* packet1login)
     login->difficultySetting = static_cast<std::int8_t>(world->difficultySetting);
     login->worldHeight = static_cast<std::int8_t>(128);
     login->maxPlayers = 8;
+    login->playerSkin = static_cast<std::int8_t>(requestedSkin);
+    login->playerNumber = static_cast<std::int8_t>(playerNumber);
     sendPacket(login);
 
     sendPacket(new Packet6SpawnPosition(hostColX, spawnBlockY, hostColZ));
@@ -676,6 +684,19 @@ void NetServerHandler::syncWorldEntities()
                 // The displayed item lives in DataWatcher index 2; the client
                 // needs it to render anything inside the frame.
                 sendPacket(new Packet40EntityMetadata(entity->entityId, itemFrame->getDataWatcher()));
+            }
+            else if (dynamic_cast<EntityDragonFireball*>(entity) != nullptr)
+            {
+                Packet23VehicleSpawn* spawn = new Packet23VehicleSpawn();
+                spawn->entityId = entity->entityId;
+                spawn->xPosition = static_cast<int>(entity->posX * 32.0);
+                spawn->yPosition = static_cast<int>(entity->posY * 32.0);
+                spawn->zPosition = static_cast<int>(entity->posZ * 32.0);
+                spawn->speedX = static_cast<int>(entity->motionX * 8000.0);
+                spawn->speedY = static_cast<int>(entity->motionY * 8000.0);
+                spawn->speedZ = static_cast<int>(entity->motionZ * 8000.0);
+                spawn->type = 79;
+                sendPacket(spawn);
             }
             else if (living != nullptr)
             {

@@ -10,6 +10,7 @@
 #include "stats/StatList.h"
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
+#include "world/WorldGenBeta.h"
 #include "util/BiomePalette.h"
 #include "util/ColorizerFoliage.h"
 #include "util/Random.h"
@@ -64,6 +65,13 @@ int BlockLeaves::colorMultiplier(IBlockAccess* iblockaccess, int i, int j, int k
     if ((l & 2) == 2)
     {
         return RevisionEngine::util::ColorizerFoliage::getFoliageColorBirch();
+    }
+    WorldChunkManager* manager = iblockaccess->getWorldChunkManager();
+    if (dynamic_cast<WorldChunkManagerBeta*>(manager) != nullptr)
+    {
+        // b1.7.3's BlockLeaves samples one climate point; the 3x3 average is the Java 1.1 tint path.
+        BiomeGenBase* biome = manager->getBiomeGenAt(i, k);
+        return biome != nullptr ? biome->getFoliageColorAtCoords(iblockaccess, i, j, k) : getRenderColor(l);
     }
     int i1 = 0;
     int j1 = 0;
