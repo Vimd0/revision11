@@ -610,6 +610,33 @@ void setKeyboardPan(bool pan)
     env->DeleteLocalRef(cls);
 }
 
+void hideKeyboard()
+{
+    JNIEnv* env = jniEnv();
+    jobject activity = activityObject();
+    if (env == nullptr || activity == nullptr)
+    {
+        return;
+    }
+
+    jclass cls = env->GetObjectClass(activity);
+    if (cls == nullptr)
+    {
+        env->ExceptionClear();
+        return;
+    }
+    jmethodID method = env->GetMethodID(cls, "hideKeyboard", "()V");
+    if (method != nullptr)
+    {
+        env->CallVoidMethod(activity, method);
+    }
+    if (env->ExceptionCheck())
+    {
+        env->ExceptionClear();
+    }
+    env->DeleteLocalRef(cls);
+}
+
 void safeAreaInsets(int& left, int& top, int& right, int& bottom)
 {
     left = top = right = bottom = 0;

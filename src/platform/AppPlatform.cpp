@@ -243,9 +243,9 @@ void logMessage(const char* format, ...)
 void setTextInputActive(bool active, bool panWindow)
 {
 #if defined(__ANDROID__)
-    android::setKeyboardPan(panWindow);
     if (active)
     {
+        android::setKeyboardPan(panWindow);
         int displayWidth = 720;
         int displayHeight = 1280;
         SDL_Rect bounds;
@@ -260,7 +260,10 @@ void setTextInputActive(bool active, bool panWindow)
     }
     else
     {
+        // Hide the IME while the window still owns a usable token.
+        android::hideKeyboard();
         SDL_StopTextInput();
+        android::setKeyboardPan(false);
     }
 #else
     (void)active;

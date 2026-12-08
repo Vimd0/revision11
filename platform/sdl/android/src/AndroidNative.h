@@ -36,6 +36,9 @@ void vibrate(int milliseconds);
 // while the keyboard covers the screen (every other text field).
 void setKeyboardPan(bool pan);
 
+// Hides the soft keyboard and restores the window the keyboard panned aside.
+void hideKeyboard();
+
 // Display cutout / gesture-bar insets in physical pixels.
 void safeAreaInsets(int& left, int& top, int& right, int& bottom);
 

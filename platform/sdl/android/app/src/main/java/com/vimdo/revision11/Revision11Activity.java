@@ -1,6 +1,7 @@
 package com.vimdo.revision11;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Insets;
@@ -17,6 +18,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Toast;
 
 import java.io.File;
@@ -42,6 +44,30 @@ public class Revision11Activity extends SDLActivity
 
     private volatile int[] safeInsets = new int[] {0, 0, 0, 0};
     private boolean folderLaunching = false;
+    /**
+     * How long the system bars are allowed to stay on screen after they appear:
+     * long enough for a deliberate swipe to be used, short enough that a bar the
+     * system failed to clear does not remain visible.
+     */
+    private static final long IMMERSIVE_REAPPLY_DELAY_MS = 2000;
+
+    private boolean immersiveReapplyScheduled = false;
+    private final Runnable immersiveReapply = new Runnable()
+    {
+        @Override
+        public void run()
+        {
+            immersiveReapplyScheduled = false;
+            if (isScreenKeyboardShown())
+            {
+                // The IME owns the window while it is open; hiding the bars
+                // underneath it makes some devices push them back over the
+                // keyboard instead.
+                return;
+            }
+            applyImmersiveMode();
+        }
+    };
 
     /** Implemented by the native layer; releases the blocked startup thread. */
     public static native void nativeDismissed();
@@ -58,6 +84,23 @@ public class Revision11Activity extends SDLActivity
         super.onCreate(savedInstanceState);
         applyImmersiveMode();
         installInsetsListener();
+        installSystemUiVisibilityListener();
+        // SDLActivity posts its non-fullscreen window style while it starts up
+        // (see setWindowStyle(false) in its onCreate). Apply the immersive mode
+        // once more after that command has been handled so its window flags cannot win the race.
+        final Window startupWindow = getWindow();
+        final View startupDecor = startupWindow != null ? startupWindow.getDecorView() : null;
+        if (startupDecor != null)
+        {
+            startupDecor.postDelayed(new Runnable()
+            {
+                @Override
+                public void run()
+                {
+                    applyImmersiveMode();
+                }
+            }, 500);
+        }
     }
 
     /** Tracks the display cutout and gesture/navigation insets for the native UI. */
@@ -77,10 +120,88 @@ public class Revision11Activity extends SDLActivity
             public WindowInsets onApplyWindowInsets(View view, WindowInsets insets)
             {
                 updateSafeInsets();
+                if (systemBarsShown(insets))
+                {
+                    scheduleImmersiveReapply();
+                }
                 return view.onApplyWindowInsets(insets);
             }
         });
         decor.requestApplyInsets();
+    }
+
+    /**
+     * Older devices (API 21-29) do not always keep sticky immersive mode: the
+     * status and navigation bars come back when the IME closes, when a dialog is
+     * dismissed or after a swipe, and then stay on screen. Put the legacy flags
+     * back a moment after they become visible, so a deliberate swipe still has
+     * time to be used while a stuck system bar is cleared.
+     */
+    @SuppressWarnings("deprecation")
+    private void installSystemUiVisibilityListener()
+    {
+        final Window window = getWindow();
+        if (window == null || Build.VERSION.SDK_INT >= 30)
+        {
+            return;
+        }
+        final View decor = window.getDecorView();
+        if (decor == null)
+        {
+            return;
+        }
+        decor.setOnSystemUiVisibilityChangeListener(new View.OnSystemUiVisibilityChangeListener()
+        {
+            @Override
+            public void onSystemUiVisibilityChange(int visibility)
+            {
+                final int hidden = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+                if ((visibility & hidden) == hidden)
+                {
+                    return;
+                }
+                scheduleImmersiveReapply();
+            }
+        });
+    }
+
+    /**
+     * Schedules one re-hide for the bars that have just appeared. The delay lets
+     * a deliberate swipe through to the notification shade, while a bar the
+     * system failed to clear is removed again a moment later.
+     */
+    private void scheduleImmersiveReapply()
+    {
+        if (immersiveReapplyScheduled || isScreenKeyboardShown())
+        {
+            return;
+        }
+        final Window window = getWindow();
+        if (window == null)
+        {
+            return;
+        }
+        final View decor = window.getDecorView();
+        if (decor == null)
+        {
+            return;
+        }
+        immersiveReapplyScheduled = true;
+        decor.removeCallbacks(immersiveReapply);
+        decor.postDelayed(immersiveReapply, IMMERSIVE_REAPPLY_DELAY_MS);
+    }
+
+    /** True when the status or navigation bar is currently taking up space. */
+    private boolean systemBarsShown(WindowInsets insets)
+    {
+        if (Build.VERSION.SDK_INT < 30)
+        {
+            // Below API 30 the legacy flags report their own visibility
+            // changes; the insets stay non-zero for the cutout, so they are not
+            // a reliable signal there.
+            return false;
+        }
+        return insets.isVisible(WindowInsets.Type.statusBars()) || insets.isVisible(WindowInsets.Type.navigationBars());
     }
 
     /**
@@ -171,6 +292,14 @@ public class Revision11Activity extends SDLActivity
         }
     }
 
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig)
+    {
+        super.onConfigurationChanged(newConfig);
+        // Rotations and resizes can bring the bars back without a focus change.
+        applyImmersiveMode();
+    }
+
     /**
      * The game is always fullscreen on Android, so the status/notification
      * tray and navigation bar must stay hidden. Re-applying this on resume and
@@ -184,7 +313,8 @@ public class Revision11Activity extends SDLActivity
             return;
         }
 
-        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
+
         if (Build.VERSION.SDK_INT >= 28)
         {
             window.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -192,16 +322,19 @@ public class Revision11Activity extends SDLActivity
 
         if (Build.VERSION.SDK_INT >= 30)
         {
+            // The insets controller owns system bar visibility here.
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
             window.setDecorFitsSystemWindows(false);
             final WindowInsetsController controller = window.getInsetsController();
             if (controller != null)
             {
-                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
                 controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
             }
         }
         else
         {
+            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
             window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
         }
 
@@ -390,12 +523,55 @@ public class Revision11Activity extends SDLActivity
             @Override
             public void run()
             {
+                if (!pan)
+                {
+                    return;
+                }
                 final Window window = getWindow();
                 if (window == null)
                 {
                     return;
                 }
-                window.setSoftInputMode(pan ? WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN : WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+                // Must be in place before the keyboard opens.
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
+            }
+        });
+    }
+
+    public void hideKeyboard()
+    {
+        runOnUiThread(new Runnable()
+        {
+            @Override
+            public void run()
+            {
+                final Window window = getWindow();
+                if (window == null)
+                {
+                    return;
+                }
+                final View decor = window.getDecorView();
+                if (decor == null)
+                {
+                    return;
+                }
+                final InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null)
+                {
+                    imm.hideSoftInputFromWindow(decor.getWindowToken(), 0);
+                }
+                decor.postDelayed(new Runnable()
+                {
+                    @Override
+                    public void run()
+                    {
+                        // Older devices release the pan offset only when the
+                        // window is laid out after the keyboard is gone.
+                        decor.requestLayout();
+                        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+                        applyImmersiveMode();
+                    }
+                }, 250);
             }
         });
     }
