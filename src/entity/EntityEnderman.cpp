@@ -15,6 +15,7 @@
 #include "world/World.h"
 #include "nbt/NBTTagCompound.h"
 #include "util/AxisAlignedBB.h"
+#include "util/EnvironmentMode.h"
 #include "util/MathHelper.h"
 #include "util/Random.h"
 #include "util/Vec3D.h"
@@ -122,9 +123,20 @@ void EntityEnderman::onLivingUpdate()
             }
         }
     }
-    for (int k = 0; k < 2; k++)
+    if (isBetaStyle())
     {
-        worldObj->spawnParticle("portal", posX + (rand->nextDouble() - 0.5) * (double)width, (posY + rand->nextDouble() * (double)height) - 0.25, posZ + (rand->nextDouble() - 0.5) * (double)width, (rand->nextDouble() - 0.5) * 2.0, -rand->nextDouble(), (rand->nextDouble() - 0.5) * 2.0);
+        // b1.8 EntityEnderman.onLivingUpdate spawns one motionless
+        // "largesmoke" mote per tick, positioned anywhere inside the body box
+        // and with no initial velocity. The drifting two-particle portal aura
+        // belongs to the later Java Enderman.
+        worldObj->spawnParticle("largesmoke", posX + (rand->nextDouble() - 0.5) * (double)width, posY + rand->nextDouble() * (double)height, posZ + (rand->nextDouble() - 0.5) * (double)width, 0.0, 0.0, 0.0);
+    }
+    else
+    {
+        for (int k = 0; k < 2; k++)
+        {
+            worldObj->spawnParticle("portal", posX + (rand->nextDouble() - 0.5) * (double)width, (posY + rand->nextDouble() * (double)height) - 0.25, posZ + (rand->nextDouble() - 0.5) * (double)width, (rand->nextDouble() - 0.5) * 2.0, -rand->nextDouble(), (rand->nextDouble() - 0.5) * 2.0);
+        }
     }
     if (worldObj->isDaytime() && !worldObj->multiplayerWorld)
     {
@@ -176,7 +188,7 @@ void EntityEnderman::onLivingUpdate()
     // The stare cue follows the neutral-to-angry transition, not the player's gaze.
     // A neutral Enderman re-arms it for the next time it becomes angry.
     const bool angry = entityToAttack != nullptr;
-    if (angry && !wasAngry)
+    if (angry && !wasAngry && !isBetaStyle())
     {
         worldObj->playSoundAtEntity(this, "mob.endermen.stare", 1.0f, (rand->nextFloat() - rand->nextFloat()) * 0.2f + 1.0f);
     }
@@ -307,6 +319,8 @@ bool EntityEnderman::teleportTo(double d, double d1, double d2)
         setPosition(d3, d4, d5);
         return false;
     }
+    // The beta teleport trail is a path of large smoke, not portal particles.
+    const char* teleportParticle = isBetaStyle() ? "largesmoke" : "portal";
     int l = 128;
     for (int j1 = 0; j1 < l; j1++)
     {
@@ -317,10 +331,14 @@ bool EntityEnderman::teleportTo(double d, double d1, double d2)
         double d7 = d3 + (posX - d3) * d6 + (rand->nextDouble() - 0.5) * (double)width * 2.0;
         double d8 = d4 + (posY - d4) * d6 + rand->nextDouble() * (double)height;
         double d9 = d5 + (posZ - d5) * d6 + (rand->nextDouble() - 0.5) * (double)width * 2.0;
-        worldObj->spawnParticle("portal", d7, d8, d9, f, f1, f2);
+        worldObj->spawnParticle(teleportParticle, d7, d8, d9, f, f1, f2);
     }
-    worldObj->playSoundEffect(d3, d4, d5, "mob.endermen.portal", 1.0f, 1.0f);
-    worldObj->playSoundAtEntity(this, "mob.endermen.portal", 1.0f, 1.0f);
+    if (!isBetaStyle())
+    {
+        // Beta teleports silently.
+        worldObj->playSoundEffect(d3, d4, d5, "mob.endermen.portal", 1.0f, 1.0f);
+        worldObj->playSoundAtEntity(this, "mob.endermen.portal", 1.0f, 1.0f);
+    }
     return true;
 }
 
@@ -357,17 +375,27 @@ double EntityEnderman::getMountedYOffset()
 
 std::string EntityEnderman::getLivingSound()
 {
+    if (isBetaStyle())
+    {
+        // b1.8's Enderman borrowed the zombie voice set.
+        return "mob.zombie";
+    }
     return entityToAttack != nullptr ? "mob.endermen.scream" : "mob.endermen.idle";
 }
 
 std::string EntityEnderman::getHurtSound()
 {
-    return "mob.endermen.hit";
+    return isBetaStyle() ? "mob.zombiehurt" : "mob.endermen.hit";
 }
 
 std::string EntityEnderman::getDeathSound()
 {
-    return "mob.endermen.death";
+    return isBetaStyle() ? "mob.zombiedeath" : "mob.endermen.death";
+}
+
+bool EntityEnderman::isBetaStyle() const
+{
+    return util::EnvironmentMode::isBeta() || util::EnvironmentMode::isBetaTerrain();
 }
 
 int EntityEnderman::getDropItemId()

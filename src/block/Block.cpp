@@ -30,6 +30,7 @@
 #include "block/BlockChest.h"
 #include "block/BlockClay.h"
 #include "block/BlockCloth.h"
+#include "block/BlockCoral.h"
 #include "block/BlockCrops.h"
 #include "block/BlockDeadBush.h"
 #include "block/BlockDetectorRail.h"
@@ -287,6 +288,7 @@ Block* Block::info_updateGame2 = nullptr;
 Block* Block::grass_carried = nullptr;
 Block* Block::leaves_carried = nullptr;
 Block* Block::info_reserved6 = nullptr;
+BlockCoral* Block::coral = nullptr;
 
 Block::Block(int i, Material* material) : blockIndexInTexture(0), blockID(i), blockHardness(0.0f), blockResistance(0.0f), blockConstructorCalled(true), enableStats(true), minX(0.0), minY(0.0), minZ(0.0), maxX(0.0), maxY(0.0), maxZ(0.0), stepSound(soundPowderFootstep), blockParticleGravity(1.0f), blockMaterial(material), slipperiness(0.6f), blockName()
 {
@@ -1049,6 +1051,10 @@ void Block::initializeBlocks()
     grass_carried = (new BlockCarriedGrass(253, 3))->setHardness(0.6f)->setStepSound(soundGrassFootstep)->setBlockName("grass");
     leaves_carried = (new BlockCarriedLeaves(254, 11 + 14 * 16))->setHardness(0.2f)->setLightOpacity(1)->setStepSound(soundGrassFootstep)->setBlockName("leaves");
     info_reserved6 = (new Block(255, 1, Material::ground))->setHardness(1.0f)->setStepSound(soundGravelFootstep)->setBlockName("info_reserved6");
+
+    // Custom Blocks
+    coral = new BlockCoral(244, 132);
+    coral->setHardness(0.0f)->setStepSound(soundGrassFootstep)->setBlockName("coral");
 
     // Auxiliary
     Item::itemsList[static_cast<std::size_t>(cloth->blockID)] = (new ItemCloth(cloth->blockID - 256))->setItemName("cloth");

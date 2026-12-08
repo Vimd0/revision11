@@ -6,13 +6,21 @@
 #include "platform/GL.h"
 #include "client/Minecraft.h"
 #include "common/Session.h"
+#include "common/SoundManager.h"
 #include "common/StringTranslate.h"
+#include "util/GameSettings.h"
+#include "platform/AppPlatform.h"
 
 namespace RevisionEngine
 {
 
-GuiWinGame::GuiWinGame() : updateCounter(0), field_41042_d(0), field_41043_e(0.5f)
+GuiWinGame::GuiWinGame() : updateCounter(0), field_41042_d(0), field_41043_e(0.5f), creditsOnly(false), trailerStarted(false)
 {
+}
+
+GuiWinGame::GuiWinGame(bool creditsOnlyMode) : GuiWinGame()
+{
+    creditsOnly = creditsOnlyMode;
 }
 
 bool GuiWinGame::doesGuiPauseGame()
@@ -32,8 +40,28 @@ void GuiWinGame::actionPerformed(GuiButton*)
 {
 }
 
+void GuiWinGame::mouseClicked(int mouseX, int mouseY, int button)
+{
+    const bool touchInput = mc != nullptr && mc->gameSettings != nullptr && platform::AppPlatform::get().usesTouchscreen(mc->gameSettings->touchscreen);
+    if (touchInput && button == 0)
+    {
+        func_41041_e();
+        return;
+    }
+    GuiScreen::mouseClicked(mouseX, mouseY, button);
+}
+
 void GuiWinGame::func_41041_e()
 {
+    if (creditsOnly)
+    {
+        if (mc->sndManager != nullptr)
+        {
+            mc->sndManager->stopMenuTrailer();
+        }
+        mc->displayGuiScreen(nullptr);
+        return;
+    }
     if (mc->theWorld != nullptr && mc->theWorld->multiplayerWorld)
     {
         // deferred: EntityClientPlayerMP respawn path
@@ -53,11 +81,17 @@ void GuiWinGame::func_41041_e()
     }
 }
 
+float GuiWinGame::contentScrollTicks() const
+{
+    const int contentTop = creditsOnly ? 30 : (height + 50);
+    const int creditsGap = creditsOnly ? 70 : 200;
+    return (float)(contentTop + creditsGap + field_41042_d + height - 226) / field_41043_e;
+}
+
 void GuiWinGame::updateScreen()
 {
     updateCounter++;
-    float f = (float)(field_41042_d + height + height + 24) / field_41043_e;
-    if ((float)updateCounter > f)
+    if ((float)updateCounter > contentScrollTicks())
     {
         func_41041_e();
     }
@@ -65,6 +99,15 @@ void GuiWinGame::updateScreen()
 
 void GuiWinGame::initGui()
 {
+    if (creditsOnly && !trailerStarted)
+    {
+        trailerStarted = true;
+        if (mc->sndManager != nullptr)
+        {
+            mc->sndManager->playMenuTrailer();
+        }
+    }
+
     if (!field_41044_b.empty())
     {
         return;
@@ -72,67 +115,91 @@ void GuiWinGame::initGui()
 
     std::string line;
 
-    // Read the win screen text from resource root
-    std::vector<std::string> winLines;
-    StringTranslate::loadJsonStringList(StringTranslate::resourcePath("title/win.json"), winLines);
-
-    const std::string obfChars = "\xc2\xa7" "f\xc2\xa7" "k\xc2\xa7" "a\xc2\xa7" "b";
-    util::Random random(0x7bf7d3L);
-
-    for (size_t idx = 0; idx < winLines.size(); idx++)
+    if (!creditsOnly)
     {
-        line = winLines[idx];
+        // Read the win screen text from resource root
+        std::vector<std::string> winLines;
+        StringTranslate::loadJsonStringList(StringTranslate::resourcePath("title/win.json"), winLines);
 
-        // Replace PLAYERNAME
-        size_t pos;
-        while ((pos = line.find("PLAYERNAME")) != std::string::npos)
+        const std::string obfChars = "\xc2\xa7" "f\xc2\xa7" "k\xc2\xa7" "a\xc2\xa7" "b";
+        util::Random random(0x7bf7d3L);
+
+        for (size_t idx = 0; idx < winLines.size(); idx++)
         {
-            line.replace(pos, 10, mc->session->username);
-        }
+            line = winLines[idx];
 
-        // Process obfuscated character sequences
-        while ((pos = line.find(obfChars)) != std::string::npos)
-        {
-            std::string s2 = line.substr(0, pos);
-            std::string s3 = line.substr(pos + obfChars.length());
-            int count = random.nextInt(4) + 3;
-            std::string randomStr = "XXXXXXXX";
-            randomStr = randomStr.substr(0, count);
-            line = s2 + "\xc2\xa7" "f\xc2\xa7" "k" + randomStr + s3;
-        }
+            // Replace PLAYERNAME
+            size_t pos;
+            while ((pos = line.find("PLAYERNAME")) != std::string::npos)
+            {
+                line.replace(pos, 10, mc->session->username);
+            }
 
-        const std::vector<std::string> wrapped = fontRenderer->listFormattedStringToWidth(line, 274);
-        field_41044_b.insert(field_41044_b.end(), wrapped.begin(), wrapped.end());
-        field_41044_b.push_back("");
+            // Process obfuscated character sequences
+            while ((pos = line.find(obfChars)) != std::string::npos)
+            {
+                std::string s2 = line.substr(0, pos);
+                std::string s3 = line.substr(pos + obfChars.length());
+                int count = random.nextInt(4) + 3;
+                std::string randomStr = "XXXXXXXX";
+                randomStr = randomStr.substr(0, count);
+                line = s2 + "\xc2\xa7" "f\xc2\xa7" "k" + randomStr + s3;
+            }
+
+            const std::vector<std::string> wrapped = fontRenderer->listFormattedStringToWidth(line, 274);
+            field_41044_b.insert(field_41044_b.end(), wrapped.begin(), wrapped.end());
+            field_41044_b.push_back("");
+        }
     }
 
-    for (int j = 0; j < 8; j++)
+    // The end poem is separated from the credits by a few blank lines; the
+    // title-screen credits begin with their first line instead.
+    if (!creditsOnly)
     {
-        field_41044_b.push_back("");
+        for (int j = 0; j < 8; j++)
+        {
+            field_41044_b.push_back("");
+        }
     }
 
-    std::vector<std::string> creditsLines;
-    StringTranslate::loadJsonStringList(StringTranslate::resourcePath("title/credits.json"), creditsLines);
-    for (size_t idx = 0; idx < creditsLines.size(); idx++)
+    auto appendCreditsFile = [&](const char* path)
     {
-        line = creditsLines[idx];
-
-        // Replace PLAYERNAME
-        size_t pos;
-        while ((pos = line.find("PLAYERNAME")) != std::string::npos)
+        std::vector<std::string> creditsLines;
+        StringTranslate::loadJsonStringList(StringTranslate::resourcePath(path), creditsLines);
+        for (size_t idx = 0; idx < creditsLines.size(); idx++)
         {
-            line.replace(pos, 10, mc->session->username);
-        }
+            line = creditsLines[idx];
 
-        // Replace tabs with 4 spaces
-        while ((pos = line.find('\t')) != std::string::npos)
-        {
-            line.replace(pos, 1, "    ");
-        }
+            // Replace PLAYERNAME
+            size_t pos;
+            while ((pos = line.find("PLAYERNAME")) != std::string::npos)
+            {
+                line.replace(pos, 10, mc->session->username);
+            }
 
-        const std::vector<std::string> wrapped = fontRenderer->listFormattedStringToWidth(line, 274);
-        field_41044_b.insert(field_41044_b.end(), wrapped.begin(), wrapped.end());
-        field_41044_b.push_back("");
+            // Replace tabs with 4 spaces
+            while ((pos = line.find('\t')) != std::string::npos)
+            {
+                line.replace(pos, 1, "    ");
+            }
+
+            const std::vector<std::string> wrapped = fontRenderer->listFormattedStringToWidth(line, 274);
+            field_41044_b.insert(field_41044_b.end(), wrapped.begin(), wrapped.end());
+            field_41044_b.push_back("");
+        }
+    };
+
+    if (creditsOnly)
+    {
+        // The title-screen credits match the selected title logo.
+        const int logoType = mc->gameSettings != nullptr ? mc->gameSettings->logo : 0;
+        appendCreditsFile(logoType == 1 ? "title/credits_rev11.json" : "title/credits.json");
+    }
+    else
+    {
+        // The Ender Dragon ending shows the Revision11 credits too.
+        appendCreditsFile("title/credits.json");
+        appendCreditsFile("title/credits_rev11.json");
     }
 
     // Calculate wrapped line heights
@@ -157,7 +224,7 @@ void GuiWinGame::func_41040_b(int, int, float partialTicks)
     float f2 = (float)height - ((float)updateCounter + partialTicks) * 0.5f * field_41043_e;
     float f3 = 0.015625f;
     float f4 = (((float)updateCounter + partialTicks) - 0.0f) * 0.02f;
-    float f5 = (float)(field_41042_d + height + height + 24) / field_41043_e;
+    float f5 = contentScrollTicks();
     float f6 = (f5 - 20.0f - ((float)updateCounter + partialTicks)) * 0.005f;
     if (f6 < f4)
     {
@@ -183,18 +250,27 @@ void GuiWinGame::drawScreen(int mouseX, int mouseY, float partialTicks)
     Tessellator* tessellator = &Tessellator::instance;
     int wrapWidth = 274; // 0x0112
     int k = width / 2 - wrapWidth / 2;
-    int l = height + 50;
+    int l = creditsOnly ? 30 : (height + 50);
     float f1 = -((float)updateCounter + partialTicks) * field_41043_e;
 
     glPushMatrix();
     glTranslatef(0.0f, f1, 0.0f);
-    mc->renderEngine->bindTexture(mc->renderEngine->getTexture("/title/mclogo.png"));
-    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    drawTexturedModalRect(k + 0, l + 0, 0, 0, 155, 44);
-    drawTexturedModalRect(k + 155, l + 0, 0, 45, 155, 44);
+    const int logoType = mc->gameSettings != nullptr ? mc->gameSettings->logo : 0;
+    if (logoType == 2)
+    {
+        drawTitleBlockLogo(mc, k + wrapWidth / 2, l + 22);
+    }
+    else
+    {
+        const bool revision11Logo = logoType == 1;
+        mc->renderEngine->bindTexture(mc->renderEngine->getTexture(revision11Logo ? "/title/revlogo.png" : "/title/mclogo.png"));
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        drawTexturedModalRect(k + (revision11Logo ? 2 : 0), l + 0, 0, 0, 155, 44);
+        drawTexturedModalRect(k + 155 + (revision11Logo ? -11 : 0), l + 0, 0, 45, 155, 44);
+    }
     tessellator->setColorOpaque_I(0xffffff);
     fontRenderer->FONT_HEIGHT = 12;
-    int i1 = l + 200;
+    int i1 = l + (creditsOnly ? 70 : 200);
     for (size_t j1 = 0; j1 < field_41044_b.size(); j1++)
     {
         int l1 = field_41045_c[j1];

@@ -31,6 +31,7 @@ public:
     void mouseClicked(int mouseX, int mouseY, int button) override;
     void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick) override;
     void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
+    void scrollScreen(float amount) override;
 
 private:
     struct ActionDef
@@ -69,6 +70,7 @@ private:
     void applyPreset(int id);
     void refreshOptionControls();
     bool isOverTab(int index, int mouseX, int mouseY) const;
+    bool controllerAttached() const;
 
     GuiScreen* parentGuiScreen;
     util::GameSettings* guiGameSettings;

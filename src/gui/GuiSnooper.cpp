@@ -68,6 +68,14 @@ void GuiSnooper::initGui()
     snooperList = new GuiSnooperList(this);
 }
 
+void GuiSnooper::scrollScreen(float amount)
+{
+    if (snooperList != nullptr)
+    {
+        snooperList->scrollBy(amount);
+    }
+}
+
 void GuiSnooper::collectSnooperStats()
 {
     char buf[64];

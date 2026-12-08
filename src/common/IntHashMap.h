@@ -17,9 +17,20 @@ public:
     {
     }
 
-    // No destructor frees the entries: the values are shared with the caller
-    // (PathFinder shares its PathPoint values with the returned PathEntity),
-    // so our port leaks them like Java's GC would collect them.
+    ~IntHashMap()
+    {
+        for (std::size_t i = 0; i < slots.size(); i++)
+        {
+            IntHashMapEntry<T>* entry = slots[i];
+            while (entry != nullptr)
+            {
+                IntHashMapEntry<T>* next = entry->nextEntry;
+                delete entry;
+                entry = next;
+            }
+        }
+    }
+
     IntHashMap(const IntHashMap&) = delete;
     IntHashMap& operator=(const IntHashMap&) = delete;
 

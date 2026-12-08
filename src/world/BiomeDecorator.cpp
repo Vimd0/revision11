@@ -68,18 +68,20 @@ BiomeDecorator::BiomeDecorator(BiomeGenBase* biomegenbase)
 
 void BiomeDecorator::decorate(World* world, RevisionEngine::util::Random& random, int i, int j)
 {
-    if (currentWorld != nullptr)
-    {
-        throw std::runtime_error("Already decorating!!");
-    }
+    World* previousWorld = currentWorld;
+    RevisionEngine::util::Random* previousRandom = randomGenerator;
+    const int previousChunkX = chunk_X;
+    const int previousChunkZ = chunk_Z;
 
     currentWorld = world;
     randomGenerator = &random;
     chunk_X = i;
     chunk_Z = j;
     decorate();
-    currentWorld = nullptr;
-    randomGenerator = nullptr;
+    currentWorld = previousWorld;
+    randomGenerator = previousRandom;
+    chunk_X = previousChunkX;
+    chunk_Z = previousChunkZ;
 }
 
 void BiomeDecorator::decorate()

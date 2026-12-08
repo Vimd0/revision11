@@ -36,6 +36,7 @@ struct GLCapabilities
     bool openGL13;
     bool arbOcclusionQuery;
     bool arbVertexBufferObject;
+    bool blendSrcColor;
 };
 
 GLCapabilities glbGetCapabilities();

@@ -26,6 +26,8 @@ struct PointerEvent
     int y;
     bool fromTouch;
     std::uint64_t pointerId = 0; // 0 = desktop mouse
+    float fx = 0.0f;
+    float fy = 0.0f;
 };
 
 class Window
@@ -50,6 +52,8 @@ public:
 
     bool hasFocus() const { return focused; }
 
+    bool consumeGraphicsReset();
+
     bool isKeyPressed(int key) const;
     bool isMouseButtonDown(int button) const;
     std::array<bool, 512> getKeySnapshot() const { return keys; }
@@ -60,9 +64,21 @@ public:
     int getMouseDY() const { return mouseDY; }
     int getMouseDWheel() const { return mouseDWheel; }
     void setRelativeMouse(bool enabled);
+    void addMouseDelta(int dx, int dy)
+    {
+        mouseDX += dx;
+        mouseDY += dy;
+    }
+
+    bool hasController() const { return controller != nullptr; }
+    float getControllerAxis(int axis) const;
+    bool isControllerButtonDown(int button) const;
+    void consumeControllerButtonPresses(std::vector<int>& out);
+    void setCursorVisible(bool visible);
 
     void consumeTextInput(std::vector<std::string>& out);
     void consumePointerEvents(std::vector<PointerEvent>& out);
+    void consumeKeyPresses(std::vector<int>& out);
 
     bool toggleFullscreen();
     bool isFullscreen() const { return fullscreen; }
@@ -81,10 +97,17 @@ public:
 private:
     SDL_Window* window;
     SDL_GLContext glContext;
+    SDL_GameController* controller;
+    std::array<float, SDL_CONTROLLER_AXIS_MAX> controllerAxes;
+    std::array<bool, SDL_CONTROLLER_BUTTON_MAX> controllerButtons;
+    std::vector<int> controllerPressBuffer;
+    bool cursorVisible = true;
     int width;
     int height;
     bool closed;
     bool focused;
+    bool graphicsReset = false;
+    bool appBackgrounded = false;
     bool fullscreen;
     bool mouseCaptured;
     int windowedWidth;
@@ -101,6 +124,7 @@ private:
     SDL_Event lastEvent;
     std::vector<PointerEvent> pointerEvents;
     std::vector<std::string> textInputBuffer;
+    std::vector<int> keyPressBuffer;
 };
 
 } // namespace RevisionEngine::platform

@@ -12,10 +12,12 @@ namespace RevisionEngine
 
 using RevisionEngine::util::MathHelper;
 
-EntityFootStepFX::EntityFootStepFX(RenderEngine* renderengine, World* world, double d, double d1, double d2) : EntityFX(world, d, d1, d2, 0.0, 0.0, 0.0)
+EntityFootStepFX::EntityFootStepFX(RenderEngine* renderengine, World* world, double d, double d1, double d2, float yaw, float alpha) : EntityFX(world, d, d1, d2, 0.0, 0.0, 0.0)
 {
     field_27018_a = 0;
     field_27020_o = 0;
+    footprintYaw = yaw;
+    footprintAlpha = alpha;
     currentFootSteps = renderengine;
     motionX = motionY = motionZ = 0.0;
     field_27020_o = 200;
@@ -30,25 +32,39 @@ void EntityFootStepFX::renderParticle(Tessellator* tessellator, float f, float, 
     {
         f7 = 1.0f;
     }
-    f7 *= 0.2f;
+    f7 *= footprintAlpha;
+    const bool lightingWasEnabled = glIsEnabled(2896) != 0;
     glDisable(2896);
     float f8 = 0.125f;
     float f9 = static_cast<float>(posX - interpPosX);
     float f10 = static_cast<float>(posY - interpPosY);
     float f11 = static_cast<float>(posZ - interpPosZ);
-    float f12 = worldObj->getLightBrightness(MathHelper::floor_double(posX), MathHelper::floor_double(posY), MathHelper::floor_double(posZ));
+    //float f12 = worldObj->getLightBrightness(MathHelper::floor_double(posX), MathHelper::floor_double(posY), MathHelper::floor_double(posZ));
     currentFootSteps->bindTexture(currentFootSteps->getTexture("/misc/footprint.png"));
     glEnable(3042);
     glBlendFunc(770, 771);
     tessellator->startDrawingQuads();
-    tessellator->setColorRGBA_F(f12, f12, f12, f7);
-    tessellator->addVertexWithUV(f9 - f8, f10, f11 + f8, 0.0, 1.0);
-    tessellator->addVertexWithUV(f9 + f8, f10, f11 + f8, 1.0, 1.0);
-    tessellator->addVertexWithUV(f9 + f8, f10, f11 - f8, 1.0, 0.0);
-    tessellator->addVertexWithUV(f9 - f8, f10, f11 - f8, 0.0, 0.0);
+    tessellator->setBrightness(worldObj->getLightBrightnessForSkyBlocks(MathHelper::floor_double(posX), MathHelper::floor_double(posY), MathHelper::floor_double(posZ), 0));
+    tessellator->setColorRGBA_F(1.0f, 1.0f, 1.0f, f7);
+    const float f13 = footprintYaw * 0.017453292f;
+    const float f14 = MathHelper::cos(f13);
+    const float f15 = MathHelper::sin(f13);
+    auto addCorner = [&](float f16, float f17, float f18, float f19)
+    {
+        const float f20 = f16 * f14 - f17 * f15;
+        const float f21 = f16 * f15 + f17 * f14;
+        tessellator->addVertexWithUV(f9 + f20, f10, f11 + f21, f18, f19);
+    };
+    addCorner(-f8, f8, 0.0f, 1.0f);
+    addCorner(f8, f8, 1.0f, 1.0f);
+    addCorner(f8, -f8, 1.0f, 0.0f);
+    addCorner(-f8, -f8, 0.0f, 0.0f);
     tessellator->draw();
     glDisable(3042);
-    glEnable(2896);
+    if (lightingWasEnabled)
+    {
+        glEnable(2896);
+    }
 }
 
 void EntityFootStepFX::onUpdate()

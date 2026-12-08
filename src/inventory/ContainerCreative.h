@@ -19,6 +19,7 @@ public:
     ~ContainerCreative() override;
 
     bool canInteractWith(EntityPlayer* entityplayer) override;
+    ItemStack* transferStackInSlot(int i) override;
     void scrollTo(float f);
 
 protected:

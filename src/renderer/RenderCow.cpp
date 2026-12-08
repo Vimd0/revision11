@@ -4,6 +4,7 @@
 #include "renderer/ModelBase.h"
 #include "renderer/ModelCow.h"
 #include "util/EnvironmentMode.h"
+#include "world/World.h"
 
 namespace RevisionEngine
 {
@@ -14,7 +15,8 @@ RenderCow::RenderCow() : RenderLiving(new ModelCow(), 0.7f), javaModel(mainModel
 
 void RenderCow::renderCow(EntityCow* entitycow, double d, double d1, double d2, float f, float f1)
 {
-    mainModel = util::EnvironmentMode::isBeta() ? betaModel : javaModel;
+    const bool betaTerrain = util::EnvironmentMode::isBetaTerrain();
+    mainModel = (util::EnvironmentMode::isBeta() || betaTerrain) ? betaModel : javaModel;
     RenderLiving::doRenderLiving(entitycow, d, d1, d2, f, f1);
 }
 

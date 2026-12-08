@@ -15,6 +15,7 @@ class PathFinder
 {
 public:
     explicit PathFinder(IBlockAccess* iblockaccess);
+    ~PathFinder();
 
     PathEntity* createEntityPathTo(Entity* entity, Entity* entity1, float f);
     PathEntity* createEntityPathTo(Entity* entity, int i, int j, int k, float f);

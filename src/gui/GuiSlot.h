@@ -26,6 +26,8 @@ public:
 
     void registerScrollButtons(int upButtonID, int downButtonID);
     void actionPerformed(GuiButton* guibutton);
+    // Controller right stick / wheel scrolling; positive moves toward the top.
+    void scrollBy(float amount);
 
     // Main render + input method. Called by the owning screen's drawScreen().
     void drawScreen(int mouseX, int mouseY, float partialTicks);

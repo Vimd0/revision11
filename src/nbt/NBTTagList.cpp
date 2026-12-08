@@ -2,6 +2,8 @@
 
 #include "nbt/NBTIO.h"
 
+#include <ios>
+
 namespace RevisionEngine::nbt
 {
 
@@ -47,9 +49,21 @@ void NBTTagList::readTagContents(std::istream& in)
     tagType = io::readByte(in);
     const std::int32_t count = io::readInt(in);
     clearTags();
+    // A corrupt or foreign file can claim a negative or enormous list length.
+    if (count < 0 || count > 0x100000)
+    {
+        in.setstate(std::ios::failbit);
+        return;
+    }
     for (std::int32_t i = 0; i < count; i++)
     {
         NBTBase* tag = NBTBase::createTagOfType(tagType, "");
+        if (tag == nullptr)
+        {
+            // Unknown element type
+            in.setstate(std::ios::failbit);
+            return;
+        }
         tag->readTagContents(in);
         tagList.push_back(tag);
     }

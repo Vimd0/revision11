@@ -28,7 +28,7 @@ ModelCow::ModelCow() : ModelQuadruped(12, 0.0f)
     field_40332_n += 2.0f;
 }
 
-ModelCowBeta::ModelCowBeta() : ModelQuadruped(12, 0.0f), udders(nullptr), horn1(nullptr), horn2(nullptr)
+ModelCowBeta::ModelCowBeta(bool flipRumpRendering) : ModelQuadruped(12, 0.0f), udders(nullptr), horn1(nullptr), horn2(nullptr), flipRump(flipRumpRendering)
 {
     head = new ModelRenderer(this, 0, 0);
     head->addBox(-4.0f, -4.0f, -6.0f, 8, 8, 6, 0.0f);
@@ -46,7 +46,11 @@ ModelCowBeta::ModelCowBeta() : ModelQuadruped(12, 0.0f), udders(nullptr), horn1(
     body = new ModelRenderer(this, 18, 4);
     body->addBox(-6.0f, -10.0f, -7.0f, 12, 18, 10, 0.0f);
     body->setRotationPoint(0.0f, 5.0f, 2.0f);
-    body->cubeList[0]->flipFaceVertically(3); // The beta cow sheet draws the body's rear quad upside down.
+    if (flipRump)
+    {
+        // The beta cow sheet draws the body's rear quad upside down.
+        body->cubeList[0]->flipFaceVertically(3);
+    }
     leg1->rotationPointX--;
     leg2->rotationPointX++;
     leg3->rotationPointX--;

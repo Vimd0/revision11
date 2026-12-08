@@ -111,7 +111,7 @@ void runFindThread()
 
         sockaddr_in from;
         std::memset(&from, 0, sizeof(from));
-        int fromLength = static_cast<int>(sizeof(from));
+        socklen_t fromLength = static_cast<socklen_t>(sizeof(from));
         const int received = ::recvfrom(sock, buffer, static_cast<int>(sizeof(buffer)), 0, reinterpret_cast<sockaddr*>(&from), &fromLength);
         if (received == kSocketError)
         {

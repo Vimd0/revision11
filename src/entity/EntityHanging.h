@@ -45,6 +45,8 @@ public:
     virtual void dropItemStack() = 0;
 
 protected:
+    virtual int placementDirection(int rawDirection) const;
+
     void entityInit() override;
     void writeEntityToNBT(nbt::NBTTagCompound*) override;
     void readEntityFromNBT(nbt::NBTTagCompound*) override;

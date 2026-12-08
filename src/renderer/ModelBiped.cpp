@@ -24,7 +24,7 @@ ModelBiped::ModelBiped(float f, float f1)
     bipedHead->addBox(-4.0f, -8.0f, -4.0f, 8, 8, 8, f);
     bipedHead->setRotationPoint(0.0f, 0.0f + f1, 0.0f);
     bipedHeadwear = new ModelRenderer(this, 32, 0);
-    bipedHeadwear->addBox(-4.0f, -8.0f, -4.0f, 8, 8, 8, f + 0.5f);
+    bipedHeadwear->addHumanoidBox(-4.0f, -8.0f, -4.0f, 8, 8, 8, f + 0.5f);
     bipedHeadwear->setRotationPoint(0.0f, 0.0f + f1, 0.0f);
     bipedBody = new ModelRenderer(this, 16, 16);
     bipedBody->addBox(-4.0f, 0.0f, -2.0f, 8, 12, 4, f);

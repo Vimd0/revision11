@@ -10,19 +10,21 @@
 #include "renderer/ModelRenderer.h"
 #include "renderer/RenderBlocks.h"
 #include "util/EnvironmentMode.h"
+#include "world/World.h"
 
 namespace RevisionEngine
 {
 
-RenderMooshroom::RenderMooshroom(ModelBase* modelbase, float f) : RenderLiving(modelbase, f), javaModel(mainModel), betaModel(new ModelCowBeta())
+RenderMooshroom::RenderMooshroom(ModelBase* modelbase, float f) : RenderLiving(modelbase, f), javaModel(mainModel), betaModel(new ModelCowBeta(false))
 {
 }
 
 void RenderMooshroom::func_40273_a(EntityMooshroom* entitymooshroom, double d, double d1, double d2, float f, float f1)
 {
-    // Beta mooshrooms inherit the Beta cow horns;
-    // the mushroom attachments follow mainModel's head each frame.
-    mainModel = util::EnvironmentMode::isBeta() ? betaModel : javaModel;
+    // Beta mooshrooms inherit the Beta cow horns,
+    // but not the upside-down rump.
+    const bool betaTerrain = util::EnvironmentMode::isBetaTerrain();
+    mainModel = (util::EnvironmentMode::isBeta() || betaTerrain) ? betaModel : javaModel;
     RenderLiving::doRenderLiving(entitymooshroom, d, d1, d2, f, f1);
 }
 

@@ -1,0 +1,32 @@
+#include "item/ItemCamera.h"
+
+#include "entity/EntityCamera.h"
+#include "entity/EntityPlayer.h"
+#include "item/ItemStack.h"
+#include "world/World.h"
+
+namespace RevisionEngine
+{
+
+ItemCamera::ItemCamera(int i) : Item(i)
+{
+    maxStackSize = 1;
+}
+
+ItemStack* ItemCamera::onItemRightClick(ItemStack* itemstack, World* world, EntityPlayer* entityplayer)
+{
+    // Refuse to run on the client of a multiplayer level: the tripod is
+    // server state and a client-side spawn would desync entity ids.
+    if (itemstack == nullptr || world == nullptr || entityplayer == nullptr || world->multiplayerWorld)
+    {
+        return itemstack;
+    }
+    EntityCamera* entityCamera = new EntityCamera(world, entityplayer);
+    if (!world->spawnEntityInWorld(entityCamera))
+    {
+        delete entityCamera;
+    }
+    return itemstack;
+}
+
+} // namespace RevisionEngine

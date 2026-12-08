@@ -1,6 +1,7 @@
 #include "world/SaveHandler.h"
 
 #include "nbt/CompressedStreamTools.h"
+#include "platform/AppPlatform.h"
 #include "nbt/NBTTagCompound.h"
 #include "world/ChunkLoader.h"
 #include "world/WorldInfo.h"
@@ -46,6 +47,10 @@ void SaveHandler::createSessionLock()
     {
         ofs.write(reinterpret_cast<const char*>(&now), sizeof(now));
         ofs.close();
+    }
+    else
+    {
+        RevisionEngine::platform::logMessage("[save] cannot write session.lock in %s\n", saveDirectory.string().c_str());
     }
 }
 

@@ -1,5 +1,7 @@
 #include "world/RegionFile.h"
 
+#include "platform/AppPlatform.h"
+
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -115,12 +117,21 @@ int currentTimestampSeconds()
 
 std::int64_t fileLastModifiedMillis(const std::filesystem::path& p)
 {
+#if defined(_WIN32)
     struct _stat64 st;
     if (_wstat64(p.c_str(), &st) != 0)
     {
         return 0;
     }
     return st.st_mtime * 1000LL;
+#else
+    struct stat st;
+    if (::stat(p.c_str(), &st) != 0)
+    {
+        return 0;
+    }
+    return static_cast<std::int64_t>(st.st_mtime) * 1000LL;
+#endif
 }
 
 } // namespace
@@ -181,7 +192,7 @@ ChunkDataOutputStream::ChunkDataOutputStream(RegionFile& regionfile, int i, int 
 
 ChunkDataOutputStream::~ChunkDataOutputStream() = default;
 
-RegionFile::RegionFile(const std::filesystem::path& file) : fileName(file), offsets{}, chunkTimestamps{}, sizeDelta(0), lastModified(0)
+RegionFile::RegionFile(const std::filesystem::path& file) : fileName(file), offsets{}, chunkTimestamps{}, sizeDelta(0), lastModified(0), readOnly(false), writeWarned(false)
 {
     debugln("REGION LOAD " + fileName.string());
     try
@@ -192,7 +203,7 @@ RegionFile::RegionFile(const std::filesystem::path& file) : fileName(file), offs
             lastModified = fileLastModifiedMillis(file);
         }
         openRw(file);
-        if (fileLength() < 4096)
+        if (!readOnly && fileLength() < 4096)
         {
             for (int i = 0; i < 1024; i++)
             {
@@ -204,7 +215,7 @@ RegionFile::RegionFile(const std::filesystem::path& file) : fileName(file), offs
             }
             sizeDelta += 8192;
         }
-        if ((fileLength() & 4095LL) != 0)
+        if (!readOnly && (fileLength() & 4095LL) != 0)
         {
             for (int k = 0; static_cast<std::int64_t>(k) < (fileLength() & 4095LL); k++)
             {
@@ -212,6 +223,11 @@ RegionFile::RegionFile(const std::filesystem::path& file) : fileName(file), offs
             }
         }
         int l = static_cast<int>(fileLength() / 4096);
+        if (l < 2)
+        {
+            // Fewer than the two header sectors: nothing can be read from it.
+            throw std::ios_base::failure("region header is truncated");
+        }
         sectorFree.assign(static_cast<std::size_t>(l), true);
         sectorFree.at(0) = false;
         sectorFree.at(1) = false;
@@ -236,7 +252,7 @@ RegionFile::RegionFile(const std::filesystem::path& file) : fileName(file), offs
     }
     catch (const std::ios_base::failure&)
     {
-        std::fprintf(stderr, "java.io.IOException (RegionFile ctor)\n");
+        RevisionEngine::platform::logMessage("[region] cannot read %s\n", fileName.string().c_str());
     }
 }
 
@@ -289,7 +305,7 @@ std::istream* RegionFile::getChunkDataInputStream(int i, int j)
         }
         seekFile(static_cast<std::int64_t>(l) * 4096);
         int j1 = readInt();
-        if (j1 > 4096 * i1)
+        if (j1 < 1 || j1 > 4096 * i1)
         {
             debugln("READ", i, j, "invalid length: " + std::to_string(j1) + " > 4096 * " + std::to_string(i1));
             return nullptr;
@@ -319,7 +335,8 @@ std::istream* RegionFile::getChunkDataInputStream(int i, int j)
 
 ChunkDataOutputStream* RegionFile::getChunkDataOutputStream(int i, int j)
 {
-    if (outOfBounds(i, j))
+    // Nothing can be written, so skip the deflate pass entirely.
+    if (readOnly || outOfBounds(i, j))
     {
         return nullptr;
     }
@@ -329,6 +346,15 @@ ChunkDataOutputStream* RegionFile::getChunkDataOutputStream(int i, int j)
 void RegionFile::write(int i, int j, const std::uint8_t* bytes, int k)
 {
     std::lock_guard<std::mutex> lock(ioMutex);
+    if (readOnly)
+    {
+        if (!writeWarned)
+        {
+            writeWarned = true;
+            RevisionEngine::platform::logMessage("[region] %s is read-only; world edits will not be saved\n", fileName.string().c_str());
+        }
+        return;
+    }
     try
     {
         int l = getOffset(i, j);
@@ -444,6 +470,10 @@ bool RegionFile::isChunkSaved(int i, int j)
 
 void RegionFile::setOffset(int i, int j, int k)
 {
+    if (readOnly)
+    {
+        return;
+    }
     offsets[i + j * 32] = k;
     seekFile((i + j * 32) * 4);
     writeInt(k);
@@ -451,6 +481,10 @@ void RegionFile::setOffset(int i, int j, int k)
 
 void RegionFile::setChunkTimestamp(int i, int j, int k)
 {
+    if (readOnly)
+    {
+        return;
+    }
     chunkTimestamps[i + j * 32] = k;
     seekFile(4096 + (i + j * 32) * 4);
     writeInt(k);
@@ -464,27 +498,38 @@ void RegionFile::close()
 void RegionFile::openRw(const std::filesystem::path& p)
 {
     std::error_code ec;
-    if (std::filesystem::exists(p, ec))
-    {
-        dataFile.open(p, std::ios::in | std::ios::out | std::ios::binary);
-    }
-    else
+    if (!std::filesystem::exists(p, ec))
     {
         std::ofstream create(p, std::ios::binary);
-        dataFile.open(p, std::ios::in | std::ios::out | std::ios::binary);
     }
+    dataFile.open(p, std::ios::in | std::ios::out | std::ios::binary);
     if (!dataFile.is_open())
     {
+        dataFile.clear();
+        dataFile.open(p, std::ios::in | std::ios::binary);
+        if (dataFile.is_open())
+        {
+            readOnly = true;
+            RevisionEngine::platform::logMessage("[region] %s opened read-only\n", p.string().c_str());
+            return;
+        }
+        RevisionEngine::platform::logMessage("[region] cannot open %s\n", p.string().c_str());
         throw std::ios_base::failure("cannot open file");
     }
 }
 
 void RegionFile::seekFile(std::int64_t pos)
 {
-    dataFile.flush();
     dataFile.clear();
+    if (!readOnly)
+    {
+        dataFile.flush();
+    }
     dataFile.seekg(static_cast<std::streamoff>(pos));
-    dataFile.seekp(static_cast<std::streamoff>(pos));
+    if (!readOnly)
+    {
+        dataFile.seekp(static_cast<std::streamoff>(pos));
+    }
     if (!dataFile.good())
     {
         throw std::ios_base::failure("seek failed");
@@ -493,7 +538,10 @@ void RegionFile::seekFile(std::int64_t pos)
 
 std::int64_t RegionFile::fileLength()
 {
-    dataFile.flush();
+    if (!readOnly)
+    {
+        dataFile.flush();
+    }
     std::error_code ec;
     std::uintmax_t sz = std::filesystem::file_size(fileName, ec);
     if (ec)

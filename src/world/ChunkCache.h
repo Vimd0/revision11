@@ -16,6 +16,7 @@ class ChunkCache : public IBlockAccess
 {
 public:
     ChunkCache(World* world, int i, int j, int k, int l, int i1, int j1);
+    ~ChunkCache();
 
     int getBlockId(int i, int j, int k) override;
     TileEntity* getBlockTileEntity(int i, int j, int k) override;

@@ -26,6 +26,7 @@
 #include "item/ItemPotion.h"
 #include "network/DataStream.h"
 #include "network/Packet102WindowClick.h"
+#include "platform/AppPlatform.h"
 #include "platform/Window.h"
 #include "renderer/ScaledResolution.h"
 #include "stats/Achievement.h"
@@ -131,6 +132,7 @@ public:
     void tickTouch()
     {
         mc.tickTouchControls();
+        mc.touchControls.applyTurnRate(mc);
     }
 
     void resetTouch()
@@ -204,10 +206,22 @@ public:
         return rawY * scaled.getScaledHeight() / std::max(1, mc.displayHeight);
     }
 
-    int guiWidth() const { return toGuiX(mc.displayWidth); }
-    int guiHeight() const { return toGuiY(mc.displayHeight); }
-    int rawX(int guiX) const { return guiX * mc.displayWidth / std::max(1, guiWidth()); }
-    int rawY(int guiY) const { return guiY * mc.displayHeight / std::max(1, guiHeight()); }
+    int guiWidth() const
+    {
+        return toGuiX(mc.displayWidth);
+    }
+    int guiHeight() const
+    {
+        return toGuiY(mc.displayHeight);
+    }
+    int rawX(int guiX) const
+    {
+        return guiX * mc.displayWidth / std::max(1, guiWidth());
+    }
+    int rawY(int guiY) const
+    {
+        return guiY * mc.displayHeight / std::max(1, guiHeight());
+    }
 
     int passed = 0;
     int failed = 0;
@@ -300,6 +314,7 @@ int TouchInputHarness::run()
     const float yawBefore = player->rotationYaw;
     harness.pushFinger(SDL_FINGERMOTION, 7, 340, 260);
     harness.pump();
+    harness.tickTouch();
     harness.checkNear(mc->touchControls.pointerX(), harness.toGuiX(340), "drag X follows finger");
     harness.checkNear(mc->touchControls.pointerY(), harness.toGuiY(260), "horizontal drag keeps Y");
     harness.check(player->rotationYaw > yawBefore + 0.5f, "horizontal drag applies the corrected yaw sign");
@@ -307,6 +322,7 @@ int TouchInputHarness::run()
     const float pitchBefore = player->rotationPitch;
     harness.pushFinger(SDL_FINGERMOTION, 7, 340, 300);
     harness.pump();
+    harness.tickTouch();
     harness.checkNear(mc->touchControls.pointerY(), harness.toGuiY(300), "vertical drag keeps X");
     harness.check(player->rotationPitch > pitchBefore + 0.5f, "vertical drag applies the corrected pitch sign");
 
@@ -320,6 +336,65 @@ int TouchInputHarness::run()
     harness.pushFinger(SDL_FINGERUP, 7, 340, 300);
     harness.pump();
     harness.check(!mc->touchControls.hasPointer(), "active pointer release ends gesture");
+
+    {
+        const auto measureDrag = [&](float sensitivity)
+        {
+            settings->mouseSensitivity = sensitivity;
+            harness.resetTouch();
+            player->rotationPitch = 0.0f;
+            const float yaw = player->rotationYaw;
+            const SDL_FingerID id = harness.nextFinger++;
+            harness.pushFinger(SDL_FINGERDOWN, id, harness.rawX(240), harness.rawY(60));
+            harness.pump();
+            // 20 GUI px is the minimum travel that classifies a drag as a turn.
+            harness.pushFinger(SDL_FINGERMOTION, id, harness.rawX(260), harness.rawY(60));
+            harness.pump();
+            harness.tickTouch();
+            const float delta = player->rotationYaw - yaw;
+            harness.pushFinger(SDL_FINGERUP, id, harness.rawX(260), harness.rawY(60));
+            harness.pump();
+            return delta;
+        };
+        const float savedSensitivity = settings->mouseSensitivity;
+        const float low = measureDrag(0.5f);
+        const float high = measureDrag(1.0f);
+        settings->mouseSensitivity = savedSensitivity;
+        harness.resetTouch();
+        harness.check(low > 5.0f && low < 20.0f, "a 20 px drag is a modest correction, not an accelerated snap");
+        // (2 * (0.2 + 1.0 * 0.6))^3 / (2 * (0.2 + 0.5 * 0.6))^3 = 4.096
+        harness.check(low > 0.0f && std::fabs(high / low - 4.096f) < 0.05f, "Sensitivity scales the turn linearly through the reference curve");
+    }
+
+    // The gesture no longer holds the camera still until the 20 px destroy
+    // threshold: a drag under that threshold still turns, and one that crosses
+    // it does not jump the accumulated travel in a single frame.
+    {
+        const auto measureSteppedDrag = [&](int steps, int stepPixels)
+        {
+            harness.resetTouch();
+            player->rotationPitch = 0.0f;
+            const float yaw = player->rotationYaw;
+            const SDL_FingerID id = harness.nextFinger++;
+            const int dragStartX = harness.rawX(240);
+            const int dragStartY = harness.rawY(60);
+            harness.pushFinger(SDL_FINGERDOWN, id, dragStartX, dragStartY);
+            harness.pump();
+            for (int i = 1; i <= steps; ++i)
+            {
+                harness.pushFinger(SDL_FINGERMOTION, id, dragStartX + i * stepPixels, dragStartY);
+                harness.pump();
+            }
+            harness.tickTouch();
+            const float delta = player->rotationYaw - yaw;
+            harness.pushFinger(SDL_FINGERUP, id, dragStartX + steps * stepPixels, dragStartY);
+            harness.pump();
+            return delta;
+        };
+        const float stepped = measureSteppedDrag(20, 1);
+        const float single = measureSteppedDrag(1, 20);
+        harness.check(stepped > 0.0f && std::fabs(stepped - single) < 0.05f, "sub-pixel finger steps accumulate without losing turn precision");
+    }
 
     // Held-left mouse motion also travels through the queued pointer path.
     harness.resetTouch();
@@ -375,8 +450,7 @@ int TouchInputHarness::run()
         harness.tickTouch();
         if (i == 1)
         {
-            harness.check(mc->feedbackAlpha > 0.3f && mc->feedbackAlpha < 1.0f,
-                "feedback alpha fades progressively instead of snapping");
+            harness.check(mc->feedbackAlpha > 0.3f && mc->feedbackAlpha < 1.0f, "feedback alpha fades progressively instead of snapping");
         }
     }
     harness.check(mc->feedbackAlpha <= 0.001f, "feedback alpha clears within the reference fade window");
@@ -777,6 +851,81 @@ int TouchInputHarness::run()
     settings->swapJumpSneak = false;
     harness.layoutTouch();
 
+    // Two pad fingers combine into a diagonal.
+    harness.resetTouch();
+    settings->autoJump = false;
+    player->capabilities->isFlying = false;
+    player->onGround = false;
+    player->setLocationAndAngles(0.5, 10.0, 0.5, 0.0f, 0.0f);
+    {
+        const RevisionEngine::TouchRect& comboForward = mc->touchControls.getPadRect(RevisionEngine::TouchControls::PadButton::Forward);
+        const RevisionEngine::TouchRect& comboLeft = mc->touchControls.getPadRect(RevisionEngine::TouchControls::PadButton::Left);
+        const SDL_FingerID forwardPadFinger = harness.nextFinger++;
+        const SDL_FingerID leftPadFinger = harness.nextFinger++;
+        harness.pushFinger(SDL_FINGERDOWN, forwardPadFinger, harness.rawX(comboForward.x + comboForward.width / 2), harness.rawY(comboForward.y + comboForward.height / 2));
+        harness.pump();
+        harness.pushFinger(SDL_FINGERDOWN, leftPadFinger, harness.rawX(comboLeft.x + comboLeft.width / 2), harness.rawY(comboLeft.y + comboLeft.height / 2));
+        harness.pump();
+        mc->touchControls.applyMovement(*mc);
+        harness.check(player->movementInput->touchMoveForward > 0.5f && player->movementInput->touchMoveStrafe > 0.5f, "two pad fingers combine into a diagonal movement");
+        harness.check(mc->touchControls.isPadPressed(RevisionEngine::TouchControls::PadButton::Forward) && mc->touchControls.isPadPressed(RevisionEngine::TouchControls::PadButton::Left), "both pad cells keep their pressed state");
+        harness.pushFinger(SDL_FINGERUP, leftPadFinger, harness.rawX(comboLeft.x + comboLeft.width / 2), harness.rawY(comboLeft.y + comboLeft.height / 2));
+        harness.pump();
+        harness.pushFinger(SDL_FINGERUP, forwardPadFinger, harness.rawX(comboForward.x + comboForward.width / 2), harness.rawY(comboForward.y + comboForward.height / 2));
+        harness.pump();
+    }
+
+    // Swimming forward must match a held Jump.
+    harness.resetTouch();
+    settings->autoJump = false;
+    settings->keyBindForward->pressed = false;
+    settings->keyBindJump->pressed = false;
+    settings->keyBindSneak->pressed = false;
+    player->capabilities->isFlying = false;
+    world->setBlockWithNotify(0, 10, 0, RevisionEngine::Block::waterStill->blockID);
+    world->setBlockWithNotify(0, 11, 0, RevisionEngine::Block::waterStill->blockID);
+    auto placeInWater = [&]()
+    {
+        player->setLocationAndAngles(0.5, 10.0, 0.5, 0.0f, 0.0f);
+        player->motionX = 0.0;
+        player->motionY = 0.0;
+        player->motionZ = 0.0;
+        player->onGround = false;
+        player->onEntityUpdate();
+    };
+    placeInWater();
+    harness.check(player->isInWater(), "harness puts the player in water");
+    player->movementInput->touchMoveForward = 1.0f;
+    player->movementInput->touchJump = false;
+    player->movementInput->updatePlayerMoveState(player);
+    harness.check(player->movementInput->jump, "touch forward in water feeds the held swim jump");
+    placeInWater();
+    player->movementInput->touchMoveForward = 1.0f;
+    player->movementInput->touchJump = false;
+    player->movementInput->updatePlayerMoveState(player);
+    const double forwardSwimBase = player->motionY;
+    player->onLivingUpdate();
+    const double forwardSwimRise = player->motionY - forwardSwimBase;
+    placeInWater();
+    player->movementInput->touchMoveForward = 0.0f;
+    player->movementInput->touchJump = true;
+    player->movementInput->updatePlayerMoveState(player);
+    const double heldJumpBase = player->motionY;
+    player->onLivingUpdate();
+    const double heldJumpRise = player->motionY - heldJumpBase;
+    harness.check(forwardSwimRise > 0.0 && std::abs(forwardSwimRise - heldJumpRise) < 0.001, "touch forward in water swims up exactly like the held Jump control");
+    world->setBlockWithNotify(0, 10, 0, 0);
+    world->setBlockWithNotify(0, 11, 0, 0);
+    player->movementInput->touchJump = false;
+    player->movementInput->touchMoveForward = 1.0f;
+    player->setLocationAndAngles(0.5, 10.0, 0.5, 0.0f, 0.0f);
+    player->motionY = 0.0;
+    player->onGround = true;
+    player->onEntityUpdate();
+    player->movementInput->updatePlayerMoveState(player);
+    harness.check(!player->movementInput->jump, "touch forward on dry land does not inject a jump");
+    player->movementInput->touchMoveForward = 0.0f;
+
     // In swapped mode the up/down cells render as part of the pad, but
     // they are gesture-only: a direct press must not change flight height.
     // Holding center Jump and swiping up/down is what operates them.
@@ -901,6 +1050,36 @@ int TouchInputHarness::run()
         harness.pushFinger(SDL_FINGERUP, overshootFinger, harness.rawX(overshootGuiX), harness.rawY(overshootGuiY));
         harness.pump();
     }
+
+    settings->swapJumpSneak = false;
+    settings->showSneak = true;
+    harness.layoutTouch();
+    harness.resetTouch();
+    player->capabilities->allowFlying = true;
+    player->capabilities->isFlying = true;
+    player->onGround = false;
+    player->setLocationAndAngles(0.5, 10.0, 0.5, 0.0f, 0.0f);
+    {
+        const RevisionEngine::TouchRect& sideJump = mc->touchControls.getJumpRect();
+        const RevisionEngine::TouchRect& sideUp = mc->touchControls.getFlyUpRect();
+        const RevisionEngine::TouchRect& sideDown = mc->touchControls.getFlyDownRect();
+        const SDL_FingerID sideFinger = harness.nextFinger++;
+        harness.pushFinger(SDL_FINGERDOWN, sideFinger, harness.rawX(sideJump.x + sideJump.width / 2), harness.rawY(sideJump.y + sideJump.height / 2));
+        harness.pump();
+        mc->touchControls.applyMovement(*mc);
+        harness.check(!player->movementInput->touchFlyUp && !player->movementInput->touchFlyDown, "a stationary side Jump does not change flight height");
+        harness.pushFinger(SDL_FINGERMOTION, sideFinger, harness.rawX(sideUp.x + sideUp.width / 2), harness.rawY(sideUp.y + sideUp.height / 2));
+        harness.pump();
+        mc->touchControls.applyMovement(*mc);
+        harness.check(player->movementInput->touchFlyUp && !player->movementInput->touchFlyDown, "holding side Jump and swiping up engages flight up in one gesture");
+        harness.pushFinger(SDL_FINGERMOTION, sideFinger, harness.rawX(sideDown.x + sideDown.width / 2), harness.rawY(sideDown.y + sideDown.height / 2));
+        harness.pump();
+        mc->touchControls.applyMovement(*mc);
+        harness.check(player->movementInput->touchFlyDown && !player->movementInput->touchFlyUp, "the same finger swiping past Jump engages flight down");
+        harness.pushFinger(SDL_FINGERUP, sideFinger, harness.rawX(sideDown.x + sideDown.width / 2), harness.rawY(sideDown.y + sideDown.height / 2));
+        harness.pump();
+    }
+
     player->capabilities->isFlying = false;
     settings->swapJumpSneak = false;
     harness.layoutTouch();
@@ -1035,8 +1214,14 @@ int TouchInputHarness::run()
     harness.layoutTouch();
     const int guiWidth = harness.guiWidth();
     const int guiHeight = harness.guiHeight();
-    auto rawX = [&](int gui) { return harness.rawX(gui); };
-    auto rawY = [&](int gui) { return harness.rawY(gui); };
+    auto rawX = [&](int gui)
+    {
+        return harness.rawX(gui);
+    };
+    auto rawY = [&](int gui)
+    {
+        return harness.rawY(gui);
+    };
 
     // The console HUD raises the hotbar above the Java anchor; its touch hit
     // areas must move with the drawn bar.
@@ -1078,6 +1263,9 @@ int TouchInputHarness::run()
     const float yawBeforeWorldDrag = player->rotationYaw;
     harness.pushFinger(SDL_FINGERMOTION, uiDragId, rawX(worldGuiX + 20), rawY(worldGuiY));
     harness.pump();
+    // The reference model accumulates the touch delta and applies it on the
+    // game tick, so the turn only becomes visible after one tick.
+    harness.tickTouch();
     const float yawAfterWorldDrag = player->rotationYaw;
     harness.check(yawAfterWorldDrag > yawBeforeWorldDrag + 0.1f, "world drag turns the camera");
     const int heldSlotBeforeHotbarDrag = player->inventory->currentItem;
@@ -1099,8 +1287,7 @@ int TouchInputHarness::run()
         const int sequenceBefore = mc->touchControls.hotbarSelectionSequence();
         mc->touchControls.pressHotbarSlot(*mc, slotX, slotY);
         mc->touchControls.pressHotbarSlot(*mc, slotX, slotY);
-        harness.check(mc->touchControls.hotbarSelectionSequence() == sequenceBefore + 2,
-            "re-selecting the active touch hotbar slot restarts selection");
+        harness.check(mc->touchControls.hotbarSelectionSequence() == sequenceBefore + 2, "re-selecting the active touch hotbar slot restarts selection");
         mc->touchControls.reset();
         player->inventory->currentItem = heldSlotBeforeHotbarDrag;
     }
@@ -1141,12 +1328,113 @@ int TouchInputHarness::run()
     const float yawBeforePadTurn = player->rotationYaw;
     harness.pushFinger(SDL_FINGERMOTION, padDragId, rawX(padOutX + 40), rawY(padOutY));
     harness.pump();
+    harness.tickTouch();
     harness.check(player->rotationYaw > yawBeforePadTurn + 0.1f, "camera turns after swiping out of the pad");
     harness.pushFinger(SDL_FINGERUP, padDragId, rawX(padOutX + 40), rawY(padOutY));
     harness.pump();
 
+    // A look thumb and a HUD finger are independent gestures. The hotbar tap
+    // must land while the camera keep turning, which is what the old
+    // primary/secondary pointer split swallowed.
+    harness.resetTouch();
+    harness.layoutTouch();
+    {
+        const SDL_FingerID lookFinger = harness.nextFinger++;
+        harness.pushFinger(SDL_FINGERDOWN, lookFinger, harness.rawX(guiWidth / 2), harness.rawY(guiHeight / 2));
+        harness.pump();
+        harness.pushFinger(SDL_FINGERMOTION, lookFinger, harness.rawX(guiWidth / 2 + 40), harness.rawY(guiHeight / 2));
+        harness.pump();
+        const float lookYaw = player->rotationYaw;
+        const int slotX = bar.x + 1 + 3 * 20 + 10;
+        const int slotY = bar.y + bar.height / 2;
+        const SDL_FingerID hudFinger = harness.nextFinger++;
+        harness.pushFinger(SDL_FINGERDOWN, hudFinger, harness.rawX(slotX), harness.rawY(slotY));
+        harness.pump();
+        harness.check(player->inventory->currentItem == 3, "a HUD finger selects a hotbar slot while another finger looks");
+        harness.check(mc->touchControls.isLookPointer(), "the look finger keeps the camera gesture");
+        harness.pushFinger(SDL_FINGERMOTION, lookFinger, harness.rawX(guiWidth / 2 + 80), harness.rawY(guiHeight / 2));
+        harness.pump();
+        harness.tickTouch();
+        harness.check(player->rotationYaw > lookYaw + 0.5f, "the camera keeps turning after the HUD tap");
+        harness.pushFinger(SDL_FINGERUP, hudFinger, harness.rawX(slotX), harness.rawY(slotY));
+        harness.pump();
+        harness.check(mc->touchControls.isLookPointer(), "releasing the HUD finger leaves the look finger active");
+        harness.pushFinger(SDL_FINGERUP, lookFinger, harness.rawX(guiWidth / 2 + 80), harness.rawY(guiHeight / 2));
+        harness.pump();
+        harness.check(!mc->touchControls.hasPointer(), "the world gesture ends when both fingers are up");
+        player->inventory->currentItem = heldSlotBeforeHotbarDrag;
+    }
+
+    // A second world finger must not steal or restart the camera gesture.
+    harness.resetTouch();
+    {
+        const SDL_FingerID firstLook = harness.nextFinger++;
+        const SDL_FingerID secondLook = harness.nextFinger++;
+        harness.pushFinger(SDL_FINGERDOWN, firstLook, harness.rawX(guiWidth / 2), harness.rawY(guiHeight / 2));
+        harness.pump();
+        harness.pushFinger(SDL_FINGERDOWN, secondLook, harness.rawX(guiWidth / 2 + 60), harness.rawY(guiHeight / 2 + 60));
+        harness.pump();
+        const float yawBeforeSteal = player->rotationYaw;
+        harness.pushFinger(SDL_FINGERMOTION, secondLook, harness.rawX(guiWidth / 2 + 140), harness.rawY(guiHeight / 2 + 60));
+        harness.pump();
+        harness.check(std::fabs(player->rotationYaw - yawBeforeSteal) < 0.001f, "a second world finger does not turn the camera");
+        harness.checkNear(mc->touchControls.lookPointerX(), harness.toGuiX(harness.rawX(guiWidth / 2)), "the first world finger keeps the look gesture");
+        harness.pushFinger(SDL_FINGERUP, secondLook, harness.rawX(guiWidth / 2 + 140), harness.rawY(guiHeight / 2 + 60));
+        harness.pump();
+        harness.checkNear(mc->touchControls.lookPointerX(), harness.toGuiX(harness.rawX(guiWidth / 2)), "releasing the extra finger keeps the original look owner");
+        harness.pushFinger(SDL_FINGERUP, firstLook, harness.rawX(guiWidth / 2), harness.rawY(guiHeight / 2));
+        harness.pump();
+    }
+
     // Preset-settable switches must accept an exact value,
     // not only the cycling used by their menu buttons.
+    // The movement pad and the camera are independent: a world finger that
+    // starts a look gesture must not reset the pad another finger is holding.
+    harness.resetTouch();
+    harness.layoutTouch();
+    {
+        const RevisionEngine::TouchRect& forwardRect = mc->touchControls.getPadRect(RevisionEngine::TouchControls::PadButton::Forward);
+        const int padX = harness.rawX(forwardRect.x + forwardRect.width / 2);
+        const int padY = harness.rawY(forwardRect.y + forwardRect.height / 2);
+        const SDL_FingerID padFinger = harness.nextFinger++;
+        const SDL_FingerID lookFinger = harness.nextFinger++;
+        harness.pushFinger(SDL_FINGERDOWN, padFinger, padX, padY);
+        harness.pump();
+        mc->touchControls.applyMovement(*mc);
+        harness.check(player->movementInput->touchMoveForward > 0.5f, "pad forward is held before the camera finger arrives");
+        harness.pushFinger(SDL_FINGERDOWN, lookFinger, harness.rawX(guiWidth / 2), harness.rawY(guiHeight / 2));
+        harness.pump();
+        mc->touchControls.applyMovement(*mc);
+        harness.check(player->movementInput->touchMoveForward > 0.5f, "a second world finger does not clear the held pad");
+        harness.pushFinger(SDL_FINGERMOTION, lookFinger, harness.rawX(guiWidth / 2 + 40), harness.rawY(guiHeight / 2));
+        harness.pump();
+        harness.tickTouch();
+        harness.check(mc->touchControls.isLookPointer() && mc->touchControls.isPadPressed(RevisionEngine::TouchControls::PadButton::Forward), "pad and camera stay active together");
+        harness.pushFinger(SDL_FINGERUP, lookFinger, harness.rawX(guiWidth / 2 + 40), harness.rawY(guiHeight / 2));
+        harness.pump();
+        harness.pushFinger(SDL_FINGERUP, padFinger, padX, padY);
+        harness.pump();
+    }
+
+    // A second world finger cannot turn, but its short stationary press is
+    // still a Pocket tap and must be registered on the first attempt.
+    harness.resetTouch();
+    {
+        const SDL_FingerID cameraFinger = harness.nextFinger++;
+        const SDL_FingerID tapFinger = harness.nextFinger++;
+        harness.pushFinger(SDL_FINGERDOWN, cameraFinger, harness.rawX(guiWidth / 2), harness.rawY(guiHeight / 2));
+        harness.pump();
+        harness.pushFinger(SDL_FINGERDOWN, tapFinger, harness.rawX(guiWidth / 2 + 50), harness.rawY(guiHeight / 2 + 30));
+        harness.pump();
+        harness.pushFinger(SDL_FINGERUP, tapFinger, harness.rawX(guiWidth / 2 + 50), harness.rawY(guiHeight / 2 + 30));
+        harness.pump();
+        harness.check(mc->touchControls.pendingTap, "a second-finger tap is retained while the camera finger stays down");
+        harness.tickTouch();
+        harness.check(!mc->touchControls.pendingTap, "the second-finger tap is consumed on the next tick");
+        harness.pushFinger(SDL_FINGERUP, cameraFinger, harness.rawX(guiWidth / 2), harness.rawY(guiHeight / 2));
+        harness.pump();
+    }
+
     settings->splitControls = true;
     settings->autoJump = true;
     settings->swapJumpSneak = true;
@@ -1159,6 +1447,28 @@ int TouchInputHarness::run()
     harness.check(!settings->autoJump, "presets can set Auto Jump to an exact value");
     harness.check(!settings->swapJumpSneak, "presets can set Swap Jump and Sneak to an exact value");
     harness.check(settings->showSneak, "presets can set Show Sneak to an exact value");
+
+    // Touch-native platforms lock the desktop colour-pipeline options: the
+    // value is ignored by every setter, which is what keeps a preset from
+    // handing the touch renderer a configuration its menus cannot undo.
+    {
+        RevisionEngine::platform::AppPlatform::get().setTouchscreenOverride(true);
+        settings->mipmapping = false;
+        settings->brightness = 0.5f;
+        settings->gammaSetting = 0.0f;
+        settings->pixelDensity = 1.0f;
+        settings->setOptionValue(RevisionEngine::util::EnumOptions::Mipmapping, 1);
+        settings->setOptionOrdinalValue(RevisionEngine::util::EnumOptions::Mipmapping, 1);
+        harness.check(!settings->mipmapping, "touch-native Mipmapping ignores buttons and presets");
+        settings->setOptionFloatValue(RevisionEngine::util::EnumOptions::Brightness, 0.9f);
+        harness.check(settings->brightness == 0.5f, "touch-native Brightness ignores sliders and presets");
+        settings->setOptionFloatValue(RevisionEngine::util::EnumOptions::Gamma, 0.75f);
+        harness.check(settings->gammaSetting == 0.75f, "touch-native Gamma stays adjustable");
+        settings->gammaSetting = 0.0f;
+        settings->setOptionFloatValue(RevisionEngine::util::EnumOptions::PixelDensity, 0.25f);
+        harness.check(settings->pixelDensity == 1.0f, "touch-native Pixel Density ignores sliders and presets");
+        RevisionEngine::platform::AppPlatform::get().clearTouchscreenOverride();
+    }
 
     RevisionEngine::DataOutputBuffer clickOut;
     RevisionEngine::Packet102WindowClick splitPacket(0, 27, -9, false, nullptr, 0);
@@ -1296,6 +1606,8 @@ int TouchInputHarness::run()
 
     mc->currentScreen = containerGui;
     containerGui->mouseClicked(containerGui->guiLeft + containerGui->xSize - 9, containerGui->guiTop + 8, 0);
+    // Touch closes on release, so the press alone only arms the button.
+    containerGui->mouseMovedOrUp(containerGui->guiLeft + containerGui->xSize - 9, containerGui->guiTop + 8, 0);
     harness.check(mc->currentScreen == nullptr, "the container close button closes the screen");
     if (mc->currentScreen == containerGui)
     {
@@ -1355,6 +1667,7 @@ int TouchInputHarness::run()
         harness.check(countingChest.opens == 1, "chest screen opens the chest state once");
         mc->currentScreen = countingGui;
         countingGui->mouseClicked(countingGui->guiLeft + countingGui->xSize - 9, countingGui->guiTop + 8, 0);
+        countingGui->mouseMovedOrUp(countingGui->guiLeft + countingGui->xSize - 9, countingGui->guiTop + 8, 0);
         harness.check(mc->currentScreen == nullptr && countingChest.closes == 1, "chest close button closes the screen and chest state exactly once");
         if (mc->currentScreen == countingGui)
         {
@@ -1375,8 +1688,9 @@ int TouchInputHarness::run()
     }
 
     // Creative touch moves treat the catalog as an infinite source:
-    // dropping a catalog item on the hotbar replaces that slot, and
-    // dropping a hotbar stack on the catalog clears the hotbar slot.
+    // dropping a catalog item on the hotbar replaces that slot, dropping a
+    // hotbar stack on the catalog does nothing, and a double tap on a hotbar
+    // slot deletes that stack.
     {
         RevisionEngine::PlayerController* savedController = mc->playerController;
         RevisionEngine::PlayerControllerCreative* creativeController = new RevisionEngine::PlayerControllerCreative(mc);
@@ -1413,13 +1727,60 @@ int TouchInputHarness::run()
 
         tapCreativeSlot(78);
         tapCreativeSlot(1);
-        harness.check(player->inventory->mainInventory[6] == nullptr, "creative hotbar tap into the catalog clears the hotbar slot");
-        harness.check(creativeGui->inventorySlots->getSlot(1)->getStack() != nullptr, "the creative catalog remains populated after clearing the hotbar");
+        harness.check(player->inventory->mainInventory[6] != nullptr && player->inventory->mainInventory[6]->itemID == RevisionEngine::Block::cobblestone->blockID, "dragging a hotbar stack onto the creative catalog leaves the hotbar slot untouched");
+        harness.check(creativeGui->inventorySlots->getSlot(1)->getStack() != nullptr, "the creative catalog remains populated after a hotbar drag");
+
+        // A double tap on the hotbar slot is the delete gesture.
+        tapCreativeSlot(78);
+        tapCreativeSlot(78);
+        harness.check(player->inventory->mainInventory[6] == nullptr, "double tapping a creative hotbar slot deletes that stack");
+
+        // Deleting the very stack the player is using (itemInUse) must clear
+        // that reference first: it used to keep pointing at the freed stack,
+        // which crashed the next tick on Android.
+        player->inventory->mainInventory[6] = new RevisionEngine::ItemStack(RevisionEngine::Item::stick, 2);
+        player->itemInUse = player->inventory->mainInventory[6];
+        tapCreativeSlot(78);
+        tapCreativeSlot(78);
+        harness.check(player->inventory->mainInventory[6] == nullptr, "deleting the stack in use clears the hotbar slot");
+        harness.check(player->itemInUse == nullptr, "deleting the stack in use clears itemInUse");
 
         mc->currentScreen = nullptr;
         delete creativeGui;
         mc->playerController = savedController;
         delete creativeController;
+        player->craftingInventory = player->inventorySlots;
+    }
+
+    // The hotbar delete gesture belongs to the creative menu only.
+    {
+        harness.check(mc->playerController != nullptr && !mc->playerController->isInCreativeMode(), "the survival controller is active for the survival double-tap check");
+        player->inventory->mainInventory[7] = new RevisionEngine::ItemStack(RevisionEngine::Item::stick, 3);
+        RevisionEngine::GuiInventory* survivalGui = new RevisionEngine::GuiInventory(player);
+        survivalGui->setWorldAndResolution(mc, harness.guiWidth(), harness.guiHeight());
+        mc->currentScreen = survivalGui;
+        RevisionEngine::Slot* hotbarSlot = nullptr;
+        for (RevisionEngine::Slot* slot : survivalGui->inventorySlots->inventorySlots)
+        {
+            if (slot != nullptr && slot->inventory == player->inventory && slot->getSlotIndex() == 7)
+            {
+                hotbarSlot = slot;
+                break;
+            }
+        }
+        harness.check(hotbarSlot != nullptr, "the survival inventory exposes the hotbar slot");
+        if (hotbarSlot != nullptr)
+        {
+            const int x = survivalGui->guiLeft + hotbarSlot->xDisplayPosition + 8;
+            const int y = survivalGui->guiTop + hotbarSlot->yDisplayPosition + 8;
+            survivalGui->mouseClicked(x, y, 0);
+            survivalGui->mouseMovedOrUp(x, y, 0);
+            survivalGui->mouseClicked(x, y, 0);
+            survivalGui->mouseMovedOrUp(x, y, 0);
+            harness.check(player->inventory->hasItem(RevisionEngine::Item::stick->shiftedIndex), "double tapping the hotbar outside the creative menu keeps the stack");
+        }
+        mc->currentScreen = nullptr;
+        delete survivalGui;
         player->craftingInventory = player->inventorySlots;
     }
 

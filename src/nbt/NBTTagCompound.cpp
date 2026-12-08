@@ -236,102 +236,92 @@ bool NBTTagCompound::hasKey(const std::string& key) const
 
 std::int8_t NBTTagCompound::getByte(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (const NBTTagByte* tag = dynamic_cast<const NBTTagByte*>(getTag(key)))
     {
-        return 0;
+        return tag->byteValue;
     }
-    return dynamic_cast<const NBTTagByte&>(*it->second).byteValue;
+    return 0;
 }
 
 std::int16_t NBTTagCompound::getShort(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (const NBTTagShort* tag = dynamic_cast<const NBTTagShort*>(getTag(key)))
     {
-        return 0;
+        return tag->shortValue;
     }
-    return dynamic_cast<const NBTTagShort&>(*it->second).shortValue;
+    return 0;
 }
 
 std::int32_t NBTTagCompound::getInteger(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (const NBTTagInt* tag = dynamic_cast<const NBTTagInt*>(getTag(key)))
     {
-        return 0;
+        return tag->intValue;
     }
-    return dynamic_cast<const NBTTagInt&>(*it->second).intValue;
+    return 0;
 }
 
 std::int64_t NBTTagCompound::getLong(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (const NBTTagLong* tag = dynamic_cast<const NBTTagLong*>(getTag(key)))
     {
-        return 0;
+        return tag->longValue;
     }
-    return dynamic_cast<const NBTTagLong&>(*it->second).longValue;
+    return 0;
 }
 
 float NBTTagCompound::getFloat(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (const NBTTagFloat* tag = dynamic_cast<const NBTTagFloat*>(getTag(key)))
     {
-        return 0.0f;
+        return tag->floatValue;
     }
-    return dynamic_cast<const NBTTagFloat&>(*it->second).floatValue;
+    return 0.0f;
 }
 
 double NBTTagCompound::getDouble(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (const NBTTagDouble* tag = dynamic_cast<const NBTTagDouble*>(getTag(key)))
     {
-        return 0.0;
+        return tag->doubleValue;
     }
-    return dynamic_cast<const NBTTagDouble&>(*it->second).doubleValue;
+    return 0.0;
 }
 
 std::string NBTTagCompound::getString(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (const NBTTagString* tag = dynamic_cast<const NBTTagString*>(getTag(key)))
     {
-        return "";
+        return tag->stringValue;
     }
-    return dynamic_cast<const NBTTagString&>(*it->second).stringValue;
+    return "";
 }
 
 std::vector<std::uint8_t> NBTTagCompound::getByteArray(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (const NBTTagByteArray* tag = dynamic_cast<const NBTTagByteArray*>(getTag(key)))
     {
-        return {};
+        return tag->byteArray;
     }
-    return dynamic_cast<const NBTTagByteArray&>(*it->second).byteArray;
+    return {};
 }
 
 NBTTagCompound* NBTTagCompound::getCompoundTag(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (NBTTagCompound* tag = dynamic_cast<NBTTagCompound*>(getTag(key)))
     {
-        return new NBTTagCompound(key);
+        return tag;
     }
-    return &dynamic_cast<NBTTagCompound&>(*it->second);
+    return new NBTTagCompound(key);
 }
 
 NBTTagList* NBTTagCompound::getTagList(const std::string& key) const
 {
-    const auto it = find(key);
-    if (it == tagMap.end())
+    if (NBTTagList* tag = dynamic_cast<NBTTagList*>(getTag(key)))
     {
-        return new NBTTagList(key);
+        return tag;
     }
-    return &dynamic_cast<NBTTagList&>(*it->second);
+    return new NBTTagList(key);
 }
 
 bool NBTTagCompound::getBoolean(const std::string& key) const

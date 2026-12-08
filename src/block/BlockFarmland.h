@@ -17,6 +17,7 @@ public:
     int getBlockTextureFromSideAndMetadata(int i, int j) override;
     void updateTick(World* world, int i, int j, int k, RevisionEngine::util::Random& random) override;
     void func_43001_a(World* world, int i, int j, int k, Entity* entity, float f) override;
+    void onEntityWalking(World* world, int i, int j, int k, Entity* entity) override;
     void onNeighborBlockChange(World* world, int i, int j, int k, int l) override;
     int idDropped(int i, RevisionEngine::util::Random& random, int j) override;
 

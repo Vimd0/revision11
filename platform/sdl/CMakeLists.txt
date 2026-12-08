@@ -30,6 +30,8 @@ if(WIN32)
         glew32s
         SDL2
         OpenAL32
+        zlibstatic
+        ws2_32
         psapi)
 else()
     find_package(SDL2 REQUIRED)

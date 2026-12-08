@@ -31,7 +31,8 @@ void RenderBiped::doRenderLiving(EntityLiving* entityliving, double d, double d1
 
 void RenderBiped::renderEquippedItems(EntityLiving* entityliving, float f)
 {
-    (void)f;
+    // Arrows stuck in the body are drawn by the base pass before the held item.
+    RenderLiving::renderEquippedItems(entityliving, f);
     ItemStack* itemstack = entityliving->getHeldItem();
     if (itemstack != nullptr)
     {

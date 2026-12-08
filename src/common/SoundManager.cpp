@@ -287,6 +287,11 @@ static bool isAllowedMusicTrack(const std::string& stem, std::initializer_list<c
     return false;
 }
 
+bool isMenuTrailerTrack(const std::string& name)
+{
+    return name == "trailer1" || name == "trailer2";
+}
+
 void SoundManager::loadSoundsFromDirectory(const std::filesystem::path& soundDir, std::unordered_set<std::string>* seen)
 {
     if (!std::filesystem::exists(soundDir) || !std::filesystem::is_directory(soundDir))
@@ -368,6 +373,16 @@ void SoundManager::loadSoundsFromDirectory(const std::filesystem::path& soundDir
                 custom = true;
                 allowed = isAllowedMusicTrack(stem, {"vimcalm1", "vimhal1", "vimhal2", "vimhal3", "vimpiano1", "vimpiano2"});
             }
+            else if (folder == "vimdo/menu")
+            {
+                // Title-screen trailers: not music, so they never enter the
+                // rotation; playMenuTrailer() plays one on demand.
+                if (isMenuTrailerTrack(stem))
+                {
+                    menuTrailerFiles.push_back(entry.path());
+                }
+                allowed = false;
+            }
             else
             {
                 allowed = false;
@@ -442,6 +457,14 @@ void SoundManager::onSoundOptionsChanged()
 
 void SoundManager::closeMinecraft()
 {
+    // The decoder may still be running; join it before the OpenAL context and
+    // the pool entries it reads are torn down.
+    if (musicDecodeThread.joinable())
+    {
+        musicDecodeThread.join();
+    }
+    musicDecode.reset();
+    currentMusicAudio.reset();
     if (initialized)
     {
         shutdownOpenAL();
@@ -773,6 +796,35 @@ void SoundManager::playRandomMusicIfReady(int dimension)
     // Don't start new music if music or streaming is already playing
     if (isSourcePlaying(BGMUSIC_SOURCE) || isSourcePlaying(STREAMING_SOURCE)) return;
 
+    if (musicDecode != nullptr)
+    {
+        std::shared_ptr<DecodedAudio> decoded;
+        std::string name;
+        {
+            std::lock_guard<std::mutex> lock(musicDecode->mutex);
+            if (!musicDecode->ready)
+            {
+                return;
+            }
+            decoded = musicDecode->audio;
+            name = musicDecode->name;
+        }
+        if (musicDecodeThread.joinable())
+        {
+            musicDecodeThread.join();
+        }
+        musicDecode.reset();
+
+        if (decoded == nullptr)
+        {
+            // The file failed to decode; let the next tick pick another one.
+            ticksBeforeMusic = 0;
+            return;
+        }
+        playMusicAudio(name, decoded);
+        return;
+    }
+
     if (options->musicDelay && ticksBeforeMusic > 0)
     {
         ticksBeforeMusic--;
@@ -791,8 +843,107 @@ void SoundManager::playRandomMusicIfReady(int dimension)
     const std::string* filePath = static_cast<const std::string*>(entry->soundUrl);
     if (filePath == nullptr || filePath->empty()) return;
 
-    DecodedAudio audio = decodeOggFromPath(std::filesystem::path(*filePath));
-    if (audio.pcmData.empty()) return;
+    // A repeat of the track that is already decoded starts immediately;
+    // anything else is decoded on a worker thread and started when ready.
+    if (currentMusicAudio != nullptr && currentMusicName == entry->soundName)
+    {
+        playMusicAudio(entry->soundName, currentMusicAudio);
+        return;
+    }
+    startMusicDecode(entry->soundName, std::filesystem::path(*filePath));
+}
+
+void SoundManager::playMenuTrailer()
+{
+    if (!initialized || options == nullptr || options->musicVolume == 0.0f) return;
+    if (menuTrailerFiles.empty()) return;
+
+    // The trailer supersedes whatever is playing right now:
+    // background music and a jukebox record both stop immediately.
+    menuTrailerActive = false;
+    stopSource(BGMUSIC_SOURCE);
+    if (isSourcePlaying(STREAMING_SOURCE))
+    {
+        alSourceStop(sources[STREAMING_SOURCE].sourceId);
+    }
+
+    // A standard track that was still decoding must not start over the trailer.
+    if (musicDecodeThread.joinable())
+    {
+        musicDecodeThread.join();
+    }
+    musicDecode.reset();
+
+    const std::filesystem::path& file = menuTrailerFiles[rand.nextInt(static_cast<int>(menuTrailerFiles.size()))];
+    std::fprintf(stderr, "Playing menu trailer %s\n", file.filename().string().c_str());
+
+    // No extra wait once the clip ends: the rotation can pick its next track straight away.
+    ticksBeforeMusic = 0;
+    startMusicDecode(file.stem().string(), file);
+}
+
+void SoundManager::stopMenuTrailer()
+{
+    // A trailer still being decoded never started; drop it.
+    if (musicDecode != nullptr)
+    {
+        bool pendingTrailer = false;
+        {
+            std::lock_guard<std::mutex> lock(musicDecode->mutex);
+            pendingTrailer = isMenuTrailerTrack(musicDecode->name);
+        }
+        if (pendingTrailer)
+        {
+            if (musicDecodeThread.joinable())
+            {
+                musicDecodeThread.join();
+            }
+            musicDecode.reset();
+        }
+    }
+
+    if (menuTrailerActive)
+    {
+        stopSource(BGMUSIC_SOURCE);
+        menuTrailerActive = false;
+    }
+
+    // Let the standard rotation start its next track promptly.
+    ticksBeforeMusic = 0;
+}
+
+void SoundManager::startMusicDecode(const std::string& name, const std::filesystem::path& file)
+{
+    if (musicDecodeThread.joinable())
+    {
+        musicDecodeThread.join();
+    }
+
+    auto state = std::make_shared<MusicDecode>();
+    state->name = name;
+    musicDecode = state;
+    musicDecodeThread = std::thread([state, file]()
+    {
+        DecodedAudio decoded = decodeOggFromPath(file);
+        std::lock_guard<std::mutex> lock(state->mutex);
+        if (!decoded.pcmData.empty())
+        {
+            state->audio = std::make_shared<DecodedAudio>(std::move(decoded));
+        }
+        state->ready = true;
+    });
+}
+
+void SoundManager::playMusicAudio(const std::string& name, const std::shared_ptr<DecodedAudio>& audio)
+{
+    if (!initialized || options == nullptr || audio == nullptr || audio->pcmData.empty())
+    {
+        return;
+    }
+
+    currentMusicAudio = audio;
+    currentMusicName = name;
+    menuTrailerActive = isMenuTrailerTrack(name);
 
     int idx = BGMUSIC_SOURCE;
     ALuint src = sources[idx].sourceId;
@@ -811,10 +962,10 @@ void SoundManager::playRandomMusicIfReady(int dimension)
 
     ALuint buf;
     alGenBuffers(1, &buf);
-    alBufferData(buf, audio.format, audio.pcmData.data(), static_cast<ALsizei>(audio.pcmData.size() * sizeof(short)), audio.sampleRate);
+    alBufferData(buf, audio->format, audio->pcmData.data(), static_cast<ALsizei>(audio->pcmData.size() * sizeof(short)), audio->sampleRate);
     sources[idx].bufferId = buf;
     sources[idx].active = true;
-    sources[idx].name = entry->soundName;
+    sources[idx].name = name;
     alSourcei(src, AL_BUFFER, buf);
 
     alSource3f(src, AL_POSITION, 0.0f, 0.0f, 0.0f);

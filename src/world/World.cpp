@@ -1,5 +1,7 @@
 #include "world/World.h"
 #include "world/BetaContent.h"
+
+#include <memory>
 #include "world/PocketContent.h"
 #include "world/BiomeGenBase.h"
 #include "world/ClimateBiome.h"
@@ -40,6 +42,7 @@
 #include "common/WeightedRandomChestContent.h"
 #include "world/WorldChunkManager.h"
 #include "world/ChunkProviderClient.h"
+#include "world/EmptyChunk.h"
 #include "world/WorldInfo.h"
 #include "world/WorldProvider.h"
 #include "world/WorldGeneratorBonusChest.h"
@@ -254,6 +257,7 @@ void World::createBonusChest()
 
 World::~World()
 {
+    SpawnerAnimals::onWorldUnloaded(this);
     delete chunkProvider;
     chunkProvider = nullptr;
     delete worldInfo;
@@ -568,6 +572,15 @@ void World::spawnPlayerWithLoadedChunks(EntityPlayer* entityplayer)
         {
             entityplayer->readFromNBT(nbttagcompound);
             worldInfo->setPlayerNBTTagCompound(nullptr);
+            for (int tries = 0; tries < 256 && entityplayer->posY < static_cast<double>(worldHeight); tries++)
+            {
+                entityplayer->setPosition(entityplayer->posX, entityplayer->posY, entityplayer->posZ);
+                if (getCollidingBoundingBoxes(entityplayer, entityplayer->boundingBox).empty())
+                {
+                    break;
+                }
+                entityplayer->posY += 1.0;
+            }
         }
         // Center the chunk provider on the spawning player's position.
         {
@@ -699,6 +712,16 @@ bool World::checkChunksExist(int i, int j, int k, int l, int i1, int j1)
     return true;
 }
 
+bool World::isChunkLoaded(int i, int j)
+{
+    if (!chunkExists(i, j))
+    {
+        return false;
+    }
+    Chunk* chunk = chunkProvider->provideChunk(i, j);
+    return chunk != nullptr && dynamic_cast<EmptyChunk*>(chunk) == nullptr;
+}
+
 bool World::chunkExists(int i, int j)
 {
     return chunkProvider->chunkExists(i, j);
@@ -771,11 +794,15 @@ bool World::setBlock(int i, int j, int k, int l)
 Material* World::getBlockMaterial(int i, int j, int k)
 {
     int l = getBlockId(i, j, k);
-    if (l == 0)
+    if (l <= 0 || l >= static_cast<int>(Block::blocksList.size()))
     {
         return Material::air;
     }
-    return Block::blocksList[l]->blockMaterial;
+    // A save written by another platform (or a newer content set) can hold a
+    // block id this build never registered: blocksList[l] is then null and
+    // dereferencing it killed the whole process while a chunk populated.
+    Block* block = Block::blocksList[static_cast<std::size_t>(l)];
+    return block != nullptr ? block->blockMaterial : Material::air;
 }
 
 bool World::isLiquidBlock(int i, int j, int k)
@@ -1474,6 +1501,14 @@ void World::spawnParticle(const std::string& s, double d, double d1, double d2, 
     }
 }
 
+void World::spawnFootprint(double d, double d1, double d2, float yaw, float alpha)
+{
+    for (int i = 0; i < static_cast<int>(worldAccesses.size()); i++)
+    {
+        worldAccesses[i]->spawnFootprint(d, d1, d2, yaw, alpha);
+    }
+}
+
 bool World::addWeatherEffect(Entity* entity)
 {
     weatherEffects.push_back(entity);
@@ -1591,9 +1626,8 @@ std::vector<AxisAlignedBB*>& World::getCollidingBoundingBoxes(Entity* entity, Ax
             if (finite && (k1 < worldMin || k1 >= worldMax || l1 < worldMin || l1 >= worldMax))
             {
                 // Outside the map every block position is treated as rock (stone).
-                const bool consoleWall = worldInfo != nullptr && worldInfo->getWorldSize() == EnumWorldSize::CONSOLE;
                 const int borderYMin = std::max(k - 1, -1);
-                const int borderYMax = consoleWall ? l : std::min(l, worldHeight - 1);
+                const int borderYMax = worldInfo->getWorldSize() == EnumWorldSize::POCKET ? std::min(l, worldHeight) : l;
                 for (int i2 = borderYMin; i2 < borderYMax; i2++)
                 {
                     collidingBoundingBoxes.push_back(AxisAlignedBB::getBoundingBoxFromPool(k1, i2, l1, k1 + 1, i2 + 1, l1 + 1));
@@ -1905,7 +1939,9 @@ float World::getStarBrightness(float f)
 
 void World::scheduleBlockUpdate(int i, int j, int k, int l, int i1)
 {
-    NextTickListEntry* nextticklistentry = new NextTickListEntry(i, j, k, l);
+    // Own the entry until it is actually inserted: an immediate update,
+    // an out-of-range block and a duplicate schedule must not leak it.
+    std::unique_ptr<NextTickListEntry> nextticklistentry = std::make_unique<NextTickListEntry>(i, j, k, l);
     std::int8_t byte0 = 8;
     if (scheduledUpdatesAreImmediate)
     {
@@ -1925,32 +1961,51 @@ void World::scheduleBlockUpdate(int i, int j, int k, int l, int i1)
         {
             nextticklistentry->setScheduledTime((std::int64_t)i1 + worldInfo->getWorldTime());
         }
-        if (!scheduledTickSet.contains(nextticklistentry))
+        NextTickListEntry* entry = nextticklistentry.get();
+        if (!scheduledTickSet.contains(entry))
         {
-            scheduledTickSet.insert(nextticklistentry);
-            scheduledTickTreeSet.insert(nextticklistentry);
+            scheduledTickSet.insert(nextticklistentry.release());
+            scheduledTickTreeSet.insert(entry);
         }
     }
 }
 
 void World::func_41083_e(int i, int j, int k, int l, int i1)
 {
-    NextTickListEntry* nextticklistentry = new NextTickListEntry(i, j, k, l);
+    std::unique_ptr<NextTickListEntry> nextticklistentry = std::make_unique<NextTickListEntry>(i, j, k, l);
     if (l > 0)
     {
         nextticklistentry->setScheduledTime((std::int64_t)i1 + worldInfo->getWorldTime());
     }
-    if (!scheduledTickSet.contains(nextticklistentry))
+    NextTickListEntry* entry = nextticklistentry.get();
+    if (!scheduledTickSet.contains(entry))
     {
-        scheduledTickSet.insert(nextticklistentry);
-        scheduledTickTreeSet.insert(nextticklistentry);
+        scheduledTickSet.insert(nextticklistentry.release());
+        scheduledTickTreeSet.insert(entry);
     }
 }
 
 void World::updateEntities()
 {
+    util::AxisAlignedBB::clearBoundingBoxPool();
     sweepPendingEntityDeletions();
     Profiler::startSection("entities");
+    for (EntityPlayer* player : playerEntities)
+    {
+        if (player == nullptr || player->isDead)
+        {
+            continue;
+        }
+        if (std::find(loadedEntityList.begin(), loadedEntityList.end(), player) == loadedEntityList.end())
+        {
+            loadedEntityList.push_back(player);
+            obtainEntitySkin(player);
+            if (!player->addedToChunk)
+            {
+                updateEntityWithOptionalForce(player, true);
+            }
+        }
+    }
     Profiler::startSection("global");
     if (tickingEnabled)
     {
@@ -1960,25 +2015,16 @@ void World::updateEntities()
             entity->onUpdate();
         }
     }
-    // Compact the dead effects once instead of erasing mid-vector per frame
-    // (the per-death erase was an O(n) shift of every later element). Dead
-    // effects are handed to the reclamation list (freed after a grace period).
+    weatherEffects.erase(std::remove_if(weatherEffects.begin(), weatherEffects.end(), [this](Entity* e)
     {
-        std::vector<Entity*> kept;
-        kept.reserve(weatherEffects.size());
-        for (Entity* e : weatherEffects)
+        if (e->isDead)
         {
-            if (e->isDead)
-            {
-                scheduleEntityDeletion(e);
-            }
-            else
-            {
-                kept.push_back(e);
-            }
+            scheduleEntityDeletion(e);
+            return true;
         }
-        weatherEffects.swap(kept);
-    }
+        return false;
+    }),
+    weatherEffects.end());
     Profiler::endStartSection("remove");
     if (!unloadedEntityList.empty())
     {
@@ -2771,8 +2817,9 @@ void World::tick()
         }
         if (!somebodyWokeUp)
         {
-            std::int64_t l = worldInfo->getWorldTime() + 24000L;
-            worldInfo->setWorldTime(l - l % 24000L);
+            const std::int64_t dayLength = worldProvider->getDayLength();
+            std::int64_t l = worldInfo->getWorldTime() + dayLength;
+            worldInfo->setWorldTime(l - l % dayLength);
             wakeUpAllPlayers();
         }
     }
@@ -2844,13 +2891,16 @@ void World::tick()
     if (nightMode)
     {
         const std::int64_t now = worldInfo->getWorldTime();
-        const std::int64_t dayTime = now % 24000L;
-        if (dayTime != 18000L)
+        // Midnight is three quarters through the provider's day, which is
+        // 18000 of 24000 on Java/Beta clocks and 14400 of Pocket's 19200.
+        const std::int64_t midnight = static_cast<std::int64_t>(worldProvider->getDayLength()) * 3L / 4L;
+        const std::int64_t dayTime = now % static_cast<std::int64_t>(worldProvider->getDayLength());
+        if (dayTime != midnight)
         {
             std::int64_t target = now + 20L;
-            if (dayTime < 18000L && dayTime + 20L > 18000L)
+            if (dayTime < midnight && dayTime + 20L > midnight)
             {
-                target = now - dayTime + 18000L;
+                target = now - dayTime + midnight;
             }
             worldInfo->setWorldTime(target);
         }
@@ -3376,7 +3426,7 @@ void World::updateLightByType(EnumSkyBlock enumskyblock, int i, int j, int k)
                             {
                                 j9 = 1;
                             }
-                            if (i6 == j5 - j9)
+                            if (i6 == j5 - j9 && i1 < static_cast<int>(lightUpdateBlockList.size()))
                             {
                                 lightUpdateBlockList[i1++] = (k8 - i) + 32 + (((l8 - j) + 32) << 6) + (((i9 - k) + 32) << 12) + ((j5 - j9) << 18);
                             }
@@ -3491,6 +3541,7 @@ bool World::tickUpdates(bool flag)
         std::int8_t byte0 = 8;
         if (!checkChunksExist(nextticklistentry->xCoord - byte0, nextticklistentry->yCoord - byte0, nextticklistentry->zCoord - byte0, nextticklistentry->xCoord + byte0, nextticklistentry->yCoord + byte0, nextticklistentry->zCoord + byte0))
         {
+            delete nextticklistentry;
             continue;
         }
         int k = getBlockId(nextticklistentry->xCoord, nextticklistentry->yCoord, nextticklistentry->zCoord);
@@ -3498,6 +3549,8 @@ bool World::tickUpdates(bool flag)
         {
             Block::blocksList[k]->updateTick(this, nextticklistentry->xCoord, nextticklistentry->yCoord, nextticklistentry->zCoord, *rand);
         }
+        // The entry was erased from both sets above; nothing else owns it.
+        delete nextticklistentry;
     }
     return !scheduledTickTreeSet.empty();
 }
@@ -3620,16 +3673,45 @@ void World::updateTileEntityChunkAndDoNothing(int i, int j, int k, TileEntity* t
 
 void World::addLoadedEntities(const std::vector<Entity*>& list)
 {
-    loadedEntityList.insert(loadedEntityList.end(), list.begin(), list.end());
-    for (int i = 0; i < static_cast<int>(list.size()); i++)
+    // A chunk's entity buckets are handed over on every onChunkLoad. Appending
+    // blindly listed a mob twice whenever a chunk was re-loaded before the
+    // unload queue had been processed, which made it tick twice and could
+    // surface as a duplicate after the chunk was saved and read back.
+    for (Entity* entity : list)
     {
-        obtainEntitySkin(list[i]);
+        if (entity == nullptr ||
+            std::find(loadedEntityList.begin(), loadedEntityList.end(), entity) != loadedEntityList.end())
+        {
+            continue;
+        }
+        loadedEntityList.push_back(entity);
+        obtainEntitySkin(entity);
+    }
+}
+
+void World::takePicture(EntityCamera* camera)
+{
+    for (int i = 0; i < static_cast<int>(worldAccesses.size()); i++)
+    {
+        worldAccesses[i]->takePicture(camera);
     }
 }
 
 void World::unloadEntities(const std::vector<Entity*>& list)
 {
-    unloadedEntityList.insert(unloadedEntityList.end(), list.begin(), list.end());
+    // A player is never unloaded with the chunk it stands in. The chunk cache
+    // can evict the column under a player (a long trip, a teleport, a dimension
+    // change), and dropping the player from loadedEntityList stops
+    // updateEntities from ticking it for the rest of the session: the player
+    // freezes in place, stops being rendered and never rejoins the world.
+    for (Entity* entity : list)
+    {
+        if (entity == nullptr || dynamic_cast<EntityPlayer*>(entity) != nullptr)
+        {
+            continue;
+        }
+        unloadedEntityList.push_back(entity);
+    }
 }
 
 void World::dropOldChunks()
@@ -3751,8 +3833,9 @@ PathEntity* World::getPathToEntity(Entity* entity, Entity* entity1, float f)
     int l1 = i + l;
     int i2 = j + l;
     int j2 = k + l;
-    ChunkCache* chunkcache = new ChunkCache(this, i1, j1, k1, l1, i2, j2);
-    PathEntity* pathentity = (new PathFinder(chunkcache))->createEntityPathTo(entity, entity1, f);
+    ChunkCache chunkcache(this, i1, j1, k1, l1, i2, j2);
+    PathFinder pathfinder(&chunkcache);
+    PathEntity* pathentity = pathfinder.createEntityPathTo(entity, entity1, f);
     Profiler::endSection();
     return pathentity;
 }
@@ -3770,8 +3853,9 @@ PathEntity* World::getEntityPathToXYZ(Entity* entity, int i, int j, int k, float
     int k2 = l + k1;
     int l2 = i1 + k1;
     int i3 = j1 + k1;
-    ChunkCache* chunkcache = new ChunkCache(this, l1, i2, j2, k2, l2, i3);
-    PathEntity* pathentity = (new PathFinder(chunkcache))->createEntityPathTo(entity, i, j, k, f);
+    ChunkCache chunkcache(this, l1, i2, j2, k2, l2, i3);
+    PathFinder pathfinder(&chunkcache);
+    PathEntity* pathentity = pathfinder.createEntityPathTo(entity, i, j, k, f);
     Profiler::endSection();
     return pathentity;
 }
@@ -4032,6 +4116,11 @@ bool World::isBetaWorldFeature() const
 bool World::isPocketWorldFeature() const
 {
     return worldInfo != nullptr && worldInfo->getWorldFeature() == EnumWorldFeature::POCKET;
+}
+
+bool World::isBetaTerrain() const
+{
+    return worldInfo != nullptr && worldInfo->func_46133_t() == EnumWorldType::BETA;
 }
 
 bool World::usesLegacyFeatureRules() const

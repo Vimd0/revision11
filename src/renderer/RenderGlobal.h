@@ -65,10 +65,12 @@ public:
     void playRecord(const std::string& s, const std::string& displayName, int i, int j, int k) override;
     void playSound(const std::string& s, double d, double d1, double d2, float f, float f1) override;
     void spawnParticle(const std::string& s, double d, double d1, double d2, double d3, double d4, double d5) override;
+    void spawnFootprint(double d, double d1, double d2, float yaw, float alpha) override;
     EntityFX* func_40193_b(const std::string& s, double d, double d1, double d2, double d3, double d4, double d5);
     void obtainEntitySkin(Entity* entity) override;
     void releaseEntitySkin(Entity* entity) override;
     void doNothingWithTileEntity(int i, int j, int k, TileEntity* tileentity) override;
+    void takePicture(class EntityCamera* camera) override;
     void playAuxSFX(EntityPlayer* entityplayer, int i, int j, int k, int l, int i1) override;
     void func_28137_f();
     std::string getDebugInfoRenders();
@@ -77,6 +79,7 @@ public:
 private:
     void renderStars(float baseSize, float spread);
     void markRenderersForNewPosition(int i, int j, int k);
+    void computeCullingVisibility(EntityLiving* viewer);
     void checkOcclusionQueryResult(int i, int j);
     int renderSortedRenderers(int i, int j, int k, double d);
     void drawOutlinedBoundingBox(const RevisionEngine::util::AxisAlignedBB& axisalignedbb);
@@ -125,6 +128,24 @@ private:
     double prevSortX;
     double prevSortY;
     double prevSortZ;
+
+    struct CullStep
+    {
+        WorldRenderer* renderer;
+        int entryFace;
+        int steps;
+    };
+    std::vector<CullStep> cullQueue;
+    std::vector<unsigned char> cullSeen;
+
+    bool cullValid = false;
+    bool cullRestricting = false;
+    int cullSectionX = 0;
+    int cullSectionY = 0;
+    int cullSectionZ = 0;
+    int cullingRevision = 0;
+    int cullRevision = -1;
+    void clearCullingRestriction();
 };
 
 } // namespace RevisionEngine

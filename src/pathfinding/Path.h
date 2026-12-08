@@ -19,6 +19,11 @@ public:
     {
     }
 
+    ~Path()
+    {
+        delete[] pathPoints;
+    }
+
     PathPoint* addPoint(PathPoint* pathpoint)
     {
         if (pathpoint->index >= 0)
@@ -29,6 +34,7 @@ public:
         {
             PathPoint** apathpoint = new PathPoint*[count << 1]();
             std::memcpy(apathpoint, pathPoints, static_cast<std::size_t>(count) * sizeof(PathPoint*));
+            delete[] pathPoints;
             pathPoints = apathpoint;
             length = count << 1;
         }

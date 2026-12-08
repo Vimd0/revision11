@@ -18,6 +18,7 @@ public:
     bool attackEntityFrom(DamageSource* damagesource, int i) override;
     bool getCanSpawnHere() override;
     ItemStack* getHeldItem() override;
+    int getAttackTime() const override;
 
 protected:
     std::string getLivingSound() override;
@@ -34,6 +35,7 @@ private:
 
     int angerLevel;
     int randomSoundDelay;
+    int stunTime;
 };
 
 } // namespace RevisionEngine

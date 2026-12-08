@@ -111,6 +111,18 @@ void GuiSlot::drawHeader(int, int, Tessellator*)
 {
 }
 
+void GuiSlot::scrollBy(float amount)
+{
+    if (amount == 0.0f)
+    {
+        return;
+    }
+    amountScrolled -= amount * static_cast<float>(slotHeight);
+    scrollVelocity = 0.0f;
+    touchFling = false;
+    bindAmountScrolled();
+}
+
 void GuiSlot::func_27255_a(int, int)
 {
 }
@@ -121,7 +133,8 @@ void GuiSlot::func_27257_b(int, int)
 
 void GuiSlot::touchDown(int, int y)
 {
-    if (mc == nullptr || mc->gameSettings == nullptr || !mc->gameSettings->touchscreen || y < top || y > bottom)
+    const bool controllerClick = mc != nullptr && mc->isControllerPointerClick();
+    if (mc == nullptr || mc->gameSettings == nullptr || (!mc->gameSettings->touchscreen && !controllerClick) || y < top || y > bottom)
     {
         return;
     }

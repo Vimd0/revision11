@@ -66,6 +66,7 @@ WorldInfo::WorldInfo(RevisionEngine::nbt::NBTTagCompound* nbttagcompound)
     thundering = nbttagcompound->getBoolean("thundering");
     hardcore = nbttagcompound->getBoolean("hardcore");
     allowCommands = nbttagcompound->getBoolean("allowCommands");
+    giantDefeated = nbttagcompound->getBoolean("GiantDefeated");
     if (nbttagcompound->hasKey("GameRules"))
     {
         theGameRules.readGameRulesFromNBT(nbttagcompound->getCompoundTag("GameRules"));
@@ -118,6 +119,7 @@ WorldInfo::WorldInfo(const WorldInfo& worldinfo)
     thundering = worldinfo.thundering;
     hardcore = worldinfo.hardcore;
     allowCommands = worldinfo.allowCommands;
+    giantDefeated = worldinfo.giantDefeated;
 }
 
 RevisionEngine::nbt::NBTTagCompound* WorldInfo::getNBTTagCompound()
@@ -167,6 +169,7 @@ void WorldInfo::updateTagCompound(RevisionEngine::nbt::NBTTagCompound* nbttagcom
     nbttagcompound->setBoolean("thundering", thundering);
     nbttagcompound->setBoolean("hardcore", hardcore);
     nbttagcompound->setBoolean("allowCommands", allowCommands);
+    nbttagcompound->setBoolean("GiantDefeated", giantDefeated);
     nbttagcompound->setTag("GameRules", theGameRules.writeGameRulesToNBT());
     if (nbttagcompound1 != nullptr)
     {
@@ -349,6 +352,16 @@ EnumWorldSize WorldInfo::getWorldSize() const
 EnumWorldFeature WorldInfo::getWorldFeature() const
 {
     return worldFeature;
+}
+
+bool WorldInfo::isGiantDefeated() const
+{
+    return giantDefeated;
+}
+
+void WorldInfo::setGiantDefeated(bool flag)
+{
+    giantDefeated = flag;
 }
 
 bool WorldInfo::areCommandsAllowed() const

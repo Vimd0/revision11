@@ -38,30 +38,26 @@ float EntityHanging::offsetForPixelSize(int i)
     return i != 64 ? 0.0f : 0.5f;
 }
 
+int EntityHanging::placementDirection(int rawDirection) const
+{
+    return rawDirection;
+}
+
 void EntityHanging::setDirection(int i)
 {
     direction = i;
-    // Java 1.5.2: paintings placed on the -Z or +Z wall read their yaw from
-    // the opposite direction table; wall-mounted faces keep i * 90.
-    if (i == 0 || i == 2)
-    {
-        int opposite = i == 0 ? 2 : 0;
-        prevRotationYaw = rotationYaw = static_cast<float>(opposite * 90);
-    }
-    else
-    {
-        prevRotationYaw = rotationYaw = static_cast<float>(i * 90);
-    }
+    const int d = placementDirection(i);
+    prevRotationYaw = rotationYaw = static_cast<float>(d * 90);
     float fWidth = static_cast<float>(getWidthPixels());
     float fHeight = static_cast<float>(getHeightPixels());
     float fDepth = static_cast<float>(getWidthPixels());
-    if (i != 2 && i != 0)
+    if (d == 0 || d == 2)
     {
-        fWidth = 0.5f;
+        fDepth = 0.5f;
     }
     else
     {
-        fDepth = 0.5f;
+        fWidth = 0.5f;
     }
     fWidth /= 32.0f;
     fHeight /= 32.0f;
@@ -70,41 +66,41 @@ void EntityHanging::setDirection(int i)
     float y = static_cast<float>(yPosition) + 0.5f;
     float z = static_cast<float>(zPosition) + 0.5f;
     float offset = 0.5625f;
-    if (i == 2)
+    if (d == 0)
     {
         z -= offset;
     }
-    if (i == 1)
+    if (d == 1)
     {
         x -= offset;
     }
-    if (i == 0)
+    if (d == 2)
     {
         z += offset;
     }
-    if (i == 3)
+    if (d == 3)
     {
         x += offset;
     }
-    if (i == 2)
+    if (d == 0)
     {
         x -= offsetForPixelSize(getWidthPixels());
     }
-    if (i == 1)
+    if (d == 1)
     {
         z += offsetForPixelSize(getWidthPixels());
     }
-    if (i == 0)
+    if (d == 2)
     {
         x += offsetForPixelSize(getWidthPixels());
     }
-    if (i == 3)
+    if (d == 3)
     {
         z -= offsetForPixelSize(getWidthPixels());
     }
     y += offsetForPixelSize(getHeightPixels());
     setPosition(x, y, z);
-    float inset = -0.03125f;
+    float inset = -0.00625f;
     boundingBox->setBounds(x - fWidth - inset, y - fHeight - inset, z - fDepth - inset, x + fWidth + inset, y + fHeight + inset, z + fDepth + inset);
 }
 
@@ -250,50 +246,21 @@ void EntityHanging::entityInit()
 
 void EntityHanging::writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound)
 {
-    nbttagcompound->setByte("Direction", static_cast<std::int8_t>(direction));
+    nbttagcompound->setByte("Dir", static_cast<std::int8_t>(direction));
     nbttagcompound->setInteger("TileX", xPosition);
     nbttagcompound->setInteger("TileY", yPosition);
     nbttagcompound->setInteger("TileZ", zPosition);
-    switch (direction)
-    {
-        case 0:
-            nbttagcompound->setByte("Dir", 2);
-            break;
-        case 1:
-            nbttagcompound->setByte("Dir", 1);
-            break;
-        case 2:
-            nbttagcompound->setByte("Dir", 0);
-            break;
-        case 3:
-            nbttagcompound->setByte("Dir", 3);
-            break;
-    }
 }
 
 void EntityHanging::readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound)
 {
-    if (nbttagcompound->hasKey("Direction"))
+    if (nbttagcompound->hasKey("Dir"))
     {
-        direction = nbttagcompound->getByte("Direction");
+        direction = nbttagcompound->getByte("Dir");
     }
     else
     {
-        switch (nbttagcompound->getByte("Dir"))
-        {
-            case 0:
-                direction = 2;
-                break;
-            case 1:
-                direction = 1;
-                break;
-            case 2:
-                direction = 0;
-                break;
-            case 3:
-                direction = 3;
-                break;
-        }
+        direction = nbttagcompound->getByte("Direction");
     }
     xPosition = nbttagcompound->getInteger("TileX");
     yPosition = nbttagcompound->getInteger("TileY");

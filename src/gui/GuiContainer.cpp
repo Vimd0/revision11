@@ -1,6 +1,7 @@
 #include "gui/GuiContainer.h"
 
 #include "gui/GuiContainerCreative.h"
+#include "gui/GuiIngame.h"
 #include "inventory/Container.h"
 #include "inventory/IInventory.h"
 #include "inventory/InventoryBasic.h"
@@ -20,6 +21,7 @@
 #include "common/StatCollector.h"
 #include "util/GameSettings.h"
 #include "platform/GL.h"
+#include "platform/AppPlatform.h"
 
 #define SDL_MAIN_HANDLED
 #include <SDL2/SDL.h>
@@ -289,6 +291,12 @@ void GuiContainer::updateTouchHold()
     }
 
     touchSplitMode = true;
+    // Feedback belongs to entering split mode, not to dropping the split
+    // stack later (which also fires for ordinary moves).
+    if (mc == nullptr || mc->gameSettings == nullptr || mc->gameSettings->vibration)
+    {
+        RevisionEngine::platform::AppPlatform::get().vibrate(24);
+    }
     touchSplitCount = (stack->stackSize + 1) / 2;
     if (touchSplitCount >= stack->stackSize)
     {
@@ -367,6 +375,18 @@ int GuiContainer::touchMergeLimit(Slot* slot, ItemStack* stack) const
     return limit;
 }
 
+void GuiContainer::releaseItemInUseBeforeDelete(ItemStack* stack)
+{
+    if (stack == nullptr || mc == nullptr || mc->thePlayer == nullptr)
+    {
+        return;
+    }
+    if (mc->thePlayer->getItemInUse() == stack)
+    {
+        mc->thePlayer->clearItemInUse();
+    }
+}
+
 void GuiContainer::executeTouchMove(Slot* target)
 {
     Slot* source = touchSelectedSlot;
@@ -379,9 +399,6 @@ void GuiContainer::executeTouchMove(Slot* target)
     ItemStack* sourceStack = source->getStack();
     ItemStack* targetStack = target->getStack();
 
-    // Creative catalog entries are infinite sources. Dragging one onto a
-    // hotbar cell replaces that cell; dragging a hotbar stack onto the catalog
-    // clears the hotbar source without creating a catalog stack.
     if (isCreativeCatalogSlot(source))
     {
         if (isPlayerHotbarSlot(target))
@@ -391,6 +408,7 @@ void GuiContainer::executeTouchMove(Slot* target)
             {
                 ItemStack* old = target->getStack();
                 target->putStack(copy);
+                releaseItemInUseBeforeDelete(old);
                 delete old;
                 startTouchTransition(target, sourceStack, copy->stackSize, source->xDisplayPosition, source->yDisplayPosition);
             }
@@ -400,19 +418,9 @@ void GuiContainer::executeTouchMove(Slot* target)
     }
     if (isCreativeCatalogSlot(target))
     {
-        if (isPlayerHotbarSlot(source))
-        {
-            ItemStack* moved = source->getStack();
-            if (moved != nullptr)
-            {
-                const int count = moved->stackSize;
-                const int sourceX = source->xDisplayPosition;
-                const int sourceY = source->yDisplayPosition;
-                source->putStack(nullptr);
-                startTouchTransition(target, moved, count, sourceX, sourceY);
-                delete moved;
-            }
-        }
+        // The catalog is an infinite source, never a destination. Dropping a
+        // hotbar stack on it does nothing; a hotbar entry is deleted by
+        // double tapping that slot instead.
         clearTouchSelection();
         return;
     }
@@ -777,10 +785,84 @@ void GuiContainer::quickMoveTouchStack(Slot* source)
     delete sourceSnapshot;
 }
 
+namespace
+{
+bool inventoryStillOwnsStack(InventoryPlayer* inventory, const ItemStack* stack)
+{
+    if (inventory == nullptr || stack == nullptr)
+    {
+        return false;
+    }
+    for (int i = 0; i < 36; i++)
+    {
+        if (inventory->mainInventory[i] == stack)
+        {
+            return true;
+        }
+    }
+    for (int i = 0; i < 4; i++)
+    {
+        if (inventory->armorInventory[i] == stack)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+} // namespace
+
 void GuiContainer::executeTouchDoubleTap(Slot* selected)
 {
     if (selected == nullptr || !selected->getHasStack() || isCreativeCatalogSlot(selected) || mc == nullptr || mc->thePlayer == nullptr || mc->thePlayer->inventory == nullptr)
     {
+        clearTouchSelection();
+        return;
+    }
+
+    const bool creativeMenu = dynamic_cast<const GuiContainerCreative*>(this) != nullptr;
+    if (creativeMenu && isPlayerHotbarSlot(selected) && mc->playerController != nullptr && mc->playerController->isInCreativeMode())
+    {
+        ItemStack* slotStack = selected->getStack();
+        const int slotNumber = selected->slotNumber;
+        releaseItemInUseBeforeDelete(slotStack);
+        selected->putStack(nullptr);
+        mc->playerController->func_35637_a(nullptr, (slotNumber - static_cast<int>(inventorySlots->inventorySlots.size())) + 9 + 36);
+
+        // Only free the stack when nothing else can still reach it: another
+        // slot, the cursor, the dragged/returning ghost stack or the item the player is using.
+        bool stillReferenced = inventoryStillOwnsStack(mc->thePlayer->inventory, slotStack);
+        if (!stillReferenced && mc->thePlayer->inventory->getItemStack() == slotStack)
+        {
+            stillReferenced = true;
+        }
+        if (!stillReferenced && (draggedStack == slotStack || returningStack == slotStack))
+        {
+            stillReferenced = true;
+        }
+        if (!stillReferenced)
+        {
+            for (Slot* slot : inventorySlots->inventorySlots)
+            {
+                if (slot != nullptr && slot->getStack() == slotStack)
+                {
+                    stillReferenced = true;
+                    break;
+                }
+            }
+        }
+        if (slotStack != nullptr && !stillReferenced)
+        {
+            // The HUD keeps a raw pointer to the held stack for its name hint.
+            if (mc->ingameGUI != nullptr)
+            {
+                mc->ingameGUI->forgetItemStack(slotStack);
+            }
+            delete slotStack;
+        }
+        if (mc->gameSettings != nullptr && mc->gameSettings->vibration)
+        {
+            RevisionEngine::platform::AppPlatform::get().vibrate(24);
+        }
         clearTouchSelection();
         return;
     }
@@ -1229,6 +1311,14 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
     glDisable(2896);
     glDisable(2929);
 
+    if (touchUi() && touchSelectedSlot != nullptr)
+    {
+        drawTouchSelectionOutline();
+    }
+
+    glDisable(2896);
+    glDisable(2929);
+
     // tooltip (inside matrix, zLevel=300)
     if (touchUi())
     {
@@ -1241,12 +1331,8 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
     }
     drawCloseButton(mouseX, mouseY);
 
-    // The outline is the topmost container layer: the fill is behind labels,
-    // items and blocks, while the frame stays visible above them and above the tooltip/close pass.
-    if (touchUi() && touchSelectedSlot != nullptr)
-    {
-        drawTouchSelectionOutline();
-    }
+    // The virtual controller pointer is drawn by EntityRenderer after this
+    // screen finishes, so it is above the tooltip and shared by every screen.
 
     glPopMatrix();
     GuiScreen::drawScreen(mouseX, mouseY, partialTicks);
@@ -1361,17 +1447,27 @@ void GuiContainer::mouseClicked(int mouseX, int mouseY, int mouseButton)
     }
     if (mouseButton == 0 && isCloseButtonHit(mouseX, mouseY))
     {
-        playMenuClickSound(mc);
-        mc->displayGuiScreen(nullptr);
+        // Touch buttons act on release, so holding the X and sliding off
+        // cancels the close instead of dismissing the screen immediately.
+        if (touchUi())
+        {
+            touchClosePressed = true;
+        }
+        else
+        {
+            playMenuClickSound(mc);
+            mc->displayGuiScreen(nullptr);
+        }
         return;
     }
-    if (touchUi() && mouseButton == 0)
+    const bool controllerPointer = mc != nullptr && mc->isControllerPointerClick();
+    if (touchUi() && !controllerPointer && mouseButton == 0)
     {
         touchPointerDown = true;
     }
     GuiScreen::mouseClicked(mouseX, mouseY, mouseButton);
 
-    if (touchUi())
+    if (touchUi() && !controllerPointer)
     {
         if (mouseButton == 0)
         {
@@ -1404,8 +1500,52 @@ void GuiContainer::mouseClicked(int mouseX, int mouseY, int mouseButton)
     }
 }
 
+bool GuiContainer::controllerSlotClick(int mouseX, int mouseY, int button, bool quick)
+{
+    if (inventorySlots == nullptr || mc == nullptr || mc->thePlayer == nullptr)
+    {
+        return false;
+    }
+    Slot* slot = getSlotAtPosition(mouseX, mouseY);
+    if (slot == nullptr || !slot->isEnabled())
+    {
+        return false;
+    }
+    if (quick)
+    {
+        if (!slot->getHasStack())
+        {
+            return false;
+        }
+        quickMoveTouchStack(slot);
+        return true;
+    }
+    handleMouseClick(slot, slot->slotNumber, button, false);
+    return true;
+}
+
+bool GuiContainer::isControllerHoldingItem() const
+{
+    if (touchSelectedSlot != nullptr)
+    {
+        return true;
+    }
+    return mc != nullptr && mc->thePlayer != nullptr && mc->thePlayer->inventory != nullptr &&
+        mc->thePlayer->inventory->getItemStack() != nullptr;
+}
+
 void GuiContainer::mouseMovedOrUp(int mouseX, int mouseY, int button)
 {
+    if (touchClosePressed)
+    {
+        touchClosePressed = false;
+        if (button == 0 && isCloseButtonHit(mouseX, mouseY))
+        {
+            playMenuClickSound(mc);
+            mc->displayGuiScreen(nullptr);
+        }
+        return;
+    }
     if (button >= 0 && button < 3 &&
         (suppressedMouseButtons & (1 << button)) != 0)
     {
@@ -1427,6 +1567,11 @@ void GuiContainer::mouseMovedOrUp(int mouseX, int mouseY, int button)
     if (selectedButton != nullptr)
     {
         GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
+        return;
+    }
+    if (mc != nullptr && mc->isControllerPointerClick())
+    {
+        touchPointerDown = false;
         return;
     }
     if (touchUi())
@@ -1579,6 +1724,7 @@ void GuiContainer::onGuiClosed()
     {
         inventorySlots->onCraftGuiClosed(mc->thePlayer);
         mc->playerController->func_20086_a(inventorySlots->windowId, mc->thePlayer);
+        mc->thePlayer->craftingInventory = mc->thePlayer->inventorySlots;
         if (ownsContainer)
         {
             delete inventorySlots;
@@ -1706,6 +1852,12 @@ void GuiContainer::drawHoveringText(const std::vector<std::string>& textLines, i
         l = height - i1 - 6;
     }
 
+    // Painter's order only: keep the depth test out of the tooltip so the text
+    // drawn after the background can never be occluded by it.
+    const bool depthWasEnabled = glIsEnabled(2929) != 0;
+    glDisable(2929);
+    glDisable(2896);
+
     float f = zLevel;
     zLevel = 300.0f;
     itemRender.zLevel = 300.0f;
@@ -1739,6 +1891,10 @@ void GuiContainer::drawHoveringText(const std::vector<std::string>& textLines, i
 
     zLevel = f;
     itemRender.zLevel = 0.0f;
+    if (depthWasEnabled)
+    {
+        glEnable(2929);
+    }
 }
 
 } // namespace RevisionEngine

@@ -11,6 +11,7 @@
 #include "entity/EntityLiving.h"
 #include "entity/EntityPlayer.h"
 #include "entity/EntitySheep.h"
+#include "entity/PlayerCapabilities.h"
 #include "item/ItemStack.h"
 #include "world/World.h"
 #include "util/MathHelper.h"
@@ -21,6 +22,30 @@ namespace RevisionEngine
 const std::array<std::string, 16> ItemDye::dyeColorNames = { "black", "red", "green", "brown", "blue", "purple", "cyan", "silver", "gray", "pink", "lime", "yellow", "lightBlue", "magenta", "orange", "white"};
 
 const std::array<int, 16> ItemDye::dyeColors = { 0x1e1b1b, 0xb3312c, 0x3b511a, 0x51301a, 0x253192, 0x7b2fbe, 0x287697, 0x287697, 0x434343, 0xd88198, 0x41cd34, 0xdecf2a, 0x6689d3, 0xc354cd, 0xeb8844, 0xf0f0f0};
+
+namespace
+{
+class CreativeDyeGuard
+{
+public:
+    CreativeDyeGuard(ItemStack* itemstack, EntityPlayer* entityplayer) : stack(itemstack), count(itemstack != nullptr ? itemstack->stackSize : 0), infinite(itemstack != nullptr && entityplayer != nullptr && entityplayer->capabilities != nullptr && entityplayer->capabilities->depleteBuckets)
+    {
+    }
+
+    ~CreativeDyeGuard()
+    {
+        if (infinite)
+        {
+            stack->stackSize = count;
+        }
+    }
+
+private:
+    ItemStack* stack;
+    int count;
+    bool infinite;
+};
+} // namespace
 
 ItemDye::ItemDye(int i) : Item(i)
 {
@@ -43,6 +68,7 @@ std::string ItemDye::getItemNameIS(ItemStack* itemstack)
 bool ItemDye::onItemUse(ItemStack* itemstack, EntityPlayer* entityplayer, World* world, int i, int j, int k, int l)
 {
     (void)l;
+    CreativeDyeGuard dyeGuard(itemstack, entityplayer);
     if (world->isPocketWorldFeature())
     {
         if (itemstack->getItemDamage() != 15)

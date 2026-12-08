@@ -20,6 +20,8 @@ public:
 
     float touchMoveStrafe;
     float touchMoveForward;
+    float controllerMoveStrafe;
+    float controllerMoveForward;
     bool touchForwardLatched;
     bool touchJump;
     bool touchSneak;

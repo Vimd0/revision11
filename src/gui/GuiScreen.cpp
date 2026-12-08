@@ -78,7 +78,9 @@ void GuiScreen::mouseClicked(int mouseX, int mouseY, int button)
 {
     if (button == 0)
     {
-        const bool touchMode = mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
+        // A live controller counts as the standard cursor input: the press acts
+        // (and highlights) immediately instead of waiting for a touch release.
+        const bool touchMode = mc != nullptr && mc->touchscreenUi();
         for (size_t i = 0; i < controlList.size(); i++)
         {
             GuiButton* guibutton = controlList[i];
@@ -114,7 +116,7 @@ void GuiScreen::mouseMovedOrUp(int mouseX, int mouseY, int button)
         // This deferred path is only for actual GuiButton objects on a screen.
         // The HUD hotbar and GuiContainer slots handle their own presses and do
         // not go through selectedButton, so they stay immediate.
-        const bool touchMode = mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
+        const bool touchMode = mc != nullptr && mc->touchscreenUi();
         GuiButton* released = selectedButton;
         selectedButton = nullptr;
         const bool releasedOverButton = released->isMouseOver(mouseX, mouseY);

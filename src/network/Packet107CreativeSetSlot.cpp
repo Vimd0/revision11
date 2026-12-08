@@ -1,18 +1,24 @@
 #include "network/Packet107CreativeSetSlot.h"
 
+#include "item/ItemStack.h"
 #include "network/NetHandler.h"
 
 namespace RevisionEngine
 {
 
-Packet107CreativeSetSlot::Packet107CreativeSetSlot(int i, ItemStack* itemstack) : itemStack(itemstack)
+Packet107CreativeSetSlot::Packet107CreativeSetSlot(int i, ItemStack* itemstack) : slot(i), itemStack(itemstack != nullptr ? ItemStack::copyItemStack(itemstack) : nullptr)
 {
-    slot = i;
+}
+
+Packet107CreativeSetSlot::~Packet107CreativeSetSlot()
+{
+    delete itemStack;
 }
 
 void Packet107CreativeSetSlot::readPacketData(DataInputBuffer& datainputstream)
 {
     slot = datainputstream.readShort();
+    delete itemStack;
     itemStack = func_40187_b(datainputstream);
 }
 

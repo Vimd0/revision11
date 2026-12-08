@@ -35,7 +35,7 @@ void GuiRenameWorld::initGui()
         s = worldinfo->getWorldName();
     }
     theGuiTextField = new GuiTextField(this, fontRenderer, width / 2 - 100, 60, 200, 20, s);
-    theGuiTextField->isFocused = true;
+    theGuiTextField->setFocused(true);
     theGuiTextField->setMaxStringLength(32);
 }
 

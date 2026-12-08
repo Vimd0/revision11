@@ -34,6 +34,10 @@ public:
     int posYClip;
     int posZClip;
     bool isInFrustum;
+    bool isVisibleByCulling;
+    bool visibilityReady;
+    unsigned short visibilityConnections;
+    unsigned char visibilityFaces;
     bool skipRenderPass[2];
     int posXPlus;
     int posYPlus;
@@ -42,6 +46,7 @@ public:
     bool needsUpdate;
     RevisionEngine::util::AxisAlignedBB* rendererBoundingBox;
     int chunkIndex;
+    int neighbourIndex[6];
     bool isVisible;
     bool isWaitingOnOcclusionQuery;
     int glOcclusionQuery;
@@ -58,6 +63,12 @@ public:
     void stopRendering();
     int getGLCallListForPass(int i);
     void updateInFrustrum(ICamera* icamera);
+    void computeVisibilityGraph();
+    static void invalidateVisibilityGraph(int i, int j, int k, int l, int i1, int j1);
+    static void clearVisibilityGraphCache();
+    bool canSeeThrough(int fromFace, int toFace) const;
+    bool faceIsOpen(int face) const;
+    unsigned char openFacesAt(int x, int y, int z) const;
     void callOcclusionQueryList();
     bool skipAllRenderPasses();
     void markDirty();
@@ -66,6 +77,12 @@ public:
 
 private:
     void setupGLTranslation();
+    static int facePairIndex(int a, int b);
+
+    mutable int seedCacheX = -1;
+    mutable int seedCacheY = -1;
+    mutable int seedCacheZ = -1;
+    mutable unsigned char seedCacheFaces = 0;
 
     int glRenderList;
     static Tessellator* tessellator;

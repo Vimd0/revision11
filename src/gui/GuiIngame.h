@@ -24,6 +24,18 @@ class FontRenderer;
 class ItemStack;
 class RenderItem;
 
+// Geometry of the circular touch feedback indicator. Kept in GUI pixels so
+// the ring scales with the HUD and can be clamped to any viewport.
+struct TouchFeedbackRingGeometry
+{
+    float centerX = 0.0f;
+    float centerY = 0.0f;
+    float outerRadius = 0.0f;
+    float innerEdge = 0.0f;
+};
+
+TouchFeedbackRingGeometry computeTouchFeedbackRingGeometry(int pointerX, int pointerY, int viewportWidth, int viewportHeight);
+
 class GuiIngame : public Gui
 {
 public:
@@ -36,6 +48,8 @@ public:
     void addChatMessage(const std::string& s);
     void addChatMessageTranslate(const std::string& s);
     void setRecordPlayingMessage(const std::string& s);
+    void forgetItemStack(ItemStack* stack);
+    bool highlightStackIsLive() const;
 
     // GuiNewChat surface
     void drawChat(int updateCounter);

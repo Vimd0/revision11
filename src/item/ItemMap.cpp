@@ -9,6 +9,7 @@
 #include "entity/EntityPlayer.h"
 #include "item/ItemStack.h"
 #include "block/MapColor.h"
+#include "client/Minecraft.h"
 #include "world/MapData.h"
 #include "world/World.h"
 #include "world/WorldInfo.h"
@@ -41,6 +42,69 @@ int mapScaleForWorld(World* world)
     return scale;
 }
 
+int mapHalfExtent(const MapData* mapdata)
+{
+    int scale = mapdata != nullptr ? mapdata->scale : 0;
+    if (scale < 0)
+    {
+        scale = 0;
+    }
+    if (scale > 4)
+    {
+        scale = 4;
+    }
+    return (128 / 2) << scale;
+}
+
+bool mapCoversPosition(const MapData* mapdata, double x, double z)
+{
+    if (mapdata == nullptr)
+    {
+        return false;
+    }
+    const int half = mapHalfExtent(mapdata);
+    return x >= static_cast<double>(mapdata->xCenter - half) &&
+        x <= static_cast<double>(mapdata->xCenter + half) &&
+        z >= static_cast<double>(mapdata->zCenter - half) &&
+        z <= static_cast<double>(mapdata->zCenter + half);
+}
+
+bool mapIsUntouched(const MapData* mapdata)
+{
+    if (mapdata == nullptr || mapdata->field_28175_g != 0)
+    {
+        return false;
+    }
+    for (std::int8_t color : mapdata->colors)
+    {
+        if (color != 0)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+MapData* assignMapRegion(ItemStack* itemstack, World* world, int centerX, int centerZ)
+{
+    itemstack->setItemDamage(world->getUniqueDataId("map"));
+    const std::string name = "map_" + std::to_string(itemstack->getItemDamage());
+    MapData* mapdata = new MapData(name);
+    world->setItemData(name, mapdata);
+    mapdata->xCenter = centerX;
+    mapdata->zCenter = centerZ;
+    mapdata->scale = static_cast<std::int8_t>(mapScaleForWorld(world));
+    mapdata->dimension = static_cast<std::int8_t>(world->worldProvider->worldType);
+    mapdata->markDirty();
+    return mapdata;
+}
+
+EntityPlayer* mapHolder()
+{
+    client::Minecraft* minecraft = client::Minecraft::theMinecraft;
+    return minecraft != nullptr ? minecraft->thePlayer : nullptr;
+}
+
 } // namespace
 
 ItemMap::ItemMap(int i) : ItemMapBase(i)
@@ -68,25 +132,17 @@ MapData* ItemMap::getMapData(ItemStack* itemstack, World* world)
     MapData* mapdata = static_cast<MapData*>(world->loadItemData("MapData", s));
     if (mapdata == nullptr)
     {
-        itemstack->setItemDamage(world->getUniqueDataId("map"));
-        std::string s1 = "map_" + std::to_string(itemstack->getItemDamage());
-        mapdata = new MapData(s1);
-        // Console maps are centred on the world origin; pocket maps start at
-        // block 0, so their centre is half the world size.
+        // A brand new map takes the next free id and its own save data.
         if (world->isFiniteWorld())
         {
-            mapdata->xCenter = world->getWorldCenterBlock();
-            mapdata->zCenter = world->getWorldCenterBlock();
+            return assignMapRegion(itemstack, world, world->getWorldCenterBlock(), world->getWorldCenterBlock());
         }
-        else
+        EntityPlayer* holder = mapHolder();
+        if (holder != nullptr)
         {
-            mapdata->xCenter = world->getWorldInfo()->getSpawnX();
-            mapdata->zCenter = world->getWorldInfo()->getSpawnZ();
+            return assignMapRegion(itemstack, world, RevisionEngine::util::MathHelper::floor_double(holder->posX), RevisionEngine::util::MathHelper::floor_double(holder->posZ));
         }
-        mapdata->scale = static_cast<std::int8_t>(mapScaleForWorld(world));
-        mapdata->dimension = static_cast<std::int8_t>(world->worldProvider->worldType);
-        mapdata->markDirty();
-        world->setItemData(s1, mapdata);
+        return assignMapRegion(itemstack, world, world->getWorldInfo()->getSpawnX(), world->getWorldInfo()->getSpawnZ());
     }
     return mapdata;
 }
@@ -293,6 +349,11 @@ void ItemMap::onUpdate(ItemStack* itemstack, World* world, Entity* entity, int i
     if (dynamic_cast<EntityPlayer*>(entity) != nullptr)
     {
         EntityPlayer* entityplayer = static_cast<EntityPlayer*>(entity);
+        if (!world->isFiniteWorld() && mapIsUntouched(mapdata) &&
+            !mapCoversPosition(mapdata, entityplayer->posX, entityplayer->posZ))
+        {
+            mapdata = assignMapRegion(itemstack, world, RevisionEngine::util::MathHelper::floor_double(entityplayer->posX), RevisionEngine::util::MathHelper::floor_double(entityplayer->posZ));
+        }
         mapdata->func_28169_a(entityplayer, itemstack);
     }
     if (flag)

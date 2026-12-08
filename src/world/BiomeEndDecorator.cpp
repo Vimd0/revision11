@@ -130,13 +130,10 @@ void BiomeEndDecorator::decorate()
     {
         if (chunk_X == spikes[i].chunkX && chunk_Z == spikes[i].chunkZ)
         {
-            // The console starts every spike at the highest processed terrain height, 
-            // not at the local column top; the generator fills any gap below the spike with obsidian.
-            int y = endHighestY;
-            int localTop = currentWorld->getTopSolidOrLiquidBlock(spikes[i].x, spikes[i].z);
-            if (localTop > y)
+            const int y = currentWorld->getTopSolidOrLiquidBlock(spikes[i].x, spikes[i].z);
+            if (y <= 0)
             {
-                y = localTop;
+                continue;
             }
             if (pocketRandom != nullptr)
             {

@@ -45,6 +45,7 @@ void GLBCALL glBindTexture(GLBuint target, GLBuint texture);
 void GLBCALL glTexParameteri(GLBuint target, int pname, int param);
 void GLBCALL glDisable(GLBuint cap);
 void GLBCALL glEnable(GLBuint cap);
+unsigned char GLBCALL glIsEnabled(GLBuint cap);
 void GLBCALL glColorMaterial(GLBuint face, GLBuint mode);
 void GLBCALL glShadeModel(GLBuint mode);
 

@@ -121,6 +121,7 @@ Material* Material::ice = (new Material(MapColor::iceColor))->setIsTranslucent()
 Material* Material::snow = (new MaterialLogic(MapColor::snowColor))->setIsGroundCover()->setIsTranslucent()->setNoHarvest()->setNoPushMobility();
 Material* Material::craftedSnow = (new Material(MapColor::snowColor))->setNoHarvest();
 Material* Material::cactus = (new Material(MapColor::foliageColor))->setIsTranslucent()->setNoPushMobility();
+Material* Material::coral = new Material(MapColor::clothColor);
 Material* Material::clay = new Material(MapColor::clayColor);
 Material* Material::pumpkin = (new Material(MapColor::foliageColor))->setNoPushMobility();
 Material* Material::dragonEgg = (new Material(MapColor::foliageColor))->setNoPushMobility();

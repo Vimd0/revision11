@@ -74,7 +74,11 @@ void GuiContainerCreative::handleMouseClick(Slot* slot, int, int j, bool flag)
                 {
                     if (itemstack1->stackSize <= 1)
                     {
+                        // The cursor owns this stack; the catalog keeps its
+                        // own copies, so nothing else references it.
                         inventoryplayer->setItemStack(nullptr);
+                        releaseItemInUseBeforeDelete(itemstack1);
+                        delete itemstack1;
                     }
                     else
                     {
@@ -84,7 +88,11 @@ void GuiContainerCreative::handleMouseClick(Slot* slot, int, int j, bool flag)
             }
             else if (itemstack1 != nullptr)
             {
+                // Picking a different catalog entry drops the stack that was
+                // on the cursor. It used to be leaked here once per click.
                 inventoryplayer->setItemStack(nullptr);
+                releaseItemInUseBeforeDelete(itemstack1);
+                delete itemstack1;
             }
             else if (itemstack4 == nullptr)
             {
@@ -104,7 +112,8 @@ void GuiContainerCreative::handleMouseClick(Slot* slot, int, int j, bool flag)
         {
             // Clicking on the hotbar: normal slot click
             inventorySlots->slotClick(slot->slotNumber, j, flag, mc->thePlayer);
-            ItemStack* itemstack = inventorySlots->getSlot(slot->slotNumber)->getStack();
+            Slot* clicked = inventorySlots->getSlot(slot->slotNumber);
+            ItemStack* itemstack = clicked != nullptr ? clicked->getStack() : nullptr;
             mc->playerController->func_35637_a(itemstack,
                 (slot->slotNumber - static_cast<int>(inventorySlots->inventorySlots.size())) + 9 + 36);
         }
@@ -169,41 +178,119 @@ void GuiContainerCreative::handleMouseInput()
     }
 }
 
+void GuiContainerCreative::scrollScreen(float amount)
+{
+    if (amount == 0.0f || inventorySlots == nullptr)
+    {
+        return;
+    }
+    ContainerCreative* cc = static_cast<ContainerCreative*>(inventorySlots);
+    const int pages = static_cast<int>((cc->itemList.size() / 8 - 8) + 1);
+    if (pages <= 0)
+    {
+        return;
+    }
+    currentScroll -= amount / static_cast<float>(pages);
+    if (currentScroll < 0.0f)
+    {
+        currentScroll = 0.0f;
+    }
+    if (currentScroll > 1.0f)
+    {
+        currentScroll = 1.0f;
+    }
+    cc->scrollTo(currentScroll);
+}
+
 void GuiContainerCreative::drawScreen(int mouseX, int mouseY, float partialTicks)
 {
-    bool flag = mc->isMouseButtonDown(0);
-    int k = guiLeft;
-    int l = guiTop;
-    int i1 = k + 155;
-    int j1 = l + 17;
-    int k1 = i1 + 14;
-    int l1 = j1 + 160 + 2;
-    if (!wasClicking && flag && mouseX >= i1 && mouseY >= j1 && mouseX < k1 && mouseY < l1)
+    if (usesTouchUi())
     {
-        isScrolling = true;
-    }
-    if (!flag)
-    {
-        isScrolling = false;
-    }
-    wasClicking = flag;
-    if (isScrolling)
-    {
-        currentScroll = static_cast<float>(mouseY - (j1 + 8)) /
-            (static_cast<float>(l1 - j1) - 16.0f);
-        if (currentScroll < 0.0f)
+        // Touch has no held-mouse state.
+        if (touchScrolling)
         {
-            currentScroll = 0.0f;
+            updateCreativeScroll(mouseY);
         }
-        if (currentScroll > 1.0f)
+    }
+    else
+    {
+        const bool flag = mc->isMouseButtonDown(0);
+        const int i1 = guiLeft + 155;
+        const int j1 = guiTop + 17;
+        const int k1 = i1 + 14;
+        const int l1 = j1 + 160 + 2;
+        if (!wasClicking && flag && mouseX >= i1 && mouseY >= j1 && mouseX < k1 && mouseY < l1)
         {
-            currentScroll = 1.0f;
+            isScrolling = true;
         }
-        static_cast<ContainerCreative*>(inventorySlots)->scrollTo(currentScroll);
+        if (!flag)
+        {
+            isScrolling = false;
+        }
+        wasClicking = flag;
+        if (isScrolling)
+        {
+            updateCreativeScroll(mouseY);
+        }
     }
     GuiContainer::drawScreen(mouseX, mouseY, partialTicks);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glDisable(2896);
+}
+
+bool GuiContainerCreative::isCreativeSliderHit(int mouseX, int mouseY) const
+{
+    const int x = guiLeft + 155;
+    const int y = guiTop + 17;
+    return mouseX >= x && mouseX < x + 14 && mouseY >= y && mouseY < y + 162;
+}
+
+void GuiContainerCreative::updateCreativeScroll(int mouseY)
+{
+    const int top = guiTop + 17 + 8;
+    const int height = 160 + 2 - 16;
+    currentScroll = static_cast<float>(mouseY - top) / static_cast<float>(height);
+    if (currentScroll < 0.0f)
+    {
+        currentScroll = 0.0f;
+    }
+    if (currentScroll > 1.0f)
+    {
+        currentScroll = 1.0f;
+    }
+    static_cast<ContainerCreative*>(inventorySlots)->scrollTo(currentScroll);
+}
+
+void GuiContainerCreative::mouseClicked(int mouseX, int mouseY, int button)
+{
+    if (usesTouchUi() && button == 0 && isCreativeSliderHit(mouseX, mouseY))
+    {
+        touchScrolling = true;
+        updateCreativeScroll(mouseY);
+        return;
+    }
+    GuiContainer::mouseClicked(mouseX, mouseY, button);
+}
+
+void GuiContainerCreative::mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick)
+{
+    if (usesTouchUi() && touchScrolling)
+    {
+        updateCreativeScroll(mouseY);
+        return;
+    }
+    GuiContainer::mouseClickMove(mouseX, mouseY, clickedButton, timeSinceLastClick);
+}
+
+void GuiContainerCreative::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    if (usesTouchUi() && touchScrolling)
+    {
+        updateCreativeScroll(mouseY);
+        touchScrolling = false;
+        return;
+    }
+    GuiContainer::mouseMovedOrUp(mouseX, mouseY, button);
 }
 
 void GuiContainerCreative::drawGuiContainerBackgroundLayer(float, int, int)

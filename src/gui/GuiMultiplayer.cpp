@@ -424,6 +424,14 @@ void GuiMultiplayer::mouseClickMove(int mouseX, int mouseY, int clickedButton, l
     }
 }
 
+void GuiMultiplayer::scrollScreen(float amount)
+{
+    if (serverSlotContainer != nullptr)
+    {
+        serverSlotContainer->scrollBy(amount);
+    }
+}
+
 void GuiMultiplayer::mouseMovedOrUp(int mouseX, int mouseY, int button)
 {
     if (button == 0 && serverSlotContainer != nullptr &&

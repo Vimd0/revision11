@@ -13,6 +13,7 @@ class Packet107CreativeSetSlot : public Packet
 public:
     Packet107CreativeSetSlot() = default;
     Packet107CreativeSetSlot(int i, ItemStack* itemstack);
+    ~Packet107CreativeSetSlot() override;
 
     int getPacketId() const override
     {
@@ -24,8 +25,8 @@ public:
     void processPacket(NetHandler* nethandler) override;
     int getPacketSize() override;
 
-    int slot;
-    ItemStack* itemStack;
+    int slot = 0;
+    ItemStack* itemStack = nullptr;
 };
 
 } // namespace RevisionEngine

@@ -18,16 +18,16 @@ namespace RevisionEngine
 class TileEntityEnchantmentTable : public TileEntity
 {
 public:
-    int field_40068_a;
-    float field_40063_b;
-    float field_40065_c;
-    float field_40061_d;
-    float field_40062_e;
-    float field_40059_f;
-    float field_40060_g;
-    float field_40069_h;
-    float field_40067_p;
-    float field_40066_q;
+    int field_40068_a = 0;
+    float field_40063_b = 0.0f;
+    float field_40065_c = 0.0f;
+    float field_40061_d = 0.0f;
+    float field_40062_e = 0.0f;
+    float field_40059_f = 0.0f;
+    float field_40060_g = 0.0f;
+    float field_40069_h = 0.0f;
+    float field_40067_p = 0.0f;
+    float field_40066_q = 0.0f;
 
     TileEntityEnchantmentTable();
 

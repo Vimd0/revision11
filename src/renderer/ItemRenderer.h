@@ -21,6 +21,7 @@ class ItemRenderer
 {
 public:
     ItemRenderer(client::Minecraft* minecraft);
+    ~ItemRenderer();
 
     static void renderItemIn2D(Tessellator& tessellator, float u0, float v0, float u1, float v1, int sheetWidth, int sheetHeight, float thickness, bool smoothUv = false);
     static void renderGlintBox(RenderEngine* renderengine, RenderBlocks* renderblocks, Block* block, int damage);
@@ -41,6 +42,8 @@ public:
     MapItemRenderer* mapItemRenderer;
 
 private:
+    void setItemToRender(ItemStack* stack);
+    static bool sameRenderStack(ItemStack* first, ItemStack* second);
     void renderInsideOfBlock(float f, int i);
     void renderWarpedTextureOverlay(float f);
     void renderFireInFirstPerson(float f);

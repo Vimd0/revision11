@@ -2,6 +2,7 @@
 
 #include "ChatAllowedCharacters.h"
 #include "client/Minecraft.h"
+#include "platform/AppPlatform.h"
 #include "renderer/FontRenderer.h"
 #include "GuiScreen.h"
 #include "util/Utf8.h"
@@ -234,6 +235,21 @@ bool GuiTextField::textboxKeyTyped(const std::string& c, int i)
                 writeText("");
                 return true;
 
+            // Android soft keyboards (and SDL's text-input path) deliver
+            // backspace as a control character with keyCode 0 instead of the
+            // hardware LWJGL key code, so handle both forms here.
+            case '\b':
+            case '\x7f':
+                if (client::Minecraft::theMinecraft->isCtrlKeyDown())
+                {
+                    deleteWords(-1);
+                }
+                else
+                {
+                    deleteFromCursor(-1);
+                }
+                return true;
+
             default:
                 switch (i)
                 {
@@ -348,6 +364,12 @@ bool GuiTextField::textboxKeyTyped(const std::string& c, int i)
     }
 }
 
+bool GuiTextField::isMouseOver(int mouseX, int mouseY) const
+{
+    return visible && mouseX >= xPos && mouseX < xPos + field_ &&
+        mouseY >= yPos && mouseY < yPos + height;
+}
+
 void GuiTextField::mouseClicked(int mouseX, int mouseY, int button)
 {
     bool flag = mouseX >= xPos && mouseX < xPos + field_ && mouseY >= yPos && mouseY < yPos + height;
@@ -383,6 +405,12 @@ void GuiTextField::setFocused(bool focused)
     if (focused && !isFocused)
     {
         cursorCounter = 0;
+    }
+    if (focused != isFocused)
+    {
+        // Android shows the IME only for the focused field; desktop ignores it.
+        // Only the chat screen asks the window to pan out of the IME's way.
+        RevisionEngine::platform::setTextInputActive(focused, parentGuiScreen != nullptr && parentGuiScreen->keyboardPansScreen());
     }
     isFocused = focused;
 }

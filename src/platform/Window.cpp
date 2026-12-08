@@ -4,7 +4,9 @@
 #include "common/StringTranslate.h"
 #include "util/Utf8.h"
 
+#ifndef __ANDROID__
 #include <GL/glew.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -26,7 +28,7 @@
 namespace RevisionEngine::platform
 {
 
-Window::Window() : window(nullptr), glContext(nullptr), width(0), height(0), closed(false), focused(false), fullscreen(false), mouseCaptured(false), windowedWidth(0), windowedHeight(0), keys(), mouseButtons(), mouseX(0), mouseY(0), mouseDX(0), mouseDY(0), mouseDWheel(0), lastEvent()
+Window::Window() : window(nullptr), glContext(nullptr), controller(nullptr), controllerAxes(), controllerButtons(), width(0), height(0), closed(false), focused(false), fullscreen(false), mouseCaptured(false), windowedWidth(0), windowedHeight(0), keys(), mouseButtons(), mouseX(0), mouseY(0), mouseDX(0), mouseDY(0), mouseDWheel(0), lastEvent()
 {
 }
 
@@ -41,14 +43,44 @@ bool Window::init(int initWidth, int initHeight, const std::string& title)
     // emulation enabled would deliver the same finger twice: once as a
     // finger and once as a synthetic mouse button.
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER) != 0)
+#if defined(__ANDROID__)
+    // The touch layout is designed for landscape; let Android rotate the
+    // surface instead of letterboxing a portrait window.
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
+    // Game controller support powers the "Use Controller" option. It is part
+    // of the same SDL init so hotplug events arrive on the normal event queue.
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER) != 0)
     {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return false;
     }
 
+    // Open the first pad that SDL recognises. A missing controller is not an
+    // error: the option simply stays inert until one is plugged in.
+    for (int i = 0; i < SDL_NumJoysticks(); ++i)
+    {
+        if (!SDL_IsGameController(i))
+        {
+            continue;
+        }
+        controller = SDL_GameControllerOpen(i);
+        if (controller != nullptr)
+        {
+            break;
+        }
+    }
+
+#if defined(__ANDROID__)
+    // The renderer is written against the fixed-function pipeline, which on
+    // Android means a GLES 1.1 context (SDL picks an EGL ES1 config).
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 1);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 
@@ -79,9 +111,13 @@ bool Window::init(int initWidth, int initHeight, const std::string& title)
 
     // Enable SDL2 text input events (SDL_TEXTINPUT). Without this, the game
     // cannot receive typed characters accounting for keyboard layout, shift,
-    // and caps lock.
+    // and caps lock. On Android this also shows the IME, so the port enables
+    // it only while a text field is focused (see setTextInputActive).
+#if !defined(__ANDROID__)
     SDL_StartTextInput();
+#endif
 
+#ifndef __ANDROID__
     const GLenum err = glewInit();
     if (err != GLEW_OK)
     {
@@ -89,6 +125,7 @@ bool Window::init(int initWidth, int initHeight, const std::string& title)
         destroy();
         return false;
     }
+#endif
 
     // Window/taskbar icon from resource/icon.png. The executable itself
     // carries the .ico version via the resource file; this sets the live
@@ -153,6 +190,11 @@ bool Window::initHeadless(int initWidth, int initHeight, const std::string& titl
 
 void Window::destroy()
 {
+    if (controller != nullptr)
+    {
+        SDL_GameControllerClose(controller);
+        controller = nullptr;
+    }
     if (glContext != nullptr)
     {
         SDL_GL_DeleteContext(glContext);
@@ -185,8 +227,10 @@ void Window::pollEvents()
 
     const auto addTouchEvent = [this](PointerEvent::Type type, const SDL_TouchFingerEvent& finger)
     {
-        int x = width > 0 ? static_cast<int>(std::lround(finger.x * static_cast<float>(width))) : 0;
-        int y = height > 0 ? static_cast<int>(std::lround(finger.y * static_cast<float>(height))) : 0;
+        float fx = width > 0 ? std::max(0.0f, std::min(static_cast<float>(width), finger.x * static_cast<float>(width))) : 0.0f;
+        float fy = height > 0 ? std::max(0.0f, std::min(static_cast<float>(height), finger.y * static_cast<float>(height))) : 0.0f;
+        int x = static_cast<int>(std::lround(fx));
+        int y = static_cast<int>(std::lround(fy));
         if (width > 0)
         {
             x = std::max(0, std::min(width - 1, x));
@@ -198,7 +242,7 @@ void Window::pollEvents()
         mouseX = x;
         mouseY = y;
         pointerEvents.push_back(PointerEvent{type, x, y, true,
-            static_cast<std::uint64_t>(finger.fingerId)});
+            static_cast<std::uint64_t>(finger.fingerId), fx, fy});
     };
 
     while (SDL_PollEvent(&lastEvent))
@@ -222,6 +266,7 @@ void Window::pollEvents()
                 focused = false;
                 break;
             case SDL_WINDOWEVENT_RESIZED:
+            case SDL_WINDOWEVENT_SIZE_CHANGED:
                 width = lastEvent.window.data1;
                 height = lastEvent.window.data2;
                 break;
@@ -229,18 +274,38 @@ void Window::pollEvents()
             break;
 
         case SDL_KEYDOWN:
-            if (lastEvent.key.keysym.scancode < keys.size())
+        {
+            SDL_Scancode scancode = lastEvent.key.keysym.scancode;
+            if (scancode == SDL_SCANCODE_AC_BACK)
             {
-                keys[lastEvent.key.keysym.scancode] = true;
+                scancode = SDL_SCANCODE_ESCAPE;
+            }
+            if (scancode < keys.size())
+            {
+                keys[scancode] = true;
+                // Queue the press edge itself. OS key repeat is excluded: the
+                // game already repeats held keys on its own schedule.
+                if (!lastEvent.key.repeat)
+                {
+                    keyPressBuffer.push_back(static_cast<int>(scancode));
+                }
             }
             break;
+        }
 
         case SDL_KEYUP:
-            if (lastEvent.key.keysym.scancode < keys.size())
+        {
+            SDL_Scancode scancode = lastEvent.key.keysym.scancode;
+            if (scancode == SDL_SCANCODE_AC_BACK)
             {
-                keys[lastEvent.key.keysym.scancode] = false;
+                scancode = SDL_SCANCODE_ESCAPE;
+            }
+            if (scancode < keys.size())
+            {
+                keys[scancode] = false;
             }
             break;
+        }
 
         case SDL_MOUSEBUTTONDOWN:
             // A click is not guaranteed to be preceded by a motion event.
@@ -254,8 +319,7 @@ void Window::pollEvents()
             }
             if (lastEvent.button.button == 1 && lastEvent.button.which != SDL_TOUCH_MOUSEID)
             {
-                pointerEvents.push_back(PointerEvent{PointerEvent::Type::Down,
-                    lastEvent.button.x, lastEvent.button.y, false});
+                pointerEvents.push_back(PointerEvent{PointerEvent::Type::Down, lastEvent.button.x, lastEvent.button.y, false, 0, static_cast<float>(lastEvent.button.x), static_cast<float>(lastEvent.button.y)});
             }
             break;
 
@@ -268,8 +332,7 @@ void Window::pollEvents()
             }
             if (lastEvent.button.button == 1 && lastEvent.button.which != SDL_TOUCH_MOUSEID)
             {
-                pointerEvents.push_back(PointerEvent{PointerEvent::Type::Up,
-                    lastEvent.button.x, lastEvent.button.y, false});
+                pointerEvents.push_back(PointerEvent{PointerEvent::Type::Up, lastEvent.button.x, lastEvent.button.y, false, 0, static_cast<float>(lastEvent.button.x), static_cast<float>(lastEvent.button.y)});
             }
             break;
 
@@ -280,8 +343,7 @@ void Window::pollEvents()
             mouseDY -= lastEvent.motion.yrel;
             if (mouseButtons[1] && lastEvent.motion.which != SDL_TOUCH_MOUSEID)
             {
-                pointerEvents.push_back(PointerEvent{PointerEvent::Type::Move,
-                    lastEvent.motion.x, lastEvent.motion.y, false});
+                pointerEvents.push_back(PointerEvent{PointerEvent::Type::Move, lastEvent.motion.x, lastEvent.motion.y, false, 0, static_cast<float>(lastEvent.motion.x), static_cast<float>(lastEvent.motion.y)});
             }
             break;
 
@@ -297,8 +359,64 @@ void Window::pollEvents()
             addTouchEvent(PointerEvent::Type::Up, lastEvent.tfinger);
             break;
 
+        case SDL_CONTROLLERDEVICEADDED:
+            if (controller == nullptr)
+            {
+                controller = SDL_GameControllerOpen(lastEvent.cdevice.which);
+            }
+            break;
+
+        case SDL_CONTROLLERDEVICEREMOVED:
+            if (controller != nullptr)
+            {
+                SDL_Joystick* joystick = SDL_GameControllerGetJoystick(controller);
+                if (joystick != nullptr && SDL_JoystickInstanceID(joystick) == lastEvent.cdevice.which)
+                {
+                    SDL_GameControllerClose(controller);
+                    controller = nullptr;
+                    controllerAxes.fill(0.0f);
+                    controllerButtons.fill(false);
+                }
+            }
+            break;
+
+        case SDL_CONTROLLERAXISMOTION:
+            if (lastEvent.caxis.axis >= 0 && lastEvent.caxis.axis < SDL_CONTROLLER_AXIS_MAX)
+            {
+                controllerAxes[lastEvent.caxis.axis] = static_cast<float>(lastEvent.caxis.value) / 32767.0f;
+            }
+            break;
+
+        case SDL_CONTROLLERBUTTONDOWN:
+        case SDL_CONTROLLERBUTTONUP:
+            if (lastEvent.cbutton.button >= 0 && lastEvent.cbutton.button < SDL_CONTROLLER_BUTTON_MAX)
+            {
+                const bool down = lastEvent.type == SDL_CONTROLLERBUTTONDOWN;
+                controllerButtons[lastEvent.cbutton.button] = down;
+                if (down)
+                {
+                    controllerPressBuffer.push_back(lastEvent.cbutton.button);
+                }
+            }
+            break;
+
         case SDL_MOUSEWHEEL:
             mouseDWheel += lastEvent.wheel.y;
+            break;
+
+        case SDL_APP_DIDENTERBACKGROUND:
+            appBackgrounded = true;
+            break;
+
+        case SDL_APP_DIDENTERFOREGROUND:
+            // Android may recreate the EGL context while the app is in the
+            // background, and every GL object made in the old one is gone.
+            if (appBackgrounded)
+            {
+                graphicsReset = true;
+            }
+            appBackgrounded = false;
+            focused = true;
             break;
 
         case SDL_TEXTINPUT:
@@ -316,6 +434,13 @@ void Window::pollEvents()
     }
 }
 
+bool Window::consumeGraphicsReset()
+{
+    const bool reset = graphicsReset;
+    graphicsReset = false;
+    return reset;
+}
+
 void Window::consumeTextInput(std::vector<std::string>& out)
 {
     out.swap(textInputBuffer);
@@ -326,6 +451,12 @@ void Window::consumePointerEvents(std::vector<PointerEvent>& out)
 {
     out.swap(pointerEvents);
     pointerEvents.clear();
+}
+
+void Window::consumeKeyPresses(std::vector<int>& out)
+{
+    out.swap(keyPressBuffer);
+    keyPressBuffer.clear();
 }
 
 void Window::swapBuffers() const
@@ -340,6 +471,40 @@ bool Window::isKeyPressed(int key) const
         return false;
     }
     return keys[key];
+}
+
+float Window::getControllerAxis(int axis) const
+{
+    if (axis < 0 || axis >= SDL_CONTROLLER_AXIS_MAX)
+    {
+        return 0.0f;
+    }
+    return controllerAxes[axis];
+}
+
+bool Window::isControllerButtonDown(int button) const
+{
+    if (button < 0 || button >= SDL_CONTROLLER_BUTTON_MAX)
+    {
+        return false;
+    }
+    return controllerButtons[button];
+}
+
+void Window::consumeControllerButtonPresses(std::vector<int>& out)
+{
+    out.insert(out.end(), controllerPressBuffer.begin(), controllerPressBuffer.end());
+    controllerPressBuffer.clear();
+}
+
+void Window::setCursorVisible(bool visible)
+{
+    if (cursorVisible == visible)
+    {
+        return;
+    }
+    cursorVisible = visible;
+    SDL_ShowCursor(visible ? SDL_ENABLE : SDL_DISABLE);
 }
 
 bool Window::isMouseButtonDown(int button) const
@@ -374,6 +539,14 @@ void Window::setRelativeMouse(bool enabled)
 
 bool Window::toggleFullscreen()
 {
+#ifdef __ANDROID__
+    // The Android window is inherently fullscreen and its surface size is
+    // owned by the system. Asking SDL for desktop fullscreen here would try
+    // to resize it, so only track the (locked) setting.
+    fullscreen = true;
+    SDL_GetWindowSize(window, &width, &height);
+    return fullscreen;
+#else
     fullscreen = !fullscreen;
     if (fullscreen)
     {
@@ -389,6 +562,7 @@ bool Window::toggleFullscreen()
     }
     SDL_GetWindowSize(window, &width, &height);
     return fullscreen;
+#endif
 }
 
 void Window::setWindowedSize(int w, int h)

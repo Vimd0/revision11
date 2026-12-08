@@ -113,9 +113,12 @@ void ItemStack::readFromNBT(NBTTagCompound* nbttagcompound)
     itemID = nbttagcompound->getShort("id");
     stackSize = nbttagcompound->getByte("Count");
     itemDamage = nbttagcompound->getShort("Damage");
-    if (nbttagcompound->hasKey("tag"))
+    delete stackTagCompound;
+    stackTagCompound = nullptr;
+    nbt::NBTBase* tag = nbttagcompound->getTag("tag");
+    if (tag != nullptr && tag->getType() == 10)
     {
-        stackTagCompound = static_cast<NBTTagCompound*>(nbttagcompound->getCompoundTag("tag")->cloneTag());
+        stackTagCompound = static_cast<NBTTagCompound*>(tag->cloneTag());
     }
 }
 
@@ -371,6 +374,10 @@ std::vector<std::string> ItemStack::getItemNameandInformation() const
             {
                 int word0 = static_cast<NBTTagCompound*>(nbttaglist->tagAt(i))->getShort("id");
                 int word1 = static_cast<NBTTagCompound*>(nbttaglist->tagAt(i))->getShort("lvl");
+                if (word0 < 0 || word0 >= static_cast<int>(Enchantment::enchantmentsList.size()))
+                {
+                    continue;
+                }
                 if (Enchantment::enchantmentsList[static_cast<std::size_t>(word0)] != nullptr)
                 {
                     arraylist.push_back(Enchantment::enchantmentsList[static_cast<std::size_t>(word0)]->getTranslatedName(word1));

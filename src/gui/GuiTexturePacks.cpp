@@ -6,35 +6,34 @@
 #include "common/StringTranslate.h"
 #include "renderer/TexturePackList.h"
 #include "client/Minecraft.h"
+#include "platform/AppPlatform.h"
 #include "util/GameSettings.h"
-
-#ifdef _WIN32
-#include <windows.h>
-#include <shellapi.h>
-#endif
 #include <filesystem>
 
 namespace RevisionEngine
 {
 
-GuiTexturePacks::GuiTexturePacks(GuiScreen* parent) : guiScreen(parent), refreshTimer(-1), fileLocation(""), guiTexturePackSlot(nullptr)
+GuiTexturePacks::GuiTexturePacks(GuiScreen* parent) : guiScreen(parent), refreshTimer(-1), fileLocation(""), guiTexturePackSlot(nullptr), packAtOpen(nullptr)
 {
 }
 
-GuiTexturePacks::GuiTexturePacks(GuiScreen* parent, util::GameSettings*) : guiScreen(parent), refreshTimer(-1), fileLocation(""), guiTexturePackSlot(nullptr)
+GuiTexturePacks::GuiTexturePacks(GuiScreen* parent, util::GameSettings*) : guiScreen(parent), refreshTimer(-1), fileLocation(""), guiTexturePackSlot(nullptr), packAtOpen(nullptr)
 {
 }
 
 void GuiTexturePacks::initGui()
 {
     StringTranslate* stringtranslate = StringTranslate::getInstance();
-    controlList.push_back(new GuiSmallButton(5, width / 2 - 154, height - 48, stringtranslate->translateKey("texturePack.openFolder")));
+    GuiSmallButton* folderButton = new GuiSmallButton(5, width / 2 - 154, height - 48, stringtranslate->translateKey("texturePack.openFolder"));
+    // Touch-native platforms have no usable window manager to open a folder in.
+    folderButton->enabled = !platform::AppPlatform::get().isTouchscreen();
+    controlList.push_back(folderButton);
     controlList.push_back(new GuiSmallButton(6, width / 2 + 4, height - 48, stringtranslate->translateKey("gui.done")));
     mc->texturePackList->updateAvaliableTexturePacks();
+    packAtOpen = mc->texturePackList->selectedTexturePack;
     const std::filesystem::path packDir = mc->texturePackList->texturePackDirPath();
-#ifdef _WIN32
-    CreateDirectoryA(packDir.string().c_str(), nullptr);
-#endif
+    std::error_code ec;
+    std::filesystem::create_directories(packDir, ec);
     fileLocation = packDir.string();
 
     guiTexturePackSlot = new GuiTexturePackSlot(this);
@@ -49,18 +48,29 @@ void GuiTexturePacks::actionPerformed(GuiButton* guibutton)
     }
     if (guibutton->id == 5)
     {
-#ifdef _WIN32
-        ShellExecuteA(nullptr, "open", fileLocation.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-#endif
+        platform::openFolder(fileLocation);
     }
     else if (guibutton->id == 6)
     {
-        mc->renderEngine->refreshTextures();
+        if (mc->texturePackList->selectedTexturePack != packAtOpen)
+        {
+            mc->renderEngine->refreshTextures();
+            mc->renderEngine->resetBoundTexture();
+            packAtOpen = mc->texturePackList->selectedTexturePack;
+        }
         mc->displayGuiScreen(guiScreen);
     }
     else
     {
         guiTexturePackSlot->actionPerformed(guibutton);
+    }
+}
+
+void GuiTexturePacks::noteTexturePackApplied()
+{
+    if (mc != nullptr && mc->texturePackList != nullptr)
+    {
+        packAtOpen = mc->texturePackList->selectedTexturePack;
     }
 }
 
@@ -99,6 +109,14 @@ void GuiTexturePacks::mouseClickMove(int mouseX, int mouseY, int clickedButton, 
     if (clickedButton == 0 && guiTexturePackSlot != nullptr)
     {
         guiTexturePackSlot->touchDrag(mouseX, mouseY);
+    }
+}
+
+void GuiTexturePacks::scrollScreen(float amount)
+{
+    if (guiTexturePackSlot != nullptr)
+    {
+        guiTexturePackSlot->scrollBy(amount);
     }
 }
 

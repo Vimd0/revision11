@@ -186,7 +186,7 @@ void StatsSyncher::syncStatsFileWithMap(const StatMap& map)
 
 bool StatsSyncher::func_27420_b()
 {
-    return field_27427_l <= 0 && !isBusy && field_27436_c.load() == nullptr;
+    return field_27427_l <= 0 && !isBusy && std::atomic_load(&field_27436_c) == nullptr;
 }
 
 void StatsSyncher::func_27425_c()
@@ -199,12 +199,12 @@ void StatsSyncher::func_27425_c()
     {
         field_27426_m--;
     }
-    const std::shared_ptr<StatMap> received = field_27436_c.exchange(nullptr);
+    const std::shared_ptr<StatMap> received = std::atomic_exchange(&field_27436_c, std::shared_ptr<StatMap>());
     if (received != nullptr)
     {
         statFileWriter->func_27187_c(received.get());
     }
-    const std::shared_ptr<StatMap> pending = field_27437_b.exchange(nullptr);
+    const std::shared_ptr<StatMap> pending = std::atomic_exchange(&field_27437_b, std::shared_ptr<StatMap>());
     if (pending != nullptr)
     {
         statFileWriter->func_27180_b(pending.get());
@@ -213,7 +213,7 @@ void StatsSyncher::func_27425_c()
 
 std::shared_ptr<StatMap> StatsSyncher::func_27422_a(StatsSyncher* statssyncher)
 {
-    return statssyncher->field_27437_b.load();
+    return std::atomic_load(&statssyncher->field_27437_b);
 }
 
 const std::string& StatsSyncher::func_27423_b(StatsSyncher* statssyncher)
@@ -238,7 +238,7 @@ void StatsSyncher::func_27412_a(StatsSyncher* statssyncher, const StatMap& map, 
 
 std::shared_ptr<StatMap> StatsSyncher::func_27421_a(StatsSyncher* statssyncher, std::shared_ptr<StatMap> map)
 {
-    statssyncher->field_27437_b.store(map);
+    std::atomic_store(&statssyncher->field_27437_b, map);
     return map;
 }
 

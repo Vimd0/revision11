@@ -1,5 +1,7 @@
 #pragma once
 
+#include "potion/PotionEffect.h"
+
 #include <array>
 #include <string>
 #include <unordered_map>
@@ -7,8 +9,6 @@
 
 namespace RevisionEngine
 {
-
-class PotionEffect;
 
 class PotionHelper
 {

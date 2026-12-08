@@ -34,6 +34,7 @@ protected:
     virtual void preRenderCallback(EntityLiving* entityliving, float f);
     virtual void passSpecialRender(EntityLiving* entityliving, double d, double d1, double d2);
     void renderLivingLabel(EntityLiving* entityliving, const std::string& s, double d, double d1, double d2, int i);
+    void syncRenderPassState();
 
     ModelBase* mainModel;
     ModelBase* renderPassModel;

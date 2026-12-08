@@ -43,6 +43,7 @@ protected:
     std::string getDeathSound() override;
 
 private:
+    bool isBetaStyle() const;
     bool shouldAttackPlayer(EntityPlayer* entityplayer);
     bool teleportRandomly();
     bool teleportToEntity(Entity* entity);

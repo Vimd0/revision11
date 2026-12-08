@@ -25,6 +25,10 @@ public:
     void keyTyped(const std::string& c, int keyCode) override;
     void mouseClicked(int mouseX, int mouseY, int button) override;
     void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
+    void rotatePreview(float degrees) override;
+    void animatePreview(int direction) override;
+    float previewRotateDeadzone() const override;
+    float previewAnimateDeadzone() const override;
     bool doesGuiPauseGame() override;
     void actionPerformed(GuiButton* button) override;
 
@@ -41,6 +45,8 @@ private:
     void rotateAndBlurSkybox(float partialTicks);
     void renderMinecraftLogo(float partialTicks, float idleShift);
     bool isInsidePreview(int mouseX, int mouseY) const;
+    bool isInsideLogo(int mouseX, int mouseY) const;
+    void drawNotice();
     void tickLogo();
 
     void resetIdleTimer();
@@ -49,6 +55,7 @@ private:
 
     float updateCounter;
     std::string splashText;
+    std::string noticeText;
     GuiButton* multiplayerButton;
     int field_35357_f;
     int viewportTexture;

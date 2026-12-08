@@ -27,8 +27,7 @@ namespace
 {
 long long nowMillis()
 {
-    return std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::steady_clock::now().time_since_epoch()).count();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
 bool isPlayerMoving(const EntityPlayer& player)
@@ -64,6 +63,10 @@ constexpr long long JumpDoubleTapMillis = 400;
 constexpr long long SneakDoubleTapMillis = 400;
 // Pocket is 40 ticks at 20 TPS: two seconds of holding a hotbar slot drops its stack.
 constexpr long long HotbarDropMillis = 2000;
+constexpr long long TapMaxMillis = 250;
+constexpr long long HoldStartMillis = 400;
+constexpr float GestureTravelLimit = 20.0f;
+constexpr float TurnDegreesPerPhysicalPixel = 0.3f;
 
 } // namespace
 
@@ -114,12 +117,12 @@ bool TurnBuildInput::usesDesktopInput(const client::Minecraft& mc) const
     return mode(mc) == platform::InputMode::Desktop;
 }
 
-bool TurnBuildInput::pointerDown(client::Minecraft& mc, int x, int y, std::uint64_t pointerId)
+bool TurnBuildInput::pointerDown(client::Minecraft& mc, float x, float y, std::uint64_t pointerId)
 {
     return usesTouchscreen(mc) && controls.pointerDown(mc, x, y, pointerId);
 }
 
-bool TurnBuildInput::pointerMove(client::Minecraft& mc, int x, int y, std::uint64_t pointerId)
+bool TurnBuildInput::pointerMove(client::Minecraft& mc, float x, float y, std::uint64_t pointerId)
 {
     if (!usesTouchscreen(mc))
     {
@@ -129,7 +132,7 @@ bool TurnBuildInput::pointerMove(client::Minecraft& mc, int x, int y, std::uint6
     return true;
 }
 
-bool TurnBuildInput::pointerUp(client::Minecraft& mc, int x, int y, std::uint64_t pointerId)
+bool TurnBuildInput::pointerUp(client::Minecraft& mc, float x, float y, std::uint64_t pointerId)
 {
     if (!usesTouchscreen(mc))
     {
@@ -162,8 +165,12 @@ void TurnBuildInput::applyMovement(client::Minecraft& mc)
 
 void TouchControls::reset()
 {
-    endPrimaryPointer();
-    lookPointer = false;
+    for (Pointer& pointer : pointers)
+    {
+        pointer = Pointer{};
+    }
+    lookActive = false;
+    lookPointerId = 0;
     breaking = false;
     pendingTap = false;
     actionState = ActionState::None;
@@ -177,21 +184,70 @@ void TouchControls::reset()
     hotbarDropped = false;
     clearPadState();
     lastJumpTapMs = 0;
-    sneakPointer = false;
-    sneakMoved = false;
     lastSneakTapMs = 0;
     flightExitPulse = false;
-    secondaryPointerId = 0;
-    secondaryDown = false;
-    secondaryPad = false;
-    secondaryPadButton = PadButton::None;
-    secondarySneakPointer = false;
-    secondarySneakMoved = false;
-    secondaryJumpHeld = false;
-    secondaryFlyUp = false;
-    secondaryFlyDown = false;
+    flightSwipeActive = false;
+    flightSwipePointerId = 0;
+    flightSwipeDirection = 0;
     pointerPositionValid = false;
     lookPositionValid = false;
+    turnYawRemaining = 0.0f;
+    turnPitchRemaining = 0.0f;
+}
+
+TouchControls::Pointer* TouchControls::findPointer(std::uint64_t pointerId)
+{
+    for (Pointer& pointer : pointers)
+    {
+        if (pointer.active && pointer.id == pointerId)
+        {
+            return &pointer;
+        }
+    }
+    return nullptr;
+}
+
+TouchControls::Pointer* TouchControls::claimPointer(std::uint64_t pointerId)
+{
+    for (Pointer& pointer : pointers)
+    {
+        if (!pointer.active)
+        {
+            pointer = Pointer{};
+            pointer.id = pointerId;
+            pointer.active = true;
+            pointer.downMs = nowMillis();
+            return &pointer;
+        }
+    }
+    // Every slot is taken: the extra finger is ignored rather than stealing a
+    // control someone else is already holding.
+    return nullptr;
+}
+
+bool TouchControls::anyPointerActive() const
+{
+    for (const Pointer& pointer : pointers)
+    {
+        if (pointer.active)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+int TouchControls::activePointerCount() const
+{
+    int count = 0;
+    for (const Pointer& pointer : pointers)
+    {
+        if (pointer.active)
+        {
+            count++;
+        }
+    }
+    return count;
 }
 
 void TouchControls::layout(client::Minecraft& mc, int width, int height)
@@ -202,12 +258,11 @@ void TouchControls::layout(client::Minecraft& mc, int width, int height)
     // HUD works in scaled GUI pixels, so convert its 8 px / 4 px margins.
     RevisionEngine::ScaledResolution scaled(*mc.gameSettings, mc.displayWidth, mc.displayHeight);
     const float invGuiScale = 1.0f / static_cast<float>(std::max(1, scaled.scaleFactor));
+    guiScaleFactor = std::max(1, scaled.scaleFactor);
     const int dpadMargin = std::max(1, static_cast<int>(std::lround(8.0f * invGuiScale)));
     const int buttonMargin = std::max(1, static_cast<int>(std::lround(4.0f * invGuiScale)));
 
-    // Pocket uses a 16 mm button. Clamp it so the pad still fits beside the touch hotbar on small windows.
-    const float ppmm = mc.pixelCalcUi.millimetersToPixels(1.0f);
-    padButtonSize = static_cast<int>(std::lround(ppmm * 16.0f * sizeScale));
+    padButtonSize = static_cast<int>(std::lround(static_cast<float>(width) * 0.094f * sizeScale));
     padButtonSize = std::max(20, std::min(padButtonSize, std::max(20, width / 7)));
     const int padSize = padButtonSize * 3;
     const bool leftHanded = mc.gameSettings != nullptr && mc.gameSettings->leftHanded;
@@ -233,21 +288,26 @@ void TouchControls::layout(client::Minecraft& mc, int width, int height)
         const int consoleHotbarTop = height / 20 + height / 10;
         hotbarShift = std::max(0, consoleHotbarTop - 22);
     }
-    const int barWidth = 2 + MaxSlots * 20;
+    const int barWidth = 2 + visibleSlots * 20;
     const int barX = width / 2 - barWidth / 2;
     const int barY = height - hotbarShift - 22;
     hotbar = TouchRect{barX, barY, barWidth, 22};
     for (int i = 0; i < MaxSlots; i++)
     {
-        slots[i] = TouchRect{barX + 1 + i * 20, barY, 20, 22};
+        // Cells past the visible count keep an empty rect
+        //  so they neither draw nor answer a hit test.
+        slots[i] = i < visibleSlots ? TouchRect{barX + 1 + i * 20, barY, 20, 22} : TouchRect{};
     }
 
     // The standard handheld layout puts Sneak in the centre of the movement
     // pad and Jump in the separate right-hand cell. Swap Jump and Sneak
     // exchanges those two complete controls, including their hit areas.
-    jumpAtCenter = mc.gameSettings != nullptr && mc.gameSettings->swapJumpSneak;
-    sneakAtCenter = !jumpAtCenter;
-    const bool showSneak = mc.gameSettings == nullptr || mc.gameSettings->showSneak;
+    // Use Controller removes the on-screen movement pad entirely.
+    const bool controllerHud = mc.isControllerActive();
+    dpadVisible = !controllerHud;
+    jumpAtCenter = dpadVisible && mc.gameSettings != nullptr && mc.gameSettings->swapJumpSneak;
+    sneakAtCenter = dpadVisible && !jumpAtCenter;
+    const bool showSneak = dpadVisible && (mc.gameSettings == nullptr || mc.gameSettings->showSneak);
     const int sideSize = padButtonSize;
     // Pocket TouchscreenInput reserves a 1.4x-wide right column for its
     // side cell, leaving the icon slightly inset from the screen edge.
@@ -272,14 +332,25 @@ void TouchControls::layout(client::Minecraft& mc, int width, int height)
     }
     else
     {
-        flyUpButton = TouchRect{jumpButton.x, jumpButton.y - padButtonSize,
-            padButtonSize, padButtonSize};
-        flyDownButton = TouchRect{jumpButton.x, jumpButton.y + padButtonSize,
-            padButtonSize, padButtonSize};
-        flyUpArea = TouchRect{flyUpButton.x - sideBorder, flyUpButton.y - sideBorder,
-            flyUpButton.width + sideBorder * 2, flyUpButton.height + sideBorder * 2};
-        flyDownArea = TouchRect{flyDownButton.x - sideBorder, flyDownButton.y - sideBorder,
-            flyDownButton.width + sideBorder * 2, flyDownButton.height + sideBorder * 2};
+        flyUpButton = TouchRect{jumpButton.x, jumpButton.y - padButtonSize, padButtonSize, padButtonSize};
+        flyDownButton = TouchRect{jumpButton.x, jumpButton.y + padButtonSize, padButtonSize, padButtonSize};
+        flyUpArea = TouchRect{flyUpButton.x - sideBorder, flyUpButton.y - sideBorder, flyUpButton.width + sideBorder * 2, flyUpButton.height + sideBorder * 2};
+        flyDownArea = TouchRect{flyDownButton.x - sideBorder, flyDownButton.y - sideBorder, flyDownButton.width + sideBorder * 2, flyDownButton.height + sideBorder * 2};
+    }
+
+    if (!dpadVisible)
+    {
+        // Controller mode removes the complete touch movement cluster,
+        // including the separate right-hand Jump/Sneak cell and its flight
+        // pair: neither its artwork nor its hit areas may remain active.
+        jumpButton = TouchRect{};
+        sneakButton = TouchRect{};
+        jumpArea = TouchRect{};
+        sneakArea = TouchRect{};
+        flyUpButton = TouchRect{};
+        flyDownButton = TouchRect{};
+        flyUpArea = TouchRect{};
+        flyDownArea = TouchRect{};
     }
 
     const int cornerSize = 18;
@@ -298,10 +369,20 @@ void TouchControls::layout(client::Minecraft& mc, int width, int height)
         pauseButton = TouchRect{width - buttonMargin - cornerSize, buttonMargin, cornerSize, cornerSize};
         chatButton = TouchRect{pauseButton.x - buttonMargin - cornerSize, buttonMargin, cornerSize, cornerSize};
     }
+
+    if (controllerHud)
+    {
+        chatButton = TouchRect{};
+        pauseButton = TouchRect{};
+    }
 }
 
 TouchControls::PadButton TouchControls::padAt(int x, int y) const
 {
+    if (!dpadVisible)
+    {
+        return PadButton::None;
+    }
     if (padRects[0].contains(x, y)) return PadButton::Forward;
     if (padRects[1].contains(x, y)) return PadButton::Right;
     if (padRects[2].contains(x, y)) return PadButton::Left;
@@ -347,22 +428,16 @@ const TouchRect& TouchControls::getSlotRect(int slot) const
 
 void TouchControls::clearPadState()
 {
-    pad = PadButton::None;
-    dpadPointer = false;
     analogForward = 0.0f;
     analogStrafe = 0.0f;
     jumpPulse = false;
     jumpHeld = false;
+    flightSwipeActive = false;
     flightSwipeDirection = 0;
-    sideJumpHeld = false;
-    sideJumpPointer = false;
-    sideJumpMoved = false;
-    primaryFlyUp = false;
-    primaryFlyDown = false;
+    flightSwipePointerId = 0;
     forwardLatch = false;
     northJump = false;
     changingFlightHeight = false;
-    jumpSeeded = false;
     jumpTapEligible = false;
     jumpTapStartedFlying = false;
     for (bool& pressed : padPressed)
@@ -371,46 +446,22 @@ void TouchControls::clearPadState()
     }
 }
 
-void TouchControls::endPrimaryPointer()
-{
-    pointerDownState = false;
-    primaryPointerId = 0;
-}
-
-void TouchControls::beginJumpPress(bool flying, bool sideJump)
+void TouchControls::beginJumpPress(Pointer& pointer, bool flying)
 {
     // A second isolated tap within the window is the only way to leave flight.
     // The tap must have started while flying so the tap that enters
     // flight cannot also count as the first half of an exit double-tap.
     jumpTapStartedFlying = flying;
+    pointer.startedFlying = flying;
     const long long now = nowMillis();
     if (flying && lastJumpTapMs != 0 && now - lastJumpTapMs <= JumpDoubleTapMillis)
     {
         flightExitPulse = true;
     }
     lastJumpTapMs = 0;
-
-    if (sideJump)
-    {
-        sideJumpPointer = true;
-        sideJumpMoved = false;
-        sideJumpHeld = true;
-    }
     jumpHeld = true;
     jumpPulse = true;
-    jumpSeeded = true;
     jumpTapEligible = true;
-}
-
-void TouchControls::cancelJumpTapEligibility(PadButton button)
-{
-    if (button == PadButton::Jump || !jumpTapEligible)
-    {
-        return;
-    }
-    // The press left the Jump cell, so it was not an isolated tap.
-    jumpTapEligible = false;
-    lastJumpTapMs = 0;
 }
 
 void TouchControls::captureGestureMovement(const client::Minecraft& mc)
@@ -421,14 +472,14 @@ void TouchControls::captureGestureMovement(const client::Minecraft& mc)
     feedbackUnlocked = !gestureStartedMoving || gestureStartedForceUse;
 }
 
-void TouchControls::beginWorldGesture(client::Minecraft& mc, int x, int y)
+void TouchControls::beginWorldGesture(client::Minecraft& mc, Pointer& pointer, int x, int y)
 {
     captureGestureMovement(mc);
     // Do not let the previous gesture's alpha flash at the new finger for
     // the frame before the next touch tick applies the movement gate.
     mc.feedbackAlpha = feedbackUnlocked ? 0.0f : -0.05f;
     actionState = ActionState::Deciding;
-    beginLook(x, y);
+    beginLook(pointer, x, y);
 }
 
 void TouchControls::updateAnalog(int x, int y)
@@ -465,11 +516,17 @@ const TouchRect& TouchControls::getPadRect(PadButton button) const
 
 bool TouchControls::splitControls(const client::Minecraft& mc) const
 {
-    return mc.gameSettings != nullptr && mc.gameSettings->splitControls;
+    // A controller on a touchscreen device defaults to split controls, so the
+    // HUD and camera use the crosshair-driven scheme rather than freeform taps.
+    return mc.useSplitControls();
 }
 
 bool TouchControls::isPadArea(int x, int y) const
 {
+    if (!dpadVisible)
+    {
+        return false;
+    }
     // Pocket grows the movement pad by 5% + 10 px before excluding it from the
     // camera area, so a finger resting on the pad's edge never turns the camera underneath the buttons.
     const int widen = static_cast<int>(std::lround(dpadArea.width * 0.05f)) + 10;
@@ -477,9 +534,12 @@ bool TouchControls::isPadArea(int x, int y) const
     return area.contains(x, y);
 }
 
-bool TouchControls::isControlArea(int x, int y) const
+bool TouchControls::isControlArea(client::Minecraft& mc, int x, int y) const
 {
-    if (isPadArea(x, y) || chatButton.contains(x, y) || pauseButton.contains(x, y) || sneakArea.contains(x, y) || jumpArea.contains(x, y) || flyUpArea.contains(x, y) || flyDownArea.contains(x, y))
+    // The dedicated flight cells beside Jump only exist while flying.
+    const bool flying = mc.thePlayer != nullptr && mc.thePlayer->capabilities != nullptr && mc.thePlayer->capabilities->isFlying;
+    const bool flightCells = !jumpAtCenter && flying && (flyUpArea.contains(x, y) || flyDownArea.contains(x, y));
+    if (isPadArea(x, y) || chatButton.contains(x, y) || pauseButton.contains(x, y) || sneakArea.contains(x, y) || jumpArea.contains(x, y) || flightCells)
     {
         return true;
     }
@@ -488,46 +548,43 @@ bool TouchControls::isControlArea(int x, int y) const
     return bar.contains(x, y);
 }
 
-bool TouchControls::pointerDown(client::Minecraft& mc, int x, int y, std::uint64_t pointerId)
+bool TouchControls::pointerDown(client::Minecraft& mc, float fx, float fy, std::uint64_t pointerId)
 {
     if (!enabled(mc) || mc.currentScreen != nullptr || mc.thePlayer == nullptr)
     {
         return false;
     }
 
-    if (secondaryDown && pointerId == secondaryPointerId)
+    // Fractional GUI coordinates are kept on the pointer for the camera turn;
+    // every hit test below works in whole GUI pixels.
+    const int x = static_cast<int>(fx);
+    const int y = static_cast<int>(fy);
+
+    if (Pointer* existing = findPointer(pointerId))
     {
+        // A repeated down for a finger that is already tracked is the same press.
+        existing->x = x;
+        existing->y = y;
+        existing->fx = fx;
+        existing->fy = fy;
         return true;
-    }
-    if (pointerDownState)
-    {
-        if (pointerId == primaryPointerId)
-        {
-            return true;
-        }
-        return secondaryPointerDown(mc, x, y, pointerId);
     }
 
     RevisionEngine::ScaledResolution scaled(*mc.gameSettings, mc.displayWidth, mc.displayHeight);
     layout(mc, scaled.getScaledWidth(), scaled.getScaledHeight());
-    pointerDownState = true;
-    primaryPointerId = pointerId;
-    startX = lastX = x;
-    startY = lastY = y;
+
+    Pointer* pointer = claimPointer(pointerId);
+    if (pointer == nullptr)
+    {
+        return false;
+    }
+    pointer->x = pointer->startX = x;
+    pointer->y = pointer->startY = y;
+    pointer->fx = fx;
+    pointer->fy = fy;
     pointerPositionValid = true;
-    pendingTap = false;
-    actionState = ActionState::None;
-    actionCanDestroy = false;
-    actionMove = 0.0f;
-    gestureStartedMoving = false;
-    gestureStartedForceUse = false;
-    feedbackUnlocked = false;
-    hotbarHoldSlot = -1;
-    hotbarDropped = false;
-    breaking = false;
-    pointerStartMs = nowMillis();
-    clearPadState();
-    lookPointer = false;
+    lastX = x;
+    lastY = y;
 
     const bool flying = mc.thePlayer->capabilities != nullptr && mc.thePlayer->capabilities->isFlying;
 
@@ -538,27 +595,29 @@ bool TouchControls::pointerDown(client::Minecraft& mc, int x, int y, std::uint64
         lastJumpTapMs = 0;
         if (sneakButton.contains(x, y))
         {
-            sneakPointer = true;
-            sneakMoved = false;
+            pointer->role = PointerRole::Sneak;
         }
         else
         {
             lastSneakTapMs = 0;
-            pointerDownState = false;
+            pointer->active = false;
         }
         return true;
     }
 
     // The whole D-pad square is a dead zone: a press there may never turn into
     // a world click, even when it lands between two arrows.
-    if (dpadArea.contains(x, y))
+    if (dpadVisible && dpadArea.contains(x, y))
     {
         lastSneakTapMs = 0;
-        dpadPointer = true;
-        pad = padAt(x, y);
-        if (pad == PadButton::Jump)
+        pointer->role = PointerRole::Pad;
+        pointer->cell = padAt(x, y);
+        if (pointer->cell == PadButton::Jump)
         {
-            beginJumpPress(flying, false);
+            beginJumpPress(*pointer, flying);
+            // The Jump press owns the vertical flight swipe.
+            flightSwipePointerId = pointer->id;
+            flightSwipeActive = true;
         }
         else
         {
@@ -575,11 +634,15 @@ bool TouchControls::pointerDown(client::Minecraft& mc, int x, int y, std::uint64
         lastSneakTapMs = 0;
         if (jumpButton.contains(x, y))
         {
-            beginJumpPress(flying, true);
+            pointer->role = PointerRole::Jump;
+            beginJumpPress(*pointer, flying);
+            // A side Jump seeds the same vertical swipe as the pad centre.
+            flightSwipePointerId = pointer->id;
+            flightSwipeActive = true;
         }
         else
         {
-            pointerDownState = false;
+            pointer->active = false;
         }
         return true;
     }
@@ -593,11 +656,11 @@ bool TouchControls::pointerDown(client::Minecraft& mc, int x, int y, std::uint64
         lastSneakTapMs = 0;
         if (flyUpButton.contains(x, y))
         {
-            primaryFlyUp = true;
+            pointer->role = PointerRole::FlyUp;
         }
         else
         {
-            pointerDownState = false;
+            pointer->active = false;
         }
         return true;
     }
@@ -607,11 +670,11 @@ bool TouchControls::pointerDown(client::Minecraft& mc, int x, int y, std::uint64
         lastSneakTapMs = 0;
         if (flyDownButton.contains(x, y))
         {
-            primaryFlyDown = true;
+            pointer->role = PointerRole::FlyDown;
         }
         else
         {
-            pointerDownState = false;
+            pointer->active = false;
         }
         return true;
     }
@@ -628,7 +691,15 @@ bool TouchControls::pointerDown(client::Minecraft& mc, int x, int y, std::uint64
         // its stack; the inventory cell opens a screen and releases at once.
         const int slot = getSlotAt(x, y);
         pressHotbarSlot(mc, x, y);
-        pointerDownState = slot >= 0 && slot != InventorySlot;
+        if (slot >= 0 && slot != InventorySlot)
+        {
+            pointer->role = PointerRole::Hotbar;
+            pointer->slot = slot;
+        }
+        else
+        {
+            pointer->active = false;
+        }
         return true;
     }
     if (chatButton.contains(x, y))
@@ -636,7 +707,7 @@ bool TouchControls::pointerDown(client::Minecraft& mc, int x, int y, std::uint64
         // Pocket opens the chat on touch-down, not on release.
         playMenuClickSound(&mc);
         mc.displayGuiScreen(new GuiChat());
-        pointerDownState = false;
+        pointer->active = false;
         return true;
     }
     if (pauseButton.contains(x, y))
@@ -644,238 +715,327 @@ bool TouchControls::pointerDown(client::Minecraft& mc, int x, int y, std::uint64
         // Pocket opens the pause menu on touch-down, not on release.
         playMenuClickSound(&mc);
         mc.displayInGameMenu();
-        pointerDownState = false;
+        pointer->active = false;
+        return true;
+    }
+
+    // Only one finger drives the camera.
+    if (lookActive)
+    {
+        pointer->role = PointerRole::Tap;
+        pointer->travel = 0.0f;
         return true;
     }
 
     // Pocket starts every world touch in the deciding state, including the
     // split-controls scheme. Split controls only change where the world is
     // picked; they do not disable the hold gesture.
-    beginWorldGesture(mc, x, y);
+    actionCanDestroy = false;
+    actionMove = 0.0f;
+    gestureStartedMoving = false;
+    gestureStartedForceUse = false;
+    feedbackUnlocked = false;
+    hotbarHoldSlot = -1;
+    hotbarDropped = false;
+    breaking = false;
+    beginWorldGesture(mc, *pointer, x, y);
     return true;
 }
 
-void TouchControls::beginLook(int x, int y)
+void TouchControls::beginLook(Pointer& pointer, int x, int y)
 {
-    lookPointer = true;
-    lastX = lookX = x;
-    lastY = lookY = y;
+    pointer.role = PointerRole::Look;
+    lookActive = true;
+    lookPointerId = pointer.id;
+    pointer.x = lookX = lastX = x;
+    pointer.y = lookY = lastY = y;
+    pointer.startX = x;
+    pointer.startY = y;
+    pointer.moved = false;
+    pointerStartMs = nowMillis();
+    startX = x;
+    startY = y;
     lookPositionValid = true;
+    pointerPositionValid = true;
 }
 
-void TouchControls::pointerMove(client::Minecraft& mc, int x, int y, std::uint64_t pointerId)
+void TouchControls::pointerMove(client::Minecraft& mc, float fx, float fy, std::uint64_t pointerId)
 {
-    if (secondaryDown && pointerId == secondaryPointerId)
-    {
-        secondaryPointerMove(mc, x, y);
-        return;
-    }
-    if (!pointerDownState || !enabled(mc))
-    {
-        return;
-    }
-    if (pointerId != primaryPointerId)
+    Pointer* pointer = findPointer(pointerId);
+    if (pointer == nullptr || !enabled(mc))
     {
         return;
     }
 
-    if (hotbarHoldSlot >= 0)
-    {
-        lastX = x;
-        lastY = y;
-        // Drop gesture belongs to the cell where the press began;
-        // sliding off it cancels the hold without turning the camera.
-        if (getSlotAt(x, y) != hotbarHoldSlot)
-        {
-            hotbarHoldSlot = -1;
-        }
-        return;
-    }
+    const int x = static_cast<int>(fx);
+    const int y = static_cast<int>(fy);
+    const int prevX = pointer->x;
+    const int prevY = pointer->y;
+    const float dx = fx - pointer->fx;
+    const float dy = fy - pointer->fy;
+    pointer->fx = fx;
+    pointer->fy = fy;
+    pointer->x = x;
+    pointer->y = y;
+    lastX = x;
+    lastY = y;
+    pointerPositionValid = true;
 
-    if (sideJumpPointer)
+    switch (pointer->role)
     {
-        lastX = x;
-        lastY = y;
-        if (!jumpButton.contains(x, y))
-        {
-            sideJumpMoved = true;
-            sideJumpHeld = false;
-            jumpHeld = false;
-        }
-        return;
-    }
-
-    if (primaryFlyUp || primaryFlyDown)
-    {
-        lastX = x;
-        lastY = y;
-        if (!flyUpButton.contains(x, y))
-        {
-            primaryFlyUp = false;
-        }
-        if (!flyDownButton.contains(x, y))
-        {
-            primaryFlyDown = false;
-        }
-        return;
-    }
-
-    if (sneakPointer)
-    {
-        lastX = x;
-        lastY = y;
-        if (!sneakButton.contains(x, y))
-        {
-            sneakMoved = true;
-        }
-        return;
-    }
-
-    if (dpadPointer)
-    {
-        lastX = x;
-        lastY = y;
-        const bool inside = dpadArea.contains(x, y);
-        const bool inPadZone = inside || isPadArea(x, y);
-
-        if (jumpAtCenter && jumpSeeded)
-        {
-            const int jumpTop = jumpButton.y;
-            const int jumpBottom = jumpButton.y + jumpButton.height;
-            flightSwipeDirection = y < jumpTop ? 1 : (y >= jumpBottom ? -1 : 0);
-        }
-        if (!inside && !inPadZone)
-        {
-            // Keep an active vertical flight gesture even if the finger leaves
-            // the pad's small border. A non-seeded swipe that exits still becomes the ordinary camera gesture.
-            if (jumpAtCenter && jumpSeeded && flightSwipeDirection != 0)
+        case PointerRole::Hotbar:
+            if (pointer->slot < 0)
             {
                 return;
             }
-            // Pocket's move area ends at the pad's small border. Once the
-            // finger leaves it the pointer becomes an ordinary camera finger:
-            // release the pad and continue turning from here without a jump.
-            clearPadState();
-            dpadPointer = false;
-            actionState = ActionState::Deciding;
-            actionCanDestroy = false;
-            actionForceUse = false;
-            // The camera gesture begins here, so capture the movement state
-            // for the feedback ring at this point rather than at the pad press.
-            captureGestureMovement(mc);
-            pointerStartMs = nowMillis();
-            startX = x;
-            startY = y;
-            actionMove = 0.0f;
-            mc.feedbackAlpha = 0.0f;
-            beginLook(x, y);
-            return;
-        }
-        const PadButton newPad = inside ? padAt(x, y) : PadButton::None;
-
-        cancelJumpTapEligibility(newPad);
-        pad = newPad;
-        jumpHeld = newPad == PadButton::Jump;
-        return;
-    }
-
-    if (!lookPointer)
-    {
-        // A gesture that entered a control area has stopped looking for the
-        // rest of the touch. Track the raw position for the UI and nothing else.
-        lastX = x;
-        lastY = y;
-        return;
-    }
-
-    if (isControlArea(x, y))
-    {
-        lastX = x;
-        lastY = y;
-        cancelWorldGesture(mc);
-        if (isPadArea(x, y))
-        {
-            dpadPointer = true;
-            pad = dpadArea.contains(x, y) ? padAt(x, y) : PadButton::None;
-            jumpHeld = pad == PadButton::Jump;
-            if (pad == PadButton::Jump)
+            // The drop belongs to the cell the press began on; sliding off it
+            // cancels the hold without turning the camera.
+            if (getSlotAt(x, y) != pointer->slot)
             {
-                jumpPulse = true;
+                pointer->slot = -1;
+                if (hotbarHoldSlot >= 0)
+                {
+                    hotbarHoldSlot = -1;
+                }
+                hotbarDropped = false;
             }
-            applyMovement(mc);
             return;
-        }
-        if (hotbar.contains(x, y))
-        {
-            pressHotbarSlot(mc, x, y);
-            return;
-        }
-        if (sneakArea.contains(x, y))
-        {
-            // The camera gesture ends at the control border. A finger that
-            // arrived from the world does not count as a Sneak tap.
-            return;
-        }
-        if (chatButton.contains(x, y))
-        {
-            playMenuClickSound(&mc);
-            mc.displayGuiScreen(new GuiChat());
-            return;
-        }
-        if (pauseButton.contains(x, y))
-        {
-            playMenuClickSound(&mc);
-            mc.displayInGameMenu();
-        }
-        return;
-    }
 
-    const int dx = x - lastX;
-    const int dy = y - lastY;
-    lastX = lookX = x;
-    lastY = lookY = y;
-    // Use net displacement from the press, not the sum of per-frame steps.
-    const float fromStartX = static_cast<float>(x - startX);
-    const float fromStartY = static_cast<float>(y - startY);
-    actionMove = std::max(actionMove, std::sqrt(fromStartX * fromStartX + fromStartY * fromStartY));
-    if (actionState == ActionState::Deciding && actionMove > 20.0f)
-    {
-        actionState = ActionState::Turning;
+        case PointerRole::Jump:
+            if (!jumpButton.contains(x, y))
+            {
+                pointer->moved = true;
+            }
+            // Above the button is flight up, below it is flight down.
+            if (flightSwipeActive && pointer->id == flightSwipePointerId)
+            {
+                flightSwipeDirection = y < jumpButton.y ? 1 : (y >= jumpButton.y + jumpButton.height ? -1 : 0);
+            }
+            return;
+
+        case PointerRole::FlyUp:
+        case PointerRole::FlyDown:
+        {
+            const TouchRect& button = pointer->role == PointerRole::FlyUp ? flyUpButton : flyDownButton;
+            if (!button.contains(x, y))
+            {
+                pointer->moved = true;
+                pointer->role = PointerRole::None;
+            }
+            return;
+        }
+
+        case PointerRole::Sneak:
+            if (!sneakButton.contains(x, y))
+            {
+                pointer->moved = true;
+            }
+            return;
+
+        case PointerRole::Tap:
+            pointer->travel += static_cast<float>(std::abs(x - prevX) + std::abs(y - prevY));
+            if (pointer->travel >= GestureTravelLimit)
+            {
+                pointer->moved = true;
+            }
+            return;
+
+        case PointerRole::Pad:
+        {
+            const bool inside = dpadArea.contains(x, y);
+            const bool inPadZone = inside || isPadArea(x, y);
+
+            if (flightSwipeActive && pointer->id == flightSwipePointerId)
+            {
+                const int jumpTop = jumpButton.y;
+                const int jumpBottom = jumpButton.y + jumpButton.height;
+                flightSwipeDirection = y < jumpTop ? 1 : (y >= jumpBottom ? -1 : 0);
+            }
+            if (!inside && !inPadZone)
+            {
+                // Keep an active vertical flight gesture even if the finger
+                // leaves the pad's small border. Any other exit turns the
+                // finger into an ordinary camera finger instead.
+                if (flightSwipeActive && pointer->id == flightSwipePointerId && flightSwipeDirection != 0)
+                {
+                    return;
+                }
+                pointer->cell = PadButton::None;
+                if (pointer->id == flightSwipePointerId)
+                {
+                    flightSwipeActive = false;
+                    flightSwipePointerId = 0;
+                    flightSwipeDirection = 0;
+                }
+                if (lookActive)
+                {
+                    // Another finger already owns the camera; this one stops
+                    // driving anything rather than fighting for the gesture.
+                    pointer->role = PointerRole::None;
+                    return;
+                }
+                actionState = ActionState::Deciding;
+                actionCanDestroy = false;
+                actionForceUse = false;
+                captureGestureMovement(mc);
+                actionMove = 0.0f;
+                pendingTap = false;
+                breaking = false;
+                mc.feedbackAlpha = 0.0f;
+                beginLook(*pointer, x, y);
+                pointer->fx = fx;
+                pointer->fy = fy;
+                return;
+            }
+
+            const PadButton newPad = inside ? padAt(x, y) : PadButton::None;
+            if (newPad != PadButton::Jump && jumpTapEligible)
+            {
+                // The press left the Jump cell, so it was not an isolated tap.
+                jumpTapEligible = false;
+                lastJumpTapMs = 0;
+            }
+            pointer->cell = newPad;
+            jumpHeld = newPad == PadButton::Jump;
+            return;
+        }
+
+        case PointerRole::Look:
+        {
+            if (!lookActive || pointer->id != lookPointerId)
+            {
+                return;
+            }
+            if (isControlArea(mc, x, y))
+            {
+                cancelWorldGesture(mc);
+                lookActive = false;
+                lookPointerId = 0;
+                pointer->role = PointerRole::None;
+                if (isPadArea(x, y))
+                {
+                    pointer->role = PointerRole::Pad;
+                    pointer->cell = dpadArea.contains(x, y) ? padAt(x, y) : PadButton::None;
+                    jumpHeld = pointer->cell == PadButton::Jump;
+                    if (pointer->cell == PadButton::Jump)
+                    {
+                        jumpPulse = true;
+                    }
+                    applyMovement(mc);
+                    return;
+                }
+                if (hotbar.contains(x, y))
+                {
+                    const int slot = getSlotAt(x, y);
+                    pressHotbarSlot(mc, x, y);
+                    if (slot >= 0 && slot != InventorySlot)
+                    {
+                        pointer->role = PointerRole::Hotbar;
+                        pointer->slot = slot;
+                    }
+                    return;
+                }
+                if (sneakArea.contains(x, y))
+                {
+                    // The camera gesture ends at the control border. A finger
+                    // that arrived from the world does not count as a Sneak tap.
+                    return;
+                }
+                if (chatButton.contains(x, y))
+                {
+                    playMenuClickSound(&mc);
+                    mc.displayGuiScreen(new GuiChat());
+                    return;
+                }
+                if (pauseButton.contains(x, y))
+                {
+                    playMenuClickSound(&mc);
+                    mc.displayInGameMenu();
+                }
+                return;
+            }
+
+            lookX = x;
+            lookY = y;
+            actionMove += std::abs(dx) + std::abs(dy);
+            if (actionState == ActionState::Deciding && actionMove >= GestureTravelLimit)
+            {
+                actionState = ActionState::Turning;
+            }
+            applyLook(mc, dx, dy);
+            return;
+        }
+
+        default:
+            return;
     }
-    applyLook(mc, dx, dy);
 }
 
-void TouchControls::applyLook(client::Minecraft& mc, int dx, int dy)
+void TouchControls::applyLook(client::Minecraft& mc, float dx, float dy)
 {
-    if (mc.thePlayer == nullptr || (dx == 0 && dy == 0))
+    if (mc.thePlayer == nullptr || (dx == 0.0f && dy == 0.0f))
     {
         return;
     }
 
     const float sensitivity = mc.gameSettings->mouseSensitivity;
-    const float scale = 0.18f + sensitivity * 0.42f;
-    // Convert screen-space pointer motion into head rotation here.
-    const float yawDelta = static_cast<float>(dx) * scale;
-    const float pitchDelta = static_cast<float>(dy) * scale;
-    if (mc.gameSettings != nullptr && mc.gameSettings->smoothCamera &&
-        mc.entityRenderer != nullptr)
+    const float curve = 2.0f * (0.2f + sensitivity * 0.6f);
+    const float sensitivityScale = curve * curve * curve;
+    const float guiScale = static_cast<float>(std::max(1, guiScaleFactor));
+    const float degreesPerPixel = TurnDegreesPerPhysicalPixel * sensitivityScale * guiScale;
+    turnYawRemaining += degreesPerPixel * dx;
+    turnPitchRemaining += degreesPerPixel * (mc.gameSettings->invertMouse ? -dy : dy);
+}
+
+void TouchControls::applyLookAccumulation(client::Minecraft& mc)
+{
+    if (mc.thePlayer == nullptr)
     {
-        // The desktop Smooth Camera path only receives mouse deltas. Queue the
-        // touch delta for the renderer's existing MouseFilter instead of
-        // rotating directly, otherwise the option has no effect on touch.
-        mc.entityRenderer->queueTouchLook(yawDelta, pitchDelta);
+        turnYawRemaining = 0.0f;
+        turnPitchRemaining = 0.0f;
         return;
     }
-    mc.thePlayer->rotationYaw += yawDelta;
-    mc.thePlayer->rotationPitch += pitchDelta;
-    mc.thePlayer->rotationPitch = std::max(-90.0f, std::min(90.0f, mc.thePlayer->rotationPitch));
+    if (mc.gameSettings != nullptr && mc.gameSettings->smoothCamera && mc.entityRenderer != nullptr)
+    {
+        // The desktop Smooth Camera path only receives mouse deltas. Queue the
+        // touch rotation for the renderer's existing MouseFilter instead of
+        // rotating directly, otherwise the option has no effect on touch.
+        mc.entityRenderer->queueTouchLook(turnYawRemaining, turnPitchRemaining);
+        turnYawRemaining = 0.0f;
+        turnPitchRemaining = 0.0f;
+        return;
+    }
+    // Otherwise the owed angle stays here. applyTurnRate() spends it on the
+    // rendered frames, so a swipe is not snapped into one rotation per tick.
+}
+
+void TouchControls::applyTurnRate(client::Minecraft& mc)
+{
+    if (mc.thePlayer == nullptr)
+    {
+        turnYawRemaining = 0.0f;
+        turnPitchRemaining = 0.0f;
+        return;
+    }
+    if (turnYawRemaining == 0.0f && turnPitchRemaining == 0.0f)
+    {
+        return;
+    }
+
+    mc.thePlayer->rotationYaw += turnYawRemaining;
+    mc.thePlayer->rotationPitch = std::max(-90.0f, std::min(90.0f, mc.thePlayer->rotationPitch + turnPitchRemaining));
+    turnYawRemaining = 0.0f;
+    turnPitchRemaining = 0.0f;
+
+    mc.thePlayer->prevRotationYaw = mc.thePlayer->rotationYaw;
+    mc.thePlayer->prevRotationPitch = mc.thePlayer->rotationPitch;
 }
 
 void TouchControls::tick(client::Minecraft& mc)
 {
     if (!enabled(mc))
     {
-        if (pointerDownState || secondaryDown || breaking || pad != PadButton::None)
+        if (anyPointerActive() || breaking)
         {
             reset();
         }
@@ -910,33 +1070,15 @@ void TouchControls::tick(client::Minecraft& mc)
         mc.touchTapWorld();
     }
 
-    if (mc.thePlayer != nullptr && mc.thePlayer->inventory != nullptr &&
-        mc.thePlayer->inventory->currentItem >= ItemSlotCount)
+    if (mc.thePlayer != nullptr && mc.thePlayer->inventory != nullptr && mc.thePlayer->inventory->currentItem >= ItemSlotCount)
     {
         mc.thePlayer->inventory->currentItem = ItemSlotCount - 1;
     }
 
     EntityPlayer* player = dynamic_cast<EntityPlayer*>(mc.thePlayer);
-    if (pointerDownState && hotbarHoldSlot >= 0 && player != nullptr &&
-        mc.thePlayer->inventory != nullptr)
+    if (hotbarHoldSlot >= 0 && player != nullptr && mc.thePlayer->inventory != nullptr)
     {
-        if (getSlotAt(lastX, lastY) != hotbarHoldSlot)
-        {
-            hotbarHoldSlot = -1;
-        }
-        else if (!hotbarDropped && now - hotbarHoldStartMs >= HotbarDropMillis)
-        {
-            // Pocket drops the whole slot after 40 ticks (2 s).
-            // Creative mode drops too; EntityPlayer gives those items the creative despawn time.
-            ItemStack* stack = mc.thePlayer->inventory->mainInventory[hotbarHoldSlot];
-            if (stack != nullptr)
-            {
-                mc.thePlayer->inventory->mainInventory[hotbarHoldSlot] = nullptr;
-                mc.thePlayer->inventory->onInventoryChanged();
-                player->dropPlayerItem(stack);
-            }
-            hotbarDropped = true;
-        }
+        updateHotbarHold(mc);
     }
     // Destruction permission is live, not a value captured at touch-down.
     // The player may still be sliding to a stop when the gesture begins.
@@ -945,15 +1087,15 @@ void TouchControls::tick(client::Minecraft& mc)
 
     // A gesture that began while walking is deferred until the live speed is back within range.
     const bool ringAllowed = feedbackAllowed(mc);
-    if (actionState == ActionState::Deciding && pointerDownState && lookPointer)
+    if (actionState == ActionState::Deciding && lookActive)
     {
         const long long held = nowMillis() - pointerStartMs;
-        if (held >= 400)
+        if (held >= HoldStartMillis)
         {
             // Pocket only turns the gesture into a destroy when the player is
             // stationary and the finger has not travelled more than 20 px.
             // Bows and food carry an explicit use-while-moving exception.
-            if ((!actionCanDestroy && !actionForceUse) || actionMove > 20.0f)
+            if ((!actionCanDestroy && !actionForceUse) || actionMove >= GestureTravelLimit)
             {
                 actionState = ActionState::Turning;
             }
@@ -974,11 +1116,11 @@ void TouchControls::tick(client::Minecraft& mc)
     {
         mc.feedbackAlpha = -0.05f;
     }
-    else if (pointerDownState && lookPointer)
+    else if (lookActive)
     {
         if (actionState == ActionState::Deciding)
         {
-            const float t = std::min(1.0f, static_cast<float>(now - pointerStartMs) / 400.0f);
+            const float t = std::min(1.0f, static_cast<float>(now - pointerStartMs) / static_cast<float>(HoldStartMillis));
             mc.feedbackAlpha = t * t;
         }
         else if (actionState == ActionState::Destroying)
@@ -995,110 +1137,210 @@ void TouchControls::tick(client::Minecraft& mc)
         mc.feedbackAlpha = std::max(0.0f, mc.feedbackAlpha - fade);
     }
 
-    if (!pointerDownState)
+    if (!lookActive)
     {
         breaking = false;
     }
+    jumpHeld = false;
+    for (const Pointer& pointer : pointers)
+    {
+        if (pointer.active && pointer.role == PointerRole::Pad && pointer.cell == PadButton::Jump)
+        {
+            jumpHeld = true;
+            break;
+        }
+    }
+
+    // Apply the rotation the finger accumulated since the previous tick.
+    applyLookAccumulation(mc);
 }
 
-void TouchControls::pointerUp(client::Minecraft& mc, int x, int y, std::uint64_t pointerId)
+void TouchControls::releasePointer(Pointer& pointer, client::Minecraft& mc, int x, int y)
 {
-    if (secondaryDown && pointerId == secondaryPointerId)
+    switch (pointer.role)
     {
-        secondaryPointerUp(x, y);
-        return;
-    }
-    if (!pointerDownState)
-    {
-        return;
-    }
-    if (pointerId != primaryPointerId)
-    {
-        return;
-    }
+        case PointerRole::Hotbar:
+            // Releasing the finger ends the hold; the slot was already selected
+            // on press and any completed hold already dropped its stack.
+            if (hotbarHoldSlot >= 0)
+            {
+                hotbarHoldSlot = -1;
+            }
+            pointer.slot = -1;
+            return;
 
-    if (hotbarHoldSlot >= 0)
-    {
-        // Releasing the finger ends the hold; the slot was already selected
-        // on press and any completed hold already dropped its stack.
-        hotbarHoldSlot = -1;
-        pointerDownState = false;
-        return;
-    }
+        case PointerRole::Sneak:
+            if (!pointer.moved && sneakButton.contains(x, y))
+            {
+                toggleSneak();
+            }
+            else
+            {
+                lastSneakTapMs = 0;
+            }
+            lastJumpTapMs = 0;
+            return;
 
-    if (sneakPointer)
-    {
-        if (!sneakMoved && sneakButton.contains(x, y))
+        case PointerRole::Jump:
         {
-            toggleSneak();
+            const bool tapped = !pointer.moved && jumpButton.contains(x, y);
+            lastJumpTapMs = tapped && pointer.startedFlying ? pointer.downMs : 0;
+            if (pointer.id == flightSwipePointerId)
+            {
+                flightSwipeActive = false;
+                flightSwipeDirection = 0;
+            }
+            return;
         }
-        else
+
+        case PointerRole::FlyUp:
+        case PointerRole::FlyDown:
+            return;
+
+        case PointerRole::Tap:
         {
-            lastSneakTapMs = 0;
+            const long long held = nowMillis() - pointer.downMs;
+            if (!pointer.moved && pointer.travel < GestureTravelLimit && held < TapMaxMillis && !isControlArea(mc, x, y))
+            {
+                // Pick at the finger that actually tapped, not at the camera
+                // finger that has been driving the look gesture.
+                lookX = lastX = x;
+                lookY = lastY = y;
+                lookPositionValid = true;
+                pendingTap = true;
+            }
+            return;
         }
-        sneakPointer = false;
-        lastJumpTapMs = 0;
-        endPrimaryPointer();
-        return;
-    }
 
-    if (sideJumpPointer)
-    {
-        const bool tapped = !sideJumpMoved && jumpButton.contains(x, y);
-        lastJumpTapMs = tapped && jumpTapStartedFlying ? pointerStartMs : 0;
-        const bool pendingJump = jumpPulse;
-        sideJumpPointer = false;
-        sideJumpHeld = false;
-        jumpHeld = false;
-        jumpPulse = pendingJump;
-        endPrimaryPointer();
-        return;
-    }
-
-    if (primaryFlyUp || primaryFlyDown)
-    {
-        primaryFlyUp = false;
-        primaryFlyDown = false;
-        endPrimaryPointer();
-        return;
-    }
-
-    if (dpadPointer || pad != PadButton::None)
-    {
-        // Only a press that began and ended on Jump counts towards the
-        // isolated double-tap used to leave flight.
-        if (jumpTapEligible && pad == PadButton::Jump)
+        case PointerRole::Pad:
         {
-            // Only a tap that began in flight can seed an exit double-tap.
-            lastJumpTapMs = jumpTapStartedFlying ? pointerStartMs : 0;
+            if (jumpTapEligible && pointer.cell == PadButton::Jump)
+            {
+                // Only a tap that began in flight can seed an exit double-tap.
+                lastJumpTapMs = pointer.startedFlying ? pointer.downMs : 0;
+            }
+            else if (jumpTapEligible)
+            {
+                lastJumpTapMs = 0;
+            }
+            // A fast tap can press and release Jump between two movement ticks.
+            // Keep its one-shot pulse until applyMovement consumes it.
+            const bool pendingJump = jumpPulse;
+            clearPadState();
+            jumpPulse = pendingJump;
+            return;
         }
-        else if (jumpTapEligible)
+
+        case PointerRole::Look:
         {
             lastJumpTapMs = 0;
+            if (!lookActive || pointer.id != lookPointerId)
+            {
+                return;
+            }
+            const long long held = nowMillis() - pointerStartMs;
+            // The tap is picked where the finger was lifted, not where the
+            // last move event happened to leave it.
+            lookX = lastX = x;
+            lookY = lastY = y;
+            lookPositionValid = true;
+            // Released quickly and essentially in place.
+            const bool tap = actionState == ActionState::Deciding && actionMove < GestureTravelLimit && held < TapMaxMillis && !isControlArea(mc, x, y);
+            stopLook(mc);
+            lookActive = false;
+            lookPointerId = 0;
+            actionState = ActionState::None;
+            if (tap)
+            {
+                pendingTap = true;
+            }
+            return;
         }
-        // A fast tap can press and release Jump between two movement ticks.
-        // Keep its one-shot pulse until applyMovement consumes it.
-        const bool pendingJump = jumpPulse;
-        clearPadState();
-        jumpPulse = pendingJump;
-        endPrimaryPointer();
+
+        default:
+            return;
+    }
+}
+
+void TouchControls::pointerUp(client::Minecraft& mc, float fx, float fy, std::uint64_t pointerId)
+{
+    Pointer* pointer = findPointer(pointerId);
+    if (pointer == nullptr)
+    {
         return;
     }
+    const int x = static_cast<int>(fx);
+    const int y = static_cast<int>(fy);
+    releasePointer(*pointer, mc, x, y);
+    pointer->active = false;
+    pointer->role = PointerRole::None;
+    pointer->slot = -1;
 
-    lastJumpTapMs = 0;
-    if (lookPointer)
+    jumpHeld = false;
+    for (const Pointer& other : pointers)
     {
-        const long long held = nowMillis() - pointerStartMs;
-        // Released quickly and essentially in place.
-        const bool tap = actionState == ActionState::Deciding && actionMove <= 20.0f && held < 250 && !isControlArea(x, y);
-        stopLook(mc);
-        if (tap)
+        if (other.active && other.role == PointerRole::Pad && other.cell == PadButton::Jump)
         {
-            pendingTap = true;
+            jumpHeld = true;
+            break;
         }
-        actionState = ActionState::None;
     }
-    endPrimaryPointer();
+}
+
+void TouchControls::updateHotbarHold(client::Minecraft& mc)
+{
+    if (hotbarHoldSlot < 0)
+    {
+        return;
+    }
+    bool owned = false;
+    for (const Pointer& pointer : pointers)
+    {
+        if (pointer.active && pointer.role == PointerRole::Hotbar && pointer.slot == hotbarHoldSlot)
+        {
+            owned = true;
+            break;
+        }
+    }
+    if (!owned)
+    {
+        bool anyHotbar = false;
+        for (const Pointer& pointer : pointers)
+        {
+            if (pointer.active && pointer.role == PointerRole::Hotbar)
+            {
+                anyHotbar = true;
+                break;
+            }
+        }
+        if (anyHotbar)
+        {
+            hotbarHoldSlot = -1;
+            return;
+        }
+        return;
+    }
+    if (hotbarDropped || nowMillis() - hotbarHoldStartMs < HotbarDropMillis)
+    {
+        return;
+    }
+    if (mc.thePlayer == nullptr || mc.thePlayer->inventory == nullptr)
+    {
+        return;
+    }
+    EntityPlayer* player = dynamic_cast<EntityPlayer*>(mc.thePlayer);
+    if (player == nullptr)
+    {
+        return;
+    }
+    ItemStack* stack = mc.thePlayer->inventory->mainInventory[hotbarHoldSlot];
+    if (stack != nullptr)
+    {
+        mc.thePlayer->inventory->mainInventory[hotbarHoldSlot] = nullptr;
+        mc.thePlayer->inventory->onInventoryChanged();
+        player->dropPlayerItem(stack);
+    }
+    hotbarDropped = true;
 }
 
 void TouchControls::stopLook(client::Minecraft& mc)
@@ -1108,7 +1350,6 @@ void TouchControls::stopLook(client::Minecraft& mc)
         mc.touchStopBreaking();
     }
     breaking = false;
-    lookPointer = false;
 }
 
 bool TouchControls::pressHotbarSlot(client::Minecraft& mc, int x, int y)
@@ -1158,152 +1399,6 @@ void TouchControls::toggleSneak()
     }
 }
 
-bool TouchControls::secondaryPointerDown(client::Minecraft& mc, int x, int y,
-    std::uint64_t pointerId)
-{
-    if (!enabled(mc) || mc.currentScreen != nullptr || mc.thePlayer == nullptr)
-    {
-        return false;
-    }
-    secondaryPointerId = pointerId;
-    secondaryDown = true;
-    secondaryPad = false;
-    secondaryPadButton = PadButton::None;
-    secondarySneakPointer = false;
-    secondarySneakMoved = false;
-    secondaryJumpHeld = false;
-    secondaryFlyUp = false;
-    secondaryFlyDown = false;
-    secondaryX = x;
-    secondaryY = y;
-
-    const bool flying = mc.thePlayer->capabilities != nullptr && mc.thePlayer->capabilities->isFlying;
-
-    if (sneakArea.contains(x, y))
-    {
-        if (sneakButton.contains(x, y))
-        {
-            secondarySneakPointer = true;
-        }
-        return true;
-    }
-    if (dpadArea.contains(x, y))
-    {
-        secondaryPad = true;
-        secondaryPadButton = padAt(x, y);
-        const bool centerSneak = sneakAtCenter && sneakButton.contains(x, y);
-        if (centerSneak)
-        {
-            secondarySneakPointer = true;
-        }
-        else if (secondaryPadButton == PadButton::Jump)
-        {
-            secondaryJumpHeld = true;
-            jumpPulse = true;
-        }
-        return true;
-    }
-    if (jumpArea.contains(x, y))
-    {
-        if (jumpButton.contains(x, y))
-        {
-            secondaryJumpHeld = true;
-            jumpPulse = true;
-        }
-        return true;
-    }
-    if (!jumpAtCenter && flying && flyUpArea.contains(x, y))
-    {
-        secondaryFlyUp = flyUpButton.contains(x, y);
-        return true;
-    }
-    if (!jumpAtCenter && flying && flyDownArea.contains(x, y))
-    {
-        secondaryFlyDown = flyDownButton.contains(x, y);
-        return true;
-    }
-    // A second world finger has no look gesture of its own; consume it so the
-    // primary gesture is not stolen by a stray touch.
-    return true;
-}
-
-void TouchControls::secondaryPointerMove(client::Minecraft& mc, int x, int y)
-{
-    if (!secondaryDown || !enabled(mc))
-    {
-        return;
-    }
-    secondaryX = x;
-    secondaryY = y;
-    if (secondarySneakPointer)
-    {
-        if (!sneakButton.contains(x, y))
-        {
-            secondarySneakMoved = true;
-        }
-        return;
-    }
-    if (secondaryPad)
-    {
-        if (!dpadArea.contains(x, y))
-        {
-            secondaryPadButton = PadButton::None;
-        }
-        else
-        {
-            const PadButton next = padAt(x, y);
-            if (next == PadButton::Jump)
-            {
-                secondaryJumpHeld = true;
-            }
-            else if (next != PadButton::None)
-            {
-                secondaryJumpHeld = false;
-            }
-            secondaryPadButton = next;
-        }
-        return;
-    }
-    if (secondaryJumpHeld && !jumpButton.contains(x, y))
-    {
-        secondaryJumpHeld = false;
-    }
-    if (secondaryFlyUp && !flyUpButton.contains(x, y))
-    {
-        secondaryFlyUp = false;
-    }
-    if (secondaryFlyDown && !flyDownButton.contains(x, y))
-    {
-        secondaryFlyDown = false;
-    }
-}
-
-void TouchControls::secondaryPointerUp(int x, int y)
-{
-    if (!secondaryDown)
-    {
-        return;
-    }
-    if (secondarySneakPointer && !secondarySneakMoved && sneakButton.contains(x, y))
-    {
-        toggleSneak();
-    }
-    const bool pendingJump = jumpPulse;
-    secondaryDown = false;
-    secondaryPointerId = 0;
-    secondaryPad = false;
-    secondaryPadButton = PadButton::None;
-    secondarySneakPointer = false;
-    secondarySneakMoved = false;
-    secondaryJumpHeld = false;
-    secondaryFlyUp = false;
-    secondaryFlyDown = false;
-    jumpPulse = pendingJump;
-    if (!pointerDownState)
-    {
-        jumpHeld = false;
-    }
-}
 
 void TouchControls::applyMovement(client::Minecraft& mc)
 {
@@ -1371,32 +1466,45 @@ void TouchControls::applyMovement(client::Minecraft& mc)
         pressed = false;
     }
 
-    // A second finger may own the movement pad while the first is holding a
-    // side Jump button. Prefer the primary pointer when both are on the pad;
-    // otherwise the second pointer drives movement, so the
-    // left-hand controls stay responsive during vertical flight.
-    const bool primaryPad = pointerDownState && dpadPointer;
-    const bool secondaryPadActive = secondaryDown && secondaryPad;
-    const bool active = primaryPad || secondaryPadActive;
-    bool usePrimaryPad = primaryPad;
-    // When Jump occupies the center, a second finger on a direction must
-    // still drive the pad. The primary Jump press stays held so it can seed flight,
-    // but it no longer masks the left-hand forward/back input.
-    const bool secondaryDirectionOverridesJump = primaryPad && secondaryPadActive && pad == PadButton::Jump && secondaryPadButton != PadButton::None && secondaryPadButton != PadButton::Jump;
-    if (secondaryDirectionOverridesJump)
+    // Every finger on the pad contributes its own cell.
+    bool anyInside = false;
+    int firstX = 0;
+    int firstY = 0;
+    bool anyForward = false;
+    bool anyBack = false;
+    bool anyLeft = false;
+    bool anyRight = false;
+    bool anyJump = false;
+    for (const Pointer& pointer : pointers)
     {
-        usePrimaryPad = false;
+        if (!pointer.active || pointer.role != PointerRole::Pad)
+        {
+            continue;
+        }
+        if (!dpadArea.contains(pointer.x, pointer.y))
+        {
+            continue;
+        }
+        if (!anyInside)
+        {
+            anyInside = true;
+            firstX = pointer.x;
+            firstY = pointer.y;
+        }
+        switch (pointer.cell)
+        {
+            case PadButton::Forward: anyForward = true; break;
+            case PadButton::Back: anyBack = true; break;
+            case PadButton::Left: anyLeft = true; break;
+            case PadButton::Right: anyRight = true; break;
+            case PadButton::Jump: anyJump = true; break;
+            default: break;
+        }
     }
-    const int activeX = usePrimaryPad ? lastX : secondaryX;
-    const int activeY = usePrimaryPad ? lastY : secondaryY;
-    const bool inside = active && dpadArea.contains(activeX, activeY);
-    PadButton cell = PadButton::None;
-    if (inside)
-    {
-        cell = usePrimaryPad ? pad : secondaryPadButton;
-    }
+
+    const bool anyDirection = anyForward || anyBack || anyLeft || anyRight;
     const bool wasForwardLatched = forwardLatch;
-    const bool jumpControl = cell == PadButton::Jump || (primaryPad && pad == PadButton::Jump) || sideJumpHeld || secondaryJumpHeld;
+    const bool jumpControl = anyJump || roleActive(PointerRole::Jump);
     jumpHeld = jumpControl;
 
     float forward = 0.0f;
@@ -1405,78 +1513,63 @@ void TouchControls::applyMovement(client::Minecraft& mc)
     bool northJumpNow = false;
     // With the forward latch set, any finger inside the pad
     // feeds the analog stick. This is dynamic strafing.
-    if (inside && wasForwardLatched && !wasChangingFlightHeight)
+    if (anyInside && wasForwardLatched && !wasChangingFlightHeight)
     {
-        updateAnalog(activeX, activeY);
+        updateAnalog(firstX, firstY);
         forward = analogForward;
         strafe = analogStrafe;
         nextForwardLatch = true;
     }
 
     const bool inWater = player->isInWater() || player->handleLavaMovement();
-    switch (cell)
+    if (anyForward)
     {
-        case PadButton::Forward:
-            if (inWater)
-            {
-                jumpPulse = true;
-            }
-            else if (!wasChangingFlightHeight)
-            {
-                // Only the forward cell arms the analog latch.
-                nextForwardLatch = true;
-            }
-            forward += 1.0f;
+        // Forward in water swims up with the same held jump as the Jump button.
+        if (!inWater && !wasChangingFlightHeight)
+        {
+            // Only forward arms the analog latch.
+            nextForwardLatch = true;
+        }
+        forward += 1.0f;
+        padPressed[static_cast<int>(PadButton::Forward)] = true;
+    }
+
+    if (anyJump)
+    {
+        if (inWater)
+        {
+            jumpPulse = true;
+            padPressed[static_cast<int>(PadButton::Jump)] = !wasForwardLatched;
+        }
+        else if (wasForwardLatched && !flying)
+        {
+            // Keeps a downward swipe onto Jump from cancelling the forward motion.
+            northJumpNow = true;
+            nextForwardLatch = true;
+            forward += 2.0f;
             padPressed[static_cast<int>(PadButton::Forward)] = true;
-            break;
+        }
+        else
+        {
+            // While forward is held no other button keeps its highlight.
+            padPressed[static_cast<int>(PadButton::Jump)] = !wasForwardLatched;
+        }
+    }
 
-        case PadButton::Jump:
-            if (inWater)
-            {
-                jumpPulse = true;
-                padPressed[static_cast<int>(PadButton::Jump)] = !wasForwardLatched;
-            }
-            else if (wasForwardLatched && !flying)
-            {
-                // Keeps a downward swipe onto Jump from cancelling the forward motion.
-                northJumpNow = true;
-                nextForwardLatch = true;
-                forward += 2.0f;
-                padPressed[static_cast<int>(PadButton::Forward)] = true;
-            }
-            else
-            {
-                // While forward is held no other button keeps its highlight.
-                padPressed[static_cast<int>(PadButton::Jump)] = !wasForwardLatched;
-            }
-            break;
-
-        case PadButton::Back:
-            if (!wasForwardLatched)
-            {
-                forward -= 1.0f;
-                padPressed[static_cast<int>(PadButton::Back)] = true;
-            }
-            break;
-
-        case PadButton::Left:
-            if (!wasForwardLatched)
-            {
-                strafe += 1.0f;
-                padPressed[static_cast<int>(PadButton::Left)] = true;
-            }
-            break;
-
-        case PadButton::Right:
-            if (!wasForwardLatched)
-            {
-                strafe -= 1.0f;
-                padPressed[static_cast<int>(PadButton::Right)] = true;
-            }
-            break;
-
-        default:
-            break;
+    if (anyBack && !wasForwardLatched)
+    {
+        forward -= 1.0f;
+        padPressed[static_cast<int>(PadButton::Back)] = true;
+    }
+    if (anyLeft && !wasForwardLatched)
+    {
+        strafe += 1.0f;
+        padPressed[static_cast<int>(PadButton::Left)] = true;
+    }
+    if (anyRight && !wasForwardLatched)
+    {
+        strafe -= 1.0f;
+        padPressed[static_cast<int>(PadButton::Right)] = true;
     }
 
     forwardLatch = nextForwardLatch;
@@ -1495,10 +1588,11 @@ void TouchControls::applyMovement(client::Minecraft& mc)
         northJump = false;
     }
 
-    // Flight height only works for a press that started on Jump and moved above or below it without lifting.
-    const bool swipeFlyUp = jumpAtCenter && jumpSeeded && flightSwipeDirection > 0;
-    const bool swipeFlyDown = jumpAtCenter && jumpSeeded && flightSwipeDirection < 0;
-    if (flying && jumpAtCenter && jumpSeeded)
+    // Flight height only works for a press that started on centre Jump and
+    // moved above or below it without lifting.
+    const bool swipeFlyUp = flightSwipeActive && flightSwipeDirection > 0;
+    const bool swipeFlyDown = flightSwipeActive && flightSwipeDirection < 0;
+    if (flying && flightSwipeActive)
     {
         // Keep the rendered cell highlighted even when a diagonal swipe is between the mapped arrows.
         if (swipeFlyUp)
@@ -1510,9 +1604,9 @@ void TouchControls::applyMovement(client::Minecraft& mc)
             padPressed[static_cast<int>(PadButton::Back)] = true;
         }
     }
-    const bool flyUp = flying && (jumpAtCenter ? swipeFlyUp : primaryFlyUp || secondaryFlyUp);
-    const bool flyDown = flying && (jumpAtCenter ? swipeFlyDown : primaryFlyDown || secondaryFlyDown);
-    if (flying && (flyUp || flyDown || (jumpAtCenter && jumpControl && !forwardLatch && !secondaryDirectionOverridesJump)))
+    const bool flyUp = flying && (swipeFlyUp || roleActive(PointerRole::FlyUp));
+    const bool flyDown = flying && (swipeFlyDown || roleActive(PointerRole::FlyDown));
+    if (flying && (flyUp || flyDown || (jumpAtCenter && jumpControl && !forwardLatch && !anyDirection)))
     {
         // Pocket drops the horizontal component while the up/down cells show
         // their flight images and dims the left/right buttons.
@@ -1527,8 +1621,7 @@ void TouchControls::applyMovement(client::Minecraft& mc)
     input->touchMoveStrafe = strafe;
     input->touchForwardLatched = forwardLatch;
 
-    // The touch Jump button never feeds the shared jump action while flying.
-    input->touchJump = !flying && (jumpPulse || (jumpControl && inWater));
+    input->touchJump = !flying && (jumpPulse || jumpControl);
     jumpPulse = false;
 }
 

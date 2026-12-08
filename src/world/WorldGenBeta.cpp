@@ -1,5 +1,7 @@
 #include "world/WorldGenBeta.h"
 
+#include "world/WorldGenHouse.h"
+
 #include "block/Block.h"
 #include "block/BlockDeadBush.h"
 #include "block/BlockFlower.h"
@@ -17,6 +19,7 @@
 #include "world/ChunkCoordIntPair.h"
 #include "world/EmptyChunk.h"
 #include "world/EnumWorldSize.h"
+#include "world/EnumWorldType.h"
 #include "world/ChunkPosition.h"
 #include "world/IBlockAccess.h"
 #include "world/MapGenBase.h"
@@ -1154,8 +1157,12 @@ int ChunkProviderBeta::topSolidBlock(int x, int z)
     }
     while (y > 0)
     {
-        int id = worldObj->getBlockId(x, y, z);
-        Material* material = id == 0 ? Material::air : Block::blocksList[id]->blockMaterial;
+        const int id = worldObj->getBlockId(x, y, z);
+        Material* material = Material::air;
+        if (id > 0 && id < static_cast<int>(Block::blocksList.size()) && Block::blocksList[id] != nullptr)
+        {
+            material = Block::blocksList[id]->blockMaterial;
+        }
         if (id == 0 || material == nullptr || !material->getIsSolid())
         {
             y--;
@@ -1336,11 +1343,11 @@ void ChunkProviderBeta::generateSkyIslandTerrain(
                         {
                             const double tz = static_cast<double>(z) / horizontalCell;
                             const double value = a + (b - a) * tz;
-                            if (value > 0.0)
+                            const int blockY = yc * verticalCell + y;
+                            if (value > 0.0 && blockY >= 0 && blockY < BETA_HEIGHT)
                             {
                                 const int blockX = xc * horizontalCell + x;
                                 const int blockZ = zc * horizontalCell + z;
-                                const int blockY = yc * verticalCell + y;
                                 blocks[(blockX * 16 + blockZ) * BETA_HEIGHT + blockY] =
                                     static_cast<std::uint8_t>(Block::stone->blockID);
                             }
@@ -1676,17 +1683,34 @@ void ChunkProviderBeta::populate(IChunkProvider* ichunkprovider, int i, int j)
         for (int pz = z + 8; pz < z + 8 + 16; pz++)
         {
             int top = topSolidBlock(px, pz);
+            Material* groundMaterial = top > 0 ? worldObj->getBlockMaterial(px, top - 1, pz) : nullptr;
             if (worldObj->isPrecipitationColdAt(px, top, pz) && top > 0 && top < BETA_HEIGHT &&
                 worldObj->isAirBlock(px, top, pz) &&
-                worldObj->getBlockMaterial(px, top - 1, pz)->getIsSolid() &&
-                worldObj->getBlockMaterial(px, top - 1, pz) != Material::ice)
+                groundMaterial != nullptr && groundMaterial->getIsSolid() &&
+                groundMaterial != Material::ice)
             {
                 worldObj->setBlockWithNotify(px, top, pz, Block::snow->blockID);
             }
         }
     }
     BlockSand::fallInstantly = false;
-    (void)mapFeaturesEnabled;
+
+    // Beta's monster-room houses are part of the overworld world type rather
+    // than a map feature: they keep generating when "Generate Structures" is off.
+    const WorldInfo* worldInfo = worldObj->getWorldInfo();
+    const bool betaWorldType = worldInfo != nullptr && worldInfo->func_46133_t() == EnumWorldType::BETA;
+    if (betaWorldType && rand->nextInt(64) == 0)
+    {
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            const int px = x + rand->nextInt(16) + 8;
+            const int pz = z + rand->nextInt(16) + 8;
+            if (WorldGenHouse().generate(worldObj, *rand, px, worldObj->getHeightValue(px, pz), pz))
+            {
+                break;
+            }
+        }
+    }
 }
 
 Chunk* ChunkProviderBeta::loadChunk(int i, int j)

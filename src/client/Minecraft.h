@@ -22,12 +22,14 @@ class ICommandSender;
 class ServerCommandManager;
 class LanServerManager;
 class EffectRenderer;
+class EntityCamera;
 class EntityLiving;
 class EntityPlayer;
 class EntityRenderer;
 class FontRenderer;
 class GuiChat;
 class GuiAchievement;
+class GuiButton;
 class GuiGameOver;
 class GuiIngame;
 class GuiIngameMenu;
@@ -102,6 +104,18 @@ public:
     bool isMouseButtonDown(int button) const;
     int getMouseDWheel() const;
 
+    bool hasController() const;
+    bool isControllerActive() const;
+    bool controllerInputActive() const;
+    bool touchscreenUi() const;
+    bool isControllerPointerActive() const { return isControllerActive() && currentScreen != nullptr; }
+    float getControllerPointerX() const { return controllerPointerX; }
+    float getControllerPointerY() const { return controllerPointerY; }
+
+    bool useSplitControls() const;
+    void drawControllerPointer(int mouseX, int mouseY);
+    bool isControllerPointerClick() const { return controllerPointerClick; }
+
     std::string dataDir;
 
     bool isMultiplayerWorld();
@@ -112,6 +126,8 @@ public:
 
     void setVsyncEnabled(bool enabled);
     void resize(int w, int h);
+    void onGraphicsContextRestored();
+    void requestCameraScreenshot(RevisionEngine::EntityCamera* camera);
 
     void shutdown();
 
@@ -177,7 +193,7 @@ public:
     RevisionEngine::FontRenderer* fontRenderer;
     RevisionEngine::FontRenderer* standardGalacticFontRenderer;
     RevisionEngine::RenderGlobal* renderGlobal;
-    RevisionEngine::EntityRenderer* entityRenderer;
+    RevisionEngine::EntityRenderer* entityRenderer = nullptr;
     RevisionEngine::EffectRenderer* effectRenderer;
     RevisionEngine::World* theWorld;
     RevisionEngine::EntityPlayer* thePlayer;
@@ -219,6 +235,7 @@ public:
     void touchStopBreaking();
     void touchTapWorld();
     void touchUseHeldItem();
+    bool touchSwordAtBlock() const;
     void touchTapBlock();
 
 private:
@@ -244,6 +261,11 @@ private:
     void clickMiddleMouseButton();
     void creativeModeHandleMouseClick(int button, bool buttonPressed);
     void pollMouseAndKeyboard();
+    void pollController();
+    void initControllerPointer();
+    void controllerClickPointer();
+    void releaseControllerBindings();
+    void scaledToWindow(int gx, int gy, int& wx, int& wy) const;
     void tickTouchControls();
     void handleKeyboardInput(int lwjglKeyCode, const std::string& typedText);
     void forceReload();
@@ -255,6 +277,9 @@ private:
 
     util::Timer timer{20.0f};
     bool isTakingScreenshot;
+    RevisionEngine::EntityCamera* pictureCamera = nullptr;
+    RevisionEngine::EntityLiving* pictureCameraPreviousView = nullptr;
+    bool pictureCameraPreviousHideGUI = false;
     bool panoramaRequested;
     int ticksRan;
     int leftClickCounter;
@@ -283,6 +308,20 @@ private:
     std::int64_t debugUpdateTime;
     std::array<bool, 512> prevKeys;
     std::array<bool, 8> prevMouseButtons;
+    float controllerPointerX = 0.0f;
+    float controllerPointerY = 0.0f;
+    bool controllerPointerInitialized = false;
+    bool controllerPointerClick = false;
+    bool controllerBindingsHeld = false;
+    bool controllerAttackHeld = false;
+    bool controllerUseHeld = false;
+    int controllerPreviewAnimDirection = 0;
+    int controllerScrollDirection = 0;
+    std::int64_t controllerScrollNextMs = 0;
+    bool controllerSneakLatched = false;
+    bool controllerScreenCursorHidden = false;
+    std::int64_t controllerLastInputMs = 0;
+    bool controllerScreenshotRequested = false;
     std::array<std::int64_t, 256> keyRepeatPressMs{};
     std::array<std::int64_t, 256> keyRepeatLastEmitMs{};
     std::array<std::string, 256> keyRepeatChar{};

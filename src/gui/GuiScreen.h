@@ -48,6 +48,15 @@ public:
     static void setPanoramaNight(bool night);
     static bool isPanoramaNight();
     virtual bool doesGuiPauseGame();
+    virtual void scrollScreen(float amount) { (void)amount; }
+    virtual void panScreen(float dx, float dy) { (void)dx; scrollScreen(dy * 0.4f); }
+    virtual void rotatePreview(float degrees) { (void)degrees; }
+    virtual void animatePreview(int direction) { (void)direction; }
+    virtual float previewRotateDeadzone() const { return 0.0f; }
+    virtual float previewAnimateDeadzone() const { return 0.0f; }
+    virtual void shoulderButton(int direction) { (void)direction; }
+    virtual bool isControllerHoldingItem() const { return false; }
+    virtual bool keyboardPansScreen() const { return false; }
     virtual void deleteWorld(bool flag, int index);
     virtual void confirmClicked(bool flag, int id);
     virtual void selectNextField();

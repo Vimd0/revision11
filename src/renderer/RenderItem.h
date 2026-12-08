@@ -39,7 +39,7 @@ private:
     void renderDroppedItem(EntityItem* entityitem, int iconIndex, int copyCount, float partialTicks, float r, float g, float b);
     void renderTexturedQuad(int i, int j, int k, int l, int i1, int j1);
     void renderQuad(Tessellator& tessellator, int i, int j, int k, int l, int i1);
-    void func_40266_a(int seed, float x, float y, float w, float h);
+    void func_40266_a(int seed, float x, float y, float w, float h, bool additive = false);
     void func_40267_a(int i, int j);
 
     RenderBlocks* renderBlocks;

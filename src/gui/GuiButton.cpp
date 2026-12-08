@@ -63,21 +63,7 @@ void GuiButton::drawButton(client::Minecraft* minecraft, int mouseX, int mouseY)
     drawTexturedModalRect(xPosition, yPosition, 0, 46 + hoverState * 20, width / 2, height);
     drawTexturedModalRect(xPosition + width / 2, yPosition, 200 - width / 2, 46 + hoverState * 20, width / 2, height);
 
-    const bool highlightPulse = minecraft->gameSettings != nullptr && minecraft->gameSettings->buttonHighlight;
-    if (highlightPulse && enabled && mouseOver)
-    {
-        // Pulses a soft white glow over the hovered button.
-        // Emulates the console animated focus highlight.
-        const float pulse = 0.5f + 0.5f * std::sin(guiPulseSeconds() * 6.2831853f);
-        const int fillAlpha = static_cast<int>(28.0f + 48.0f * pulse);
-        const int borderAlpha = static_cast<int>(120.0f + 135.0f * pulse);
-        drawGradientRect(xPosition + 1, yPosition + 1, xPosition + width - 1, yPosition + height - 1, (fillAlpha << 24) | 0x00ffffff, (fillAlpha << 24) | 0x00ffffff);
-        const int borderColor = (borderAlpha << 24) | 0x00ffffff;
-        drawHorizontalLine(xPosition, xPosition + width - 1, yPosition, borderColor);
-        drawHorizontalLine(xPosition, xPosition + width - 1, yPosition + height - 1, borderColor);
-        drawVerticalLine(xPosition, yPosition, yPosition + height - 1, borderColor);
-        drawVerticalLine(xPosition + width - 1, yPosition, yPosition + height - 1, borderColor);
-    }
+    drawHoverHighlight(mouseOver);
 
     mouseDragged(minecraft, mouseX, mouseY);
 
@@ -93,6 +79,25 @@ void GuiButton::drawButton(client::Minecraft* minecraft, int mouseX, int mouseY)
     {
         drawCenteredString(fontrenderer, displayString, xPosition + width / 2, yPosition + (height - 8) / 2, 0xe0e0e0);
     }
+}
+
+void GuiButton::drawHoverHighlight(bool mouseOver)
+{
+    const bool highlightPulse = client::Minecraft::theMinecraft != nullptr && client::Minecraft::theMinecraft->gameSettings != nullptr && client::Minecraft::theMinecraft->gameSettings->buttonHighlight;
+    if (!highlightPulse || !enabled || !visible || !mouseOver)
+    {
+        return;
+    }
+
+    const float pulse = 0.5f + 0.5f * std::sin(guiPulseSeconds() * 6.2831853f);
+    const int fillAlpha = static_cast<int>(28.0f + 48.0f * pulse);
+    const int borderAlpha = static_cast<int>(120.0f + 135.0f * pulse);
+    drawGradientRect(xPosition + 1, yPosition + 1, xPosition + width - 1, yPosition + height - 1, (fillAlpha << 24) | 0x00ffffff, (fillAlpha << 24) | 0x00ffffff);
+    const int borderColor = (borderAlpha << 24) | 0x00ffffff;
+    drawHorizontalLine(xPosition, xPosition + width - 1, yPosition, borderColor);
+    drawHorizontalLine(xPosition, xPosition + width - 1, yPosition + height - 1, borderColor);
+    drawVerticalLine(xPosition, yPosition, yPosition + height - 1, borderColor);
+    drawVerticalLine(xPosition + width - 1, yPosition, yPosition + height - 1, borderColor);
 }
 
 void GuiButton::mouseDragged(client::Minecraft*, int, int)

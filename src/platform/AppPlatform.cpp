@@ -1,10 +1,25 @@
 #include "platform/AppPlatform.h"
 
+#include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <system_error>
 #include <vector>
+
+#if defined(__ANDROID__)
+#include <fstream>
+#include <mutex>
+#endif
+
+#if defined(__ANDROID__)
+#include <SDL2/SDL_keyboard.h>
+#include <SDL2/SDL_system.h>
+#include <SDL2/SDL_video.h>
+#include <android/log.h>
+
+#include "AndroidNative.h"
+#endif
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -15,6 +30,7 @@
 #endif
 #include <windows.h>
 #include <commdlg.h>
+#include <shellapi.h>
 #include <shlobj.h>
 #if defined(_MSC_VER)
 #pragma comment(lib, "Comdlg32.lib")
@@ -31,14 +47,36 @@ class DesktopAppPlatform final : public AppPlatform
 {
 public:
     const char* name() const override { return "desktop"; }
-    bool isTouchscreen() const override { return false; }
+
+protected:
+    bool nativeTouchscreen() const override { return false; }
 };
 
 class TouchscreenAppPlatform final : public AppPlatform
 {
 public:
     const char* name() const override { return "touchscreen"; }
-    bool isTouchscreen() const override { return true; }
+
+    void vibrate(int milliseconds) override
+    {
+#if defined(__ANDROID__)
+        android::vibrate(milliseconds);
+#else
+        (void)milliseconds;
+#endif
+    }
+
+    void safeAreaInsets(int& left, int& top, int& right, int& bottom) const override
+    {
+#if defined(__ANDROID__)
+        android::safeAreaInsets(left, top, right, bottom);
+#else
+        left = top = right = bottom = 0;
+#endif
+    }
+
+protected:
+    bool nativeTouchscreen() const override { return true; }
 };
 
 } // namespace
@@ -55,6 +93,20 @@ AppPlatform& AppPlatform::get()
 
 std::filesystem::path appDataDir()
 {
+#if defined(__ANDROID__)
+    // App-specific external storage for game data.
+    std::filesystem::path dir = android::externalFilesDir();
+    if (dir.empty())
+    {
+        dir = android::internalFilesDir();
+    }
+    if (!dir.empty())
+    {
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+    }
+    return dir;
+#else
     std::filesystem::path base;
 #if defined(_WIN32)
     wchar_t appDataPath[MAX_PATH];
@@ -103,6 +155,7 @@ std::filesystem::path appDataDir()
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     return dir;
+#endif
 }
 
 std::filesystem::path gameResourcesDir()
@@ -115,11 +168,103 @@ std::filesystem::path gameResourcesDir()
 
 void showErrorDialog(const std::string& title, const std::string& message)
 {
-#if defined(_WIN32)
+#if defined(__ANDROID__)
+    android::showFatalDialogBlocking(title, message);
+#elif defined(_WIN32)
     MessageBoxA(nullptr, message.c_str(), title.c_str(), MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TASKMODAL);
 #else
     std::fprintf(stderr, "=== %s ===\n%s\n", title.c_str(), message.c_str());
     std::fflush(stderr);
+#endif
+}
+
+#if defined(__ANDROID__)
+namespace
+{
+
+std::mutex logFileMutex;
+bool logFileStarted = false;
+std::size_t logFileBytes = 0;
+constexpr std::size_t kLogFileLimit = 2u * 1024u * 1024u;
+
+void writeLogFile(const char* text)
+{
+    std::lock_guard<std::mutex> lock(logFileMutex);
+    const std::filesystem::path path = appDataDir() / "revision11.log";
+    std::error_code ec;
+    if (!logFileStarted)
+    {
+        logFileStarted = true;
+        std::filesystem::remove(path, ec);
+        logFileBytes = 0;
+    }
+    const std::size_t length = std::strlen(text);
+    std::ofstream out(path, std::ios::binary | std::ios::app);
+    if (!out)
+    {
+        return;
+    }
+    if (logFileBytes + length > kLogFileLimit)
+    {
+        out.close();
+        std::filesystem::remove(path, ec);
+        logFileBytes = 0;
+        out.open(path, std::ios::binary | std::ios::app);
+        if (!out)
+        {
+            return;
+        }
+    }
+    out.write(text, static_cast<std::streamsize>(length));
+    logFileBytes += length;
+}
+
+} // namespace
+#endif
+
+void logMessage(const char* format, ...)
+{
+    if (format == nullptr)
+    {
+        return;
+    }
+    char buffer[1024];
+    va_list args;
+    va_start(args, format);
+    std::vsnprintf(buffer, sizeof(buffer), format, args);
+    va_end(args);
+#if defined(__ANDROID__)
+    __android_log_print(ANDROID_LOG_INFO, "Revision11", "%s", buffer);
+    writeLogFile(buffer);
+#endif
+    std::fprintf(stderr, "%s", buffer);
+}
+
+void setTextInputActive(bool active, bool panWindow)
+{
+#if defined(__ANDROID__)
+    android::setKeyboardPan(panWindow);
+    if (active)
+    {
+        int displayWidth = 720;
+        int displayHeight = 1280;
+        SDL_Rect bounds;
+        if (SDL_GetDisplayBounds(0, &bounds) == 0)
+        {
+            displayWidth = bounds.w;
+            displayHeight = bounds.h;
+        }
+        SDL_Rect rect = {0, displayHeight - 1, displayWidth, 1};
+        SDL_SetTextInputRect(&rect);
+        SDL_StartTextInput();
+    }
+    else
+    {
+        SDL_StopTextInput();
+    }
+#else
+    (void)active;
+    (void)panWindow;
 #endif
 }
 
@@ -163,11 +308,39 @@ std::filesystem::path showOpenFileDialog(const std::string& title, const std::st
         return {};
     }
     return std::filesystem::path(filename.data());
+#elif defined(__ANDROID__)
+    (void)filterDescription;
+    (void)filterPatterns;
+    return android::pickFile(title);
 #else
     (void)title;
     (void)filterDescription;
     (void)filterPatterns;
     return {};
+#endif
+}
+
+void openFolder(const std::string& path)
+{
+#if defined(__ANDROID__)
+    android::openFolder(path);
+#elif defined(_WIN32)
+    ShellExecuteA(nullptr, "open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#else
+    (void)path;
+#endif
+}
+
+void setTextInputRect(int x, int y, int width, int height)
+{
+#if defined(__ANDROID__)
+    SDL_Rect rect = {x, y, width, height};
+    SDL_SetTextInputRect(&rect);
+#else
+    (void)x;
+    (void)y;
+    (void)width;
+    (void)height;
 #endif
 }
 

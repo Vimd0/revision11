@@ -124,6 +124,7 @@ public:
     bool isAirBlock(int i, int j, int k) override;
     bool doesBlockHaveSolidTopSurface(int i, int j, int k);
     bool blockExists(int i, int j, int k);
+    bool isChunkLoaded(int i, int j);
     bool doChunksNearChunkExist(int i, int j, int k, int l);
     bool checkChunksExist(int i, int j, int k, int l, int i1, int j1);
     Chunk* getChunkFromBlockCoords(int i, int j);
@@ -167,6 +168,7 @@ public:
     void playSoundEffect(double d, double d1, double d2, const std::string& s, float f, float f1);
     void playRecord(const std::string& s, const std::string& displayName, int i, int j, int k);
     void spawnParticle(const std::string& s, double d, double d1, double d2, double d3, double d4, double d5);
+    void spawnFootprint(double d, double d1, double d2, float yaw, float alpha);
     bool addWeatherEffect(Entity* entity);
     virtual bool spawnEntityInWorld(Entity* entity);
     virtual void setEntityDead(Entity* entity);
@@ -248,6 +250,7 @@ public:
     void updateTileEntityChunkAndDoNothing(int i, int j, int k, TileEntity* tileentity);
     void addLoadedEntities(const std::vector<Entity*>& list);
     void unloadEntities(const std::vector<Entity*>& list);
+    void takePicture(class EntityCamera* camera);
     void registerTileEntity(TileEntity* tileentity);
     void dropOldChunks();
     bool canBlockBePlacedAt(int i, int j, int k, int l, bool flag, int i1);
@@ -285,6 +288,7 @@ public:
     WorldInfo* getWorldInfo();
     bool isBetaWorldFeature() const;
     bool isPocketWorldFeature() const;
+    bool isBetaTerrain() const;
     bool usesLegacyFeatureRules() const;
     int getWorldSizeBlocks();
     bool isFiniteWorld();

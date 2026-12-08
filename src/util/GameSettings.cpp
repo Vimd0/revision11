@@ -100,7 +100,7 @@ void GameSettings::initDefaults()
     renderDistance = 0;
     viewBobbing = true;
     anaglyph = false;
-    advancedOpengl = false;
+    advancedOpengl = platform::AppPlatform::get().isTouchscreen(); // Improves performance on GLES devices.
     limitFramerate = 0;
     fancyGraphics = true;
     ambientOcclusion = 2;
@@ -154,13 +154,17 @@ void GameSettings::initDefaults()
     snooperEnabled = true;
     touchscreen = platform::AppPlatform::get().isTouchscreen();
     splitControls = false;
-    autoJump = false;
+    autoJump = platform::AppPlatform::get().isTouchscreen(); // Touch-native platforms enable Auto Jump by default; desktop does not.
     swapJumpSneak = false;
     showSneak = true;
     leftHanded = false;
-    dPadSize = 0.5f;
+    dPadSize = 0.3f;
+    extraMapIcons = true;
+    showFootprint = true;
+    vibration = true;
+    useController = false;
     serverTextures = true;
-    fullScreen = false;
+    fullScreen = platform::AppPlatform::get().isTouchscreen(); // Touch-native platforms are always fullscreen; the option is locked on.
     enableVsync = true;
     showCape = true;
     playerSkin = 0;
@@ -179,7 +183,7 @@ void GameSettings::initDefaults()
     items3D = true;
     villagerHood = true;
     hurtSound = true;
-    backgroundType = 0;
+    backgroundType = 1;
     animatedTextures = true;
     dynamicTextures = true;
     customMusic = true;
@@ -189,10 +193,10 @@ void GameSettings::initDefaults()
     mipmapping = false;
     renderPipeline = 0;
     terrainStyle = 0;
-    monsterAttackAnimation = false;
+    monsterAttackAnimation = true;
     uiTheme = 0;
     clickSound = 0;
-    buttonHighlight = false;
+    buttonHighlight = true;
     interfaceOpacity = 1.0f;
     brightness = 0.5f; // Console default: starts at 50/100.
     pixelDensity = 1.0f;
@@ -224,11 +228,34 @@ void GameSettings::setKeyBinding(int index, int keyCode)
     saveOptions();
 }
 
+bool GameSettings::isGLESPlatform()
+{
+#if defined(__ANDROID__)
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool GameSettings::isOptionLocked(EnumOptions option) const
+{
+    if (!platform::AppPlatform::get().isTouchscreen())
+    {
+        return false;
+    }
+    return option == EnumOptions::Brightness || option == EnumOptions::PixelDensity || option == EnumOptions::Mipmapping;
+}
+
 void GameSettings::setOptionFloatValue(EnumOptions option, float value)
 {
     // The legacy pipelines have no gamma stage: they sample the light
     // table verbatim, so the slider is disabled rather than misleading.
     if (option == EnumOptions::Gamma && renderPipeline != 0)
+    {
+        return;
+    }
+    // Locked options ignore every caller, including the advanced presets.
+    if (isOptionLocked(option))
     {
         return;
     }
@@ -332,6 +359,17 @@ void GameSettings::setOptionFloatValue(EnumOptions option, float value)
 
 void GameSettings::setOptionValue(EnumOptions option, int dir)
 {
+    // Fullscreen and Touchscreen Mode are mandatory on touch-native
+    // platforms, so their option buttons cannot change them.
+    if (platform::AppPlatform::get().isTouchscreen() &&
+        (option == EnumOptions::FullScreen || option == EnumOptions::Touchscreen))
+    {
+        return;
+    }
+    if (isOptionLocked(option))
+    {
+        return;
+    }
     if (option == EnumOptions::InvertMouse)
     {
         invertMouse = !invertMouse;
@@ -468,6 +506,22 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     {
         leftHanded = !leftHanded;
     }
+    if (option == EnumOptions::ExtraMapIcons)
+    {
+        extraMapIcons = !extraMapIcons;
+    }
+    if (option == EnumOptions::ShowFootprint)
+    {
+        showFootprint = !showFootprint;
+    }
+    if (option == EnumOptions::Vibration)
+    {
+        vibration = !vibration;
+    }
+    if (option == EnumOptions::UseController)
+    {
+        useController = !useController;
+    }
     if (option == EnumOptions::Skin)
     {
         cycleSkin(dir);
@@ -560,7 +614,15 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     }
     if (option == EnumOptions::BackgroundType)
     {
-        backgroundType = (backgroundType + dir + 3) % 3;
+        if (isGLESPlatform())
+        {
+            // GLES only offers Console (1) and Beta (2).
+            backgroundType = backgroundType == 2 ? 1 : 2;
+        }
+        else
+        {
+            backgroundType = (backgroundType + dir + 3) % 3;
+        }
     }
     if (option == EnumOptions::AnimatedTextures)
     {
@@ -666,10 +728,10 @@ void GameSettings::cycleSkin(int dir)
     playerSkin = (playerSkin + dir + 10) % 10;
 }
 
-bool GameSettings::hasCustomSkin() const
+bool GameSettings::hasSkin() const
 {
     std::error_code ec;
-    return std::filesystem::exists(customSkinFile(), ec);
+    return std::filesystem::exists(skinFile(), ec);
 }
 
 std::string GameSettings::getSkinTexturePath() const
@@ -682,7 +744,7 @@ std::string GameSettings::getSkinTexturePath() const
     if (playerSkin == 9)
     {
         std::error_code ec;
-        const std::filesystem::path file = customSkinFile();
+        const std::filesystem::path file = skinFile();
         if (std::filesystem::exists(file, ec))
         {
             return "%file%" + file.string();
@@ -696,6 +758,10 @@ void GameSettings::setOptionOrdinalValue(EnumOptions option, int value)
 {
     // Sets an option to an exact ordinal value rather than cycling it,
     // so presets can force a specific configuration in either direction.
+    if (isOptionLocked(option))
+    {
+        return;
+    }
     if (option == EnumOptions::Logo)
     {
         logo = value;
@@ -724,6 +790,18 @@ void GameSettings::setOptionOrdinalValue(EnumOptions option, int value)
     if (option == EnumOptions::ThirdPerson)
     {
         thirdPersonView = value;
+    }
+    if (option == EnumOptions::AdvancedOpengl)
+    {
+        const bool enabled = value != 0;
+        if (advancedOpengl != enabled)
+        {
+            advancedOpengl = enabled;
+            if (mc != nullptr)
+            {
+                mc->onRenderOptionsChanged();
+            }
+        }
     }
     if (option == EnumOptions::AnimatedCharacter)
     {
@@ -880,6 +958,22 @@ void GameSettings::setOptionOrdinalValue(EnumOptions option, int value)
     {
         showSneak = (value != 0);
     }
+    if (option == EnumOptions::ExtraMapIcons)
+    {
+        extraMapIcons = (value != 0);
+    }
+    if (option == EnumOptions::ShowFootprint)
+    {
+        showFootprint = (value != 0);
+    }
+    if (option == EnumOptions::Vibration)
+    {
+        vibration = (value != 0);
+    }
+    if (option == EnumOptions::UseController)
+    {
+        useController = (value != 0);
+    }
     if (option == EnumOptions::SmoothCamera)
     {
         smoothCamera = (value != 0);
@@ -1005,6 +1099,14 @@ bool GameSettings::getOptionOrdinalValue(EnumOptions option) const
             return showSneak;
         case EnumOptions::Lefty:
             return leftHanded;
+        case EnumOptions::ExtraMapIcons:
+            return extraMapIcons;
+        case EnumOptions::ShowFootprint:
+            return showFootprint;
+        case EnumOptions::Vibration:
+            return vibration;
+        case EnumOptions::UseController:
+            return useController;
         case EnumOptions::DebugOverlay:
             return debugOverlay;
         case EnumOptions::AnimatedCharacter:
@@ -1174,6 +1276,10 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
     if (option == EnumOptions::BackgroundType)
     {
         int i = backgroundType;
+        if (isGLESPlatform() && i == 0)
+        {
+            i = 1;
+        }
         if (i < 0 || i > 2)
         {
             i = 0;
@@ -1210,6 +1316,10 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
         }
         return s + stringtranslate->translateKey(TERRAIN_STYLES[i]);
     }
+    if (option == EnumOptions::ButtonHighlight)
+    {
+        return s + (buttonHighlight ? "Console" : "Java");
+    }
     if (isBooleanOption(option))
     {
         if (getOptionOrdinalValue(option))
@@ -1228,7 +1338,12 @@ std::string GameSettings::getKeyBinding(EnumOptions option) const
     }
     if (option == EnumOptions::GuiScale)
     {
-        return s + stringtranslate->translateKey(GUISCALES[guiScale]);
+        int i = guiScale;
+        if (i < 0 || i > 3)
+        {
+            i = 0;
+        }
+        return s + stringtranslate->translateKey(GUISCALES[i]);
     }
     if (option == EnumOptions::Particles)
     {
@@ -1365,7 +1480,7 @@ void GameSettings::loadOptions()
                 }
                 if (key == "guiScale")
                 {
-                    guiScale = std::stoi(value);
+                    guiScale = std::max(0, std::min(3, std::stoi(value)));
                 }
                 if (key == "particles")
                 {
@@ -1478,6 +1593,22 @@ void GameSettings::loadOptions()
                 {
                     dPadSize = std::max(0.0f, std::min(1.0f, parseFloat(value)));
                 }
+                if (key == "extraMapIcons")
+                {
+                    extraMapIcons = value == "true";
+                }
+                if (key == "showFootprint")
+                {
+                    showFootprint = value == "true";
+                }
+                if (key == "vibration")
+                {
+                    vibration = value == "true";
+                }
+                if (key == "useController")
+                {
+                    useController = value == "true";
+                }
                 if (key == "serverTextures")
                 {
                     serverTextures = value == "true";
@@ -1568,7 +1699,13 @@ void GameSettings::loadOptions()
                 }
                 if (key == "backgroundType")
                 {
-                    if (value == "true")
+                    if (isGLESPlatform())
+                    {
+                        // A desktop options file may hold Java (0); GLES only
+                        // offers Console (1) and Beta (2).
+                        backgroundType = std::stoi(value) == 2 ? 2 : 1;
+                    }
+                    else if (value == "true")
                     {
                         backgroundType = 2; // Beta
                     }
@@ -1702,6 +1839,10 @@ void GameSettings::loadOptions()
     if (platform::AppPlatform::get().isTouchscreen())
     {
         touchscreen = true;
+        fullScreen = true;
+        brightness = 0.5f;
+        pixelDensity = 1.0f;
+        mipmapping = false;
     }
 }
 
@@ -1828,6 +1969,10 @@ void GameSettings::saveOptions() const
     out << "showSneak:" << (showSneak ? "true" : "false") << "\n";
     out << "leftHanded:" << (leftHanded ? "true" : "false") << "\n";
     out << "dPadSize:" << javaFloat(dPadSize) << "\n";
+    out << "extraMapIcons:" << (extraMapIcons ? "true" : "false") << "\n";
+    out << "showFootprint:" << (showFootprint ? "true" : "false") << "\n";
+    out << "vibration:" << (vibration ? "true" : "false") << "\n";
+    out << "useController:" << (useController ? "true" : "false") << "\n";
     out << "serverTextures:" << (serverTextures ? "true" : "false") << "\n";
     out << "fullscreen:" << (fullScreen ? "true" : "false") << "\n";
     out << "enableVsync:" << (enableVsync ? "true" : "false") << "\n";

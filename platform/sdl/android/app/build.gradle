@@ -1,0 +1,115 @@
+plugins
+{
+    id 'com.android.application'
+}
+
+// The bundled game assets live in the repository's 'resource/' directory.
+// They are copied into the APK's 'assets/'' tree at build time, and the native side
+// unpacks them into the app's private storage on first launch.
+def gameResourceDir = file("${rootProject.projectDir}/../../../resource")
+def stagedAssetsDir = file("${buildDir}/generated/gameAssets")
+
+// Optional local SDL2 source tree, useful for offline builds. Without it the
+// native build downloads the matching SDL release through FetchContent.
+def externalCmakeArgs = ['-DANDROID_STL=c++_shared', '-DANDROID_PLATFORM=android-21']
+def sdl2Override = project.findProperty('REV11_SDL2_DIR')
+if (sdl2Override != null && !sdl2Override.toString().isEmpty())
+{
+    externalCmakeArgs.add("-DREV11_SDL2_DIR=${sdl2Override}".toString())
+}
+
+android
+{
+    namespace 'com.vimdo.revision11'
+    compileSdk 34
+    ndkVersion '27.0.12077973'
+
+    defaultConfig
+    {
+        applicationId 'com.vimdo.revision11'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+
+        ndk
+        {
+            // arm64 covers current devices; armeabi-v7a keeps older hardware working.
+            // Add x86_64 here for an emulator build.
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
+
+        externalNativeBuild
+        {
+            cmake
+            {
+                arguments(*externalCmakeArgs)
+                cppFlags '-std=c++20', '-fexceptions', '-frtti'
+            }
+        }
+    }
+
+    sourceSets.main
+    {
+        assets.srcDirs += stagedAssetsDir
+    }
+
+    externalNativeBuild
+    {
+        cmake
+        {
+            path '../CMakeLists.txt'
+            version '3.22.1'
+        }
+    }
+
+    buildTypes
+    {
+        // Release is the only build the Android platform ships. It is signed with
+        // the local debug key so `assembleRelease` still produces an APK that
+        // can be installed with adb; the Java sources are not debuggable.
+        release
+        {
+            minifyEnabled false
+            debuggable false
+            signingConfig signingConfigs.debug
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions
+    {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint
+    {
+        abortOnError false
+    }
+}
+
+// Compile release exclusively: the debug variant is not generated at all.
+androidComponents
+{
+    beforeVariants(selector().withBuildType('debug')) { variantBuilder -> variantBuilder.enable = false}
+}
+
+tasks.register('stageGameAssets', Copy)
+{
+    description 'Copies resource/ into the APK assets tree.'
+    from gameResourceDir
+    into new File(stagedAssetsDir, 'resource')
+}
+
+tasks.named('preBuild').configure
+{
+    dependsOn 'stageGameAssets'
+}
+
+tasks.configureEach{ task ->
+    if (task.name.startsWith('merge') && task.name.endsWith('Assets')) 
+    {
+        task.dependsOn 'stageGameAssets'
+    }
+}

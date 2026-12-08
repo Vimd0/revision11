@@ -235,7 +235,7 @@ void cameraSpaceToWorld(double (&v)[3], float cameraYaw, float pitch)
 
 bool freeformSelectionVisible(const client::Minecraft& mc)
 {
-    if (!mc.turnBuild.usesTouchscreen(mc) || mc.gameSettings->splitControls)
+    if (!mc.turnBuild.usesTouchscreen(mc) || mc.useSplitControls())
     {
         return true;
     }
@@ -267,8 +267,9 @@ void EntityRenderer::getMouseOver(float f)
     {
         return;
     }
-    if (mc->turnBuild.usesTouchscreen(*mc) && !mc->gameSettings->splitControls &&
-        (!mc->touchControls.hasPointer() || !mc->touchControls.isLookPointer()))
+    if (mc->turnBuild.usesTouchscreen(*mc) && !mc->useSplitControls() &&
+        (!mc->touchControls.hasPointer() || !mc->touchControls.isLookPointer()) &&
+        !mc->touchControls.tapPending())
     {
         return;
     }
@@ -277,7 +278,7 @@ void EntityRenderer::getMouseOver(float f)
     RevisionEngine::util::Vec3D* vec3d1 = mc->renderViewEntity->getLook(f);
     bool freeformPick = false;
 
-    if (mc->turnBuild.usesTouchscreen(*mc) && !mc->gameSettings->splitControls &&
+    if (mc->turnBuild.usesTouchscreen(*mc) && !mc->useSplitControls() &&
         mc->touchControls.hasLookPosition() && pickViewport.remaining() >= 4)
     {
         RevisionEngine::ScaledResolution scaled(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
@@ -341,6 +342,7 @@ void EntityRenderer::getMouseOver(float f)
     ItemStack* heldPickItem = mc->thePlayer != nullptr && mc->thePlayer->inventory != nullptr ? mc->thePlayer->inventory->getCurrentItem() : nullptr;
     Item* heldPickType = heldPickItem != nullptr ? heldPickItem->getItem() : nullptr;
     const bool liquidTarget = heldPickType != nullptr && (heldPickType == Item::glassBottle || heldPickType->isLiquidClipItem());
+    delete mc->objectMouseOver;
     mc->objectMouseOver = freeformPick ? mc->theWorld->rayTraceBlocksForPlayer(RevisionEngine::util::Vec3D::createVector(vec3d->xCoord, vec3d->yCoord, vec3d->zCoord), RevisionEngine::util::Vec3D::createVector(vec3d2->xCoord, vec3d2->yCoord, vec3d2->zCoord), liquidTarget) : mc->renderViewEntity->rayTrace(d, f, liquidTarget);
     double d1 = d;
     if (mc->objectMouseOver != nullptr)
@@ -381,6 +383,7 @@ void EntityRenderer::getMouseOver(float f)
                 pointedEntity = entity;
                 d2 = 0.0;
             }
+            delete movingobjectposition;
             continue;
         }
         if (movingobjectposition == nullptr)
@@ -393,10 +396,12 @@ void EntityRenderer::getMouseOver(float f)
             pointedEntity = entity;
             d2 = d3;
         }
+        delete movingobjectposition;
     }
 
     if (pointedEntity != nullptr && (mc->gameSettings->interactionStyle == 0 || mc->objectMouseOver == nullptr || d2 < d1))
     {
+        delete mc->objectMouseOver;
         mc->objectMouseOver = new RevisionEngine::util::MovingObjectPosition(pointedEntity);
     }
 }
@@ -925,8 +930,9 @@ void EntityRenderer::enableLightmap(double)
     glTexParameteri(3553, 10240, 9729);
     glTexParameteri(3553, 10241, 9729);
     glTexParameteri(3553, 10240, 9729);
-    glTexParameteri(3553, 10242, 10496);
-    glTexParameteri(3553, 10243, 10496);
+    // GLES 1.1 accepts GL_CLAMP_TO_EDGE (33071), not desktop GL_CLAMP (10496).
+    glTexParameteri(3553, 10242, 33071);
+    glTexParameteri(3553, 10243, 33071);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glEnable(3553);
     OpenGlHelper::setActiveTexture(OpenGlHelper::lightmapDisabled);
@@ -1107,6 +1113,8 @@ void EntityRenderer::upscaleLowResFrame(int rw, int rh)
         viewportTextureHeight = th;
     }
 
+    // The world pass may have left a secondary texture unit active.
+    glActiveTexture(33984); // GL_TEXTURE0
     glBindTexture(3553, static_cast<GLBuint>(viewportTexture));
     mc->renderEngine->resetBoundTexture();
     glCopyTexSubImage2D(3553, 0, 0, 0, 0, 0, rw, rh);
@@ -1158,6 +1166,11 @@ void EntityRenderer::updateCameraAndRender(float f)
         renderWidth = mc->displayWidth;
         renderHeight = mc->displayHeight;
     }
+    // Per-frame scratch vectors are pooled; resetting the pool here keeps it
+    // bounded instead of growing for the whole session.
+    delete mc->objectMouseOver;
+    mc->objectMouseOver = nullptr;
+    RevisionEngine::util::Vec3D::initialize();
     RevisionEngine::util::Profiler::startSection("lightTex");
     if (lightmapUpdateNeeded)
     {
@@ -1176,7 +1189,9 @@ void EntityRenderer::updateCameraAndRender(float f)
         prevFrameTime = currentTimeMillis();
     }
     RevisionEngine::util::Profiler::startSection("mouse");
-    if (mc->inGameHasFocus && mc->turnBuild.usesDesktopInput(*mc))
+    // Controller look feeds synthetic mouse deltas through the same sensitivity,
+    // inversion and smooth-camera path as the mouse.
+    if (mc->inGameHasFocus && (mc->turnBuild.usesDesktopInput(*mc) || mc->isControllerActive()))
     {
         mc->mouseHelper->mouseXYChange();
         float f1 = mc->gameSettings->mouseSensitivity * 0.6f + 0.2f;
@@ -1202,14 +1217,22 @@ void EntityRenderer::updateCameraAndRender(float f)
             mc->thePlayer->setAngles(f3, f4 * static_cast<float>(l));
         }
     }
-    else if (mc->inGameHasFocus && mc->turnBuild.usesTouchscreen(*mc) && mc->gameSettings->smoothCamera && mc->thePlayer != nullptr)
+    else if (mc->inGameHasFocus && mc->turnBuild.usesTouchscreen(*mc) && mc->thePlayer != nullptr)
     {
-        // Touch look has already been accumulated by queueTouchLook.
-        const float f5 = f - smoothCamPartialTicks;
-        smoothCamPartialTicks = f;
-        mc->thePlayer->rotationYaw += smoothCamFilterX * f5;
-        mc->thePlayer->rotationPitch += smoothCamFilterY * f5;
-        mc->thePlayer->rotationPitch = std::max(-90.0f, std::min(90.0f, mc->thePlayer->rotationPitch));
+        if (mc->gameSettings->smoothCamera)
+        {
+            const float f5 = f - smoothCamPartialTicks;
+            smoothCamPartialTicks = f;
+            mc->thePlayer->rotationYaw += smoothCamFilterX * f5;
+            mc->thePlayer->rotationPitch += smoothCamFilterY * f5;
+            mc->thePlayer->rotationPitch = std::max(-90.0f, std::min(90.0f, mc->thePlayer->rotationPitch));
+            mc->thePlayer->prevRotationYaw = mc->thePlayer->rotationYaw;
+            mc->thePlayer->prevRotationPitch = mc->thePlayer->rotationPitch;
+        }
+        else
+        {
+            mc->touchControls.applyTurnRate(*mc);
+        }
     }
     RevisionEngine::util::Profiler::endSection();
     if (mc->skipRenderWorld)
@@ -1324,6 +1347,16 @@ void EntityRenderer::updateCameraAndRender(float f)
         mc->guiParticles->updateParticles();
         mc->guiParticles->renderParticles(f);
     }
+    if (mc->currentScreen != nullptr)
+    {
+        // Drawn last so the pointer stays above the screen's
+        // own popups and button-click particles.
+        int rawMx, rawMy;
+        mc->getMousePosition(rawMx, rawMy);
+        mc->drawControllerPointer(
+            rawMx * scaledW / mc->displayWidth,
+            rawMy * scaledH / mc->displayHeight);
+    }
     glEnable(2929);
 }
 
@@ -1372,17 +1405,23 @@ void EntityRenderer::renderWorld(float f, long long l)
             anaglyphField = i;
             if (anaglyphField == 0)
             {
-                glColorMask(false, true, true, false);
+                // The first eye clears every channel, including alpha.
+                glColorMask(true, true, true, true);
             }
             else
             {
-                glColorMask(true, false, false, false);
+                glColorMask(true, false, false, true);
             }
         }
         RevisionEngine::util::Profiler::endStartSection("clear");
         glViewport(0, 0, renderWidth, renderHeight);
         updateFogColor(f);
         glClear(16640);
+        if (mc->gameSettings->anaglyph && anaglyphField == 0)
+        {
+            // Both eyes have cleared; now keep this eye out of the red channel.
+            glColorMask(false, true, true, true);
+        }
         mc->markFrameRepainted();
         glEnable(2884);
         RevisionEngine::util::Profiler::endStartSection("camera");
@@ -1576,7 +1615,9 @@ void EntityRenderer::renderWorld(float f, long long l)
         }
     }
 
-    glColorMask(true, true, true, false);
+    // Both eyes write alpha, so an EGL surface that carries an alpha channel
+    // still presents an opaque frame instead of a transparent (black) one.
+    glColorMask(true, true, true, true);
     RevisionEngine::util::Profiler::endSection();
 }
 

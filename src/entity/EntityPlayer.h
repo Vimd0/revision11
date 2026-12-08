@@ -70,6 +70,14 @@ public:
     double field_20061_w;
     bool sleeping = false;
     ChunkCoordinates* bedChunkCoordinates;
+
+    bool hasDeathPoint;
+    int deathPointX;
+    int deathPointY;
+    int deathPointZ;
+    int deathPointDimension;
+    long long deathPointTime;
+    ChunkCoordinates* getPlayerSpawnCoordinate() const { return playerSpawnCoordinate; }
     float field_22063_x;
     float field_22062_y;
     float field_22061_z;
@@ -202,11 +210,14 @@ private:
     void collideWithPlayer(Entity* entity);
     void func_22052_e(int i);
     bool isInBed();
+    void spawnSprintFootprints();
     void addMountedMovementStat(double d, double d1, double d2);
     void increaseLevel();
     void alertWolves(EntityLiving* entityliving, bool flag);
 
     int sleepTimer;
+    int lastFootprintDistance;
+    bool footprintOnRight;
     ChunkCoordinates* playerSpawnCoordinate;
     ChunkCoordinates* startMinecartRidingCoordinate;
 };

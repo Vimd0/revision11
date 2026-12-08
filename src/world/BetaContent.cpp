@@ -1,6 +1,7 @@
 #include "world/BetaContent.h"
 
 #include "block/Block.h"
+#include "block/BlockCoral.h"
 #include "client/Minecraft.h"
 #include "item/Item.h"
 #include "item/ItemStack.h"
@@ -30,9 +31,10 @@ bool isAllowedBlock(const Block* block, int metadata)
         return false;
     }
 
-    // Beta 1.7.3 registered block ids 1 through 96 only.
+    // Beta 1.7.3 registered block ids 1 through 96 only. Coral (Pocket
+    // Edition's block 244) is a deliberate exception: the Beta feature offers it too.
     const int id = block->blockID;
-    if (id < 1 || id > 96)
+    if (block != Block::coral && (id < 1 || id > 96))
     {
         return false;
     }
@@ -78,7 +80,7 @@ bool isAllowedItem(const Item* item, int metadata)
         // actual entity spawning is still checked against the Beta entity list.
         return true;
     }
-    if (item != Item::record13 && item != Item::recordCat && item->shiftedIndex > 359)
+    if (item != Item::record13 && item != Item::recordCat && item != Item::quiver && item->shiftedIndex > 359)
     {
         return false;
     }

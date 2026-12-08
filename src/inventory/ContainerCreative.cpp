@@ -5,6 +5,7 @@
 #include "block/BlockFlower.h"
 #include "block/BlockGrass.h"
 #include "block/BlockLeaves.h"
+#include "block/BlockCoral.h"
 #include "block/BlockMycelium.h"
 #include "block/BlockTallGrass.h"
 #include "entity/EntityList.h"
@@ -37,7 +38,7 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     int woodMeta = 0;
     int saplingMeta = 0;
     int stoneBrickMeta = 0;
-    int tallGrassMeta = 1;
+    int tallGrassMeta = 0;
     int leavesMeta = 0;
 
     // Helper lambda: add a block with computed metadata.
@@ -135,6 +136,7 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(Block::waterlily, 0);
     addBlockAuto(static_cast<Block*>(Block::tallGrass), tallGrassMeta);
     addBlockAuto(static_cast<Block*>(Block::tallGrass), tallGrassMeta);
+    addBlockAuto(static_cast<Block*>(Block::tallGrass), tallGrassMeta);
     addBlock(Block::chest, 0);
     addBlock(Block::workbench, 0);
     addBlock(Block::glass, 0);
@@ -175,6 +177,7 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
     addBlock(Block::endPortalFrame, 0);
     addBlock(Block::stonecutterBench, 0);
     addBlock(Block::netherReactor, 0);
+    addBlock(Block::coral, 0);
 
     // Music disks: pulled out of the generic loop so the potions added below
     // appear ahead of them in the catalog.
@@ -196,20 +199,27 @@ ContainerCreative::ContainerCreative(EntityPlayer* entityplayer)
         return false;
     };
 
-    // Everything with an ID >= 256 except potions, spawn eggs, and records.
+    // Everything with an ID >= 256 except for the items below.
     for (int i = 256; i < 32000; i++)
     {
-        if (Item::itemsList[i] != nullptr &&
-            Item::itemsList[i]->shiftedIndex != Item::potion->shiftedIndex &&
-            Item::itemsList[i]->shiftedIndex != Item::field_44019_bC->shiftedIndex &&
-            !isRecord(Item::itemsList[i]))
+        if (Item::itemsList[i] != nullptr && Item::itemsList[i]->shiftedIndex != Item::potion->shiftedIndex && Item::itemsList[i]->shiftedIndex != Item::field_44019_bC->shiftedIndex && Item::itemsList[i] != Item::quiver && Item::itemsList[i] != Item::camera && !isRecord(Item::itemsList[i]))
         {
             itemList.push_back(new ItemStack(Item::itemsList[i]));
             if (Item::itemsList[i] == Item::coal)
             {
                 itemList.push_back(new ItemStack(Item::coal->shiftedIndex, 1, 1));
             }
+            if (Item::itemsList[i] == Item::arrow)
+            {
+                // The quiver belongs beside the arrows it stores.
+                itemList.push_back(new ItemStack(Item::quiver));
+            }
         }
+    }
+
+    if (PocketContent::isPocketWorld(entityplayer->worldObj))
+    {
+        itemList.push_back(new ItemStack(Item::camera));
     }
 
     auto addPotion = [&](int damage)
@@ -325,6 +335,13 @@ ContainerCreative::~ContainerCreative()
         delete itemstack;
     }
     itemList.clear();
+
+    InventoryBasic* catalog = GuiContainerCreative::getInventory();
+    for (int i = 0; i < catalog->getSizeInventory(); i++)
+    {
+        delete catalog->getStackInSlot(i);
+        catalog->setInventorySlotContents(i, nullptr);
+    }
 }
 
 bool ContainerCreative::canInteractWith(EntityPlayer*)
@@ -340,21 +357,35 @@ void ContainerCreative::scrollTo(float f)
     {
         j = 0;
     }
+    InventoryBasic* catalog = GuiContainerCreative::getInventory();
     for (int k = 0; k < 9; k++)
     {
         for (int l = 0; l < 8; l++)
         {
+            const int catalogSlot = l + k * 8;
             int i1 = l + (k + j) * 8;
-            if (i1 >= 0 && i1 < static_cast<int>(itemList.size()))
-            {
-                GuiContainerCreative::getInventory()->setInventorySlotContents(l + k * 8, itemList[i1]);
-            }
-            else
-            {
-                GuiContainerCreative::getInventory()->setInventorySlotContents(l + k * 8, nullptr);
-            }
+            ItemStack* copy = (i1 >= 0 && i1 < static_cast<int>(itemList.size()) && itemList[i1] != nullptr) ? itemList[i1]->copy() : nullptr;
+            ItemStack* old = catalog->getStackInSlot(catalogSlot);
+            catalog->setInventorySlotContents(catalogSlot, copy);
+            delete old;
         }
     }
+}
+
+ItemStack* ContainerCreative::transferStackInSlot(int i)
+{
+    Slot* slot = (i >= 0 && i < static_cast<int>(inventorySlots.size())) ? inventorySlots[i] : nullptr;
+    if (slot == nullptr || !slot->getHasStack())
+    {
+        return nullptr;
+    }
+    if (slot->inventory == GuiContainerCreative::getInventory())
+    {
+        return nullptr;
+    }
+
+    (void)i;
+    return nullptr;
 }
 
 void ContainerCreative::retrySlotClick(int, int, bool, EntityPlayer*)

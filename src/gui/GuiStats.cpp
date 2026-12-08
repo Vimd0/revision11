@@ -110,6 +110,14 @@ void GuiStats::mouseClickMove(int mouseX, int mouseY, int clickedButton, long ti
     }
 }
 
+void GuiStats::scrollScreen(float amount)
+{
+    if (selectedSlot != nullptr)
+    {
+        selectedSlot->scrollBy(amount);
+    }
+}
+
 void GuiStats::mouseMovedOrUp(int mouseX, int mouseY, int button)
 {
     if (button == 0 && selectedSlot != nullptr && selectedSlot->touchUp(mouseX, mouseY))

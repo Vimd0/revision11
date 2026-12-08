@@ -18,6 +18,7 @@
 #include "util/Vec3D.h"
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -29,7 +30,7 @@ using RevisionEngine::util::MathHelper;
 using RevisionEngine::util::MovingObjectPosition;
 using RevisionEngine::util::Vec3D;
 
-EntityArrow::EntityArrow(World* world, EntityLiving* shooter, float f) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(shooter != nullptr && dynamic_cast<EntityPlayer*>(shooter) != nullptr), arrowShake(0), shootingEntity(shooter), arrowCritical(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
+EntityArrow::EntityArrow(World* world, EntityLiving* shooter, float f) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(shooter != nullptr && dynamic_cast<EntityPlayer*>(shooter) != nullptr), arrowShake(0), shootingEntity(shooter), arrowCritical(false), fromEnchantedBow(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
 {
     setSize(0.5f, 0.5f);
     texture = "";
@@ -50,7 +51,7 @@ EntityArrow::EntityArrow(World* world, EntityLiving* shooter, float f) : Entity(
     setArrowHeading(motionX, motionY, motionZ, f * 1.5f, 1.0f);
 }
 
-EntityArrow::EntityArrow(World* world, double d, double d1, double d2, double d3, double d4, double d5) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(false), arrowShake(0), shootingEntity(nullptr), arrowCritical(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
+EntityArrow::EntityArrow(World* world, double d, double d1, double d2, double d3, double d4, double d5) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(false), arrowShake(0), shootingEntity(nullptr), arrowCritical(false), fromEnchantedBow(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
 {
     setSize(0.5f, 0.5f);
     texture = "";
@@ -59,21 +60,19 @@ EntityArrow::EntityArrow(World* world, double d, double d1, double d2, double d3
     setArrowHeading(d3, d4, d5, 1.5f, 1.0f);
 }
 
-EntityArrow::EntityArrow(World* world) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(false), arrowShake(0), shootingEntity(nullptr), arrowCritical(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
+EntityArrow::EntityArrow(World* world) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(false), arrowShake(0), shootingEntity(nullptr), arrowCritical(false), fromEnchantedBow(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
 {
     setSize(0.5f, 0.5f);
     texture = "";
     yOffset = 0.0f;
 }
 
-EntityArrow::EntityArrow(World* world, double d, double d1, double d2) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(false), arrowShake(0), shootingEntity(nullptr), arrowCritical(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
+EntityArrow::EntityArrow(World* world, double d, double d1, double d2) : Entity(world), xTile(-1), yTile(-1), zTile(-1), inTile(0), inData(0), inGround(false), doesArrowBelongToPlayer(false), arrowShake(0), shootingEntity(nullptr), arrowCritical(false), fromEnchantedBow(false), ticksInGround(0), ticksInAir(0), damage(2.0), arrowKnockback(0)
 {
-    (void)d;
-    (void)d1;
-    (void)d2;
     setSize(0.5f, 0.5f);
     texture = "";
     yOffset = 0.0f;
+    setPosition(d, d1, d2);
 }
 
 const std::string EntityArrow::getEntityString()
@@ -128,6 +127,20 @@ void EntityArrow::setVelocity(double d, double d1, double d2)
 void EntityArrow::onUpdate()
 {
     Entity::onUpdate();
+    if (shootingEntity != nullptr)
+    {
+        bool shooterStillLive = false;
+        const std::vector<Entity*>& entities = worldObj->loadedEntityList;
+        for (std::size_t shooterIndex = 0; shooterIndex < entities.size(); shooterIndex++)
+        {
+            if (entities[shooterIndex] == shootingEntity)
+            {
+                shooterStillLive = !entities[shooterIndex]->isDead;
+                break;
+            }
+        }
+        shootingEntity = shooterStillLive ? shootingEntity : nullptr;
+    }
     if (prevRotationPitch == 0.0f && prevRotationYaw == 0.0f)
     {
         float f = MathHelper::sqrt_double(motionX * motionX + motionZ * motionZ);
@@ -181,8 +194,8 @@ void EntityArrow::onUpdate()
         vec3d1 = Vec3D::createVector(movingobjectposition->hitVec->xCoord, movingobjectposition->hitVec->yCoord, movingobjectposition->hitVec->zCoord);
     }
     Entity* entity = nullptr;
-    std::vector<Entity*>& list = worldObj->getEntitiesWithinAABBExcludingEntity(this, boundingBox->addCoord(motionX, motionY, motionZ)->expand(1.0, 1.0, 1.0));
     double d = 0.0;
+    std::vector<Entity*>& list = worldObj->getEntitiesWithinAABBExcludingEntity(this, boundingBox->addCoord(motionX, motionY, motionZ)->expand(1.0, 1.0, 1.0));
     for (std::size_t l = 0; l < list.size(); l++)
     {
         Entity* entity1 = list[l];
@@ -206,12 +219,33 @@ void EntityArrow::onUpdate()
     }
     if (entity != nullptr)
     {
+        // The block hit is discarded in favour of the entity hit; freeing it
+        // here keeps an aim-and-hit tick from leaking one position object.
+        delete movingobjectposition;
         movingobjectposition = new MovingObjectPosition(entity);
     }
     if (movingobjectposition != nullptr)
     {
         if (movingobjectposition->entityHit != nullptr)
         {
+            // A player who is blocking with a sword and facing the incoming
+            // arrow deflects it: the projectile bounces away without damage,
+            // matching Creative's effective invulnerability.
+            bool deflected = false;
+            EntityPlayer* blockingPlayer = dynamic_cast<EntityPlayer*>(movingobjectposition->entityHit);
+            if (blockingPlayer != nullptr && blockingPlayer->isBlocking())
+            {
+                Vec3D* look = blockingPlayer->getLook(1.0f)->normalize();
+                const double dx = posX - blockingPlayer->posX;
+                const double dy = posY - (blockingPlayer->posY + static_cast<double>(blockingPlayer->getEyeHeight()));
+                const double dz = posZ - blockingPlayer->posZ;
+                const double distance = MathHelper::sqrt_double(dx * dx + dy * dy + dz * dz);
+                if (distance > 1.0E-4)
+                {
+                    Vec3D* toArrow = Vec3D::createVector(dx / distance, dy / distance, dz / distance);
+                    deflected = look->dotProduct(*toArrow) > 0.0;
+                }
+            }
             const bool betaFeature = BetaContent::isBetaWorld(worldObj);
             const bool noCritical = betaFeature || PocketContent::isPocketWorld(worldObj);
             float f1 = MathHelper::sqrt_double(motionX * motionX + motionY * motionY + motionZ * motionZ);
@@ -229,11 +263,33 @@ void EntityArrow::onUpdate()
             {
                 damagesource = DamageSource::causeArrowDamage(this, shootingEntity);
             }
-            if (!betaFeature && isBurning())
+            if (!deflected && !betaFeature && isBurning())
             {
                 movingobjectposition->entityHit->setFire(5);
             }
-            if (movingobjectposition->entityHit->attackEntityFrom(damagesource, j1))
+            if (deflected)
+            {
+                // Parrying an arrow wears the sword, the same as a melee block.
+                ItemStack* blockingItem = blockingPlayer->getCurrentEquippedItem();
+                if (blockingItem != nullptr)
+                {
+                    blockingItem->damageItem(1, blockingPlayer);
+                    if (blockingItem->stackSize <= 0)
+                    {
+                        blockingItem->onItemDestroyedByUse(blockingPlayer);
+                        blockingPlayer->destroyCurrentEquippedItem();
+                    }
+                }
+                motionX *= -0.10000000149011612;
+                motionY *= -0.10000000149011612;
+                motionZ *= -0.10000000149011612;
+                rotationYaw += 180.0f;
+                prevRotationYaw += 180.0f;
+                arrowCritical = false;
+                ticksInAir = 0;
+                worldObj->playSoundAtEntity(this, betaFeature ? "random.drr" : "random.bowhit", 1.0f, 1.2f / (rand->nextFloat() * 0.2f + 0.9f));
+            }
+            else if (movingobjectposition->entityHit->attackEntityFrom(damagesource, j1))
             {
                 if (dynamic_cast<EntityLiving*>(movingobjectposition->entityHit) != nullptr)
                 {
@@ -248,7 +304,12 @@ void EntityArrow::onUpdate()
                     }
                 }
                 worldObj->playSoundAtEntity(this, betaFeature ? "random.drr" : "random.bowhit", 1.0f, 1.2f / (rand->nextFloat() * 0.2f + 0.9f));
+                // b1.8.1 removes the arrow here. The victim's arrow counter is
+                // what keeps it visible, rendered stuck in its body by
+                // RenderLiving without leaving a live projectile behind.
                 setEntityDead();
+                delete movingobjectposition;
+                return;
             }
             else
             {
@@ -280,6 +341,7 @@ void EntityArrow::onUpdate()
             arrowCritical = false;
         }
     }
+    delete movingobjectposition;
     if (arrowCritical && !BetaContent::isBetaWorld(worldObj) && !PocketContent::isPocketWorld(worldObj))
     {
         for (int i1 = 0; i1 < 4; i1++)

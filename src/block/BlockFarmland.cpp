@@ -1,6 +1,7 @@
 #include "block/BlockFarmland.h"
 
 #include "block/Material.h"
+#include "world/BetaContent.h"
 #include "world/World.h"
 #include "util/AxisAlignedBB.h"
 #include "util/Random.h"
@@ -70,7 +71,23 @@ void BlockFarmland::updateTick(World* world, int i, int j, int k, RevisionEngine
 
 void BlockFarmland::func_43001_a(World* world, int i, int j, int k, Entity*, float f)
 {
+    if (BetaContent::isBetaWorld(world))
+    {
+        return;
+    }
     if (world->rand->nextFloat() < f - 0.5f)
+    {
+        world->setBlockWithNotify(i, j, k, Block::dirt->blockID);
+    }
+}
+
+void BlockFarmland::onEntityWalking(World* world, int i, int j, int k, Entity* entity)
+{
+    if (!BetaContent::isBetaWorld(world) || entity == nullptr)
+    {
+        return;
+    }
+    if (world->rand->nextInt(4) == 0)
     {
         world->setBlockWithNotify(i, j, k, Block::dirt->blockID);
     }

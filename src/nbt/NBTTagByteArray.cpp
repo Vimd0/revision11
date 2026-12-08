@@ -2,6 +2,8 @@
 
 #include "nbt/NBTIO.h"
 
+#include <ios>
+
 namespace RevisionEngine::nbt
 {
 
@@ -22,6 +24,14 @@ void NBTTagByteArray::writeTagContents(std::ostream& out) const
 void NBTTagByteArray::readTagContents(std::istream& in)
 {
     const std::int32_t count = io::readInt(in);
+    // A corrupt or foreign file can declare any array length.
+    constexpr std::int32_t MAX_BYTE_ARRAY_LENGTH = 16 * 1024 * 1024;
+    if (count < 0 || count > MAX_BYTE_ARRAY_LENGTH)
+    {
+        byteArray.clear();
+        in.setstate(std::ios::failbit);
+        return;
+    }
     byteArray.assign(static_cast<std::size_t>(count), 0);
     io::readFully(in, byteArray.data(), byteArray.size());
 }

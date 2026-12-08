@@ -71,23 +71,34 @@ bool WorldGenSpikes::generateWithIndexYaw(World* world, float yaw, int i, int j,
         radius = 1;
     }
 
+    int surface = world->getTopSolidOrLiquidBlock(i, k);
+    if (surface <= 0 || surface >= world->worldHeight - 1)
+    {
+        return false;
+    }
     for (int xx = i - radius; xx <= i + radius; ++xx)
     {
         for (int zz = k - radius; zz <= k + radius; ++zz)
         {
             int xd = xx - i;
             int zd = zz - k;
-            if (xd * xd + zd * zd <= radius * radius + 1)
+            if (xd * xd + zd * zd > radius * radius + 1)
             {
-                int below = 1;
-                while (j - below > -10 && world->getBlockId(xx, j - below, zz) != field_40197_a)
-                {
-                    world->setBlockWithNotify(xx, j - below, zz, Block::obsidian->blockID);
-                    ++below;
-                }
+                continue;
+            }
+            const int columnSurface = world->getTopSolidOrLiquidBlock(xx, zz);
+            if (columnSurface <= 0)
+            {
+                // Void under the footprint: there is no island to build on.
+                return false;
+            }
+            if (columnSurface < surface)
+            {
+                surface = columnSurface;
             }
         }
     }
+    j = surface;
 
     for (int yy = j; yy < j + height && yy < world->worldHeight; ++yy)
     {

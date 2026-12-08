@@ -7,9 +7,12 @@
 #include "entity/EntityPlayer.h"
 #include "renderer/FontRenderer.h"
 #include "common/ImageData.h"
+#include "block/Block.h"
+#include "block/BlockBed.h"
 #include "block/MapColor.h"
 #include "world/EnumWorldSize.h"
 #include "world/MapCoord.h"
+#include "world/ChunkCoordinates.h"
 #include "world/MapData.h"
 #include "world/World.h"
 #include "world/WorldInfo.h"
@@ -170,20 +173,17 @@ void MapItemRenderer::renderMap(EntityPlayer* entityplayer, RenderEngine* render
     glEnable(3008);
     glDisable(3042);
     renderengine->bindTexture(renderengine->getTexture("/misc/mapicons.png"));
-    for (std::size_t idx = 0; idx < mapdata->playersVisibleOnMap.size(); ++idx)
+    auto drawMapIcon = [&](int iconIndex, float iconX, float iconY, float rotationDegrees)
     {
-        MapCoord* mapcoord = mapdata->playersVisibleOnMap[idx];
-        const float iconX = mapMin + (64.0f + static_cast<float>(mapcoord->field_28216_b) / 2.0f - u0 * 128.0f) * mapPixelScale;
-        const float iconY = mapMin + (64.0f + static_cast<float>(mapcoord->field_28220_c) / 2.0f - v0 * 128.0f) * mapPixelScale;
         glPushMatrix();
         glTranslatef((float)j + iconX, (float)k + iconY, -0.02f);
-        glRotatef((float)(mapcoord->field_28219_d * 360) / 16.0f, 0.0f, 0.0f, 1.0f);
+        glRotatef(rotationDegrees, 0.0f, 0.0f, 1.0f);
         glScalef(4.0f, 4.0f, 3.0f);
         glTranslatef(-0.125f, 0.125f, 0.0f);
-        float f1 = (float)(mapcoord->field_28217_a % 4 + 0) / 4.0f;
-        float f2 = (float)(mapcoord->field_28217_a / 4 + 0) / 4.0f;
-        float f3 = (float)(mapcoord->field_28217_a % 4 + 1) / 4.0f;
-        float f4 = (float)(mapcoord->field_28217_a / 4 + 1) / 4.0f;
+        float f1 = (float)(iconIndex % 4 + 0) / 4.0f;
+        float f2 = (float)(iconIndex / 4 + 0) / 4.0f;
+        float f3 = (float)(iconIndex % 4 + 1) / 4.0f;
+        float f4 = (float)(iconIndex / 4 + 1) / 4.0f;
         tessellator.startDrawingQuads();
         tessellator.addVertexWithUV(-1.0, 1.0, 0.0, f1, f2);
         tessellator.addVertexWithUV(1.0, 1.0, 0.0, f3, f2);
@@ -191,6 +191,67 @@ void MapItemRenderer::renderMap(EntityPlayer* entityplayer, RenderEngine* render
         tessellator.addVertexWithUV(-1.0, -1.0, 0.0, f1, f4);
         tessellator.draw();
         glPopMatrix();
+    };
+    for (std::size_t idx = 0; idx < mapdata->playersVisibleOnMap.size(); ++idx)
+    {
+        MapCoord* mapcoord = mapdata->playersVisibleOnMap[idx];
+        const float iconX = mapMin + (64.0f + static_cast<float>(mapcoord->field_28216_b) / 2.0f - u0 * 128.0f) * mapPixelScale;
+        const float iconY = mapMin + (64.0f + static_cast<float>(mapcoord->field_28220_c) / 2.0f - v0 * 128.0f) * mapPixelScale;
+        drawMapIcon(mapcoord->field_28217_a, iconX, iconY, (float)(mapcoord->field_28219_d * 360) / 16.0f);
+    }
+
+    if (gameSettings != nullptr && gameSettings->extraMapIcons && entityplayer != nullptr)
+    {
+        constexpr int MapIconBed = 1 * 4 + 2;
+        constexpr int MapIconDeath = 1 * 4 + 0;
+        auto drawWorldIcon = [&](int iconIndex, int worldX, int worldZ)
+        {
+            const float f = (static_cast<float>(worldX) - static_cast<float>(mapdata->xCenter)) / static_cast<float>(1 << mapdata->scale);
+            const float f1 = (static_cast<float>(worldZ) - static_cast<float>(mapdata->zCenter)) / static_cast<float>(1 << mapdata->scale);
+            if (f < -63.0f || f1 < -63.0f || f > 63.0f || f1 > 63.0f)
+            {
+                return;
+            }
+            const float iconX = mapMin + (64.0f + f - u0 * 128.0f) * mapPixelScale;
+            const float iconY = mapMin + (64.0f + f1 - v0 * 128.0f) * mapPixelScale;
+            drawMapIcon(iconIndex, iconX, iconY, 0.0f);
+        };
+
+        auto bedSpawnIsIntact = [&](ChunkCoordinates* spawn)
+        {
+            if (spawn == nullptr || world == nullptr)
+            {
+                return false;
+            }
+            if (world->getBlockId(spawn->posX, spawn->posY, spawn->posZ) != Block::bed->blockID)
+            {
+                return false;
+            }
+            const int bedMetadata = world->getBlockMetadata(spawn->posX, spawn->posY, spawn->posZ);
+            const int direction = BlockBed::getDirectionFromMetadata(bedMetadata);
+            const int offsetX = BlockBed::headBlockToFootBlockMap[direction][0];
+            const int offsetZ = BlockBed::headBlockToFootBlockMap[direction][1];
+            auto sameFacingBed = [&](int dx, int dz)
+            {
+                const int x = spawn->posX + dx;
+                const int z = spawn->posZ + dz;
+                return world->getBlockId(x, spawn->posY, z) == Block::bed->blockID && BlockBed::getDirectionFromMetadata(world->getBlockMetadata(x, spawn->posY, z)) == direction;
+            };
+            // The spawn coordinate can be either the head or the foot, so look
+            // for the partner on both sides along the bed's axis.
+            return sameFacingBed(offsetX, offsetZ) || sameFacingBed(-offsetX, -offsetZ);
+        };
+
+        ChunkCoordinates* spawn = entityplayer->getPlayerSpawnCoordinate();
+        if (spawn != nullptr && mapdata->dimension == 0 && bedSpawnIsIntact(spawn))
+        {
+            drawWorldIcon(MapIconBed, spawn->posX, spawn->posZ);
+        }
+        if (entityplayer->hasDeathPoint && mapdata->dimension == entityplayer->deathPointDimension &&
+            world != nullptr && world->getWorldTime() - entityplayer->deathPointTime < 6000)
+        {
+            drawWorldIcon(MapIconDeath, entityplayer->deathPointX, entityplayer->deathPointZ);
+        }
     }
 
     // Top-left label: infinite maps keep the original saved map name,

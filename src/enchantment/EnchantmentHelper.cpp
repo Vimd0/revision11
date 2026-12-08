@@ -195,6 +195,10 @@ void EnchantmentHelper::applyEnchantmentModifier(IEnchantmentModifier* ienchantm
     {
         short word0 = static_cast<nbt::NBTTagCompound*>(nbttaglist->tagAt(i))->getShort("id");
         short word1 = static_cast<nbt::NBTTagCompound*>(nbttaglist->tagAt(i))->getShort("lvl");
+        if (word0 < 0 || word0 >= static_cast<int>(Enchantment::enchantmentsList.size()))
+        {
+            continue;
+        }
         if (Enchantment::enchantmentsList[static_cast<std::size_t>(word0)] != nullptr)
         {
             ienchantmentmodifier->calculateModifier(*Enchantment::enchantmentsList[static_cast<std::size_t>(word0)], word1);

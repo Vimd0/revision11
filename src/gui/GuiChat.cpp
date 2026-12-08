@@ -19,6 +19,7 @@
 #include <SDL2/SDL.h>
 
 #include <algorithm>
+#include <cmath>
 
 namespace RevisionEngine
 {
@@ -81,6 +82,10 @@ void GuiChat::initGui()
 
 void GuiChat::onGuiClosed()
 {
+    if (inputField != nullptr)
+    {
+        inputField->setFocused(false);
+    }
     if (mc->ingameGUI != nullptr)
     {
         mc->ingameGUI->resetScroll();
@@ -163,6 +168,15 @@ void GuiChat::handleMouseInput()
             wheel *= 7;
         }
         mc->ingameGUI->scroll(wheel);
+    }
+}
+
+void GuiChat::scrollScreen(float amount)
+{
+    const int lines = static_cast<int>(std::lround(amount * 7.0f));
+    if (lines != 0)
+    {
+        mc->ingameGUI->scroll(lines);
     }
 }
 
@@ -341,6 +355,24 @@ std::vector<std::string> GuiChat::gatherPlayerNames() const
 
 void GuiChat::mouseClicked(int mouseX, int mouseY, int button)
 {
+    if (button == 0 && mc->gameSettings != nullptr && mc->gameSettings->touchscreen &&
+        inputField != nullptr)
+    {
+        const bool onField = inputField->isMouseOver(mouseX, mouseY);
+        // Leave the Send button alone: its action sends and closes the screen.
+        const bool onSend = buttonSend != nullptr && buttonSend->isMouseOver(mouseX, mouseY);
+        if (onField)
+        {
+            inputField->setFocused(true);
+        }
+        else if (!onSend)
+        {
+            // displayGuiScreen releases this screen; do not touch members after it.
+            mc->displayGuiScreen(nullptr);
+            return;
+        }
+    }
+
     // Java: left click + chatLinks enabled hit-tests the chat for a URL.
     if (button == 0 && mc->gameSettings->chatLinks && mc->ingameGUI != nullptr)
     {

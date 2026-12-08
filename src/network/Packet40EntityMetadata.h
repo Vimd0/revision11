@@ -1,5 +1,6 @@
 #pragma once
 
+#include "entity/WatchableObject.h"
 #include "network/Packet.h"
 
 #include <vector>
@@ -8,7 +9,6 @@ namespace RevisionEngine
 {
 
 class NetHandler;
-class WatchableObject;
 class DataWatcher;
 
 class Packet40EntityMetadata : public Packet

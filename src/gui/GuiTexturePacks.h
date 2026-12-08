@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class GuiButton;
 class GuiTexturePackSlot;
+class TexturePackBase;
 
 namespace util
 {
@@ -27,6 +28,8 @@ public:
     void mouseClicked(int mouseX, int mouseY, int button) override;
     void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick) override;
     void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
+    void scrollScreen(float amount) override;
+    void noteTexturePackApplied();
 
 protected:
     void actionPerformed(GuiButton* button) override;
@@ -36,6 +39,7 @@ private:
     int refreshTimer;
     std::string fileLocation;
     GuiTexturePackSlot* guiTexturePackSlot;
+    TexturePackBase* packAtOpen;
 };
 
 } // namespace RevisionEngine

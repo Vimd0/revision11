@@ -16,6 +16,7 @@
 #include "block/BlockFire.h"
 #include "block/BlockFluid.h"
 #include "block/BlockGrass.h"
+#include "block/BlockLeaves.h"
 #include "block/BlockPane.h"
 #include "block/BlockPistonBase.h"
 #include "block/BlockPistonExtension.h"
@@ -984,6 +985,16 @@ bool RenderBlocks::renderStandardBlock(Block* block, int i, int j, int k)
     partialRenderBounds = updatePartialRenderBounds();
     const bool legacyLighting = util::EnvironmentMode::usesLegacyLighting();
     const int lightValue = Block::lightValue[static_cast<std::size_t>(block->blockID)];
+    if (blockAccess != nullptr && block->blockID == Block::leaves->blockID)
+    {
+        const int id = block->blockID;
+        if (blockAccess->getBlockId(i - 1, j, k) == id && blockAccess->getBlockId(i + 1, j, k) == id &&
+            blockAccess->getBlockId(i, j - 1, k) == id && blockAccess->getBlockId(i, j + 1, k) == id &&
+            blockAccess->getBlockId(i, j, k - 1) == id && blockAccess->getBlockId(i, j, k + 1) == id)
+        {
+            return renderStandardBlockWithColorMultiplier(block, i, j, k, f, f1, f2);
+        }
+    }
     // b1.7.3 and Pocket Edition apply smooth lighting to every block, including emitters.
     if (RevisionEngine::client::Minecraft::isAmbientOcclusionEnabled() && (legacyLighting || lightValue == 0))
     {
@@ -6147,19 +6158,15 @@ bool RenderBlocks::renderBlockEndPortalFrame(Block* block, int i, int j, int k)
     int l = blockAccess->getBlockMetadata(i, j, k);
     if (util::EnvironmentMode::isBetaTerrain())
     {
-        // In Beta an empty frame shows only the crossed socket sprite. Inserting
-        // the eye adds the frame cube behind that same cross, rather than
-        // replacing the cross or drawing it above a full cube unconditionally.
         setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
         if (BlockEndPortalFrame::isEnderEyeInserted(l))
         {
             renderStandardBlock(block, i, j, k);
+            return true;
         }
 
-        // The reference samples getBlockTextureFromSideAndMetadata(0, 1),
-        // which the beta frame resolves to blockIndexInTexture - 1: the eye
-        // ring. The crossed sprite is 0.9 blocks wide and exactly one block
-        // tall, centred in the frame's footprint.
+        // An empty frame shows only the crossed socket sprite.
+        // b1.9-pre3 samples getBlockTextureFromSideAndMetadata(0, 1).
         overrideBlockTexture = block->blockIndexInTexture - 1;
         Tessellator& tessellator = Tessellator::instance;
         tessellator.setBrightness(block->getMixedBrightnessForBlock(blockAccess, i, j, k));

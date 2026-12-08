@@ -167,6 +167,8 @@ public:
     static Item* expBottle;
     static Item* fireballCharge;
     static Item* itemFrame;
+    static Item* camera;
+    static Item* quiver;
     static Item* netherrackBrick;
     static Item* record13;
     static Item* recordCat;
@@ -191,6 +193,7 @@ public:
     virtual bool getHasSubtypes();
     virtual int getMaxDamage();
     virtual bool isDamageable();
+    virtual bool getCustomDamageBar(ItemStack* itemstack, int& width, int& colour);
     virtual bool canHarvestBlock(Block* block);
     virtual bool isFull3D();
     virtual bool isLiquidClipItem() const { return false; }

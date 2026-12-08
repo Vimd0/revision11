@@ -28,6 +28,7 @@ public:
     void mouseClicked(int mouseX, int mouseY, int button) override;
     void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick) override;
     void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
+    void scrollScreen(float amount) override;
 
     // Accessors used by GuiSlotLanguage (Java's static package-private
     // func_44005_a / func_46028_b accessors).

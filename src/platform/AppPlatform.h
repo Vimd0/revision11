@@ -20,7 +20,23 @@ public:
     virtual ~AppPlatform() = default;
 
     virtual const char* name() const = 0;
-    virtual bool isTouchscreen() const = 0;
+
+    bool isTouchscreen() const
+    {
+        return touchscreenOverrideSet ? touchscreenOverrideValue : nativeTouchscreen();
+    }
+
+    void setTouchscreenOverride(bool touchscreen)
+    {
+        touchscreenOverrideSet = true;
+        touchscreenOverrideValue = touchscreen;
+    }
+
+    void clearTouchscreenOverride()
+    {
+        touchscreenOverrideSet = false;
+        touchscreenOverrideValue = false;
+    }
 
     InputMode inputMode(bool touchscreenSetting) const
     {
@@ -46,6 +62,20 @@ public:
     {
         return usesMouseLook(touchscreenSetting);
     }
+
+    virtual void vibrate(int) {}
+
+    virtual void safeAreaInsets(int& left, int& top, int& right, int& bottom) const
+    {
+        left = top = right = bottom = 0;
+    }
+
+protected:
+    virtual bool nativeTouchscreen() const = 0;
+
+private:
+    bool touchscreenOverrideSet = false;
+    bool touchscreenOverrideValue = false;
 };
 
 std::filesystem::path appDataDir();
@@ -54,6 +84,17 @@ std::filesystem::path gameResourcesDir();
 
 void showErrorDialog(const std::string& title, const std::string& message);
 
+#if defined(__GNUC__)
+__attribute__((format(printf, 1, 2)))
+#endif
+void logMessage(const char* format, ...);
+
+void setTextInputActive(bool active, bool panWindow = true);
+
 std::filesystem::path showOpenFileDialog(const std::string& title, const std::string& filterDescription, const std::string& filterPatterns);
+
+void openFolder(const std::string& path);
+
+void setTextInputRect(int x, int y, int width, int height);
 
 } // namespace RevisionEngine::platform

@@ -83,6 +83,14 @@ void GuiLanguage::mouseClickMove(int mouseX, int mouseY, int clickedButton, long
     }
 }
 
+void GuiLanguage::scrollScreen(float amount)
+{
+    if (slotLanguage != nullptr)
+    {
+        slotLanguage->scrollBy(amount);
+    }
+}
+
 void GuiLanguage::mouseMovedOrUp(int mouseX, int mouseY, int button)
 {
     if (button == 0 && slotLanguage != nullptr && slotLanguage->touchUp(mouseX, mouseY))

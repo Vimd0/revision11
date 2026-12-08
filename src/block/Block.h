@@ -25,6 +25,7 @@ namespace RevisionEngine
 {
 
 class Block;
+class BlockCoral;
 class BlockGrass;
 class BlockLeaves;
 class BlockTallGrass;
@@ -201,6 +202,7 @@ public:
     static Block* grass_carried;
     static Block* leaves_carried;
     static Block* info_reserved6;
+    static BlockCoral* coral;
 
     // Keeps unknown block IDs loadable by substituting an update block.
     static int transformToValidBlockId(int blockId, int x, int y, int z);

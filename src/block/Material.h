@@ -53,6 +53,7 @@ public:
     static Material* snow;
     static Material* craftedSnow;
     static Material* cactus;
+    static Material* coral;
     static Material* clay;
     static Material* pumpkin;
     static Material* dragonEgg;

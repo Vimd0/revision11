@@ -137,7 +137,7 @@ public:
     virtual bool isInRangeToRenderVec3D(RevisionEngine::util::Vec3D* vec3d);
     virtual bool isInRangeToRenderDist(double d);
     virtual std::string getEntityTexture();
-    bool addEntityID(RevisionEngine::nbt::NBTTagCompound* nbttagcompound);
+    virtual bool addEntityID(RevisionEngine::nbt::NBTTagCompound* nbttagcompound);
     virtual void writeToNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound);
     virtual void readFromNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound);
     virtual float getShadowSize();

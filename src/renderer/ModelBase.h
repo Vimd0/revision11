@@ -9,6 +9,11 @@
 namespace RevisionEngine
 {
 
+namespace util
+{
+class Random;
+}
+
 class Entity;
 class EntityLiving;
 class ModelRenderer;
@@ -28,6 +33,7 @@ public:
     virtual void render(Entity* entity, float f, float f1, float f2, float f3, float f4, float f5);
     virtual void setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5);
     virtual void setLivingAnimations(EntityLiving* entityliving, float f, float f1, float f2);
+    ModelRenderer* func_35393_a(util::Random& random);
 
     // Harness accessor for Java's private modelTextureMap.
     std::size_t modelTextureMapSize() const

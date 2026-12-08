@@ -3,6 +3,7 @@
 #include "util/AxisAlignedBB.h"
 #include "util/MathHelper.h"
 #include "world/World.h"
+#include "world/WorldInfo.h"
 
 namespace RevisionEngine
 {
@@ -31,6 +32,17 @@ void EntityGiantZombie::entityInit()
 int EntityGiantZombie::getMaxHealth()
 {
     return 100;
+}
+
+void EntityGiantZombie::onDeath(DamageSource* damagesource)
+{
+    // The Beta End Giant is a one-time encounter: remember the kill in the
+    // world's saved data so no replacement spawns on a later visit.
+    if (worldObj != nullptr && worldObj->getWorldInfo() != nullptr)
+    {
+        worldObj->getWorldInfo()->setGiantDefeated(true);
+    }
+    EntityMob::onDeath(damagesource);
 }
 
 bool EntityGiantZombie::getCanSpawnHere()

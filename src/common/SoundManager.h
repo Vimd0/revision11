@@ -4,7 +4,10 @@
 #include <AL/alc.h>
 
 #include <filesystem>
+#include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -51,6 +54,9 @@ public:
     void loadSoundsFromDirectory(const std::filesystem::path& soundDir, std::unordered_set<std::string>* seen = nullptr);
 
     void playRandomMusicIfReady(int dimension = 0);
+
+    void playMenuTrailer();
+    void stopMenuTrailer();
 
     // from the player entity. Called every frame in the render loop under
     // Profiler "sound".
@@ -119,6 +125,24 @@ private:
     int ticksBeforeMusic;
     int currentMusicDimension;
     util::Random rand;
+
+    std::vector<std::filesystem::path> menuTrailerFiles;
+    bool menuTrailerActive = false;
+
+    struct MusicDecode
+    {
+        std::mutex mutex;
+        std::shared_ptr<DecodedAudio> audio;
+        std::string name;
+        bool ready = false;
+    };
+    std::shared_ptr<MusicDecode> musicDecode;
+    std::shared_ptr<DecodedAudio> currentMusicAudio;
+    std::string currentMusicName;
+    std::thread musicDecodeThread;
+
+    void startMusicDecode(const std::string& name, const std::filesystem::path& file);
+    void playMusicAudio(const std::string& name, const std::shared_ptr<DecodedAudio>& audio);
 };
 
 } // namespace RevisionEngine

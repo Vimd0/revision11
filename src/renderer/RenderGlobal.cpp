@@ -1,5 +1,7 @@
 #include "renderer/RenderGlobal.h"
 
+#include "client/Minecraft.h"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -9,6 +11,7 @@
 #include "client/Minecraft.h"
 #include "block/Block.h"
 #include "block/BlockLeaves.h"
+#include "block/BlockCoral.h"
 #include "entity/Entity.h"
 #include "entity/EntityLiving.h"
 #include "entity/EntityPlayer.h"
@@ -267,7 +270,16 @@ void RenderGlobal::loadRenderers()
         return;
     }
     Block::leaves->setGraphicsLevel(mc->gameSettings->fancyGraphics);
+    if (Block::coral != nullptr)
+    {
+        // Coral follows the leaves graphics level.
+        Block::coral->setGraphicsLevel(mc->gameSettings->fancyGraphics);
+    }
     renderDistance = mc->gameSettings->renderDistance;
+    WorldRenderer::clearVisibilityGraphCache();
+    cullValid = false;
+    cullRestricting = false;
+    cullRevision = -1;
     if (!worldRenderers.empty())
     {
         for (int i = 0; i < static_cast<int>(worldRenderers.size()); i++)
@@ -320,7 +332,40 @@ void RenderGlobal::loadRenderers()
                 worldRenderers[index]->isWaitingOnOcclusionQuery = false;
                 worldRenderers[index]->isVisible = true;
                 worldRenderers[index]->isInFrustum = true;
-                worldRenderers[index]->chunkIndex = l++;
+                worldRenderers[index]->chunkIndex = static_cast<int>(index);
+                const auto ringSlot = [this](int gridX, int gridY, int gridZ) -> int
+                {
+                    if (gridY < 0 || gridY >= renderChunksTall)
+                    {
+                        return -1;
+                    }
+                    if (gridX < 0)
+                    {
+                        gridX += renderChunksWide;
+                    }
+                    else if (gridX >= renderChunksWide)
+                    {
+                        gridX -= renderChunksWide;
+                    }
+                    if (gridZ < 0)
+                    {
+                        gridZ += renderChunksDeep;
+                    }
+                    else if (gridZ >= renderChunksDeep)
+                    {
+                        gridZ -= renderChunksDeep;
+                    }
+                    return (gridZ * renderChunksTall + gridY) * renderChunksWide + gridX;
+                };
+                worldRenderers[index]->neighbourIndex[0] = ringSlot(j1, k1 - 1, l1);
+                worldRenderers[index]->neighbourIndex[1] = ringSlot(j1, k1 + 1, l1);
+                worldRenderers[index]->neighbourIndex[2] = ringSlot(j1, k1, l1 - 1);
+                worldRenderers[index]->neighbourIndex[3] = ringSlot(j1, k1, l1 + 1);
+                worldRenderers[index]->neighbourIndex[4] = ringSlot(j1 - 1, k1, l1);
+                worldRenderers[index]->neighbourIndex[5] = ringSlot(j1 + 1, k1, l1);
+                // The query-array slot still advances once per renderer, in
+                // creation order, exactly as before.
+                ++l;
                 worldRenderers[index]->markDirty();
                 sortedWorldRenderers[index] = worldRenderers[index];
                 worldRenderersToUpdate.push_back(worldRenderers[index]);
@@ -417,6 +462,8 @@ void RenderGlobal::markRenderersForNewPosition(int i, int j, int k)
             }
         }
     }
+
+    ++cullingRevision;
 }
 
 int RenderGlobal::sortAndRender(EntityLiving* entityliving, int i, double d)
@@ -463,6 +510,10 @@ int RenderGlobal::sortAndRender(EntityLiving* entityliving, int i, double d)
             {
                 return entitysorter.sortByDistanceToEntity(a, b) < 0;
             });
+    }
+    if (i == 0)
+    {
+        computeCullingVisibility(entityliving);
     }
     RenderHelper::disableStandardItemLighting();
     int k = 0;
@@ -512,7 +563,8 @@ int RenderGlobal::sortAndRender(EntityLiving* entityliving, int i, double d)
                 {
                     worldrenderer1->isVisible = true;
                 }
-                if (!worldrenderer1->isInFrustum || worldrenderer1->isWaitingOnOcclusionQuery)
+                if (!worldrenderer1->isInFrustum || !worldrenderer1->isVisibleByCulling ||
+                    worldrenderer1->isWaitingOnOcclusionQuery)
                 {
                     continue;
                 }
@@ -576,6 +628,188 @@ int RenderGlobal::sortAndRender(EntityLiving* entityliving, int i, double d)
     return k;
 }
 
+void RenderGlobal::computeCullingVisibility(EntityLiving* viewer)
+{
+    if (worldRenderers.empty() || viewer == nullptr || worldObj == nullptr)
+    {
+        return;
+    }
+
+    static constexpr int oppositeFace[6] = {1, 0, 3, 2, 5, 4};
+    static constexpr int MaxWalkSteps = 96;
+
+    const int cameraX = RevisionEngine::util::MathHelper::floor_double(viewer->posX);
+    const int cameraY = RevisionEngine::util::MathHelper::floor_double(viewer->posY + viewer->getEyeHeight());
+    const int cameraZ = RevisionEngine::util::MathHelper::floor_double(viewer->posZ);
+
+    const int sectionX = cameraX >> 4;
+    const int sectionY = cameraY >> 4;
+    const int sectionZ = cameraZ >> 4;
+    if (cullValid && sectionX == cullSectionX && sectionY == cullSectionY &&
+        sectionZ == cullSectionZ && cullRevision == cullingRevision)
+    {
+        return;
+    }
+
+    WorldRenderer* seed = nullptr;
+    for (WorldRenderer* renderer : worldRenderers)
+    {
+        if (cameraX >= renderer->posX && cameraX < renderer->posX + renderer->sizeWidth &&
+            cameraY >= renderer->posY && cameraY < renderer->posY + renderer->sizeHeight &&
+            cameraZ >= renderer->posZ && cameraZ < renderer->posZ + renderer->sizeDepth)
+        {
+            seed = renderer;
+            break;
+        }
+    }
+    // Without a built camera section there is no graph to trust: render
+    // everything rather than risk holes while the world is still loading.
+    if (seed == nullptr)
+    {
+        clearCullingRestriction();
+        return;
+    }
+    if (!seed->visibilityReady)
+    {
+        seed->computeVisibilityGraph();
+        if (!seed->visibilityReady)
+        {
+            clearCullingRestriction();
+            return;
+        }
+    }
+    const int cameraBlock = worldObj->getBlockId(cameraX, cameraY, cameraZ);
+    if (cameraBlock > 0 && Block::opaqueCubeLookup[static_cast<std::size_t>(cameraBlock)])
+    {
+        clearCullingRestriction();
+        return;
+    }
+
+    for (WorldRenderer* renderer : worldRenderers)
+    {
+        renderer->isVisibleByCulling = false;
+    }
+    seed->isVisibleByCulling = true;
+
+    const int count = static_cast<int>(worldRenderers.size());
+    if (static_cast<int>(cullSeen.size()) != count)
+    {
+        cullSeen.assign(static_cast<std::size_t>(count), 0);
+    }
+    std::fill(cullSeen.begin(), cullSeen.end(), static_cast<unsigned char>(0));
+    cullQueue.clear();
+    cullQueue.reserve(static_cast<std::size_t>(count));
+    int lazyGraphBuilds = 0;
+
+    // Bit 6 marks the camera's own section, which has no entry face.
+    const int seedIndex = seed->chunkIndex;
+    cullSeen[static_cast<std::size_t>(seedIndex)] = 1u << 6;
+    // Seed from the air pocket the camera is standing in, not from every face
+    // of its section that happens to touch air somewhere.
+    const unsigned char seedFaces = seed->openFacesAt(cameraX - seed->posX, cameraY - seed->posY, cameraZ - seed->posZ);
+    for (int face = 0; face < 6; face++)
+    {
+        if ((seedFaces & (1u << face)) == 0)
+        {
+            continue;
+        }
+        const int neighbourIndex = seed->neighbourIndex[face];
+        if (neighbourIndex < 0 || neighbourIndex >= count)
+        {
+            continue;
+        }
+        WorldRenderer* neighbour = worldRenderers[static_cast<std::size_t>(neighbourIndex)];
+        const int nextEntry = oppositeFace[face];
+        const unsigned char seenBit = static_cast<unsigned char>(1u << nextEntry);
+        if ((cullSeen[static_cast<std::size_t>(neighbourIndex)] & seenBit) != 0)
+        {
+            continue;
+        }
+        cullSeen[static_cast<std::size_t>(neighbourIndex)] |= seenBit;
+        neighbour->isVisibleByCulling = true;
+        cullQueue.push_back(CullStep{neighbour, neighbour->visibilityReady ? nextEntry : 6, MaxWalkSteps - 1});
+    }
+
+    for (std::size_t head = 0; head < cullQueue.size(); head++)
+    {
+        const CullStep step = cullQueue[head];
+        if (step.steps <= 0)
+        {
+            continue;
+        }
+        WorldRenderer* renderer = step.renderer;
+        for (int face = 0; face < 6; face++)
+        {
+            if (step.entryFace == 6)
+            {
+                // The camera's own section, or a section whose graph has not
+                // been built yet. Neither has a usable entry face, so every
+                // face is a candidate; an unbuilt section must not cut the
+                // search and blank out everything behind it.
+                if (renderer->visibilityReady && !renderer->faceIsOpen(face))
+                {
+                    continue;
+                }
+            }
+            else
+            {
+                if (face == oppositeFace[step.entryFace] ||
+                    !renderer->canSeeThrough(step.entryFace, face))
+                {
+                    continue;
+                }
+            }
+
+            const int neighbourIndex = renderer->neighbourIndex[face];
+            if (neighbourIndex < 0 || neighbourIndex >= count)
+            {
+                continue;
+            }
+            WorldRenderer* neighbour = worldRenderers[static_cast<std::size_t>(neighbourIndex)];
+            const int nextEntry = oppositeFace[face];
+
+            if (!neighbour->visibilityReady && lazyGraphBuilds < 8)
+            {
+                neighbour->computeVisibilityGraph();
+                ++lazyGraphBuilds;
+            }
+
+            const unsigned char seenBit = static_cast<unsigned char>(1u << nextEntry);
+            if ((cullSeen[static_cast<std::size_t>(neighbourIndex)] & seenBit) != 0)
+            {
+                continue;
+            }
+
+            cullSeen[static_cast<std::size_t>(neighbourIndex)] |= seenBit;
+            neighbour->isVisibleByCulling = true;
+            cullQueue.push_back(CullStep{neighbour, neighbour->visibilityReady ? nextEntry : 6, step.steps - 1});
+        }
+    }
+
+    cullValid = true;
+    cullRestricting = true;
+    cullSectionX = sectionX;
+    cullSectionY = sectionY;
+    cullSectionZ = sectionZ;
+    cullRevision = cullingRevision;
+}
+
+void RenderGlobal::clearCullingRestriction()
+{
+    // Nothing below the surface is being hidden any more.
+    if (!cullRestricting)
+    {
+        cullValid = false;
+        return;
+    }
+    for (WorldRenderer* renderer : worldRenderers)
+    {
+        renderer->isVisibleByCulling = true;
+    }
+    cullRestricting = false;
+    cullValid = false;
+}
+
 void RenderGlobal::checkOcclusionQueryResult(int i, int j)
 {
     for (int k = i; k < j; k++)
@@ -616,7 +850,7 @@ int RenderGlobal::renderSortedRenderers(int i, int j, int k, double d)
             {
                 renderersBeingClipped++;
             }
-            else if (cullOccluded && !worldrenderer->isVisible)
+            else if (!worldrenderer->isVisibleByCulling || (cullOccluded && !worldrenderer->isVisible))
             {
                 renderersBeingOccluded++;
             }
@@ -625,7 +859,8 @@ int RenderGlobal::renderSortedRenderers(int i, int j, int k, double d)
                 renderersBeingRendered++;
             }
         }
-        if (worldrenderer->skipRenderPass[static_cast<std::size_t>(k)] || !worldrenderer->isInFrustum || (cullOccluded && !worldrenderer->isVisible))
+        if (worldrenderer->skipRenderPass[static_cast<std::size_t>(k)] || !worldrenderer->isInFrustum ||
+            !worldrenderer->isVisibleByCulling || (cullOccluded && !worldrenderer->isVisible))
         {
             continue;
         }
@@ -1468,15 +1703,13 @@ void RenderGlobal::drawSelectionBox(EntityPlayer* entityplayer, RevisionEngine::
 
     if (mc->gameSettings->blockOutline != 0)
     {
-        // Pocket highlight: redraw the block's own geometry
-        // as a flat 0.65 quad set, instead of Java's black wireframe.
         Tessellator& tessellator = Tessellator::instance;
         glEnable(3042);
-        glBlendFunc(774, 768); // GL_DST_COLOR, GL_SRC_COLOR
+        glBlendFunc(774, 768);
         glColor4f(0.65f, 0.65f, 0.65f, 0.65f);
         glDepthMask(true);
-        glDisable(3553);
         glDisable(3008);
+        glDisable(3553);
         glPolygonOffset(-1.0f, -1.0f);
         glEnable(32823); // GL_POLYGON_OFFSET_FILL
         tessellator.startDrawingQuads();
@@ -1488,13 +1721,9 @@ void RenderGlobal::drawSelectionBox(EntityPlayer* entityplayer, RevisionEngine::
         glPolygonOffset(0.0f, 0.0f);
         glDisable(32823);
         glDepthMask(true);
-        // Callers disable the alpha test around the outline and restore it
-        // afterwards; leave it the way they passed it in.
-        glDisable(3008);
         glEnable(3553);
         glDisable(3042);
-        // Restore the standard blend function the rest of the frame expects;
-        // the Java wireframe branch below also leaves it at SRC_ALPHA/ONE_MINUS.
+        // Restore the standard blend function the rest of the frame expects.
         glBlendFunc(770, 771);
         glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         (void)itemstack;
@@ -1546,6 +1775,8 @@ void RenderGlobal::drawOutlinedBoundingBox(const RevisionEngine::util::AxisAlign
 
 void RenderGlobal::markBlocksForUpdate(int i, int j, int k, int l, int i1, int j1)
 {
+    WorldRenderer::invalidateVisibilityGraph(i, j, k, l, i1, j1);
+    ++cullingRevision;
     int k1 = RevisionEngine::util::MathHelper::bucketInt(i, 16);
     int l1 = RevisionEngine::util::MathHelper::bucketInt(j, 16);
     int i2 = RevisionEngine::util::MathHelper::bucketInt(k, 16);
@@ -1658,6 +1889,28 @@ void RenderGlobal::playSound(const std::string& s, double d, double d1, double d
 void RenderGlobal::spawnParticle(const std::string& s, double d, double d1, double d2, double d3, double d4, double d5)
 {
     func_40193_b(s, d, d1, d2, d3, d4, d5);
+}
+
+void RenderGlobal::spawnFootprint(double d, double d1, double d2, float yaw, float alpha)
+{
+    // Sprint footprints on top snow are decals, not particles: they carry a
+    // rotation and are culled like the entity pass rather than by 16 blocks of particle distance.
+    if (mc == nullptr || mc->renderViewEntity == nullptr || mc->effectRenderer == nullptr || mc->gameSettings == nullptr)
+    {
+        return;
+    }
+    if (mc->gameSettings->particles > 1)
+    {
+        return;
+    }
+    const double d6 = mc->renderViewEntity->posX - d;
+    const double d7 = mc->renderViewEntity->posY - d1;
+    const double d8 = mc->renderViewEntity->posZ - d2;
+    if (d6 * d6 + d7 * d7 + d8 * d8 > 256.0)
+    {
+        return;
+    }
+    mc->effectRenderer->addEffect(new EntityFootStepFX(renderEngine, worldObj, d, d1, d2, yaw, alpha));
 }
 
 EntityFX* RenderGlobal::func_40193_b(const std::string& s, double d, double d1, double d2, double d3, double d4, double d5)
@@ -1861,6 +2114,16 @@ void RenderGlobal::doNothingWithTileEntity(int i, int j, int k, TileEntity* tile
 void RenderGlobal::func_28137_f()
 {
     GLAllocation::deleteDisplayLists(glRenderListBase);
+}
+
+void RenderGlobal::takePicture(EntityCamera* camera)
+{
+    // Only the client world renderer owns a Minecraft instance; the photo is
+    // captured at the end of the next render, when the frame is complete.
+    if (mc != nullptr)
+    {
+        mc->requestCameraScreenshot(camera);
+    }
 }
 
 void RenderGlobal::playAuxSFX(EntityPlayer* entityplayer, int i, int j, int k, int l, int i1)

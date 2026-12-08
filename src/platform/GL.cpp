@@ -421,7 +421,9 @@ namespace RevisionEngine::platform
 
 GLCapabilities glbGetCapabilities()
 {
-    return GLCapabilities{ __GLEW_ARB_multitexture != 0, __GLEW_VERSION_1_3 != 0, __GLEW_ARB_occlusion_query != 0, __GLEW_ARB_vertex_buffer_object != 0, };
+    // Desktop GL 1.2+ accepts SRC_COLOR as a source blend factor; the
+    // enchantment glint's document-writer blend relies on it.
+    return GLCapabilities{ __GLEW_ARB_multitexture != 0, __GLEW_VERSION_1_3 != 0, __GLEW_ARB_occlusion_query != 0, __GLEW_ARB_vertex_buffer_object != 0, true, };
 }
 
 } // namespace RevisionEngine::platform

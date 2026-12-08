@@ -31,6 +31,8 @@ constexpr int kPreviewCenterYOffset = 40;
 constexpr float kModelUnitsPerBlock = 1.0f / 16.0f;
 constexpr int kPreviewHitMarginX = 30;
 constexpr int kPreviewHitMarginY = 4;
+constexpr float kPreviewRotateDeadzone = 0.30f;
+constexpr float kPreviewAnimateDeadzone = 0.75f;
 }
 
 GuiProfileScreen::GuiProfileScreen(GuiScreen* parent) : parent(parent), nameBox(nullptr), doneButton(nullptr), uploadSkinButton(nullptr), skinLeftButton(nullptr), skinRightButton(nullptr), preview(), rotatingPreview(false), lastPreviewMouseX(0)
@@ -84,7 +86,7 @@ void GuiProfileScreen::uploadSkin()
         return;
     }
 
-    const std::filesystem::path destination = mc->gameSettings->customSkinFile();
+    const std::filesystem::path destination = mc->gameSettings->skinFile();
     std::error_code ec;
     std::filesystem::create_directories(destination.parent_path(), ec);
     std::filesystem::copy_file(source, destination, std::filesystem::copy_options::overwrite_existing, ec);
@@ -169,6 +171,26 @@ void GuiProfileScreen::keyTyped(const std::string& c, int keyCode)
     }
 }
 
+void GuiProfileScreen::animatePreview(int direction)
+{
+    preview.cycleAnimation(direction);
+}
+
+float GuiProfileScreen::previewRotateDeadzone() const
+{
+    return kPreviewRotateDeadzone;
+}
+
+float GuiProfileScreen::previewAnimateDeadzone() const
+{
+    return kPreviewAnimateDeadzone;
+}
+
+void GuiProfileScreen::shoulderButton(int direction)
+{
+    cycleSkin(direction < 0 ? -1 : 1);
+}
+
 void GuiProfileScreen::mouseClicked(int mouseX, int mouseY, int button)
 {
     GuiScreen::mouseClicked(mouseX, mouseY, button);
@@ -179,6 +201,11 @@ void GuiProfileScreen::mouseClicked(int mouseX, int mouseY, int button)
         rotatingPreview = true;
         lastPreviewMouseX = mouseX;
     }
+}
+
+void GuiProfileScreen::rotatePreview(float degrees)
+{
+    preview.rotateBy(degrees);
 }
 
 void GuiProfileScreen::mouseMovedOrUp(int mouseX, int mouseY, int button)
@@ -192,7 +219,7 @@ void GuiProfileScreen::mouseMovedOrUp(int mouseX, int mouseY, int button)
 
 bool GuiProfileScreen::isInsidePreview(int mouseX, int mouseY) const
 {
-    if (mc->gameSettings->playerSkin == 9 && !mc->gameSettings->hasCustomSkin())
+    if (mc->gameSettings->playerSkin == 9 && !mc->gameSettings->hasSkin())
     {
         return false;
     }
@@ -226,8 +253,8 @@ void GuiProfileScreen::drawScreen(int mouseX, int mouseY, float partialTicks)
 
 void GuiProfileScreen::renderPlayerPreview(int mouseX, int, float partialTicks)
 {
-    // The custom skin slot has no model to preview until a "custom.png" exists.
-    if (mc->gameSettings->playerSkin == 9 && !mc->gameSettings->hasCustomSkin())
+    // The custom skin slot has no model to preview until a "skin.png" exists.
+    if (mc->gameSettings->playerSkin == 9 && !mc->gameSettings->hasSkin())
     {
         return;
     }
@@ -236,7 +263,8 @@ void GuiProfileScreen::renderPlayerPreview(int mouseX, int, float partialTicks)
         preview.rotateBy(static_cast<float>(mouseX - lastPreviewMouseX));
         lastPreviewMouseX = mouseX;
     }
-    preview.render(mc, width / 2, height / 2 + kPreviewCenterYOffset, kPreviewScale, kPreviewYOffsetBlocks, partialTicks);
+    preview.render(mc, width / 2, height / 2 + kPreviewCenterYOffset, kPreviewScale, kPreviewYOffsetBlocks, partialTicks,
+        mc->gameSettings->interfaceOpacity);
 }
 
 } // namespace RevisionEngine

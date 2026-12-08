@@ -1,7 +1,9 @@
 #include "Gui.h"
 
 #include "GuiScreen.h"
+#include "block/Block.h"
 #include "renderer/FontRenderer.h"
+#include "renderer/RenderBlocks.h"
 #include "renderer/ModelBiped.h"
 #include "renderer/ModelRenderer.h"
 #include "renderer/RenderEngine.h"
@@ -547,7 +549,7 @@ void Gui::drawGradientRect(int left, int top, int right, int bottom, int colorTo
     glEnable(3553);
 }
 
-void Gui::drawCenteredString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color)
+void Gui::drawCenteredString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color, bool shadow)
 {
     if (g_guiAlpha <= 0.0f)
     {
@@ -558,7 +560,15 @@ void Gui::drawCenteredString(FontRenderer* fontrenderer, const std::string& s, i
         glEnable(3042);
         glBlendFunc(770, 771);
     }
-    fontrenderer->drawStringWithShadow(s, x - fontrenderer->getStringWidth(s) / 2, y, textColorWithGuiAlpha(color));
+    const int left = x - fontrenderer->getStringWidth(s) / 2;
+    if (shadow)
+    {
+        fontrenderer->drawStringWithShadow(s, left, y, textColorWithGuiAlpha(color));
+    }
+    else
+    {
+        fontrenderer->drawString(s, left, y, textColorWithGuiAlpha(color));
+    }
 }
 
 void Gui::drawString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color)
@@ -599,6 +609,86 @@ void Gui::drawTexturedModalRect(int x, int y, int u, int v, int width, int heigh
     tessellator.addVertexWithUV(x + width, y + 0, zLevel, static_cast<float>(u + textureWidth) * f, static_cast<float>(v + 0) * f);
     tessellator.addVertexWithUV(x + 0, y + 0, zLevel, static_cast<float>(u + 0) * f, static_cast<float>(v + 0) * f);
     tessellator.draw();
+}
+
+namespace
+{
+
+constexpr int kTitleLogoRows = 5;
+constexpr float kTitleLogoPixelsPerBlock = 7.0f;
+
+const char* const kTitleLogo[kTitleLogoRows] =
+{
+    " *   * * *   * *** *** *** *** *** ***",
+    " ** ** * **  * *   *   * * * * *    * ",
+    " * * * * * * * **  *   **  *** **   * ",
+    " *   * * *  ** *   *   * * * * *    * ",
+    " *   * * *   * *** *** * * * * *    * "
+};
+
+constexpr int kTitleLogoWidth = 39;
+
+void renderTitleLogoCube(RenderBlocks& renderBlocks, Block* block)
+{
+    Tessellator& tessellator = Tessellator::instance;
+    renderBlocks.setRenderBounds(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
+
+    glPushMatrix();
+    glTranslatef(-0.5f, -0.5f, -0.5f);
+    tessellator.startDrawingQuads();
+    tessellator.setColorRGBA_F(1.0f, 1.0f, 1.0f, 1.0f);
+    renderBlocks.renderBottomFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(0));
+    tessellator.setColorRGBA_F(0.5f, 0.5f, 0.5f, 1.0f);
+    renderBlocks.renderTopFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(1));
+    tessellator.setColorRGBA_F(0.8f, 0.8f, 0.8f, 1.0f);
+    renderBlocks.renderNorthFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(2));
+    renderBlocks.renderSouthFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(3));
+    tessellator.setColorRGBA_F(0.6f, 0.6f, 0.6f, 1.0f);
+    renderBlocks.renderWestFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(4));
+    renderBlocks.renderEastFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSide(5));
+    tessellator.draw();
+    glPopMatrix();
+}
+
+} // namespace
+
+void drawTitleBlockLogo(client::Minecraft* minecraft, int centerX, int centerY)
+{
+    if (minecraft == nullptr || minecraft->renderEngine == nullptr)
+    {
+        return;
+    }
+
+    RenderBlocks renderBlocks;
+    minecraft->renderEngine->bindTexture(minecraft->renderEngine->getTexture("/terrain.png"));
+    glEnable(3553);
+    glDisable(2896);
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
+    glPushMatrix();
+    glTranslatef(static_cast<float>(centerX), static_cast<float>(centerY), 0.0f);
+    glScalef(kTitleLogoPixelsPerBlock, kTitleLogoPixelsPerBlock, kTitleLogoPixelsPerBlock);
+    glRotatef(-18.0f, 1.0f, 0.0f, 0.0f);
+    glRotatef(14.0f, 0.0f, 1.0f, 0.0f);
+    glTranslatef(-static_cast<float>(kTitleLogoWidth) * 0.5f, static_cast<float>(kTitleLogoRows) * 0.5f, 0.0f);
+
+    for (int y = 0; y < kTitleLogoRows; y++)
+    {
+        for (int x = 0; x < kTitleLogoWidth; x++)
+        {
+            if (kTitleLogo[y][x] == ' ')
+            {
+                continue;
+            }
+            glPushMatrix();
+            glTranslatef(static_cast<float>(x), -static_cast<float>(y), 0.0f);
+            renderTitleLogoCube(renderBlocks, Block::stone);
+            glPopMatrix();
+        }
+    }
+    glPopMatrix();
+
+    glEnable(2896);
 }
 
 } // namespace RevisionEngine

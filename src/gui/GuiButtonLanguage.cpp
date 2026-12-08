@@ -30,6 +30,10 @@ void GuiButtonLanguage::drawButton(client::Minecraft* minecraft, int mouseX, int
         v += height;
     }
     drawTexturedModalRect(xPosition, yPosition, 0, v, width, height);
+
+    // This button paints its own face, so it must opt in to the shared focus
+    // highlight; the base GuiButton::drawButton is not involved here.
+    drawHoverHighlight(mouseOver);
 }
 
 } // namespace RevisionEngine

@@ -24,6 +24,7 @@ public:
     void onUpdate() override;
     bool attackEntityFrom(DamageSource* damagesource, int i) override;
     virtual bool attackEntityAsMob(Entity* entity); // virtual so subclasses can customize melee (Java declares it virtual)
+    virtual int getAttackTime() const;
     float getBlockPathWeight(int i, int j, int k) override;
     void writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound) override;
     void readEntityFromNBT(nbt::NBTTagCompound* nbttagcompound) override;

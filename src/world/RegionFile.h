@@ -54,6 +54,8 @@ public:
     std::vector<bool> sectorFree;
     int sizeDelta;
     std::int64_t lastModified;
+    bool readOnly;
+    bool writeWarned;
 
     RegionFile(const std::filesystem::path& file);
 

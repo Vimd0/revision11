@@ -9,13 +9,14 @@
 #include "util/Utf8.h"
 
 #include "platform/GL.h"
+#include "platform/AppPlatform.h"
 
 #include "client/Minecraft.h"
 
 namespace RevisionEngine
 {
 
-GuiEditSign::GuiEditSign(TileEntitySign* tileentitysign) : screenTitle("Edit sign message:"), entitySign(tileentitysign), updateCounter(0), editLine(0)
+GuiEditSign::GuiEditSign(TileEntitySign* tileentitysign) : screenTitle("Edit sign message:"), entitySign(tileentitysign), updateCounter(0), editLine(0), keyboardVisible(false)
 {
 }
 
@@ -24,10 +25,14 @@ void GuiEditSign::initGui()
     // Java: Keyboard.enableRepeatEvents(true) — no-op, see GuiChat.cpp.
     controlList.clear();
     controlList.push_back(new GuiButton(0, width / 2 - 100, height / 4 + 120, "Done"));
+    platform::setTextInputActive(true, false);
+    keyboardVisible = true;
 }
 
 void GuiEditSign::onGuiClosed()
 {
+    platform::setTextInputActive(false);
+    keyboardVisible = false;
     // Java: Keyboard.enableRepeatEvents(false) — no-op, see GuiChat.cpp.
     // Java: if (mc.theWorld.multiplayerWorld) send Packet130UpdateSign
     // → deferred: multiplayer packets not yet ported.
@@ -36,6 +41,29 @@ void GuiEditSign::onGuiClosed()
 void GuiEditSign::updateScreen()
 {
     updateCounter++;
+}
+
+void GuiEditSign::mouseClicked(int mouseX, int mouseY, int button)
+{
+    if (button == 0)
+    {
+        const bool onSign = mouseX >= width / 2 - 48 && mouseX < width / 2 + 48 &&
+            mouseY >= 16 && mouseY < 100;
+        if (onSign)
+        {
+            if (!keyboardVisible)
+            {
+                platform::setTextInputActive(true, false);
+                keyboardVisible = true;
+            }
+        }
+        else if (keyboardVisible)
+        {
+            platform::setTextInputActive(false);
+            keyboardVisible = false;
+        }
+    }
+    GuiScreen::mouseClicked(mouseX, mouseY, button);
 }
 
 void GuiEditSign::actionPerformed(GuiButton* guibutton)

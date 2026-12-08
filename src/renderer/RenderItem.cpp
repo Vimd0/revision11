@@ -285,16 +285,17 @@ void RenderItem::renderDroppedItem(EntityItem* entityitem, int iconIndex, int co
                 // glint overlay: two scrolling passes in texture space
                 glDepthFunc(514); // Java GL_EQUAL: glint only over the item
                 glDisable(2896);
-                loadTexture("%blur%/misc/glint.png");
-                // Console uses GL_LINEAR for the soft %blur% sheen.
-                renderManager->renderEngine->setBoundTextureFilter(false);
                 glEnable(3042);
-                glBlendFunc(768, 1);
                 // Console and Java magnify the glint 8x and tint it by 0.76.
                 // Scroll rate stays constant by dividing the offset by the scale.
                 const float glintScale = 0.125f;
                 float f9 = 0.76f;
-                glColor4f(0.5f * f9, 0.25f * f9, 0.8f * f9, 1.0f);
+                float cr = 0.5f * f9;
+                float cg = 0.25f * f9;
+                float cb = 0.8f * f9;
+                const bool emulatedGlint = renderManager->renderEngine->bindEnchantmentGlint(cr, cg, cb);
+                glBlendFunc(emulatedGlint ? 1 : 768, 1);
+                glColor4f(cr, cg, cb, 1.0f);
                 glMatrixMode(5890);
                 glPushMatrix();
                 float f10 = glintScale;
@@ -509,32 +510,56 @@ void RenderItem::renderItemIntoGUI(FontRenderer* fontrenderer, RenderEngine* ren
         renderengine->bindTexture(renderengine->getTexture("/gui/items.png"));
     }
 
+    if (hotbarIcon)
+    {
+        // The hotbar relies on the icon's depth plane for the glint mask, so
+        // the icon has to write depth even if the HUD left the mask off.
+        glDepthMask(true);
+    }
     drawItemIntoGui(fontrenderer, renderengine, itemstack->itemID, itemstack->getItemDamage(), itemstack->getIconIndex(), x, y, hotbarIcon);
 
     if (itemstack != nullptr && itemstack->func_40713_r())
     {
-        // animated enchantment glint overlay
-        glDepthFunc(516);
+        // Animated enchantment glint overlay.
+        const bool depthConfined = glIsEnabled(2929) != 0;
+        if (depthConfined)
+        {
+            glDepthFunc(514); // GL_EQUAL: only where the icon wrote its depth
+        }
         glDisable(2896);
         glDepthMask(false);
-        renderengine->bindTexture(renderengine->getTexture("%blur%/misc/glint.png"));
-        renderengine->setBoundTextureFilter(false);
-        zLevel -= 50.0f;
+        if (!depthConfined)
+        {
+            zLevel -= 50.0f;
+        }
         glEnable(3042);
-        glBlendFunc(774, 774);
-        glColor4f(0.5f, 0.25f, 0.8f, 1.0f);
+        float gr = 0.5f;
+        float gg = 0.25f;
+        float gb = 0.8f;
+        const bool emulatedGlint = renderengine->bindEnchantmentGlint(gr, gg, gb);
+        glBlendFunc(emulatedGlint ? 1 : 774, emulatedGlint ? 1 : 774);
+        glColor4f(gr, gg, gb, 1.0f);
         // Console snaps the glint quad to physical pixels; Java draws it raw.
-        float gx = static_cast<float>(x - 2);
-        float gy = static_cast<float>(y - 2);
-        float gw = 20.0f;
-        float gh = 20.0f;
+        const float glintPad = depthConfined ? 2.0f : 0.0f;
+        float gx = static_cast<float>(x) - glintPad;
+        float gy = static_cast<float>(y) - glintPad;
+        float gw = 16.0f + glintPad * 2.0f;
+        float gh = 16.0f + glintPad * 2.0f;
         snapGlintToPixels(gx, gy, gw, gh);
-        func_40266_a(x * 0x19b4ca14 + y * 0x1eafff1, gx, gy, gw, gh);
+        func_40266_a(x * 0x19b4ca14 + y * 0x1eafff1, gx, gy, gw, gh, emulatedGlint);
+        glBlendFunc(770, 771);
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         glDisable(3042);
         glDepthMask(true);
-        zLevel += 50.0f;
+        if (!depthConfined)
+        {
+            zLevel += 50.0f;
+        }
+        else
+        {
+            glDepthFunc(515);
+        }
         glEnable(2896);
-        glDepthFunc(515);
     }
 
 }
@@ -580,11 +605,23 @@ void RenderItem::renderItemOverlayIntoGUI(FontRenderer* fontrenderer, RenderEngi
         }
     }
 
-    // damaged-item durability bar (faithful 3-quad render)
-    if (itemstack->isItemDamaged())
+    int customWidth = 0;
+    int customColour = 0;
+    const bool customBar = itemstack->getItem() != nullptr && itemstack->getItem()->getCustomDamageBar(itemstack, customWidth, customColour);
+    if (customBar || itemstack->isItemDamaged())
     {
-        int k = static_cast<int>(std::round(13.0 - (static_cast<double>(itemstack->getItemDamageForDisplay()) * 13.0) / static_cast<double>(itemstack->getMaxDamage())));
-        int l = static_cast<int>(std::round(255.0 - (static_cast<double>(itemstack->getItemDamageForDisplay()) * 255.0) / static_cast<double>(itemstack->getMaxDamage())));
+        int k = customWidth;
+        int l = 0;
+        if (!customBar)
+        {
+            k = static_cast<int>(std::round(13.0 - (static_cast<double>(itemstack->getItemDamageForDisplay()) * 13.0) / static_cast<double>(itemstack->getMaxDamage())));
+            l = static_cast<int>(std::round(255.0 - (static_cast<double>(itemstack->getItemDamageForDisplay()) * 255.0) / static_cast<double>(itemstack->getMaxDamage())));
+        }
+        if (customBar && k <= 0)
+        {
+            // An empty quiver draws no bar at all, not even the empty track.
+            return;
+        }
         glDisable(2896);
         glDisable(2929);
         glDisable(3553);
@@ -592,8 +629,15 @@ void RenderItem::renderItemOverlayIntoGUI(FontRenderer* fontrenderer, RenderEngi
         int i1 = ((255 - l) << 16) | (l << 8);
         int j1 = (((255 - l) / 4) << 16) | 0x3f00;
         renderQuad(tessellator, x + 2, y + 13, 13, 2, 0);
-        renderQuad(tessellator, x + 2, y + 13, 12, 1, j1);
-        renderQuad(tessellator, x + 2, y + 13, k, 1, i1);
+        if (customBar)
+        {
+            renderQuad(tessellator, x + 2, y + 13, k, 1, customColour);
+        }
+        else
+        {
+            renderQuad(tessellator, x + 2, y + 13, 12, 1, j1);
+            renderQuad(tessellator, x + 2, y + 13, k, 1, i1);
+        }
         glEnable(3553);
         glEnable(2896);
         glEnable(2929);
@@ -615,8 +659,7 @@ void RenderItem::renderItemOverlayIntoGUI(FontRenderer* fontrenderer, RenderEngi
         glDisable(2896);
         glDisable(2929);
         glDisable(3042);
-        fontrenderer->drawStringWithShadow(altText,
-            x + 19 - fontrenderer->getStringWidth(altText), y + 6, 0xFFFFFF);
+        fontrenderer->drawStringWithShadow(altText, x + 19 - fontrenderer->getStringWidth(altText), y + 6, 0xFFFFFF);
         glEnable(2929);
         glEnable(2896);
         return;
@@ -626,12 +669,12 @@ void RenderItem::renderItemOverlayIntoGUI(FontRenderer* fontrenderer, RenderEngi
     renderItemOverlayIntoGUI(fontrenderer, renderengine, itemstack, x, y);
 }
 
-void RenderItem::func_40266_a(int seed, float x, float y, float w, float h)
+void RenderItem::func_40266_a(int seed, float x, float y, float w, float h, bool additive)
 {
     (void)seed;
     for (int pass = 0; pass < 2; pass++)
     {
-        glBlendFunc(768, 1);
+        glBlendFunc(additive ? 1 : 768, 1);
         float f = 0.00390625f;
         float f1 = 0.00390625f;
         float f2 = (static_cast<float>(currentTimeMillis() % (long)(3000 + pass * 1873)) / (3000.0f + (float)(pass * 1873))) * 256.0f;

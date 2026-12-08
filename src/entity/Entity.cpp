@@ -5,6 +5,7 @@
 #include "entity/DamageSource.h"
 #include "entity/DataWatcher.h"
 #include "entity/EntityLiving.h"
+#include "world/BetaContent.h"
 #include "entity/EntityItem.h"
 #include "entity/EntityPlayer.h"
 #include "item/ItemStack.h"
@@ -363,6 +364,39 @@ void Entity::moveEntity(double d, double d1, double d2)
         posZ = (boundingBox->minZ + boundingBox->maxZ) / 2.0;
         return;
     }
+    if (worldObj != nullptr)
+    {
+        const double sweepMinX = boundingBox->minX + (d < 0.0 ? d : 0.0);
+        const double sweepMaxX = boundingBox->maxX + (d > 0.0 ? d : 0.0);
+        const double sweepMinZ = boundingBox->minZ + (d2 < 0.0 ? d2 : 0.0);
+        const double sweepMaxZ = boundingBox->maxZ + (d2 > 0.0 ? d2 : 0.0);
+        const int minChunkX = RevisionEngine::util::MathHelper::floor_double(sweepMinX) >> 4;
+        const int maxChunkX = RevisionEngine::util::MathHelper::floor_double(sweepMaxX) >> 4;
+        const int minChunkZ = RevisionEngine::util::MathHelper::floor_double(sweepMinZ) >> 4;
+        const int maxChunkZ = RevisionEngine::util::MathHelper::floor_double(sweepMaxZ) >> 4;
+        bool chunksReady = true;
+        for (int chunkX = minChunkX; chunkX <= maxChunkX && chunksReady; chunkX++)
+        {
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ && chunksReady; chunkZ++)
+            {
+                if (worldObj->isFiniteWorld() && !worldObj->isWithinWorldChunkBounds(chunkX, chunkZ))
+                {
+                    continue;
+                }
+                if (!worldObj->isChunkLoaded(chunkX, chunkZ))
+                {
+                    chunksReady = false;
+                }
+            }
+        }
+        if (!chunksReady)
+        {
+            motionX = 0.0;
+            motionY = 0.0;
+            motionZ = 0.0;
+            return;
+        }
+    }
     ySize *= 0.4f;
     double d3 = posX;
     double d4 = posZ;
@@ -557,9 +591,12 @@ void Entity::moveEntity(double d, double d1, double d2)
         int j1 = RevisionEngine::util::MathHelper::floor_double(posY - 0.20000000298023224 - (double)yOffset);
         int l1 = RevisionEngine::util::MathHelper::floor_double(posZ);
         int j3 = worldObj->getBlockId(l, j1, l1);
-        if (j3 == 0 && worldObj->getBlockId(l, j1 - 1, l1) == Block::fence->blockID)
+        // Beta 1.7.3 (Entity.onEntityUpdate) gives a fence directly underneath
+        // the entity priority over the block it stands on, with no condition.
+        if (worldObj->getBlockId(l, j1 - 1, l1) == Block::fence->blockID &&
+            (j3 == 0 || BetaContent::isBetaWorld(worldObj)))
         {
-            j3 = worldObj->getBlockId(l, j1 - 1, l1);
+            j3 = Block::fence->blockID;
         }
         if (distanceWalkedModified > (float)nextStepDistance && j3 > 0)
         {

@@ -34,6 +34,9 @@ void GuiTexturePackSlot::elementClicked(int index, bool)
         mc->texturePackList->setTexturePack(list[0]);
         mc->renderEngine->refreshTextures();
     }
+    // The atlas was rebuilt for this pack here; Done must not rebuild it again
+    // from inside its click handler (that second reset blacked the screen out).
+    parentTexturePackGui->noteTexturePackApplied();
 }
 
 bool GuiTexturePackSlot::isSelected(int index)

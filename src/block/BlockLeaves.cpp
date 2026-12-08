@@ -11,6 +11,7 @@
 #include "world/World.h"
 #include "world/WorldChunkManager.h"
 #include "world/WorldGenBeta.h"
+#include "world/BetaContent.h"
 #include "util/BiomePalette.h"
 #include "util/ColorizerFoliage.h"
 #include "util/Random.h"
@@ -163,7 +164,8 @@ void BlockLeaves::updateTick(World* world, int i, int j, int k, RevisionEngine::
         return;
     }
     int l = world->getBlockMetadata(i, j, k);
-    if ((l & 8) != 0 && (l & 4) == 0)
+    const bool betaWorld = BetaContent::isBetaWorld(world);
+    if ((l & 8) != 0 && (betaWorld || (l & 4) == 0))
     {
         char byte0 = 4;
         int i1 = byte0 + 1;
@@ -261,7 +263,8 @@ void BlockLeaves::removeLeaves(World* world, int i, int j, int k)
 void BlockLeaves::dropBlockAsItemWithChance(World* world, int i, int j, int k, int l, float f, int i1)
 {
     Block::dropBlockAsItemWithChance(world, i, j, k, l, f, i1);
-    if (!world->multiplayerWorld && (l & 3) == 0 && world->rand->nextInt(200) == 0)
+    // Beta 1.7.3 leaves only drop saplings; apples came later.
+    if (!BetaContent::isBetaWorld(world) && !world->multiplayerWorld && (l & 3) == 0 && world->rand->nextInt(200) == 0)
     {
         dropBlockAsItem_do(world, i, j, k, new ItemStack(Item::appleRed, 1, 0));
     }

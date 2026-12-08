@@ -25,6 +25,7 @@ public:
     int arrowShake;
     EntityLiving* shootingEntity;
     bool arrowCritical;
+    bool fromEnchantedBow;
 
     // bow/skeleton launch strength; the ctor launches at f * 1.5F (full draw
     // from a bow passes f * 2.0F, yielding net speed f * 3.0F).

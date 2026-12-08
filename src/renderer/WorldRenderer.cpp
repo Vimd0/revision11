@@ -2,11 +2,15 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
+#include <unordered_map>
+#include <utility>
 
 #include "platform/GL.h"
 #include "block/Block.h"
 #include "world/Chunk.h"
 #include "world/ChunkCache.h"
+#include "world/World.h"
 #include "entity/Entity.h"
 #include "renderer/ICamera.h"
 #include "renderer/Render.h"
@@ -14,7 +18,9 @@
 #include "renderer/Tessellator.h"
 #include "tileentity/TileEntity.h"
 #include "util/AxisAlignedBB.h"
+#include "util/GameSettings.h"
 #include "util/MathHelper.h"
+#include "client/Minecraft.h"
 
 namespace RevisionEngine
 {
@@ -22,13 +28,43 @@ namespace RevisionEngine
 int WorldRenderer::chunksUpdated = 0;
 Tessellator* WorldRenderer::tessellator = &Tessellator::instance;
 
-WorldRenderer::WorldRenderer(World* world, std::vector<TileEntity*>* list, int i, int j, int k, int l, int i1) : glRenderList(-1), isInFrustum(false), isVisible(true), isInitialized(false), worldObj(world), tileEntities(list), bytesDrawn(0)
+namespace
+{
+// Face order used by the visibility graph: -Y, +Y, -Z, +Z, -X, +X.
+constexpr int FaceDX[6] = {0, 0, 0, 0, -1, 1};
+constexpr int FaceDY[6] = {-1, 1, 0, 0, 0, 0};
+constexpr int FaceDZ[6] = {0, 0, -1, 1, 0, 0};
+
+typedef std::unordered_map<std::uint64_t, std::pair<unsigned char, unsigned short>> VisibilityCache;
+
+VisibilityCache& visibilityCache()
+{
+    static VisibilityCache cache;
+    return cache;
+}
+
+std::uint64_t sectionVisibilityKey(int x, int y, int z)
+{
+    // 21 bits per axis: exact for every coordinate a world can address,
+    // with no hashing collisions between neighbouring sections.
+    const std::uint64_t ux = static_cast<std::uint32_t>(x) & 0x1fffffu;
+    const std::uint64_t uy = static_cast<std::uint32_t>(y) & 0x1fffffu;
+    const std::uint64_t uz = static_cast<std::uint32_t>(z) & 0x1fffffu;
+    return (ux << 42) | (uy << 21) | uz;
+}
+} // namespace
+
+WorldRenderer::WorldRenderer(World* world, std::vector<TileEntity*>* list, int i, int j, int k, int l, int i1) : glRenderList(-1), isInFrustum(false), isVisibleByCulling(true), visibilityReady(false), visibilityConnections(0), visibilityFaces(0), isVisible(true), isInitialized(false), worldObj(world), tileEntities(list), bytesDrawn(0)
 {
     skipRenderPass[0] = false;
     skipRenderPass[1] = false;
     sizeWidth = sizeHeight = sizeDepth = l;
     rendererRadius = RevisionEngine::util::MathHelper::sqrt_float(static_cast<float>(sizeWidth * sizeWidth + sizeHeight * sizeHeight + sizeDepth * sizeDepth)) / 2.0f;
     glRenderList = i1;
+    for (int face = 0; face < 6; face++)
+    {
+        neighbourIndex[face] = -1;
+    }
     posX = -999;
     setPosition(i, j, k);
     needsUpdate = false;
@@ -58,6 +94,20 @@ void WorldRenderer::setPosition(int i, int j, int k)
     glNewList(static_cast<GLBuint>(glRenderList + 2), 4864);
     Render::renderAABB(*RevisionEngine::util::AxisAlignedBB::getBoundingBoxFromPool(static_cast<float>(posXClip) - f, static_cast<float>(posYClip) - f, static_cast<float>(posZClip) - f, static_cast<float>(posXClip + sizeWidth) + f, static_cast<float>(posYClip + sizeHeight) + f, static_cast<float>(posZClip + sizeDepth) + f));
     glEndList();
+    visibilityReady = false;
+    visibilityConnections = 0;
+    visibilityFaces = 0;
+    seedCacheX = -1;
+    const auto cached = visibilityCache().find(sectionVisibilityKey(i, j, k));
+    if (cached != visibilityCache().end())
+    {
+        // This section was walked before, either by another renderer slot or
+        // by this one at an earlier ring position. Reuse the graph until the
+        // chunk rebuild (which recomputes and re-stores it).
+        visibilityFaces = cached->second.first;
+        visibilityConnections = cached->second.second;
+        visibilityReady = true;
+    }
     markDirty();
 }
 
@@ -202,7 +252,253 @@ void WorldRenderer::updateRenderer()
         }
     }
     isChunkLit = Chunk::isLit;
+    const RevisionEngine::client::Minecraft* minecraft = RevisionEngine::client::Minecraft::theMinecraft;
+    const bool advancedOpengl = minecraft != nullptr && minecraft->gameSettings != nullptr && minecraft->gameSettings->advancedOpengl;
+    if (advancedOpengl || visibilityReady)
+    {
+        computeVisibilityGraph();
+    }
     isInitialized = true;
+}
+
+int WorldRenderer::facePairIndex(int a, int b)
+{
+    if (a > b)
+    {
+        const int swap = a;
+        a = b;
+        b = swap;
+    }
+    return 5 * a - (a * (a - 1)) / 2 + (b - a - 1);
+}
+
+void WorldRenderer::computeVisibilityGraph()
+{
+    visibilityConnections = 0;
+    visibilityFaces = 0;
+    visibilityReady = false;
+    seedCacheX = -1;
+    if (worldObj == nullptr)
+    {
+        return;
+    }
+
+    constexpr int Size = 16;
+    constexpr int Volume = Size * Size * Size;
+    bool opaque[Volume];
+    unsigned short component[Volume];
+    std::fill(component, component + Volume, static_cast<unsigned short>(0));
+
+    Chunk* chunk = worldObj->getChunkFromChunkCoords(posX >> 4, posZ >> 4);
+    if (chunk == nullptr || chunk->blocks == nullptr)
+    {
+        return;
+    }
+    const int xShift = worldObj->xShift;
+    const int heightShift = worldObj->heightShift;
+    const int baseX = posX & 15;
+    const int baseZ = posZ & 15;
+    for (int y = 0; y < Size; y++)
+    {
+        // Renderer sections above (or below) the world are empty air.
+        const int worldY = posY + y;
+        const bool insideWorld = worldY >= 0 && worldY < worldObj->worldHeight;
+        for (int z = 0; z < Size; z++)
+        {
+            for (int x = 0; x < Size; x++)
+            {
+                int id = 0;
+                if (insideWorld)
+                {
+                    id = chunk->blocks[static_cast<std::size_t>(((baseX + x) << xShift) | ((baseZ + z) << heightShift) | worldY)] & 0xff;
+                }
+                opaque[(y * Size + z) * Size + x] = id > 0 && Block::opaqueCubeLookup[static_cast<std::size_t>(id)];
+            }
+        }
+    }
+
+    int stack[Volume];
+    unsigned short componentId = 0;
+    for (int start = 0; start < Volume; start++)
+    {
+        if (opaque[start] || component[start] != 0)
+        {
+            continue;
+        }
+        componentId++;
+        unsigned short faces = 0;
+        int top = 0;
+        stack[top++] = start;
+        component[start] = componentId;
+        while (top > 0)
+        {
+            const int cell = stack[--top];
+            const int cy = cell / (Size * Size);
+            const int cz = (cell / Size) % Size;
+            const int cx = cell % Size;
+            for (int face = 0; face < 6; face++)
+            {
+                const int nx = cx + FaceDX[face];
+                const int ny = cy + FaceDY[face];
+                const int nz = cz + FaceDZ[face];
+                if (nx < 0 || nx >= Size || ny < 0 || ny >= Size || nz < 0 || nz >= Size)
+                {
+                    faces |= static_cast<unsigned short>(1u << face);
+                    continue;
+                }
+                const int next = (ny * Size + nz) * Size + nx;
+                if (opaque[next] || component[next] != 0)
+                {
+                    continue;
+                }
+                component[next] = componentId;
+                stack[top++] = next;
+            }
+        }
+        visibilityFaces |= static_cast<unsigned char>(faces & 0x3f);
+        // Only faces reached by the same air pocket are connected.
+        for (int a = 0; a < 6; a++)
+        {
+            if ((faces & (1u << a)) == 0)
+            {
+                continue;
+            }
+            for (int b = a + 1; b < 6; b++)
+            {
+                if ((faces & (1u << b)) != 0)
+                {
+                    visibilityConnections |= static_cast<unsigned short>(1u << facePairIndex(a, b));
+                }
+            }
+        }
+    }
+    visibilityReady = true;
+    VisibilityCache& cache = visibilityCache();
+    if (cache.size() < 65536)
+    {
+        cache[sectionVisibilityKey(posX, posY, posZ)] = std::make_pair(visibilityFaces, visibilityConnections);
+    }
+}
+
+void WorldRenderer::invalidateVisibilityGraph(int i, int j, int k, int l, int i1, int j1)
+{
+    VisibilityCache& cache = visibilityCache();
+    for (int x = i & ~15; x <= l; x += 16)
+    {
+        for (int y = j & ~15; y <= i1; y += 16)
+        {
+            for (int z = k & ~15; z <= j1; z += 16)
+            {
+                cache.erase(sectionVisibilityKey(x, y, z));
+            }
+        }
+    }
+}
+
+void WorldRenderer::clearVisibilityGraphCache()
+{
+    visibilityCache().clear();
+}
+
+bool WorldRenderer::canSeeThrough(int fromFace, int toFace) const
+{
+    if (!visibilityReady || fromFace < 0 || fromFace >= 6 || toFace < 0 || toFace >= 6 || fromFace == toFace)
+    {
+        return false;
+    }
+    return (visibilityConnections & (1u << facePairIndex(fromFace, toFace))) != 0;
+}
+
+bool WorldRenderer::faceIsOpen(int face) const
+{
+    return visibilityReady && face >= 0 && face < 6 && ((visibilityFaces >> face) & 1u) != 0;
+}
+
+unsigned char WorldRenderer::openFacesAt(int x, int y, int z) const
+{
+    constexpr int Size = 16;
+    constexpr int Volume = Size * Size * Size;
+
+    // No graph yet.
+    if (!visibilityReady || worldObj == nullptr || x < 0 || x >= Size || y < 0 || y >= Size || z < 0 || z >= Size)
+    {
+        return 0x3f;
+    }
+
+    // Direct chunk reads.
+    Chunk* chunk = worldObj->getChunkFromChunkCoords(posX >> 4, posZ >> 4);
+    if (chunk == nullptr || chunk->blocks == nullptr)
+    {
+        return 0x3f;
+    }
+    const int xShift = worldObj->xShift;
+    const int heightShift = worldObj->heightShift;
+    const int baseX = posX & 15;
+    const int baseZ = posZ & 15;
+    const auto opaqueAt = [this, chunk, xShift, heightShift, baseX, baseZ](int lx, int ly, int lz)
+    {
+        const int worldY = posY + ly;
+        if (worldY < 0 || worldY >= worldObj->worldHeight)
+        {
+            return false;
+        }
+        const int id = chunk->blocks[static_cast<std::size_t>(((baseX + lx) << xShift) | ((baseZ + lz) << heightShift) | worldY)] & 0xff;
+        return id > 0 && Block::opaqueCubeLookup[static_cast<std::size_t>(id)];
+    };
+    if (seedCacheX == x && seedCacheY == y && seedCacheZ == z)
+    {
+        return seedCacheFaces;
+    }
+    if (opaqueAt(x, y, z))
+    {
+        seedCacheX = x;
+        seedCacheY = y;
+        seedCacheZ = z;
+        seedCacheFaces = 0;
+        return 0;
+    }
+
+    bool visited[Volume] = {};
+    int stack[Volume];
+    int top = 0;
+    unsigned char faces = 0;
+    const int start = (y * Size + z) * Size + x;
+    visited[start] = true;
+    stack[top++] = start;
+    while (top > 0)
+    {
+        const int cell = stack[--top];
+        const int cz = (cell / Size) % Size;
+        const int cy = cell / (Size * Size);
+        const int cx = cell % Size;
+        for (int face = 0; face < 6; face++)
+        {
+            const int nx = cx + FaceDX[face];
+            const int ny = cy + FaceDY[face];
+            const int nz = cz + FaceDZ[face];
+            if (nx < 0 || nx >= Size || ny < 0 || ny >= Size || nz < 0 || nz >= Size)
+            {
+                faces |= static_cast<unsigned char>(1u << face);
+                continue;
+            }
+            if (opaqueAt(nx, ny, nz))
+            {
+                continue;
+            }
+            const int next = (ny * Size + nz) * Size + nx;
+            if (visited[next])
+            {
+                continue;
+            }
+            visited[next] = true;
+            stack[top++] = next;
+        }
+    }
+    seedCacheX = x;
+    seedCacheY = y;
+    seedCacheZ = z;
+    seedCacheFaces = faces;
+    return faces;
 }
 
 float WorldRenderer::distanceToEntitySquared(Entity* entity)

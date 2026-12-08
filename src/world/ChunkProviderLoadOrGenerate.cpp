@@ -3,6 +3,7 @@
 #include "world/Chunk.h"
 #include "world/EmptyChunk.h"
 #include "world/IChunkLoader.h"
+#include "platform/AppPlatform.h"
 #include "renderer/IProgressUpdate.h"
 #include "world/World.h"
 
@@ -139,7 +140,7 @@ Chunk* ChunkProviderLoadOrGenerate::provideChunk(int i, int j)
             {
                 chunk = chunkProvider->provideChunk(i, j);
                 chunk->removeUnknownBlocks();
-                std::fprintf(stderr, "Generated chunk %d,%d\n", i, j);
+                RevisionEngine::platform::logMessage("[chunk] generated %d,%d (no usable saved data)\n", i, j);
             }
         }
         chunks[i1] = chunk;

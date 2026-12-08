@@ -1,5 +1,8 @@
 #include "item/Item.h"
 
+#include "item/ItemCamera.h"
+#include "item/ItemQuiver.h"
+
 #include "block/Block.h"
 #include "client/Minecraft.h"
 #include "item/EnumArmorMaterial.h"
@@ -208,6 +211,8 @@ Item* Item::recordStrad = nullptr;
 Item* Item::recordWard = nullptr;
 Item* Item::record11 = nullptr;
 Item* Item::recordTamed = nullptr;
+Item* Item::camera = nullptr;
+Item* Item::quiver = nullptr;
 
 Item::Item(int i) : shiftedIndex(256 + i), maxStackSize(64), iconIndex(0), bFull3D(false), hasSubtypes(false), maxDamage(0), containerItem(nullptr), potionModifier(), itemName()
 {
@@ -286,6 +291,14 @@ Item* Item::setMaxDamage(int i)
 bool Item::isDamageable()
 {
     return maxDamage > 0 && !hasSubtypes;
+}
+
+bool Item::getCustomDamageBar(ItemStack* itemstack, int& width, int& colour)
+{
+    (void)itemstack;
+    (void)width;
+    (void)colour;
+    return false;
 }
 
 bool Item::canHarvestBlock(Block*)
@@ -414,7 +427,13 @@ void Item::addInformation(ItemStack*, std::vector<std::string>&)
 
 std::string Item::getItemDisplayName(ItemStack* itemstack)
 {
-    std::string s = StringTranslate::getInstance()->translateNamedKey(getLocalItemName(itemstack));
+    const std::string localName = getLocalItemName(itemstack);
+    std::string s = StringTranslate::getInstance()->translateNamedKey(localName);
+    if (s.empty())
+    {
+        // Shows the raw name if no translation is available.
+        s = localName.empty() ? getItemName() : localName;
+    }
     std::size_t begin = 0;
     while (begin < s.size() && static_cast<unsigned char>(s[begin]) <= 0x20u)
     {
@@ -683,7 +702,11 @@ void Item::initializeItems()
     cauldron = (new ItemReed(124, Block::cauldron))->setIconCoord(12, 9)->setItemName("cauldron");
     speckledMelon = (new Item(126))->setIconCoord(9, 8)->setItemName("speckledMelon")->setPotionModifier(PotionHelper::speckledMelonEffect);
 
+    // Items from Pocket Edition
+    camera = (new ItemCamera(200))->setIconCoord(2, 15)->setItemName("camera");
+
     // Custom Items
+    quiver = (new ItemQuiver(201))->setIconCoord(6, 2)->setItemName("quiver");
     recordTamed = (new ItemRecord(2011, "tamed", "tamed", "Vimdo"))->setIconCoord(11, 14)->setItemName("record");
 
     StatList::initStats();

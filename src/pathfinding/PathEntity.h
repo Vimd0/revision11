@@ -17,6 +17,7 @@ public:
     const int pathLength;
 
     explicit PathEntity(PathPoint** apathpoint, int length);
+    ~PathEntity();
 
     void incrementPathIndex();
     bool isFinished() const;

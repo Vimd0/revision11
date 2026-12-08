@@ -49,6 +49,10 @@ public:
     void resetBoundTexture();
     void setBoundTextureFilter(bool nearest);
 
+    bool bindEnchantmentGlint(float& red, float& green, float& blue, bool squareTexture = true);
+
+    int getOpaqueHotbarTexture();
+
 private:
     RenderEngine(const RenderEngine&) = delete;
     RenderEngine& operator=(const RenderEngine&) = delete;
@@ -61,6 +65,8 @@ private:
     bool shouldMipmapTexture(const std::string& s) const;
     void uploadMipmaps(const std::vector<unsigned char>& base, int width, int height);
     void uploadTileMipmaps(int x, int y, const unsigned char* tile);
+    int getSquaredGlintTexture();
+    int getBlurredGlintTexture();
 
     std::map<std::string, int> textureMap;
     std::map<std::string, std::vector<int>> textureContentsMap;
@@ -71,6 +77,10 @@ private:
     util::GameSettings* options;
     TexturePackList* texturePack;
     std::shared_ptr<ImageData> missingTextureImage;
+    int blurredGlintTexture;
+    int squaredGlintTexture;
+    bool squaredGlintBuilding;
+    int opaqueHotbarTexture;
 };
 
 } // namespace RevisionEngine

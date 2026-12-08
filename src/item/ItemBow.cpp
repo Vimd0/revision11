@@ -6,6 +6,7 @@
 #include "entity/EntityPlayer.h"
 #include "inventory/InventoryPlayer.h"
 #include "item/Item.h"
+#include "item/ItemQuiver.h"
 #include "item/ItemStack.h"
 #include "entity/PlayerCapabilities.h"
 #include "world/BetaContent.h"
@@ -42,7 +43,7 @@ ItemStack* ItemBow::onItemRightClick(ItemStack* itemstack, World* world, EntityP
 {
     if (BetaContent::isBetaWorld(world))
     {
-        if (entityplayer->inventory->consumeInventoryItem(Item::arrow->shiftedIndex))
+        if (ItemQuiver::consumeArrow(entityplayer->inventory))
         {
             world->playSoundAtEntity(entityplayer, "random.bow", 1.0f, 1.0f / (Item::itemRand.nextFloat() * 0.4f + 0.8f));
             if (!world->multiplayerWorld)
@@ -52,7 +53,7 @@ ItemStack* ItemBow::onItemRightClick(ItemStack* itemstack, World* world, EntityP
         }
         return itemstack;
     }
-    if (entityplayer->capabilities->depleteBuckets || entityplayer->inventory->hasItem(Item::arrow->shiftedIndex))
+    if (entityplayer->capabilities->depleteBuckets || ItemQuiver::hasArrow(entityplayer->inventory))
     {
         entityplayer->setItemInUse(itemstack, getMaxItemUseDuration(itemstack));
     }
@@ -69,7 +70,7 @@ ItemStack* ItemBow::onFoodEaten(ItemStack* itemstack, World* world, EntityPlayer
 void ItemBow::onPlayerStoppedUsing(ItemStack* itemstack, World* world, EntityPlayer* entityplayer, int i)
 {
     bool flag = entityplayer->capabilities->depleteBuckets || EnchantmentHelper::getEnchantmentLevel(Enchantment::field_46042_v->effectId, itemstack) > 0;
-    if (flag || entityplayer->inventory->hasItem(Item::arrow->shiftedIndex))
+    if (flag || ItemQuiver::hasArrow(entityplayer->inventory))
     {
         int j = getMaxItemUseDuration(itemstack) - i;
         float f = static_cast<float>(j) / 20.0f;
@@ -99,15 +100,18 @@ void ItemBow::onPlayerStoppedUsing(ItemStack* itemstack, World* world, EntityPla
         {
             entityarrow->func_46023_b(l);
         }
-        if (EnchantmentHelper::getEnchantmentLevel(Enchantment::field_46043_u->effectId, itemstack) > 0)
+        const int flame = EnchantmentHelper::getEnchantmentLevel(Enchantment::field_46043_u->effectId, itemstack);
+        if (flame > 0)
         {
             entityarrow->setFire(100);
         }
+        // Any enchantment on the bow selects the secondary arrow texture.
+        entityarrow->fromEnchantedBow = EnchantmentHelper::getEnchantmentLevel(Enchantment::field_46042_v->effectId, itemstack) > 0 || k > 0 || l > 0 || flame > 0;
         itemstack->damageItem(1, entityplayer);
         world->playSoundAtEntity(entityplayer, "random.bow", 1.0f, 1.0f / (Item::itemRand.nextFloat() * 0.4f + 1.2f) + f * 0.5f);
         if (!flag)
         {
-            entityplayer->inventory->consumeInventoryItem(Item::arrow->shiftedIndex);
+            ItemQuiver::consumeArrow(entityplayer->inventory);
         }
         // Creative arrows stay player-owned so they can be collected and
         // discarded by EntityArrow's creative pickup path.

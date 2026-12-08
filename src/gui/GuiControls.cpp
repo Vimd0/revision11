@@ -5,6 +5,7 @@
 #include "common/StringTranslate.h"
 
 #include "client/Minecraft.h"
+#include "platform/AppPlatform.h"
 #include "util/GameSettings.h"
 #include "util/KeyBinding.h"
 
@@ -38,9 +39,13 @@ void GuiControls::initGui()
     int colX = getLeftColumnX(width);
     int bindingCount = static_cast<int>(options->keyBindings.size());
     int rowHeight = getRowHeight(height, bindingCount);
+    const bool touchscreen = platform::AppPlatform::get().isTouchscreen();
     for (size_t j = 0; j < options->keyBindings.size(); j++)
     {
-        controlList.push_back(new GuiSmallButton(static_cast<int>(j),colX + (static_cast<int>(j) % 2) * 160, height / 6 + rowHeight * (static_cast<int>(j) >> 1), 70, 20, options->getOptionDisplayString(static_cast<int>(j))));
+        GuiSmallButton* bindingButton = new GuiSmallButton(static_cast<int>(j),colX + (static_cast<int>(j) % 2) * 160, height / 6 + rowHeight * (static_cast<int>(j) >> 1), 70, 20, options->getOptionDisplayString(static_cast<int>(j)));
+        // Touch has no hardware key to capture, so keybind buttons are inert.
+        bindingButton->enabled = !touchscreen;
+        controlList.push_back(bindingButton);
     }
     int rows = (bindingCount + 1) / 2;
     constexpr int doneButtonHeight = 20;

@@ -107,7 +107,7 @@ void GuiCreateWorld::initGui()
     controlList.push_back(buttonWorldSize);
 
     textboxWorldName = new GuiTextField(this, fontRenderer, width / 2 - 100, 60, 200, 20, localizedNewWorldText);
-    textboxWorldName->isFocused = true;
+    textboxWorldName->setFocused(true);
     textboxWorldName->setMaxStringLength(32);
     textboxSeed = new GuiTextField(this, fontRenderer, width / 2 - 100, 60, 200, 20, seed);
 
@@ -470,8 +470,9 @@ void GuiCreateWorld::drawScreen(int mouseX, int mouseY, float f)
     {
         drawString(fontRenderer, stringtranslate->translateKey("selectWorld.enterSeed"), width / 2 - 100, 47, 0xa0a0a0);
         drawString(fontRenderer, stringtranslate->translateKey("selectWorld.seedInfo"), width / 2 - 100, 85, 0xa0a0a0);
-        //drawString(fontRenderer, stringtranslate->translateKey("selectWorld.mapFeatures.info"), width / 2 - 150, 175, 0xa0a0a0);
-        //drawString(fontRenderer, stringtranslate->translateKey("selectWorld.allowCommands.info"), width / 2 - 150, 172, 0xa0a0a0);
+        drawString(fontRenderer, stringtranslate->translateKey("selectWorld.allowCommands.info"), width / 2 - 150, 172, 0xa0a0a0);
+        // World feature: the matching hint sits under buttonWorldFeature.
+        drawString(fontRenderer, stringtranslate->translateKey("selectWorld.worldFeature.info"), width / 2 + 5, 172, 0xa0a0a0);
         textboxSeed->drawTextBox();
     }
     else

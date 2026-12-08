@@ -15,8 +15,9 @@
 namespace RevisionEngine
 {
 
-EntityPigZombie::EntityPigZombie(World* world) : EntityZombie(world), angerLevel(0), randomSoundDelay(0)
+EntityPigZombie::EntityPigZombie(World* world) : EntityZombie(world), angerLevel(0), randomSoundDelay(0), stunTime(0)
 {
+    stunTime = PocketContent::isPocketWorld(world) ? 60 : 0; // Pocket's PigZombie spawns stunned for three seconds (TicksPerSecond * 3).
     texture = "/mob/pigzombie.png";
     moveSpeed = PocketContent::isPocketWorld(world) ? 0.7f : 0.5f;
     attackStrength = 5;
@@ -33,8 +34,17 @@ int EntityPigZombie::getMaxHealth()
     return 20;
 }
 
+int EntityPigZombie::getAttackTime() const
+{
+    return PocketContent::isPocketWorld(worldObj) ? 40 : 20;
+}
+
 void EntityPigZombie::onUpdate()
 {
+    if (stunTime > 0)
+    {
+        stunTime--;
+    }
     if (!PocketContent::isPocketWorld(worldObj))
     {
         moveSpeed = entityToAttack == nullptr ? 0.5f : 0.95f;
@@ -56,7 +66,8 @@ bool EntityPigZombie::attackEntityFrom(DamageSource* damagesource, int i)
     Entity* entity = damagesource->getEntity();
     if (dynamic_cast<EntityPlayer*>(entity) != nullptr)
     {
-        std::vector<Entity*>& list = worldObj->getEntitiesWithinAABBExcludingEntity(this, boundingBox->expand(32.0, 32.0, 32.0));
+        const double alertRadius = PocketContent::isPocketWorld(worldObj) ? 12.0 : 32.0;
+        std::vector<Entity*> list = worldObj->getEntitiesWithinAABBExcludingEntity(this, boundingBox->expand(alertRadius, alertRadius, alertRadius));
         for (std::vector<Entity*>::iterator it = list.begin(); it != list.end(); ++it)
         {
             EntityPigZombie* entitypigzombie = dynamic_cast<EntityPigZombie*>(*it);
@@ -72,6 +83,19 @@ bool EntityPigZombie::attackEntityFrom(DamageSource* damagesource, int i)
 
 Entity* EntityPigZombie::findPlayerToAttack()
 {
+    if (PocketContent::isPocketWorld(worldObj))
+    {
+        if (stunTime > 0)
+        {
+            return nullptr;
+        }
+        Entity* target = EntityZombie::findPlayerToAttack();
+        if (angerLevel == 0)
+        {
+            return target != nullptr && target->getDistanceToEntity(this) < 5.0f ? target : nullptr;
+        }
+        return target;
+    }
     if (angerLevel == 0)
     {
         return nullptr;

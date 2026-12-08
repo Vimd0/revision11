@@ -11,6 +11,8 @@
 #include "world/WorldProvider.h"
 
 #include "client/Minecraft.h"
+#include "platform/AppPlatform.h"
+#include "util/GameSettings.h"
 
 #include <cstddef>
 
@@ -48,6 +50,10 @@ bool PlayerController::onPlayerDestroyBlock(int i, int j, int k, int)
     if (block != nullptr && flag)
     {
         block->onBlockDestroyedByPlayer(world, i, j, k, i1);
+        if (mc == nullptr || mc->gameSettings == nullptr || mc->gameSettings->vibration)
+        {
+            platform::AppPlatform::get().vibrate(24);
+        }
     }
     return flag;
 }

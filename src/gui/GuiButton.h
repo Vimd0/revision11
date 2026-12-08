@@ -40,6 +40,7 @@ public:
 
 protected:
     virtual int getHoverState(bool mouseOver);
+    void drawHoverHighlight(bool mouseOver);
 };
 
 } // namespace RevisionEngine

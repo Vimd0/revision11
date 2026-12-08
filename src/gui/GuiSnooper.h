@@ -24,6 +24,7 @@ public:
     void initGui() override;
     void actionPerformed(GuiButton* guibutton) override;
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+    void scrollScreen(float amount) override;
 
     // Accessed by GuiSnooperList (Java synthetic accessors).
     const std::vector<std::string>& getSnooperLines() const { return field_74098_c; }

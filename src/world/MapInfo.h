@@ -15,8 +15,9 @@ public:
     std::array<int, 128> field_28119_b;
     std::array<int, 128> field_28124_c;
     MapData* mapDataObj;
+    int pointerIcon;
 
-    MapInfo(MapData* mapdata, EntityPlayer* entityplayer);
+    MapInfo(MapData* mapdata, EntityPlayer* entityplayer, int iconIndex);
 
 private:
     int field_28122_e;

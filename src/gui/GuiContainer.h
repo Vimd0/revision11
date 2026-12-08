@@ -52,6 +52,8 @@ public:
 
     bool isPointInRegion(int rectX, int rectY, int rectW, int rectH, int pointX, int pointY);
     bool hasActiveTouchTransition() const;
+    bool controllerSlotClick(int mouseX, int mouseY, int button, bool quick);
+    bool isControllerHoldingItem() const override;
 
     int getModifiers();
 
@@ -62,6 +64,8 @@ protected:
 
 protected:
     virtual void handleMouseClick(Slot* slot, int slotId, int mouseButton, bool shift);
+    bool usesTouchUi() const { return touchUi(); }
+    void releaseItemInUseBeforeDelete(ItemStack* stack);
 
 private:
     void drawSlot(Slot* slotIn);
@@ -101,6 +105,7 @@ private:
 
     Slot* touchSelectedSlot = nullptr;
     bool touchPointerDown = false;
+    bool touchClosePressed = false;
     bool touchSplitMode = false;
     int touchSplitCount = 0;
     int touchSplitBaseCount = 0;

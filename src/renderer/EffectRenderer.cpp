@@ -132,6 +132,9 @@ void EffectRenderer::renderParticles(Entity* entity, float f)
 
 void EffectRenderer::func_1187_b(Entity* entity, float f)
 {
+    EntityFX::interpPosX = entity->lastTickPosX + (entity->posX - entity->lastTickPosX) * static_cast<double>(f);
+    EntityFX::interpPosY = entity->lastTickPosY + (entity->posY - entity->lastTickPosY) * static_cast<double>(f);
+    EntityFX::interpPosZ = entity->lastTickPosZ + (entity->posZ - entity->lastTickPosZ) * static_cast<double>(f);
     float f1 = MathHelper::cos((entity->rotationYaw * 3.141593f) / 180.0f);
     float f2 = MathHelper::sin((entity->rotationYaw * 3.141593f) / 180.0f);
     float f3 = -f2 * MathHelper::sin((entity->rotationPitch * 3.141593f) / 180.0f);

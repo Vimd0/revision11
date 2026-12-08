@@ -18,6 +18,7 @@ public:
     void onGuiClosed() override;
     void updateScreen() override;
     void drawScreen(int mouseX, int mouseY, float partialTicks) override;
+    void mouseClicked(int mouseX, int mouseY, int button) override;
 
 protected:
     void keyTyped(const std::string& c, int keyCode) override;
@@ -28,6 +29,7 @@ private:
     TileEntitySign* entitySign;
     int updateCounter;
     int editLine;
+    bool keyboardVisible;
 };
 
 } // namespace RevisionEngine

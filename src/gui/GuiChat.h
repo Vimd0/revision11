@@ -26,9 +26,11 @@ public:
     void keyTyped(const std::string& c, int keyCode) override;
     void mouseClicked(int mouseX, int mouseY, int button) override;
     void handleMouseInput() override;
+    void scrollScreen(float amount) override;
     void actionPerformed(GuiButton* button) override;
     void confirmClicked(bool flag, int id) override;
     bool doesGuiPauseGame() override;
+    bool keyboardPansScreen() const override { return true; }
 
 private:
     GuiTextField* inputField;

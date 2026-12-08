@@ -7,8 +7,26 @@
 namespace RevisionEngine
 {
 
-PathEntity::PathEntity(PathPoint** apathpoint, int length) : pathLength(length), points(apathpoint), pathIndex(0)
+PathEntity::PathEntity(PathPoint** apathpoint, int length) : pathLength(length), points(new PathPoint*[length]()), pathIndex(0)
 {
+    for (int i = 0; i < length; i++)
+    {
+        points[i] = apathpoint[i] != nullptr ? new PathPoint(*apathpoint[i]) : nullptr;
+        if (points[i] != nullptr)
+        {
+            points[i]->previous = nullptr;
+        }
+    }
+    delete[] apathpoint;
+}
+
+PathEntity::~PathEntity()
+{
+    for (int i = 0; i < pathLength; i++)
+    {
+        delete points[i];
+    }
+    delete[] points;
 }
 
 void PathEntity::incrementPathIndex()

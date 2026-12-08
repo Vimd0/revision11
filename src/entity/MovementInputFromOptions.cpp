@@ -35,12 +35,12 @@ void MovementInputFromOptions::updatePlayerMoveState(EntityPlayer* entityplayer)
     {
         moveStrafe--;
     }
-    // Pocket feeds the analog D-pad values straight into moveRelative, which
-    // normalizes the combined vector. Clamping each axis first would distort
-    // the forward/strafe ratio while the forward latch adds its +1.
     moveStrafe += touchMoveStrafe;
     moveForward += touchMoveForward;
-    jump = gameSettings->keyBindJump->pressed || touchJump;
+    moveStrafe += controllerMoveStrafe;
+    moveForward += controllerMoveForward;
+    const bool touchSwim = touchMoveForward > 0.0f && entityplayer != nullptr && (entityplayer->capabilities == nullptr || !entityplayer->capabilities->isFlying) && (entityplayer->isInWater() || entityplayer->handleLavaMovement());
+    jump = gameSettings->keyBindJump->pressed || touchJump || touchSwim;
     sneak = gameSettings->keyBindSneak->pressed || touchSneak;
     if (sneak && !(entityplayer != nullptr && entityplayer->usesConsoleFlight() && entityplayer->capabilities->isFlying))
     {

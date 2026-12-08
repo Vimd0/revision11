@@ -1,6 +1,7 @@
 #pragma once
 
 #include "world/NoiseGenerator.h"
+#include "world/NoiseGeneratorPerlin.h"
 
 #include <memory>
 #include <vector>
@@ -12,8 +13,6 @@ class Random;
 
 namespace RevisionEngine
 {
-
-class NoiseGeneratorPerlin;
 
 class NoiseGeneratorOctaves : public NoiseGenerator
 {

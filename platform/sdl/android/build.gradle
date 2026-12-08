@@ -1,0 +1,10 @@
+// Top-level build file for the Revision11 Android platform.
+plugins
+{
+    id 'com.android.application' version '8.1.1' apply false
+}
+
+tasks.register('clean', Delete)
+{
+    delete rootProject.buildDir
+}

@@ -9,6 +9,7 @@
 #include "world/World.h"
 #include "nbt/CompressedStreamTools.h"
 #include "nbt/NBTTagCompound.h"
+#include "platform/AppPlatform.h"
 
 #include <cstdio>
 
@@ -61,6 +62,7 @@ Chunk* ThreadedChunkLoader::loadChunk(World* world, int i, int j)
         }
         if (nbttagcompound == nullptr)
         {
+            RevisionEngine::platform::logMessage("[chunk] %d,%d could not be decoded; regenerating it\n", i, j);
             return nullptr;
         }
         ownedNbt = true;
@@ -68,13 +70,13 @@ Chunk* ThreadedChunkLoader::loadChunk(World* world, int i, int j)
 
     if (!nbttagcompound->hasKey("Level"))
     {
-        std::printf("Chunk file at %d,%d is missing level data, skipping\n", i, j);
+        RevisionEngine::platform::logMessage("[chunk] %d,%d is missing level data; regenerating it\n", i, j);
         if (ownedNbt) delete nbttagcompound;
         return nullptr;
     }
     if (!nbttagcompound->getCompoundTag("Level")->hasKey("Blocks"))
     {
-        std::printf("Chunk file at %d,%d is missing block data, skipping\n", i, j);
+        RevisionEngine::platform::logMessage("[chunk] %d,%d is missing block data; regenerating it\n", i, j);
         if (ownedNbt) delete nbttagcompound;
         return nullptr;
     }
@@ -163,7 +165,7 @@ bool ThreadedChunkLoader::writeNextIO()
         }
         catch (...)
         {
-            std::fprintf(stderr, "ThreadedChunkLoader: exception writing chunk\n");
+            RevisionEngine::platform::logMessage("[chunk] exception writing chunk\n");
         }
         delete pending->field_40739_a;
         delete pending->field_40738_b;

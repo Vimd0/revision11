@@ -2332,7 +2332,7 @@ bool ChunkProviderPocket::isEndIslandChunk(int chunkX, int chunkZ) const
 Chunk* ChunkProviderPocket::createConsoleBorderChunk(int chunkX, int chunkZ)
 {
     std::uint8_t* blocks = new std::uint8_t[16 * worldObj->worldHeight * 16]();
-    const int sea = worldObj->seaLevel;
+    const int sea = POCKET_WATER_HEIGHT;
     for (int x = 0; x < 16; x++)
     {
         for (int z = 0; z < 16; z++)

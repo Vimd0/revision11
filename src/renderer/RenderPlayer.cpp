@@ -176,7 +176,7 @@ void RenderPlayer::renderSpecials(EntityPlayer* entityplayer, float f)
         {
             float f1 = 0.625f;
             glTranslatef(0.0f, -0.25f, 0.0f);
-            glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
+            glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
             glScalef(f1, -f1, f1);
         }
         renderManager->itemRenderer->renderItem(entityplayer, itemstack, 0);

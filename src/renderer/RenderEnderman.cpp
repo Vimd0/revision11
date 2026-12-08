@@ -5,6 +5,8 @@
 #include "renderer/ModelEnderman.h"
 #include "renderer/OpenGlHelper.h"
 #include "renderer/RenderBlocks.h"
+#include "util/EnvironmentMode.h"
+#include "world/World.h"
 
 namespace RevisionEngine
 {
@@ -62,7 +64,8 @@ int RenderEnderman::renderEyes(EntityEnderman* entityenderman, int i, float f)
     {
         return -1;
     }
-    loadTexture("/mob/enderman_eyes.png");
+    const bool betaEyes = util::EnvironmentMode::isBeta() || util::EnvironmentMode::isBetaTerrain();
+    loadTexture(betaEyes ? "/patches/enderman_eyes.png" : "/mob/enderman_eyes.png");
     float f1 = 1.0f;
     glEnable(3042);
     glDisable(3008);

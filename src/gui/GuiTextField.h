@@ -45,6 +45,10 @@ public:
     int getSelectionEnd() const { return selectionEnd; }
     void setSelectionPos(int pos);
     int getWidth() const;
+    int getX() const { return xPos; }
+    int getY() const { return yPos; }
+    int getHeight() const { return height; }
+    bool isMouseOver(int mouseX, int mouseY) const;
 
     bool isFocused;
     bool isEnabled;

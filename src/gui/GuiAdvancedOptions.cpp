@@ -8,6 +8,7 @@
 #include "common/StringTranslate.h"
 
 #include "client/Minecraft.h"
+#include "platform/AppPlatform.h"
 #include "platform/GL.h"
 #include "util/EnumOptions.h"
 #include "util/GameSettings.h"
@@ -80,6 +81,7 @@ static util::EnumOptions renderingOptions[] = {
     util::EnumOptions::EntityShading, util::EnumOptions::EntityShadows,
     util::EnumOptions::Items3D, util::EnumOptions::MonsterAttackAnimation,
     util::EnumOptions::Gamertag, util::EnumOptions::VillagerHood,
+    util::EnumOptions::ExtraMapIcons, util::EnumOptions::ShowFootprint,
     util::EnumOptions::AnimatedTextures, util::EnumOptions::DynamicTextures,
     util::EnumOptions::BiomeColors, util::EnumOptions::FancyGrass,
     util::EnumOptions::BlockOutline, util::EnumOptions::Mipmapping,
@@ -92,6 +94,7 @@ static util::EnumOptions movementOptions[] = {
     util::EnumOptions::SplitControls, util::EnumOptions::AutoJump,
     util::EnumOptions::SwapJumpSneak, util::EnumOptions::ShowSneak,
     util::EnumOptions::DPadSize, util::EnumOptions::Lefty,
+    util::EnumOptions::Vibration, util::EnumOptions::UseController,
     util::EnumOptions::SmoothCamera, util::EnumOptions::DebugCamEnabled,
     util::EnumOptions::MusicDelay, util::EnumOptions::CustomMusic,
     util::EnumOptions::ClickSound, util::EnumOptions::HurtSound};
@@ -118,6 +121,8 @@ static const PresetSetting presetJava[] = {
     {util::EnumOptions::MonsterAttackAnimation, 0.0f},
     {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 0.0f},
+    {util::EnumOptions::ExtraMapIcons, 0.0f},
+    {util::EnumOptions::ShowFootprint, 0.0f},
     {util::EnumOptions::AnimatedTextures, 1.0f},
     {util::EnumOptions::DynamicTextures, 1.0f},
     {util::EnumOptions::BiomeColors, 0.0f},
@@ -130,7 +135,6 @@ static const PresetSetting presetJava[] = {
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 0.0f},
     {util::EnumOptions::Flight, 0.0f},
-    {util::EnumOptions::AutoJump, 0.0f},
     {util::EnumOptions::MusicDelay, 1.0f},
     {util::EnumOptions::ClickSound, 0.0f},
     {util::EnumOptions::HurtSound, 1.0f},
@@ -152,6 +156,8 @@ static const PresetSetting presetBeta[] = {
     {util::EnumOptions::MonsterAttackAnimation, 0.0f},
     {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 0.0f},
+    {util::EnumOptions::ExtraMapIcons, 0.0f},
+    {util::EnumOptions::ShowFootprint, 0.0f},
     {util::EnumOptions::AnimatedTextures, 1.0f},
     {util::EnumOptions::DynamicTextures, 1.0f},
     {util::EnumOptions::BiomeColors, 0.0f},
@@ -164,7 +170,6 @@ static const PresetSetting presetBeta[] = {
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 1.0f},
     {util::EnumOptions::Flight, 0.0f},
-    {util::EnumOptions::AutoJump, 0.0f},
     {util::EnumOptions::MusicDelay, 1.0f},
     {util::EnumOptions::ClickSound, 0.0f},
     {util::EnumOptions::HurtSound, 0.0f},
@@ -186,6 +191,8 @@ static const PresetSetting presetConsole[] = {
     {util::EnumOptions::MonsterAttackAnimation, 0.0f},
     {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 0.0f},
+    {util::EnumOptions::ExtraMapIcons, 0.0f},
+    {util::EnumOptions::ShowFootprint, 0.0f},
     {util::EnumOptions::AnimatedTextures, 1.0f},
     {util::EnumOptions::DynamicTextures, 1.0f},
     {util::EnumOptions::BiomeColors, 0.0f},
@@ -198,7 +205,6 @@ static const PresetSetting presetConsole[] = {
     {util::EnumOptions::ThirdPersonCamera, 1.0f},
     {util::EnumOptions::Interaction, 1.0f},
     {util::EnumOptions::Flight, 1.0f},
-    {util::EnumOptions::AutoJump, 0.0f},
     {util::EnumOptions::MusicDelay, 0.0f},
     {util::EnumOptions::ClickSound, 1.0f},
     {util::EnumOptions::HurtSound, 1.0f},
@@ -220,6 +226,8 @@ static const PresetSetting presetPocket[] = {
     {util::EnumOptions::MonsterAttackAnimation, 1.0f},
     {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 0.0f},
+    {util::EnumOptions::ExtraMapIcons, 0.0f},
+    {util::EnumOptions::ShowFootprint, 0.0f},
     {util::EnumOptions::AnimatedTextures, 1.0f},
     {util::EnumOptions::DynamicTextures, 1.0f},
     {util::EnumOptions::BiomeColors, 1.0f},
@@ -232,7 +240,6 @@ static const PresetSetting presetPocket[] = {
     {util::EnumOptions::ThirdPersonCamera, 0.0f},
     {util::EnumOptions::Interaction, 0.0f},
     {util::EnumOptions::Flight, 0.0f},
-    {util::EnumOptions::AutoJump, 1.0f},
     {util::EnumOptions::MusicDelay, 1.0f},
     {util::EnumOptions::ClickSound, 0.0f},
     {util::EnumOptions::HurtSound, 0.0f},
@@ -260,6 +267,8 @@ static const PresetSetting presetDefaults[] = {
     {util::EnumOptions::MonsterAttackAnimation, 1.0f},
     {util::EnumOptions::Gamertag, 1.0f},
     {util::EnumOptions::VillagerHood, 1.0f},
+    {util::EnumOptions::ExtraMapIcons, 1.0f},
+    {util::EnumOptions::ShowFootprint, 1.0f},
     {util::EnumOptions::AnimatedTextures, 1.0f},
     {util::EnumOptions::DynamicTextures, 1.0f},
     {util::EnumOptions::BiomeColors, 0.0f},
@@ -277,8 +286,10 @@ static const PresetSetting presetDefaults[] = {
     {util::EnumOptions::AutoJump, 0.0f},
     {util::EnumOptions::SwapJumpSneak, 0.0f},
     {util::EnumOptions::ShowSneak, 1.0f},
-    {util::EnumOptions::DPadSize, 0.5f},
+    {util::EnumOptions::DPadSize, 0.3f},
     {util::EnumOptions::Lefty, 0.0f},
+    {util::EnumOptions::Vibration, 1.0f},
+    {util::EnumOptions::UseController, 0.0f},
     {util::EnumOptions::SmoothCamera, 0.0f},
     {util::EnumOptions::DebugCamEnabled, 0.0f},
     {util::EnumOptions::MusicDelay, 0.0f},
@@ -353,6 +364,12 @@ void GuiAdvancedOptions::initGui()
                 else
                 {
                     button = new GuiSmallButton(static_cast<int>(enumoptions), 0, 0, &group.options[k], guiGameSettings->getKeyBinding(enumoptions));
+                }
+                // Locked options keep their disabled face here as well, so the
+                // advanced screen cannot be used to bypass the video screen.
+                if (guiGameSettings->isOptionLocked(enumoptions))
+                {
+                    button->enabled = false;
                 }
                 group.optionButtons.push_back(button);
                 controlList.push_back(button);
@@ -470,6 +487,12 @@ void GuiAdvancedOptions::layoutControls()
         {
             GuiButton* button = group.optionButtons[k];
             button->visible = selected;
+            // A pad may be plugged in or removed while the screen is open, so
+            // the controller option follows detection on every re-layout.
+            if (button->id == static_cast<int>(util::EnumOptions::UseController))
+            {
+                button->enabled = controllerAttached();
+            }
             int bx;
             int by;
             const bool resetButton = vertical && k < group.actions.size() &&
@@ -601,6 +624,13 @@ void GuiAdvancedOptions::applyPreset(int id)
         }
     }
 
+    // Auto Jump is a platform default, not a theme setting: Reset Defaults
+    // enables it on touch screens and leaves it off on desktop.
+    if (id == 303)
+    {
+        guiGameSettings->setOptionOrdinalValue(util::EnumOptions::AutoJump, platform::AppPlatform::get().isTouchscreen() ? 1 : 0);
+    }
+
     guiGameSettings->saveOptions();
     // Block tinting / the fancy-grass overlay are baked into chunk meshes.
     if (mc != nullptr)
@@ -608,6 +638,13 @@ void GuiAdvancedOptions::applyPreset(int id)
         mc->onRenderOptionsChanged();
     }
     refreshOptionControls();
+}
+
+bool GuiAdvancedOptions::controllerAttached() const
+{
+    // Detection only: "Use Controller" may be disabled while currently on, if
+    // the pad that was driving it has since been unplugged.
+    return mc != nullptr && mc->hasController();
 }
 
 void GuiAdvancedOptions::refreshOptionControls()
@@ -637,7 +674,8 @@ void GuiAdvancedOptions::refreshOptionControls()
 
 void GuiAdvancedOptions::mouseClicked(int mouseX, int mouseY, int button)
 {
-    const bool touchMode = mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
+    // Only a real touch press defers the action to the release.
+    const bool touchMode = mc != nullptr && mc->touchscreenUi();
     if (button == 0)
     {
         for (std::size_t i = 0; i < groups.size(); i++)
@@ -722,7 +760,7 @@ void GuiAdvancedOptions::mouseClicked(int mouseX, int mouseY, int button)
 void GuiAdvancedOptions::mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick)
 {
     GuiScreen::mouseClickMove(mouseX, mouseY, clickedButton, timeSinceLastClick);
-    if (mc == nullptr || mc->gameSettings == nullptr || !mc->gameSettings->touchscreen || clickedButton != 0 || !touchScrollActive)
+    if (mc == nullptr || !mc->touchscreenUi() || clickedButton != 0 || !touchScrollActive)
     {
         return;
     }
@@ -738,6 +776,17 @@ void GuiAdvancedOptions::mouseClickMove(int mouseX, int mouseY, int clickedButto
     amountScrolled = touchScrollStartAmount - static_cast<float>(mouseY - touchScrollStartY);
     touchScrollVelocity = amountScrolled - before;
     (void)mouseX;
+}
+
+void GuiAdvancedOptions::scrollScreen(float amount)
+{
+    if (amount == 0.0f)
+    {
+        return;
+    }
+    amountScrolled -= amount * 12.0f;
+    scrollVelocity = 0.0f;
+    scrollFling = false;
 }
 
 void GuiAdvancedOptions::mouseMovedOrUp(int mouseX, int mouseY, int button)
@@ -851,7 +900,7 @@ bool GuiAdvancedOptions::updateScrolling(int mouseX, int mouseY)
     const int trackH = scrollLineBottom - scrollLineTop;
     const int contentH = group.scrollExtent + (scrollContentStart - scrollLineTop);
     const int maxScroll = contentH - trackH;
-    const bool touchMode = mc != nullptr && mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
+    const bool touchMode = mc != nullptr && mc->touchscreenUi();
 
     // Only the two-column option groups scroll, and only once their rows
     // overflow the viewport (13+ options at the default resolution).

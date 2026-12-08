@@ -179,6 +179,14 @@ void Render::renderEntityOnFirePocket(Entity* entity, double d, double d1, doubl
 
 void Render::renderShadow(Entity* entity, double d, double d1, double d2, float f, float f1)
 {
+    // Shadows are unlit overlays. Leaving the entity pass's lighting enabled
+    // would shade them through the stale colour material (GLES1 cannot track
+    // per-vertex colours into GL_COLOR_MATERIAL), tinting every shadow.
+    const bool lightingEnabled = glIsEnabled(2896) != 0;
+    if (lightingEnabled)
+    {
+        glDisable(2896);
+    }
     glEnable(3042);
     glBlendFunc(770, 771);
     RenderEngine* renderengine = renderManager->renderEngine;
@@ -240,6 +248,10 @@ void Render::renderShadow(Entity* entity, double d, double d1, double d2, float 
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glDisable(3042);
     glDepthMask(true);
+    if (lightingEnabled)
+    {
+        glEnable(2896);
+    }
 }
 
 World* Render::getWorldFromRenderManager()

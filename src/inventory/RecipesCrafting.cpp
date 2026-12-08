@@ -26,6 +26,9 @@ void RecipesCrafting::addRecipes(CraftingManager& craftingmanager)
     craftingmanager.addShapelessRecipe(new ItemStack(Item::fireballCharge, 3), { RecipeObject(Item::gunpowder), RecipeObject(Item::blazePowder), RecipeObject(new ItemStack(Item::coal, 1, 1)), });
     craftingmanager.addRecipe(new ItemStack(Block::netherReactor), { RecipeObject("IDI"), RecipeObject("IDI"), RecipeObject("IDI"), RecipeObject('I', Item::ingotIron), RecipeObject('D', Item::diamond) });
     craftingmanager.addRecipe(new ItemStack(Block::stonecutterBench), { RecipeObject("##"), RecipeObject("##"), RecipeObject('#', Block::cobblestone) });
+
+    // Custom Recipes
+    craftingmanager.addRecipe(new ItemStack(Item::quiver, 1), { RecipeObject("X##"), RecipeObject("X##"), RecipeObject("X##"), RecipeObject('X', Item::silk), RecipeObject('#', Item::leather) });
 }
 
 } // namespace RevisionEngine

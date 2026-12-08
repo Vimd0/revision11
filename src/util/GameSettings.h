@@ -144,6 +144,10 @@ public:
     bool showSneak;
     bool leftHanded;
     float dPadSize;
+    bool extraMapIcons;
+    bool showFootprint;
+    bool vibration;
+    bool useController;
 
     GameSettings(client::Minecraft* minecraft, const std::filesystem::path& appDir);
     GameSettings();
@@ -159,6 +163,8 @@ public:
     void setOptionFloatValue(EnumOptions option, float value);
     void setOptionValue(EnumOptions option, int dir);
     void setOptionOrdinalValue(EnumOptions option, int value);
+    bool isOptionLocked(EnumOptions option) const;
+    static bool isGLESPlatform();
     float getOptionFloatValue(EnumOptions option) const;
     bool getOptionOrdinalValue(EnumOptions option) const;
     std::string getKeyBinding(EnumOptions option) const;
@@ -171,8 +177,8 @@ public:
     float getPixelsPerMillimeter() const { return 3.0f + pixelDensity; }
 
     void cycleSkin(int dir);
-    std::filesystem::path customSkinFile() const { return optionsFile.parent_path() / "custom.png"; }
-    bool hasCustomSkin() const;
+    std::filesystem::path skinFile() const { return optionsFile.parent_path() / "skin.png"; }
+    bool hasSkin() const;
     std::string getSkinTexturePath() const;
 
 private:

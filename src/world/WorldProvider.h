@@ -31,6 +31,7 @@ public:
     bool hasNoSky;
     std::array<float, 16> lightBrightnessTable;
     int worldType;
+    int dayLength;
 
     WorldProvider();
     virtual ~WorldProvider();
@@ -40,6 +41,10 @@ public:
     virtual void registerWorldChunkManager();
     virtual IChunkProvider* getChunkProvider();
     virtual bool canCoordinateBeSpawn(int i, int j);
+    int getDayLength() const
+    {
+        return dayLength;
+    }
     virtual float calculateCelestialAngle(std::int64_t l, float f);
     virtual int func_40470_b(std::int64_t l, float f);
     virtual float* calcSunriseSunsetColors(float f, float f1, bool consolePalette = true);

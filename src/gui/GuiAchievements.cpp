@@ -16,10 +16,13 @@
 
 #include "client/Minecraft.h"
 #include "platform/GL.h"
+#include "platform/AppPlatform.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <chrono>
+#include <vector>
 
 namespace RevisionEngine
 {
@@ -77,7 +80,7 @@ void GuiAchievements::keyTyped(const std::string& c, int i)
 
 void GuiAchievements::drawScreen(int i, int j, float f)
 {
-    if (mc->isMouseButtonDown(0))
+    if (mc->isMouseButtonDown(0) || touchPanning)
     {
         int k = (width - achievementsPaneWidth) / 2;
         int l = (height - achievementsPaneHeight) / 2;
@@ -128,6 +131,83 @@ void GuiAchievements::drawScreen(int i, int j, float f)
     func_27110_k();
     glEnable(2896);
     glEnable(2929);
+}
+
+void GuiAchievements::panScreen(float dx, float dy)
+{
+    if (dx == 0.0f && dy == 0.0f)
+    {
+        return;
+    }
+    constexpr double panSpeed = 6.0;
+    guiMapX -= static_cast<double>(dx) * panSpeed;
+    guiMapY += static_cast<double>(dy) * panSpeed;
+    if (guiMapX < guiMapTop)
+    {
+        guiMapX = guiMapTop;
+    }
+    if (guiMapY < guiMapLeft)
+    {
+        guiMapY = guiMapLeft;
+    }
+    if (guiMapX >= guiMapBottom)
+    {
+        guiMapX = guiMapBottom - 1;
+    }
+    if (guiMapY >= guiMapRight)
+    {
+        guiMapY = guiMapRight - 1;
+    }
+    field_27112_q = field_27116_m = guiMapX;
+    field_27111_r = field_27115_n = guiMapY;
+}
+
+void GuiAchievements::mouseClicked(int mouseX, int mouseY, int button)
+{
+    if (platform::AppPlatform::get().isTouchscreen() && button == 0)
+    {
+        const int k = (width - achievementsPaneWidth) / 2 + 8;
+        const int l = (height - achievementsPaneHeight) / 2 + 17;
+        if (mouseX >= k && mouseX < k + 224 && mouseY >= l && mouseY < l + 155)
+        {
+            touchPanning = true;
+            isMouseButtonDown = 1;
+            this->mouseX = mouseX;
+            this->mouseY = mouseY;
+            return;
+        }
+    }
+    GuiScreen::mouseClicked(mouseX, mouseY, button);
+}
+
+void GuiAchievements::mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick)
+{
+    if (touchPanning)
+    {
+        guiMapX -= mouseX - this->mouseX;
+        guiMapY -= mouseY - this->mouseY;
+        field_27112_q = field_27116_m = guiMapX;
+        field_27111_r = field_27115_n = guiMapY;
+        if (field_27112_q < guiMapTop) field_27112_q = guiMapTop;
+        if (field_27111_r < guiMapLeft) field_27111_r = guiMapLeft;
+        if (field_27112_q >= guiMapBottom) field_27112_q = guiMapBottom - 1;
+        if (field_27111_r >= guiMapRight) field_27111_r = guiMapRight - 1;
+        this->mouseX = mouseX;
+        this->mouseY = mouseY;
+        return;
+    }
+    GuiScreen::mouseClickMove(mouseX, mouseY, clickedButton, timeSinceLastClick);
+}
+
+void GuiAchievements::mouseMovedOrUp(int mouseX, int mouseY, int button)
+{
+    if (touchPanning)
+    {
+        touchPanning = false;
+        isMouseButtonDown = 0;
+        return;
+    }
+    GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
 }
 
 void GuiAchievements::updateScreen()
@@ -185,11 +265,13 @@ void GuiAchievements::genAchievementBackground(int i, int j, float f)
     int j3 = (k + 288) % 16;
     int i4 = (l + 288) % 16;
 
+    Tessellator& tessellator = Tessellator::instance;
+    tessellator.startDrawingQuads();
     for (int l7 = 0; l7 * 16 - i4 < 155; l7++)
     {
         float f5 = 0.6f - (static_cast<float>(i3 + l7) / 25.0f) * 0.3f;
         if (f5 < 0.0f) f5 = 0.0f;
-        glColor4f(f5, f5, f5, 1.0f);
+        tessellator.setColorRGBA_F(f5, f5, f5, 1.0f);
         for (int i8 = 0; i8 * 16 - j3 < 224; i8++)
         {
             long long seed = 1234 + k2 + i8;
@@ -230,16 +312,55 @@ void GuiAchievements::genAchievementBackground(int i, int j, float f)
             {
                 k8 = Block::dirt->blockIndexInTexture;
             }
-            drawTexturedModalRect((i2 + i8 * 16) - j3, (j2 + l7 * 16) - i4,
-                (k8 % 16) << 4, (k8 >> 4) << 4, 16, 16);
+            const float u0 = static_cast<float>(k8 % 16) * 0.0625f;
+            const float v0 = static_cast<float>(k8 >> 4) * 0.0625f;
+            const int tx = (i2 + i8 * 16) - j3;
+            const int ty = (j2 + l7 * 16) - i4;
+            tessellator.addVertexWithUV(tx, ty + 16, zLevel, u0, v0 + 0.0625f);
+            tessellator.addVertexWithUV(tx + 16, ty + 16, zLevel, u0 + 0.0625f, v0 + 0.0625f);
+            tessellator.addVertexWithUV(tx + 16, ty, zLevel, u0 + 0.0625f, v0);
+            tessellator.addVertexWithUV(tx, ty, zLevel, u0, v0);
         }
     }
+
+    tessellator.draw();
 
     glEnable(2929);
     glDepthFunc(515);
     glDisable(3553);
+    glEnable(3042);
+    glBlendFunc(770, 771);
 
-    for (int l2 = 0; l2 < static_cast<int>(AchievementList::achievementList.size()); l2++)
+    // The unlock state of every achievement is resolved once for the frame
+    // instead of being re-queried by each of the passes that draw it.
+    const int achievementCount = static_cast<int>(AchievementList::achievementList.size());
+    std::vector<char> unlockedFlags(static_cast<std::size_t>(achievementCount), 0);
+    std::vector<char> unlockableFlags(static_cast<std::size_t>(achievementCount), 0);
+    for (int l2 = 0; l2 < achievementCount; l2++)
+    {
+        Achievement* cachedAchievement = AchievementList::achievementList[l2];
+        unlockedFlags[l2] = statFileWriter->hasAchievementUnlocked(cachedAchievement) ? 1 : 0;
+        unlockableFlags[l2] = statFileWriter->canUnlockAchievement(cachedAchievement) ? 1 : 0;
+    }
+
+    const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    const double pulse = std::sin((static_cast<double>(now % 600LL) / 600.0) * 3.1415926535897931 * 2.0);
+
+    const auto addSolidRect = [&tessellator, this](int left, int top, int right, int bottom, int color)
+    {
+        const float a = static_cast<float>((color >> 24) & 0xff) / 255.0f;
+        const float r = static_cast<float>((color >> 16) & 0xff) / 255.0f;
+        const float g = static_cast<float>((color >> 8) & 0xff) / 255.0f;
+        const float b = static_cast<float>(color & 0xff) / 255.0f;
+        tessellator.setColorRGBA_F(r, g, b, a);
+        tessellator.addVertex(left, bottom, zLevel);
+        tessellator.addVertex(right, bottom, zLevel);
+        tessellator.addVertex(right, top, zLevel);
+        tessellator.addVertex(left, top, zLevel);
+    };
+
+    tessellator.startDrawingQuads();
+    for (int l2 = 0; l2 < achievementCount; l2++)
     {
         Achievement* achievement1 = AchievementList::achievementList[l2];
         if (achievement1->parentAchievement == nullptr) continue;
@@ -248,26 +369,25 @@ void GuiAchievements::genAchievementBackground(int i, int j, float f)
         int k4 = (achievement1->parentAchievement->displayColumn * 24 - k) + 11 + i2;
         int i5 = (achievement1->parentAchievement->displayRow * 24 - l) + 11 + j2;
         int l5 = 0;
-        bool flag = statFileWriter->hasAchievementUnlocked(achievement1);
-        bool flag1 = statFileWriter->canUnlockAchievement(achievement1);
-        long long now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        double sinVal = std::sin((static_cast<double>(now % 600LL) / 600.0) * 3.1415926535897931 * 2.0);
-        int c = sinVal <= 0.6 ? 0x82 : 0xFF;
-        if (flag)
+        if (unlockedFlags[l2] != 0)
         {
             l5 = 0xff707070;
         }
-        else if (flag1)
+        else if (unlockableFlags[l2] != 0)
         {
-            l5 = 0x0000FF00 + (c << 24);
+            l5 = 0x0000FF00 + ((pulse <= 0.6 ? 0x82 : 0xFF) << 24);
         }
         else
         {
             l5 = 0xff000000;
         }
-        drawHorizontalLine(k3, k4, j4, l5);
-        drawVerticalLine(k4, j4, i5, l5);
+        addSolidRect(std::min(k3, k4), j4, std::max(k3, k4) + 1, j4 + 1, l5);
+        addSolidRect(k4, std::min(j4, i5) + 1, k4 + 1, std::max(j4, i5), l5);
     }
+    tessellator.draw();
+
+    glEnable(3553);
+    glDisable(3042);
 
     Achievement* achievement = nullptr;
     RenderItem renderitem;
@@ -283,14 +403,13 @@ void GuiAchievements::genAchievementBackground(int i, int j, float f)
         int j5 = achievement3->displayRow * 24 - l;
         if (l4 < -24 || j5 < -24 || l4 > 224 || j5 > 155) continue;
 
-        if (statFileWriter->hasAchievementUnlocked(achievement3))
+        if (unlockedFlags[l3] != 0)
         {
             glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         }
-        else if (statFileWriter->canUnlockAchievement(achievement3))
+        else if (unlockableFlags[l3] != 0)
         {
-            long long now2 = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-            float f2 = std::sin((static_cast<double>(now2 % 600LL) / 600.0) * 3.1415926535897931 * 2.0) >= 0.6 ? 0.8f : 0.6f;
+            const float f2 = pulse >= 0.6 ? 0.8f : 0.6f;
             glColor4f(f2, f2, f2, 1.0f);
         }
         else
@@ -310,7 +429,7 @@ void GuiAchievements::genAchievementBackground(int i, int j, float f)
             drawTexturedModalRect(i6 - 2, k6 - 2, 0, 202, 26, 26);
         }
 
-        if (!statFileWriter->canUnlockAchievement(achievement3))
+        if (unlockableFlags[l3] == 0)
         {
             glColor4f(0.1f, 0.1f, 0.1f, 1.0f);
             renderitem.field_27004_a = false;
@@ -319,7 +438,7 @@ void GuiAchievements::genAchievementBackground(int i, int j, float f)
         glEnable(2884);
         renderitem.renderItemIntoGUI(mc->fontRenderer, mc->renderEngine, achievement3->theItemStack, i6 + 3, k6 + 3);
         glDisable(2896);
-        if (!statFileWriter->canUnlockAchievement(achievement3))
+        if (unlockableFlags[l3] == 0)
         {
             renderitem.field_27004_a = true;
         }

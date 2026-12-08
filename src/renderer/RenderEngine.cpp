@@ -190,7 +190,7 @@ std::vector<unsigned char> downsampleRgba(const std::vector<unsigned char>& src,
 } // namespace
 
 
-RenderEngine::RenderEngine(TexturePackList* texturepacklist, util::GameSettings* gamesettings) : clampTexture(false), blurTexture(false), boundTexture(-1), textureMap(), textureContentsMap(), textureNameToImageMap(), singleIntBuffer(), imageData(), textureList(), options(gamesettings), texturePack(texturepacklist), missingTextureImage()
+RenderEngine::RenderEngine(TexturePackList* texturepacklist, util::GameSettings* gamesettings) : clampTexture(false), blurTexture(false), boundTexture(-1), textureMap(), textureContentsMap(), textureNameToImageMap(), singleIntBuffer(), imageData(), textureList(), options(gamesettings), texturePack(texturepacklist), missingTextureImage(), blurredGlintTexture(-1), squaredGlintTexture(-1), squaredGlintBuilding(false), opaqueHotbarTexture(-1)
 {
     singleIntBuffer = GLAllocation::createDirectIntBuffer(1);
     imageData = GLAllocation::createDirectByteBuffer(0x1000000);
@@ -444,8 +444,12 @@ void RenderEngine::setupTexture(const std::shared_ptr<ImageData>& bufferedimage,
     }
     if (clampTexture)
     {
-        glTexParameteri(3553, 10242, 10496);
-        glTexParameteri(3553, 10243, 10496);
+        // GLES 1.1 has no GL_CLAMP (10496); it only accepts
+        // GL_CLAMP_TO_EDGE (33071). Using the desktop enum leaves the
+        // default GL_REPEAT active on Android, which tiles clamped textures
+        // such as misc/shadow.png into a visible grid.
+        glTexParameteri(3553, 10242, 33071);
+        glTexParameteri(3553, 10243, 33071);
     }
     else
     {
@@ -573,8 +577,12 @@ void RenderEngine::createTextureFromBytes(int ai[], int i, int j, int k)
     }
     if (clampTexture)
     {
-        glTexParameteri(3553, 10242, 10496);
-        glTexParameteri(3553, 10243, 10496);
+        // GLES 1.1 has no GL_CLAMP (10496); it only accepts
+        // GL_CLAMP_TO_EDGE (33071). Using the desktop enum leaves the
+        // default GL_REPEAT active on Android, which tiles clamped textures
+        // such as misc/shadow.png into a visible grid.
+        glTexParameteri(3553, 10242, 33071);
+        glTexParameteri(3553, 10243, 33071);
     }
     else
     {
@@ -709,6 +717,20 @@ void RenderEngine::refreshTextures()
 {
     TexturePackBase* texturepackbase = texturePack->selectedTexturePack;
 
+    // The squared glint copy is derived from the texture pack, so drop it and
+    // let the next glint draw rebuild it from the new pixels.
+    blurredGlintTexture = -1;
+    if (squaredGlintTexture >= 0)
+    {
+        deleteTexture(squaredGlintTexture);
+        squaredGlintTexture = -1;
+    }
+    if (opaqueHotbarTexture >= 0)
+    {
+        deleteTexture(opaqueHotbarTexture);
+        opaqueHotbarTexture = -1;
+    }
+
     std::set<int>& keySet = textureNameToImageMap.getKeySet();
     for (int i : keySet)
     {
@@ -808,6 +830,13 @@ void RenderEngine::refreshTextures()
             std::fprintf(stderr, "RenderEngine: failed to refresh texture contents %s\n", s1.c_str());
         }
     }
+
+    blurredGlintTexture = getTexture("%blur%/misc/glint.png");
+    if (!RevisionEngine::platform::glbGetCapabilities().blendSrcColor)
+    {
+        getSquaredGlintTexture();
+    }
+    getOpaqueHotbarTexture();
 }
 
 std::shared_ptr<ImageData> RenderEngine::readTextureImage(const std::shared_ptr<std::vector<unsigned char>>& inputstream)
@@ -828,19 +857,21 @@ void RenderEngine::applyTexturePatches(const std::string& s, const std::shared_p
 
     // Beta uses its own pig and cow skins. They live beside the terrain
     // patches so they can be swapped without touching the base texture pack.
-    if (options != nullptr && options->renderPipeline == 1)
+    if (options != nullptr)
     {
+        const bool betaPipeline = options->renderPipeline == 1;
+        const bool betaCowTerrain = betaPipeline || options->terrainStyle == 1;
         std::string path = s;
         while (!path.empty() && (path.front() == '/' || path.front() == '\\'))
         {
             path.erase(path.begin());
         }
         const char* patchFile = nullptr;
-        if (path == "mob/pig.png")
+        if (betaPipeline && path == "mob/pig.png")
         {
             patchFile = "pig.png";
         }
-        else if (path == "mob/cow.png")
+        else if (betaCowTerrain && path == "mob/cow.png")
         {
             patchFile = "cow.png";
         }
@@ -902,6 +933,180 @@ void RenderEngine::setBoundTextureFilter(bool nearest)
     const int filter = nearest ? 9728 : 9729;
     glTexParameteri(3553, 10241, filter);
     glTexParameteri(3553, 10240, filter);
+}
+
+int RenderEngine::getSquaredGlintTexture()
+{
+    if (squaredGlintTexture >= 0)
+    {
+        return squaredGlintTexture;
+    }
+    // The glint is requested from inside item rendering. Never recurse into a
+    // second build or try to allocate another 256 KB buffer while one is live.
+    if (squaredGlintBuilding || texturePack == nullptr || texturePack->selectedTexturePack == nullptr)
+    {
+        return -1;
+    }
+
+    struct BuildGuard
+    {
+        bool& flag;
+        ~BuildGuard() { flag = false; }
+    } guard{squaredGlintBuilding};
+    squaredGlintBuilding = true;
+
+    try
+    {
+        // Same pixels and filtering as getTexture("%blur%/misc/glint.png"): the
+        // %blur% prefix selects the blurred, clamped, linearly filtered variant.
+        std::shared_ptr<ImageData> bufferedimage;
+        blurTexture = true;
+        clampTexture = true;
+        bufferedimage = readTextureImage(texturePack->selectedTexturePack->getResourceAsStream("/misc/glint.png"));
+        blurTexture = false;
+        clampTexture = false;
+        if (bufferedimage == nullptr || bufferedimage->width <= 0 || bufferedimage->height <= 0)
+        {
+            bufferedimage = missingTextureImage;
+        }
+        applyTexturePatches("%blur%/misc/glint.png", bufferedimage);
+
+        const int width = bufferedimage->width;
+        const int height = bufferedimage->height;
+        const std::size_t pixelCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+        // imageData is the engine's shared 16 MiB upload buffer. A texture pack
+        // with an enormous glint.png must fall back to the normal glint rather
+        // than overflow the buffer or freeze the first frame after loading.
+        if (pixelCount == 0 || pixelCount > static_cast<std::size_t>(imageData.capacity) / 4)
+        {
+            return -1;
+        }
+
+        singleIntBuffer.clear();
+        GLAllocation::generateTextureNames(singleIntBuffer);
+        const int texture = singleIntBuffer.get(0);
+        bindTexture(texture);
+        glTexParameteri(3553, 10241, 9729);
+        glTexParameteri(3553, 10240, 9729);
+        glTexParameteri(3553, 10242, 33071);
+        glTexParameteri(3553, 10243, 33071);
+
+        std::vector<int> pixels(pixelCount);
+        bufferedimage->getRGB(pixels.data());
+        std::vector<unsigned char> abyte0(pixelCount * 4);
+        for (std::size_t i = 0; i < pixelCount; i++)
+        {
+            const int argb = pixels[i];
+            const int a = argb >> 24 & 0xff;
+            const int r = argb >> 16 & 0xff;
+            const int g = argb >> 8 & 0xff;
+            const int b = argb & 0xff;
+            abyte0[i * 4 + 0] = static_cast<unsigned char>((r * r) / 255);
+            abyte0[i * 4 + 1] = static_cast<unsigned char>((g * g) / 255);
+            abyte0[i * 4 + 2] = static_cast<unsigned char>((b * b) / 255);
+            abyte0[i * 4 + 3] = static_cast<unsigned char>(a);
+        }
+
+        imageData.clear();
+        imageData.put(abyte0.data(), abyte0.size());
+        imageData.position = 0;
+        imageData.limit = abyte0.size();
+        RevisionEngine::platform::glTexImage2D(3553, 0, 6408, width, height, 0, 6408, 5121, imageData);
+        squaredGlintTexture = texture;
+        return texture;
+    }
+    catch (const std::exception& exception)
+    {
+        std::fprintf(stderr, "RenderEngine: squared glint texture failed: %s\n", exception.what());
+        return -1;
+    }
+}
+
+int RenderEngine::getOpaqueHotbarTexture()
+{
+    if (opaqueHotbarTexture >= 0)
+    {
+        return opaqueHotbarTexture;
+    }
+    if (texturePack == nullptr || texturePack->selectedTexturePack == nullptr)
+    {
+        return -1;
+    }
+
+    try
+    {
+        std::shared_ptr<ImageData> image = loadTextureImage("/gui/gui.png");
+        if (image == nullptr || image == missingTextureImage || image->width <= 0 || image->height <= 0)
+        {
+            return -1;
+        }
+
+        std::vector<int> pixels(static_cast<std::size_t>(image->width * image->height));
+        image->getRGB(pixels.data());
+        std::shared_ptr<ImageData> opaque = ImageData::create(image->width, image->height);
+        // The hotbar body is baked at 186-255 alpha.
+        for (std::size_t i = 0; i < pixels.size(); i++)
+        {
+            const int argb = pixels[i];
+            const int alpha = argb >> 24 & 0xff;
+            if (alpha <= 0)
+            {
+                opaque->argb[i] = 0;
+                continue;
+            }
+            const int raised = std::min(255, alpha * 255 / 186);
+            opaque->argb[i] = (raised << 24) | (argb & 0x00ffffff);
+        }
+
+        singleIntBuffer.clear();
+        GLAllocation::generateTextureNames(singleIntBuffer);
+        const int texture = singleIntBuffer.get(0);
+        setupTexture(opaque, texture);
+        opaqueHotbarTexture = texture;
+        return texture;
+    }
+    catch (const std::exception& exception)
+    {
+        std::fprintf(stderr, "RenderEngine: opaque hotbar texture failed: %s\n", exception.what());
+        return -1;
+    }
+}
+
+bool RenderEngine::bindEnchantmentGlint(float& red, float& green, float& blue, bool squareTexture)
+{
+    if (RevisionEngine::platform::glbGetCapabilities().blendSrcColor)
+    {
+        bindTexture(getBlurredGlintTexture());
+        return false;
+    }
+
+    if (squareTexture)
+    {
+        const int squared = getSquaredGlintTexture();
+        if (squared >= 0)
+        {
+            bindTexture(squared);
+            red *= red;
+            green *= green;
+            blue *= blue;
+            return true;
+        }
+    }
+
+    bindTexture(getBlurredGlintTexture());
+    red *= red;
+    green *= green;
+    blue *= blue;
+    return true;
+}
+
+int RenderEngine::getBlurredGlintTexture()
+{
+    if (blurredGlintTexture < 0)
+    {
+        blurredGlintTexture = getTexture("%blur%/misc/glint.png");
+    }
+    return blurredGlintTexture;
 }
 
 } // namespace RevisionEngine

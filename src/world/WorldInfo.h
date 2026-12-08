@@ -70,6 +70,9 @@ public:
     bool areCommandsAllowed() const;
     void setCommandsAllowed(bool flag);
 
+    bool isGiantDefeated() const;
+    void setGiantDefeated(bool flag);
+
     // Game rules (1.5.2): persisted as the "GameRules" compound in level.dat.
     GameRules* getGameRules()
     {
@@ -101,6 +104,7 @@ private:
     bool mapFeaturesEnabled = false;
     bool hardcore = false;
     bool allowCommands = false;
+    bool giantDefeated = false;
     GameRules theGameRules;
 };
 

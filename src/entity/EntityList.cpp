@@ -4,6 +4,7 @@
 #include "entity/EntityArrow.h"
 #include "entity/EntityBlaze.h"
 #include "entity/EntityBoat.h"
+#include "entity/EntityCamera.h"
 #include "entity/EntityCaveSpider.h"
 #include "entity/EntityChicken.h"
 #include "entity/EntityCow.h"
@@ -77,14 +78,15 @@ static struct EntityListRegistrar
         EntityList::addMapping("Fireball", 13, [](World* w) -> Entity* {return new EntityFireball(w);});
         EntityList::addMapping("SmallFireball", 14, [](World* w) -> Entity* {return new EntitySmallFireball(w);});
         EntityList::addMapping("ThrownEnderpearl", 15, [](World* w) -> Entity* {return new EntityEnderPearl(w);});
-        EntityList::func_46152_a("DragonFireball", 16, 0, 0, [](World* w) -> Entity* {return new EntityDragonFireball(w);});
-        EntityList::addMapping("ThrownExpBottle", 17, [](World* w) -> Entity* {return new EntityExpBottle(w);}); // Not in 1.1
-        EntityList::addMapping("ItemFrame", 18, [](World* w) -> Entity* {return new EntityItemFrame(w);}); // Not in 1.1
+        EntityList::addMapping("DragonFireball", 16, [](World* w) -> Entity* {return new EntityDragonFireball(w);}); // Not in Java 1.1
+        EntityList::addMapping("ThrownExpBottle", 17, [](World* w) -> Entity* {return new EntityExpBottle(w);}); // Not in Java 1.1
+        EntityList::addMapping("ItemFrame", 18, [](World* w) -> Entity* {return new EntityItemFrame(w);}); // Not in Java 1.1
         EntityList::addMapping("FallingSand", 20, [](World* w) -> Entity* {return new EntityFallingSand(w, 0, 0, 0, 0);});
         EntityList::addMapping("PrimedTnt", 21, [](World* w) -> Entity* {return new EntityTNTPrimed(w, 0, 0, 0);});
         EntityList::addMapping("Minecart", 22, [](World* w) -> Entity* {return new EntityMinecart(w);});
         EntityList::addMapping("Boat", 23, [](World* w) -> Entity* {return new EntityBoat(w);});
         EntityList::addMapping("Painting", 24, [](World* w) -> Entity* {return new EntityPainting(w);});
+        EntityList::addMapping("Camera", 199, [](World* w) -> Entity* {return new EntityCamera(w);}); // Not in Java 1.1
         EntityList::addMapping("EnderCrystal", 200, [](World* w) -> Entity* {return new EntityEnderCrystal(w);});
         // Monster
         EntityList::func_46152_a("Creeper", 50, 894731, 0, [](World* w) -> Entity* {return new EntityCreeper(w);});
@@ -100,7 +102,7 @@ static struct EntityListRegistrar
         EntityList::func_46152_a("Silverfish", 60, 7237230, 3158064, [](World* w) -> Entity* {return new EntitySilverfish(w);});
         EntityList::func_46152_a("Blaze", 61, 16167425, 16775294, [](World* w) -> Entity* {return new EntityBlaze(w);});
         EntityList::func_46152_a("LavaSlime", 62, 3407872, 16579584, [](World* w) -> Entity* {return new EntityMagmaCube(w);});
-        EntityList::func_46152_a("EnderDragon", 63, 1842204, 14711290, [](World* w) -> Entity* {return new EntityDragon(w);});  // Spawn egg colors from 22w44a
+        EntityList::func_46152_a("EnderDragon", 63, 1842204, 14711290, [](World* w) -> Entity* {return new EntityDragon(w);});  // Spawn egg colors from Java 22w44a
         // Friendlies
         EntityList::func_46152_a("Pig", 90, 15771042, 14377823, [](World* w) -> Entity* {return new EntityPig(w);});
         EntityList::func_46152_a("Sheep", 91, 15198183, 16758197, [](World* w) -> Entity* {return new EntitySheep(w);});
@@ -109,7 +111,7 @@ static struct EntityListRegistrar
         EntityList::func_46152_a("Squid", 94, 2243405, 7375001, [](World* w) -> Entity* {return new EntitySquid(w);});
         EntityList::func_46152_a("Wolf", 95, 14144467, 13545366, [](World* w) -> Entity* {return new EntityWolf(w);});
         EntityList::func_46152_a("MushroomCow", 96, 10489616, 12040119, [](World* w) -> Entity* {return new EntityMooshroom(w);});
-        EntityList::func_46152_a("SnowMan", 97, 14283506, 8496292, [](World* w) -> Entity* {return new EntitySnowman(w);});  // Spawn egg colors from 22w44a
+        EntityList::func_46152_a("SnowMan", 97, 14283506, 8496292, [](World* w) -> Entity* {return new EntitySnowman(w);});  // Spawn egg colors from Java 22w44a
         EntityList::func_46152_a("Villager", 120, 5651507, 12422002, [](World* w) -> Entity* {return new EntityVillager(w);});
     }
 }

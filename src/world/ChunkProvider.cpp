@@ -9,6 +9,7 @@
 #include "world/IChunkLoader.h"
 #include "world/SpawnListEntry.h"
 #include "world/World.h"
+#include "util/MathHelper.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -17,6 +18,29 @@
 
 namespace RevisionEngine
 {
+namespace
+{
+bool columnHoldsPlayer(World* world, int chunkX, int chunkZ)
+{
+    if (world == nullptr)
+    {
+        return false;
+    }
+    for (EntityPlayer* player : world->playerEntities)
+    {
+        if (player == nullptr || player->isDead)
+        {
+            continue;
+        }
+        if ((util::MathHelper::floor_double(player->posX) >> 4) == chunkX &&
+            (util::MathHelper::floor_double(player->posZ) >> 4) == chunkZ)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+} // namespace
 
 ChunkProvider::ChunkProvider(World* world, IChunkLoader* ichunkloader, IChunkProvider* ichunkprovider) : emptyChunk(new EmptyChunk(world, new std::uint8_t[256 * world->worldHeight], 0, 0)), chunkProvider(ichunkprovider), chunkLoader(ichunkloader), worldObj(world), field_35392_h(0)
 {
@@ -55,6 +79,10 @@ bool ChunkProvider::chunkExists(int i, int j)
 
 void ChunkProvider::dropChunk(int i, int j)
 {
+    if (columnHoldsPlayer(worldObj, i, j))
+    {
+        return;
+    }
     ChunkCoordinates chunkcoordinates = worldObj->getSpawnPoint();
     int k = (i * 16 + 8) - chunkcoordinates.posX;
     int l = (j * 16 + 8) - chunkcoordinates.posZ;
@@ -238,6 +266,16 @@ bool ChunkProvider::unload100OldestChunks()
         {
             std::int64_t long1 = *droppedChunksSet.begin();
             Chunk* chunk1 = chunkMap.getValueByKey(long1);
+            if (chunk1 == nullptr)
+            {
+                droppedChunksSet.erase(long1);
+                continue;
+            }
+            if (columnHoldsPlayer(worldObj, chunk1->xPosition, chunk1->zPosition))
+            {
+                droppedChunksSet.erase(long1);
+                continue;
+            }
             chunk1->onChunkUnload();
             unloadAndSaveChunk(chunk1);
             unloadAndSaveChunkData(chunk1);
@@ -261,8 +299,24 @@ bool ChunkProvider::unload100OldestChunks()
             break;
         }
         Chunk* chunk = chunkList[field_35392_h++];
-        EntityPlayer* entityplayer = worldObj->getClosestPlayer((double)(chunk->xPosition << 4) + 8.0, 64.0, (double)(chunk->zPosition << 4) + 8.0, 288.0);
-        if (entityplayer == nullptr)
+        const double centerX = static_cast<double>(chunk->xPosition << 4) + 8.0;
+        const double centerZ = static_cast<double>(chunk->zPosition << 4) + 8.0;
+        bool playerNear = false;
+        for (EntityPlayer* player : worldObj->playerEntities)
+        {
+            if (player == nullptr || player->isDead)
+            {
+                continue;
+            }
+            const double dx = player->posX - centerX;
+            const double dz = player->posZ - centerZ;
+            if (dx * dx + dz * dz < 288.0 * 288.0)
+            {
+                playerNear = true;
+                break;
+            }
+        }
+        if (!playerNear)
         {
             dropChunk(chunk->xPosition, chunk->zPosition);
         }

@@ -18,6 +18,15 @@ PathFinder::PathFinder(IBlockAccess* iblockaccess) : worldMap(iblockaccess), pat
 {
 }
 
+PathFinder::~PathFinder()
+{
+    delete path;
+    for (int key : pointMap.getKeySet())
+    {
+        delete pointMap.lookup(key);
+    }
+}
+
 PathEntity* PathFinder::createEntityPathTo(Entity* entity, Entity* entity1, float f)
 {
     return createEntityPathTo(entity, entity1->posX, entity1->boundingBox->minY, entity1->posZ, f);
@@ -36,6 +45,7 @@ PathEntity* PathFinder::createEntityPathTo(Entity* entity, double d, double d1, 
     PathPoint* pathpoint1 = openPoint(RevisionEngine::util::MathHelper::floor_double(d - static_cast<double>(entity->width / 2.0f)), RevisionEngine::util::MathHelper::floor_double(d1), RevisionEngine::util::MathHelper::floor_double(d2 - static_cast<double>(entity->width / 2.0f)));
     PathPoint* pathpoint2 = new PathPoint(RevisionEngine::util::MathHelper::floor_float(entity->width + 1.0f), RevisionEngine::util::MathHelper::floor_float(entity->height + 1.0f), RevisionEngine::util::MathHelper::floor_float(entity->width + 1.0f));
     PathEntity* pathentity = addToPath(entity, pathpoint, pathpoint1, pathpoint2, f);
+    delete pathpoint2;
     return pathentity;
 }
 

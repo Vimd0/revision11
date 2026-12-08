@@ -6,6 +6,7 @@
 #include "entity/EntityArrow.h"
 #include "entity/EntityBlaze.h"
 #include "entity/EntityBoat.h"
+#include "entity/EntityCamera.h"
 #include "entity/EntityCaveSpider.h"
 #include "entity/EntityChicken.h"
 #include "entity/EntityCow.h"
@@ -59,6 +60,7 @@
 #include "renderer/RenderArrow.h"
 #include "renderer/RenderBlaze.h"
 #include "renderer/RenderBoat.h"
+#include "renderer/RenderCamera.h"
 #include "renderer/RenderCaveSpider.h"
 #include "renderer/RenderChicken.h"
 #include "renderer/RenderCow.h"
@@ -164,6 +166,7 @@ RenderManager::RenderManager()
     entityRenderMap[std::type_index(typeid(EntityLightningBolt))] = new RenderLightningBolt();
     entityRenderMap[std::type_index(typeid(EntityPainting))] = new RenderPainting();
     entityRenderMap[std::type_index(typeid(EntityItemFrame))] = new RenderItemFrame();
+    entityRenderMap[std::type_index(typeid(EntityCamera))] = new RenderCamera();
     entityRenderMap[std::type_index(typeid(EntityEnderCrystal))] = new RenderEnderCrystal();
     for (auto& pair : entityRenderMap)
     {

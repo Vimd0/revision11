@@ -26,7 +26,7 @@ void GuiScreenAddServer::initGui()
     controlList.push_back(new GuiButton(0, width / 2 - 100, height / 4 + 96 + 12, stringtranslate->translateKey("addServer.add")));
     controlList.push_back(new GuiButton(1, width / 2 - 100, height / 4 + 120 + 12, stringtranslate->translateKey("gui.cancel")));
     serverName = new GuiTextField(this, fontRenderer, width / 2 - 100, 76, 200, 20, serverNBTStorage->name);
-    serverName->isFocused = true;
+    serverName->setFocused(true);
     serverName->setMaxStringLength(32);
     serverAddress = new GuiTextField(this, fontRenderer, width / 2 - 100, 116, 200, 20, serverNBTStorage->host);
     serverAddress->setMaxStringLength(128);
@@ -64,13 +64,13 @@ void GuiScreenAddServer::keyTyped(const std::string& c, int keyCode)
     {
         if (serverName->isFocused)
         {
-            serverName->isFocused = false;
-            serverAddress->isFocused = true;
+            serverName->setFocused(false);
+            serverAddress->setFocused(true);
         }
         else
         {
-            serverName->isFocused = true;
-            serverAddress->isFocused = false;
+            serverName->setFocused(true);
+            serverAddress->setFocused(false);
         }
     }
     if (c == "\r")

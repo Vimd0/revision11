@@ -24,6 +24,13 @@ void RenderXPOrb::doRender(Entity* entity, double d, double d1, double d2, float
     EntityXPOrb* xpOrb = static_cast<EntityXPOrb*>(entity);
     glPushMatrix();
     glTranslatef(static_cast<float>(d), static_cast<float>(d1), static_cast<float>(d2));
+    // GLES1 cannot feed vertex colours into GL_COLOR_MATERIAL, so the lit
+    // entity pass would tint the orb with the previous entity's material.
+    const bool lightingEnabled = glIsEnabled(2896) != 0;
+    if (lightingEnabled)
+    {
+        glDisable(2896);
+    }
     glEnable(32826);
     int i = xpOrb->getTextureByXP();
     loadTexture("/item/xporb.png");
@@ -51,15 +58,18 @@ void RenderXPOrb::doRender(Entity* entity, double d, double d1, double d2, float
     float f11 = 0.3f;
     glScalef(f11, f11, f11);
     tessellator.startDrawingQuads();
-    tessellator.setColorRGBA_I(i1, 128);
+    tessellator.setColorRGBA_I(i1, 255);
     tessellator.setNormal(0.0f, 1.0f, 0.0f);
     tessellator.addVertexWithUV(0.0 - f7, 0.0 - f8, 0.0, f2, f5);
     tessellator.addVertexWithUV(f6 - f7, 0.0 - f8, 0.0, f3, f5);
     tessellator.addVertexWithUV(f6 - f7, 1.0 - f8, 0.0, f3, f4);
     tessellator.addVertexWithUV(0.0 - f7, 1.0 - f8, 0.0, f2, f4);
     tessellator.draw();
-    glDisable(3042);
     glDisable(32826);
+    if (lightingEnabled)
+    {
+        glEnable(2896);
+    }
     glPopMatrix();
 }
 

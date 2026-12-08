@@ -431,6 +431,11 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\renderer\RenderItemFrame.cpp" />
     <ClCompile Include="..\..\src\block\BlockCactus.cpp" />
     <ClCompile Include="..\..\src\block\BlockCake.cpp" />
+    <ClCompile Include="..\..\src\block\BlockCoral.cpp" />
+    <ClCompile Include="..\..\src\entity\EntityCamera.cpp" />
+    <ClCompile Include="..\..\src\item\ItemCamera.cpp" />
+    <ClCompile Include="..\..\src\item\ItemQuiver.cpp" />
+    <ClCompile Include="..\..\src\renderer\RenderCamera.cpp" />
     <ClCompile Include="..\..\src\block\BlockCauldron.cpp" />
     <ClCompile Include="..\..\src\block\BlockChest.cpp" />
     <ClCompile Include="..\..\src\block\BlockClay.cpp" />
@@ -1027,6 +1032,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClCompile Include="..\..\src\world\WorldGenBigTree.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenCactus.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenBeta.cpp" />
+    <ClCompile Include="..\..\src\world\WorldGenHouse.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenClay.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenDeadBush.cpp" />
     <ClCompile Include="..\..\src\world\WorldGenDungeons.cpp" />
@@ -1249,6 +1255,7 @@ xcopy /y /d "$(ProjectDir)..\..\external\lib\x64\soft_oal.dll" "$(OutDir)"</Comm
     <ClInclude Include="..\..\src\world\WorldProviderEnd.h" />
     <ClInclude Include="..\..\src\world\ClimateBiome.h" />
     <ClInclude Include="..\..\src\world\WorldGenBeta.h" />
+    <ClInclude Include="..\..\src\world\WorldGenHouse.h" />
     <ClInclude Include="..\..\src\world\WorldGenFire.h" />
     <ClInclude Include="..\..\src\world\WorldGenGlowStone1.h" />
     <ClInclude Include="..\..\src\world\WorldGenPocket.h" />

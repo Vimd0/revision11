@@ -2,12 +2,23 @@
 
 #include "platform/GL.h"
 #include "renderer/GLAllocation.h"
+
+#include <algorithm>
 #include "renderer/RenderHelper.h"
 #include "renderer/Tessellator.h"
 #include "renderer/TextureOffset.h"
 
 namespace RevisionEngine
 {
+
+namespace
+{
+std::vector<ModelRenderer*>& liveModelRenderers()
+{
+    static std::vector<ModelRenderer*> renderers;
+    return renderers;
+}
+} // namespace
 
 ModelRenderer::ModelRenderer(ModelBase* modelbase, const std::string& s) : boxName(s.empty() ? std::string("null") : s)
 {
@@ -30,7 +41,31 @@ ModelRenderer::ModelRenderer(ModelBase* modelbase, const std::string& s) : boxNa
     cubeList = std::vector<ModelBox*>();
     baseModel = modelbase;
     modelbase->boxList.push_back(this);
+    liveModelRenderers().push_back(this);
     setTextureSize(modelbase->textureWidth, modelbase->textureHeight);
+}
+
+ModelRenderer::~ModelRenderer()
+{
+    std::vector<ModelRenderer*>& renderers = liveModelRenderers();
+    renderers.erase(std::remove(renderers.begin(), renderers.end(), this), renderers.end());
+}
+
+void ModelRenderer::invalidateDisplayLists()
+{
+    for (ModelRenderer* renderer : liveModelRenderers())
+    {
+        if (renderer == nullptr)
+        {
+            continue;
+        }
+        if (renderer->displayList != 0)
+        {
+            glDeleteLists(static_cast<GLBuint>(renderer->displayList), 1);
+            renderer->displayList = 0;
+        }
+        renderer->compiled = false;
+    }
 }
 
 ModelRenderer::ModelRenderer(ModelBase* modelbase) : ModelRenderer(modelbase, std::string())
@@ -63,18 +98,36 @@ ModelRenderer* ModelRenderer::addBox(const std::string& s, float f, float f1, fl
     std::string s2 = boxName + "." + s;
     TextureOffset* textureoffset = baseModel->func_40297_a(s2);
     setTextureOffset(textureoffset->field_40734_a, textureoffset->field_40733_b);
+    boxMinX = f;
+    boxMinY = f1;
+    boxMinZ = f2;
+    boxMaxX = f + static_cast<float>(i);
+    boxMaxY = f1 + static_cast<float>(j);
+    boxMaxZ = f2 + static_cast<float>(k);
     cubeList.push_back((new ModelBox(this, textureOffsetX, textureOffsetY, f, f1, f2, i, j, k, 0.0f))->func_40671_a(s2));
     return this;
 }
 
 ModelRenderer* ModelRenderer::addBox(float f, float f1, float f2, int i, int j, int k)
 {
+    boxMinX = f;
+    boxMinY = f1;
+    boxMinZ = f2;
+    boxMaxX = f + static_cast<float>(i);
+    boxMaxY = f1 + static_cast<float>(j);
+    boxMaxZ = f2 + static_cast<float>(k);
     cubeList.push_back(new ModelBox(this, textureOffsetX, textureOffsetY, f, f1, f2, i, j, k, 0.0f));
     return this;
 }
 
 void ModelRenderer::addBox(float f, float f1, float f2, int i, int j, int k, float f3)
 {
+    boxMinX = f;
+    boxMinY = f1;
+    boxMinZ = f2;
+    boxMaxX = f + static_cast<float>(i);
+    boxMaxY = f1 + static_cast<float>(j);
+    boxMaxZ = f2 + static_cast<float>(k);
     cubeList.push_back(new ModelBox(this, textureOffsetX, textureOffsetY, f, f1, f2, i, j, k, f3));
 }
 
@@ -105,6 +158,15 @@ void ModelRenderer::drawBoxes(float f)
         compileDisplayList(f);
     }
     glCallList(static_cast<GLBuint>(displayList));
+}
+
+void ModelRenderer::addHumanoidBox(float f, float f1, float f2, int i, int j, int k, float f3)
+{
+    addBox(f, f1, f2, i, j, k, f3);
+    if (!cubeList.empty())
+    {
+        cubeList.back()->flipFaceVertically(3);
+    }
 }
 
 void ModelRenderer::render(float f)

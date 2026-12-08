@@ -14,6 +14,7 @@
 #include "common/StringTranslate.h"
 
 #include "client/Minecraft.h"
+#include "platform/AppPlatform.h"
 #include "util/EnumOptions.h"
 #include "util/GameSettings.h"
 #include "world/World.h"
@@ -41,6 +42,11 @@ void GuiOptions::initGui()
         if (!util::isFloatOption(enumoptions))
         {
             GuiSmallButton* btn = new GuiSmallButton(static_cast<int>(enumoptions), (width / 2 - 155) + (i % 2) * 160, height / 6 - 12 + 24 * (i >> 1), &relevantOptions[k], options->getKeyBinding(enumoptions));
+            // Touch-native platforms lock Touchscreen Mode on.
+            if (platform::AppPlatform::get().isTouchscreen() && enumoptions == util::EnumOptions::Touchscreen)
+            {
+                btn->enabled = false;
+            }
             // Disable difficulty button in hardcore mode
             if (enumoptions == util::EnumOptions::Difficulty
                 && mc->theWorld != nullptr

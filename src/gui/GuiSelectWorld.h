@@ -47,6 +47,7 @@ public:
     void mouseClicked(int mouseX, int mouseY, int button) override;
     void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick) override;
     void mouseMovedOrUp(int mouseX, int mouseY, int button) override;
+    void scrollScreen(float amount) override;
     void actionPerformed(GuiButton* button) override;
     void deleteWorld(bool flag, int index) override;
     bool doesGuiPauseGame() override;

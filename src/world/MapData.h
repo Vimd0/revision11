@@ -41,6 +41,9 @@ public:
     void func_28169_a(EntityPlayer* entityplayer, ItemStack* itemstack);
     void func_28170_a(int i, int j, int k);
     void func_28171_a(std::int8_t abyte0[], std::size_t length);
+
+private:
+    int nextPointerIcon() const;
 };
 
 } // namespace RevisionEngine

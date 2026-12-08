@@ -52,9 +52,9 @@ public:
     void layout(client::Minecraft& mc, int width, int height);
     void tick(client::Minecraft& mc);
 
-    bool pointerDown(client::Minecraft& mc, int x, int y, std::uint64_t pointerId = 0);
-    void pointerMove(client::Minecraft& mc, int x, int y, std::uint64_t pointerId = 0);
-    void pointerUp(client::Minecraft& mc, int x, int y, std::uint64_t pointerId = 0);
+    bool pointerDown(client::Minecraft& mc, float x, float y, std::uint64_t pointerId = 0);
+    void pointerMove(client::Minecraft& mc, float x, float y, std::uint64_t pointerId = 0);
+    void pointerUp(client::Minecraft& mc, float x, float y, std::uint64_t pointerId = 0);
 
     void applyMovement(client::Minecraft& mc);
 
@@ -69,8 +69,10 @@ public:
     bool isNorthJump() const { return northJump; }
     bool isChangingFlightHeight() const { return changingFlightHeight; }
     bool isSneakActive() const { return sneakActive; }
-    bool hasPointer() const { return pointerDownState || secondaryDown; }
-    bool isLookPointer() const { return lookPointer; }
+    bool hasPointer() const { return anyPointerActive(); }
+    bool isLookPointer() const { return lookActive; }
+    bool tapPending() const { return pendingTap; }
+    void applyTurnRate(client::Minecraft& mc);
     bool feedbackAllowed(const client::Minecraft& mc);
     int pointerX() const { return lastX; }
     int pointerY() const { return lastY; }
@@ -84,8 +86,9 @@ public:
     int heldHotbarSlot() const { return hotbarHoldSlot; }
     int hotbarSelectionSequence() const { return hotbarSelectionSequenceValue; }
     float hotbarDropProgress() const;
-    bool isInDpadArea(int x, int y) const { return dpadArea.contains(x, y); }
-    int visibleSlotCount() const { return MaxSlots; }
+    bool isInDpadArea(int x, int y) const { return dpadVisible && dpadArea.contains(x, y); }
+    bool isDpadVisible() const { return dpadVisible; }
+    int visibleSlotCount() const { return visibleSlots; }
     int visibleItemSlotCount() const { return ItemSlotCount; }
     bool hasPointerPosition() const { return pointerPositionValid; }
 
@@ -101,10 +104,10 @@ public:
     const TouchRect& getFlyDownRect() const { return flyDownButton; }
     bool isJumpAtCenter() const { return jumpAtCenter; }
     bool isSneakAtCenter() const { return sneakAtCenter; }
-    bool isJumpHeld() const { return jumpHeld || sideJumpHeld || secondaryJumpHeld; }
-    bool isJumpButtonDown() const { return sideJumpHeld || secondaryJumpHeld; }
-    bool isFlyUpHeld() const { return primaryFlyUp || secondaryFlyUp; }
-    bool isFlyDownHeld() const { return primaryFlyDown || secondaryFlyDown; }
+    bool isJumpHeld() const { return jumpHeld; }
+    bool isJumpButtonDown() const { return roleActive(PointerRole::Jump); }
+    bool isFlyUpHeld() const { return roleActive(PointerRole::FlyUp); }
+    bool isFlyDownHeld() const { return roleActive(PointerRole::FlyDown); }
     bool isSneakVisible() const { return sneakButton.width > 0 && sneakButton.height > 0; }
 
 private:
@@ -116,29 +119,79 @@ private:
         Destroying
     };
 
+    enum class PointerRole
+    {
+        None,
+        Look,
+        Tap,
+        Pad,
+        Jump,
+        Sneak,
+        FlyUp,
+        FlyDown,
+        Hotbar
+    };
+
+    struct Pointer
+    {
+        std::uint64_t id = 0;
+        bool active = false;
+        PointerRole role = PointerRole::None;
+        int x = 0;
+        int y = 0;
+        float fx = 0.0f;
+        float fy = 0.0f;
+        int startX = 0;
+        int startY = 0;
+        bool moved = false;
+        float travel = 0.0f;
+        bool jumpEligible = false;
+        bool startedFlying = false;
+        long long downMs = 0;
+        int slot = -1;
+        PadButton cell = PadButton::None;
+    };
+
+    bool roleActive(PointerRole role) const
+    {
+        for (const Pointer& pointer : pointers)
+        {
+            if (pointer.active && pointer.role == role)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    Pointer* findPointer(std::uint64_t pointerId);
+    Pointer* claimPointer(std::uint64_t pointerId);
+    void releasePointer(Pointer& pointer, client::Minecraft& mc, int x, int y);
+    bool anyPointerActive() const;
+    int activePointerCount() const;
+
     PadButton padAt(int x, int y) const;
     bool isPadArea(int x, int y) const;
-    bool isControlArea(int x, int y) const;
-    void beginLook(int x, int y);
+    bool isControlArea(client::Minecraft& mc, int x, int y) const;
+    void beginLook(Pointer& pointer, int x, int y);
     void stopLook(client::Minecraft& mc);
     void cancelWorldGesture(client::Minecraft& mc);
     bool pressHotbarSlot(client::Minecraft& mc, int x, int y);
-    void applyLook(client::Minecraft& mc, int dx, int dy);
+    void applyLook(client::Minecraft& mc, float dx, float dy);
     void updateAnalog(int x, int y);
     void clearPadState();
-    void endPrimaryPointer();
-    void beginJumpPress(bool flying, bool sideJump);
-    void cancelJumpTapEligibility(PadButton button);
+    void beginJumpPress(Pointer& pointer, bool flying);
     void captureGestureMovement(const client::Minecraft& mc);
-    void beginWorldGesture(client::Minecraft& mc, int x, int y);
-    bool secondaryPointerDown(client::Minecraft& mc, int x, int y, std::uint64_t pointerId);
-    void secondaryPointerMove(client::Minecraft& mc, int x, int y);
-    void secondaryPointerUp(int x, int y);
+    void beginWorldGesture(client::Minecraft& mc, Pointer& pointer, int x, int y);
     void toggleSneak();
+    void updateHotbarHold(client::Minecraft& mc);
+    void applyLookAccumulation(client::Minecraft& mc);
 
-    // Primary pointer and world look/hold gesture.
-    bool pointerDownState = false;
-    bool lookPointer = false;
+    static constexpr int MaxPointers = 8;
+    Pointer pointers[MaxPointers];
+
+    bool lookActive = false;
+    std::uint64_t lookPointerId = 0;
     bool breaking = false;
     bool pendingTap = false;
     ActionState actionState = ActionState::None;
@@ -153,52 +206,36 @@ private:
     int lookY = 0;
     bool pointerPositionValid = false;
     bool lookPositionValid = false;
+    float turnYawRemaining = 0.0f;
+    float turnPitchRemaining = 0.0f;
+    int guiScaleFactor = 2;
+    int visibleSlots = MaxSlots;
     bool gestureStartedMoving = false;
     bool gestureStartedForceUse = false;
     bool feedbackUnlocked = false;
     long long pointerStartMs = 0;
     long long lastFeedbackMs = 0;
 
-    // D-pad and flight-height state.
-    PadButton pad = PadButton::None;
-    bool dpadPointer = false;
+    // D-pad and flight-height state, aggregated over every pad pointer.
     float analogForward = 0.0f;
     float analogStrafe = 0.0f;
     bool jumpPulse = false;
     bool jumpHeld = false;
     int flightSwipeDirection = 0;
-    bool sideJumpHeld = false;
-    bool sideJumpPointer = false;
-    bool sideJumpMoved = false;
-    bool primaryFlyUp = false;
-    bool primaryFlyDown = false;
-    std::uint64_t primaryPointerId = 0;
+    std::uint64_t flightSwipePointerId = 0;
+    bool flightSwipeActive = false;
 
     // Touchscreen Input state.
     bool padPressed[8] = {};
     bool forwardLatch = false;
     bool northJump = false;
     bool changingFlightHeight = false;
-    bool jumpSeeded = false;
     bool jumpTapEligible = false;
     bool jumpTapStartedFlying = false;
     long long lastJumpTapMs = 0;
-    bool sneakPointer = false;
-    bool sneakMoved = false;
     bool sneakActive = false;
     long long lastSneakTapMs = 0;
     bool flightExitPulse = false;
-    std::uint64_t secondaryPointerId = 0;
-    bool secondaryDown = false;
-    bool secondaryPad = false;
-    PadButton secondaryPadButton = PadButton::None;
-    bool secondarySneakPointer = false;
-    bool secondarySneakMoved = false;
-    bool secondaryJumpHeld = false;
-    bool secondaryFlyUp = false;
-    bool secondaryFlyDown = false;
-    int secondaryX = 0;
-    int secondaryY = 0;
 
     // Hotbar hold-to-drop state.
     int hotbarHoldSlot = -1;
@@ -224,6 +261,7 @@ private:
     int padButtonSize = 0;
     bool jumpAtCenter = false;
     bool sneakAtCenter = false;
+    bool dpadVisible = true;
 
     friend class client::TouchInputHarness;
 };
@@ -237,9 +275,9 @@ public:
     bool usesTouchscreen(const client::Minecraft& mc) const;
     bool usesDesktopInput(const client::Minecraft& mc) const;
 
-    bool pointerDown(client::Minecraft& mc, int x, int y, std::uint64_t pointerId = 0);
-    bool pointerMove(client::Minecraft& mc, int x, int y, std::uint64_t pointerId = 0);
-    bool pointerUp(client::Minecraft& mc, int x, int y, std::uint64_t pointerId = 0);
+    bool pointerDown(client::Minecraft& mc, float x, float y, std::uint64_t pointerId = 0);
+    bool pointerMove(client::Minecraft& mc, float x, float y, std::uint64_t pointerId = 0);
+    bool pointerUp(client::Minecraft& mc, float x, float y, std::uint64_t pointerId = 0);
     void tick(client::Minecraft& mc);
     void applyMovement(client::Minecraft& mc);
 

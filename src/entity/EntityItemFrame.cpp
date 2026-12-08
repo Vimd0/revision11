@@ -53,6 +53,19 @@ int EntityItemFrame::getHeightPixels() const
     return 9;
 }
 
+int EntityItemFrame::placementDirection(int rawDirection) const
+{
+    if (rawDirection == 0)
+    {
+        return 2;
+    }
+    if (rawDirection == 2)
+    {
+        return 0;
+    }
+    return rawDirection;
+}
+
 void EntityItemFrame::dropItemStack()
 {
     entityDropItem(new ItemStack(Item::itemFrame), 0.0f);

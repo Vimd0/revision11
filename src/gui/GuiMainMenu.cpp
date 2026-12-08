@@ -17,6 +17,7 @@
 #include "GuiProfileScreen.h"
 #include "GuiSelectWorld.h"
 #include "GuiTexturePacks.h"
+#include "GuiWinGame.h"
 #include "common/ImageData.h"
 #include "common/StatCollector.h"
 #include "common/StringTranslate.h"
@@ -40,6 +41,12 @@ constexpr float kIdleFadeDelayTicks = 30.0f * 20.0f;
 constexpr float kIdleFadeSeconds = 1.0f;
 constexpr int kLogoY = 30;
 constexpr int kLogoPixelHeight = 44;
+// Right-stick dead zones for the title-screen model, modelled on the console
+// "Change Skin" screen. Turning the model is analogue and starts on a light
+// tilt, while cycling the pose is a discrete press that needs a firm push, so
+// a stick held for rotation cannot also spin through the animations.
+constexpr float kPreviewRotateDeadzone = 0.30f;
+constexpr float kPreviewAnimateDeadzone = 0.75f;
 
 const char* const kMinecraftLogo[kLogoHeight] =
 {
@@ -110,6 +117,9 @@ GuiMainMenu::GuiMainMenu() : updateCounter(0.0f), splashText("missingno"), multi
     }
     updateCounter = static_cast<float>(rand()) / static_cast<float>(rand.max());
 
+    // TODO
+    noticeText = "\247lNotice!\247r This is a placeholder notice.";
+
     logoWidth = static_cast<int>(std::strlen(kMinecraftLogo[0]));
     rareLogo = std::uniform_int_distribution<int>(0, 99)(rand) == 0;
 }
@@ -157,6 +167,20 @@ float GuiMainMenu::idleLogoShift() const
     return shift;
 }
 
+void GuiMainMenu::drawNotice()
+{
+    if (noticeText.empty())
+    {
+        return;
+    }
+    const int buttonY = !controlList.empty() ? controlList[0]->yPosition : (height / 4 + 48);
+    const int textWidth = fontRenderer->getStringWidth(noticeText);
+    const int left = (width - textWidth) / 2;
+    const int top = buttonY - 24;
+    drawRect(left - 2, top - 2, left + textWidth + 2, top + 12, 0x55200000);
+    drawString(fontRenderer, noticeText, left, top, 0xffffff);
+}
+
 bool GuiMainMenu::isInsidePreview(int mouseX, int mouseY) const
 {
     for (GuiButton* button : controlList)
@@ -172,6 +196,27 @@ bool GuiMainMenu::isInsidePreview(int mouseX, int mouseY) const
     return false;
 }
 
+bool GuiMainMenu::isInsideLogo(int mouseX, int mouseY) const
+{
+    // Buttons keep their own hit boxes even on short screens, where the logo
+    // area below would otherwise reach into the first row.
+    for (GuiButton* button : controlList)
+    {
+        if (mouseX >= button->xPosition && mouseX < button->xPosition + button->width &&
+            mouseY >= button->yPosition && mouseY < button->yPosition + button->height)
+        {
+            return false;
+        }
+    }
+
+    const int shift = static_cast<int>(idleLogoShift());
+    const int left = width / 2 - 125;
+    const int right = width / 2 + 125;
+    const int top = kLogoY + 4 + shift;
+    const int bottom = kLogoY + 48 + shift;
+    return mouseX >= left && mouseX <= right && mouseY >= top && mouseY <= bottom;
+}
+
 void GuiMainMenu::mouseClicked(int mouseX, int mouseY, int button)
 {
     resetIdleTimer();
@@ -181,12 +226,40 @@ void GuiMainMenu::mouseClicked(int mouseX, int mouseY, int button)
         // press a button the player cannot see.
         return;
     }
+    if (button == 0 && isInsideLogo(mouseX, mouseY))
+    {
+        // Title-screen easter egg: the credits-only end sequence, with one of
+        // the trailer clips replacing the menu music.
+        mc->displayGuiScreen(new GuiWinGame(true));
+        return;
+    }
     GuiScreen::mouseClicked(mouseX, mouseY, button);
     if (button == 0 && isInsidePreview(mouseX, mouseY))
     {
         rotatingPreview = true;
         lastPreviewMouseX = mouseX;
     }
+}
+
+void GuiMainMenu::rotatePreview(float degrees)
+{
+    preview.rotateBy(degrees);
+}
+
+void GuiMainMenu::animatePreview(int direction)
+{
+    // Right-stick up/down performs the same preview animation cycle as W/S.
+    preview.cycleAnimation(direction);
+}
+
+float GuiMainMenu::previewRotateDeadzone() const
+{
+    return kPreviewRotateDeadzone;
+}
+
+float GuiMainMenu::previewAnimateDeadzone() const
+{
+    return kPreviewAnimateDeadzone;
 }
 
 void GuiMainMenu::mouseMovedOrUp(int mouseX, int mouseY, int button)
@@ -490,7 +563,9 @@ void GuiMainMenu::renderSkybox(int mouseX, int mouseY, float f)
 
 void GuiMainMenu::drawScreen(int mouseX, int mouseY, float f)
 {
-    if (mc->gameSettings->backgroundType == 0)
+    // Java's 3D panorama is the one background the GLES pipeline cannot
+    // render reliably; GLES builds only offer the Console and Beta types for now :(
+    if (mc->gameSettings->backgroundType == 0 && !util::GameSettings::isGLESPlatform())
     {
         // Java: the 3D-cube panorama with its gradient overlays.
         renderSkybox(mouseX, mouseY, f);
@@ -626,15 +701,19 @@ void GuiMainMenu::drawScreen(int mouseX, int mouseY, float f)
             preview.rotateBy(static_cast<float>(mouseX - lastPreviewMouseX));
             lastPreviewMouseX = mouseX;
         }
-        preview.render(mc, centerX, centerY, 35.0f, 24.0f, f, idleAlpha);
+        preview.render(mc, centerX, centerY, 35.0f, 24.0f, f, idleAlpha * mc->gameSettings->interfaceOpacity);
 
         const std::string& name = mc->gameSettings->username;
         const int nameWidth = fontRenderer->getStringWidth(name);
         const int nameY = centerY - 85;
-        drawRect(centerX - nameWidth / 2 - 3, nameY - 2, centerX + nameWidth / 2 + 3, nameY + 10, 0x90000000);
-        drawCenteredString(fontRenderer, name, centerX, nameY, 0xffffff);
+        const int nameLeft = centerX - nameWidth / 2 - 1;
+        const int nameTop = nameY - 1;
+        drawRect(nameLeft, nameTop, nameLeft + nameWidth + 2, nameTop + fontRenderer->FONT_HEIGHT, 0x40000000);
+        drawCenteredString(fontRenderer, name, centerX, nameY, 0xffffff, false);
         break;
     }
+
+    drawNotice();
 
     GuiScreen::drawScreen(mouseX, mouseY, f);
 

@@ -88,10 +88,9 @@ void GuiInventory::drawGuiContainerBackgroundLayer(float, int, int)
 
     // Touch mode has no cursor to track: keep the inventory preview facing
     // straight forward instead of following the last touch position.
-    // Desktop input keeps the original mouse-driven preview.
-    const bool touchscreen = mc->gameSettings != nullptr && mc->gameSettings->touchscreen;
-    float f5 = touchscreen ? 0.0f : static_cast<float>(l + 51) - mouseX_f;
-    float f6 = touchscreen ? 0.0f : static_cast<float>((i1 + 75) - 50) - mouseY_f;
+    const bool trackCursor = mc != nullptr && (!mc->touchscreenUi() || mc->isControllerPointerActive());
+    float f5 = trackCursor ? static_cast<float>(l + 51) - mouseX_f : 0.0f;
+    float f6 = trackCursor ? static_cast<float>((i1 + 75) - 50) - mouseY_f : 0.0f;
 
     glRotatef(135.0f, 0.0f, 1.0f, 0.0f);
     RenderHelper::enableStandardItemLighting(mc->gameSettings->entityShading);

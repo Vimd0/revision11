@@ -41,8 +41,8 @@ private:
     void func_27410_a(const StatMap& map, const std::string& file, const std::string& file1, const std::string& file2);
 
     std::atomic<bool> isBusy;
-    std::atomic<std::shared_ptr<StatMap>> field_27437_b;
-    std::atomic<std::shared_ptr<StatMap>> field_27436_c;
+    std::shared_ptr<StatMap> field_27437_b;
+    std::shared_ptr<StatMap> field_27436_c;
     StatFileWriter* statFileWriter;
     std::string unsentDataFile;
     std::string dataFile;

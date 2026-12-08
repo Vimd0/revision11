@@ -80,6 +80,8 @@ bool isAllowedItemId(int id)
         case 365: // raw chicken (109)
         case 366: // cooked chicken (110)
         case 405: // nether brick (149)
+        case 456: // tripod camera (200), a Pocket Edition item
+        case 457: // quiver (201), storage for the arrow it sits beside
             return true;
         default:
             return false;
@@ -202,12 +204,13 @@ bool isAllowedEntityName(const std::string& name)
 {
     // Pocket mob set
     return name == "Arrow" || name == "Snowball" || name == "ThrownEgg" ||
+        name == "Camera" ||
         name == "Item" || name == "Painting" || name == "PrimedTnt" ||
         name == "FallingSand" || name == "LightningBolt" ||
         name == "Chicken" || name == "Cow" || name == "Pig" ||
         name == "Sheep" || name == "Zombie" ||
         name == "Creeper" || name == "Skeleton" || name == "Spider" ||
-        name == "Slime" || name == "PigZombie" || name == "Player";
+        name == "PigZombie" || name == "Player";
 }
 
 int normalizeMetadata(int itemId, int metadata)

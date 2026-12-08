@@ -238,13 +238,14 @@ void EntityPlayerSP::onLivingUpdate()
     pushOutOfBlocks(posX + static_cast<double>(width) * 0.35, boundingBox->minY + 0.5, posZ + static_cast<double>(width) * 0.35);
     const bool legacyFeature = worldObj->usesLegacyFeatureRules();
     bool flag2 = !legacyFeature && static_cast<float>(getFoodStats()->getFoodLevel()) > 6.0f;
-    if (usesConsoleFlight() && capabilities->allowFlying)
+    if (capabilities->allowFlying)
     {
         flag2 = true;
     }
     // Lateral touch movement only sustains an existing sprint.
     const bool sprintInput = movementInput->moveForward >= f || (isSprinting() && movementInput->touchMoveStrafe != 0.0f && movementInput->touchMoveForward >= 0.0f);
-    if ((onGround || (usesConsoleFlight() && capabilities->isFlying)) && !flag1 && sprintInput && !isSprinting() && flag2 && !isUsingItem() && !isPotionActive(Potion::blindness))
+    const bool canStartSprint = onGround || capabilities->isFlying;
+    if (canStartSprint && !flag1 && sprintInput && !isSprinting() && flag2 && !isUsingItem() && !isPotionActive(Potion::blindness))
     {
         if (sprintToggleTimer == 0)
         {

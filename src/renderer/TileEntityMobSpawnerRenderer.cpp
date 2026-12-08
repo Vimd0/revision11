@@ -19,6 +19,8 @@ void TileEntityMobSpawnerRenderer::renderTileEntityMobSpawner(TileEntityMobSpawn
 {
     glPushMatrix();
     glTranslatef(static_cast<float>(d) + 0.5f, static_cast<float>(d1), static_cast<float>(d2) + 0.5f);
+    const bool lightingWasEnabled = glIsEnabled(2896) != 0;
+    RenderHelper::enableStandardItemLighting(RenderManager::getInstance()->options->entityShading);
     Entity* entity = nullptr;
     std::unordered_map<std::string, Entity*>::iterator it = entityHashMap.find(tileentitymobspawner->getMobID());
     if (it != entityHashMap.end())
@@ -41,11 +43,18 @@ void TileEntityMobSpawnerRenderer::renderTileEntityMobSpawner(TileEntityMobSpawn
         glTranslatef(0.0f, -0.4f, 0.0f);
         glScalef(f1, f1, f1);
         entity->setLocationAndAngles(d, d1, d2, 0.0f, 0.0f);
-        RenderHelper::enableStandardItemLighting(RenderManager::getInstance()->options->entityShading);
         RenderManager::getInstance()->renderEntityWithPosYaw(entity, 0.0, 0.0, 0.0, 0.0f, f);
-        RenderHelper::enableStandardItemLighting();
     }
     glPopMatrix();
+    if (lightingWasEnabled)
+    {
+        RenderHelper::enableStandardItemLighting();
+    }
+    else
+    {
+        RenderHelper::disableStandardItemLighting();
+    }
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 }
 
 void TileEntityMobSpawnerRenderer::renderTileEntityAt(TileEntity* tileentity, double d, double d1, double d2, float f)

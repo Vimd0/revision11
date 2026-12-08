@@ -187,7 +187,6 @@ void WorldClient::addEntityToWorld(int i, Entity* entity)
     {
         setEntityDead(entity1);
     }
-    entityList.push_back(entity);
     entity->entityId = i;
     if (!spawnEntityInWorld(entity))
     {

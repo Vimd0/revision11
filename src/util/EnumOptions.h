@@ -85,6 +85,10 @@ enum class EnumOptions
     ShowSneak,
     Lefty,
     DPadSize,
+    ExtraMapIcons,
+    ShowFootprint,
+    Vibration,
+    UseController,
     Count
 };
 
@@ -252,6 +256,14 @@ inline const char* enumOptionString(EnumOptions option)
             return "options.lefty";
         case EnumOptions::DPadSize:
             return "options.dPadSize";
+        case EnumOptions::ExtraMapIcons:
+            return "options.extraMapIcons";
+        case EnumOptions::ShowFootprint:
+            return "options.showFootprint";
+        case EnumOptions::Vibration:
+            return "options.vibration";
+        case EnumOptions::UseController:
+            return "options.useController";
         case EnumOptions::Count:
             break;
     }
@@ -265,7 +277,7 @@ inline bool isFloatOption(EnumOptions option)
 
 inline bool isBooleanOption(EnumOptions option)
 {
-    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::RenderClouds || option == EnumOptions::ChatColor || option == EnumOptions::ChatLinks || option == EnumOptions::ChatLinksPrompt || option == EnumOptions::SnooperEnabled || option == EnumOptions::Touchscreen || option == EnumOptions::ServerTextures || option == EnumOptions::FullScreen || option == EnumOptions::Vsync || option == EnumOptions::ShowCape || option == EnumOptions::DebugOverlay || option == EnumOptions::AnimatedCharacter || option == EnumOptions::MusicDelay || option == EnumOptions::DynamicHand || option == EnumOptions::EntityShading || option == EnumOptions::EntityShadows || option == EnumOptions::Vignette || option == EnumOptions::Items3D || option == EnumOptions::VillagerHood || option == EnumOptions::ItemSwapAnimation || option == EnumOptions::HurtSound || option == EnumOptions::AnimatedTextures || option == EnumOptions::DynamicTextures || option == EnumOptions::CustomMusic || option == EnumOptions::ButtonHighlight || option == EnumOptions::Noclip || option == EnumOptions::DebugCamEnabled || option == EnumOptions::SmoothCamera || option == EnumOptions::ClickSound || option == EnumOptions::HideGui || option == EnumOptions::FancyGrass || option == EnumOptions::Mipmapping || option == EnumOptions::MonsterAttackAnimation || option == EnumOptions::Hints || option == EnumOptions::Gamertag || option == EnumOptions::SplitControls || option == EnumOptions::AutoJump || option == EnumOptions::SwapJumpSneak || option == EnumOptions::ShowSneak || option == EnumOptions::Lefty;
+    return option == EnumOptions::InvertMouse || option == EnumOptions::ViewBobbing || option == EnumOptions::Anaglyph || option == EnumOptions::AdvancedOpengl || option == EnumOptions::RenderClouds || option == EnumOptions::ChatColor || option == EnumOptions::ChatLinks || option == EnumOptions::ChatLinksPrompt || option == EnumOptions::SnooperEnabled || option == EnumOptions::Touchscreen || option == EnumOptions::ServerTextures || option == EnumOptions::FullScreen || option == EnumOptions::Vsync || option == EnumOptions::ShowCape || option == EnumOptions::DebugOverlay || option == EnumOptions::AnimatedCharacter || option == EnumOptions::MusicDelay || option == EnumOptions::DynamicHand || option == EnumOptions::EntityShading || option == EnumOptions::EntityShadows || option == EnumOptions::Vignette || option == EnumOptions::Items3D || option == EnumOptions::VillagerHood || option == EnumOptions::ItemSwapAnimation || option == EnumOptions::HurtSound || option == EnumOptions::AnimatedTextures || option == EnumOptions::DynamicTextures || option == EnumOptions::CustomMusic || option == EnumOptions::ButtonHighlight || option == EnumOptions::Noclip || option == EnumOptions::DebugCamEnabled || option == EnumOptions::SmoothCamera || option == EnumOptions::ClickSound || option == EnumOptions::HideGui || option == EnumOptions::FancyGrass || option == EnumOptions::Mipmapping || option == EnumOptions::MonsterAttackAnimation || option == EnumOptions::Hints || option == EnumOptions::Gamertag || option == EnumOptions::SplitControls || option == EnumOptions::AutoJump || option == EnumOptions::SwapJumpSneak || option == EnumOptions::ShowSneak || option == EnumOptions::Lefty || option == EnumOptions::ExtraMapIcons || option == EnumOptions::ShowFootprint || option == EnumOptions::Vibration || option == EnumOptions::UseController;
 }
 
 inline EnumOptions enumOptionsFromOrdinal(int ordinal)

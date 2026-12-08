@@ -232,6 +232,14 @@ void GuiSelectWorld::mouseMovedOrUp(int mouseX, int mouseY, int button)
     GuiScreen::mouseMovedOrUp(mouseX, mouseY, button);
 }
 
+void GuiSelectWorld::scrollScreen(float amount)
+{
+    if (worldSlotContainer != nullptr)
+    {
+        worldSlotContainer->scrollBy(amount);
+    }
+}
+
 void GuiSelectWorld::actionPerformed(GuiButton* button)
 {
     if (!button->enabled)

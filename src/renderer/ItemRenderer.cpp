@@ -141,14 +141,15 @@ void ItemRenderer::renderGlintBox(RenderEngine* renderengine, RenderBlocks* rend
 
     glDepthFunc(514);
     glDisable(2896);
-    renderengine->bindTexture(renderengine->getTexture("%blur%/misc/glint.png"));
-    // Console loads the %blur% glint texture with GL_LINEAR.
-    renderengine->setBoundTextureFilter(false);
     glEnable(3042);
-    glBlendFunc(768, 1);
     const float glintScale = 0.125f;
     const float f = 0.76f;
-    glColor4f(0.5f * f, 0.25f * f, 0.8f * f, 1.0f);
+    float cr = 0.5f * f;
+    float cg = 0.25f * f;
+    float cb = 0.8f * f;
+    const bool emulatedGlint = renderengine->bindEnchantmentGlint(cr, cg, cb);
+    glBlendFunc(emulatedGlint ? 1 : 768, 1);
+    glColor4f(cr, cg, cb, 1.0f);
     glMatrixMode(5890);
 
     for (int pass = 0; pass < 2; pass++)
@@ -189,6 +190,43 @@ ItemRenderer::ItemRenderer(client::Minecraft* minecraft)
     field_20099_f = -1;
     mc = minecraft;
     mapItemRenderer = new MapItemRenderer(minecraft->fontRenderer, minecraft->gameSettings, minecraft->renderEngine);
+}
+
+ItemRenderer::~ItemRenderer()
+{
+    delete itemToRender;
+    itemToRender = nullptr;
+}
+
+bool ItemRenderer::sameRenderStack(ItemStack* first, ItemStack* second)
+{
+    if (first == nullptr || second == nullptr)
+    {
+        return first == second;
+    }
+    return first->itemID == second->itemID &&
+        first->stackSize == second->stackSize &&
+        first->getItemDamage() == second->getItemDamage() &&
+        ItemStack::func_46154_a(first, second);
+}
+
+void ItemRenderer::setItemToRender(ItemStack* stack)
+{
+    if (stack == nullptr)
+    {
+        delete itemToRender;
+        itemToRender = nullptr;
+        return;
+    }
+    // Contents identical to the snapshot: keep it, so holding an item does not
+    // allocate a copy every frame.
+    if (sameRenderStack(stack, itemToRender))
+    {
+        return;
+    }
+    ItemStack* copy = stack->copy();
+    delete itemToRender;
+    itemToRender = copy;
 }
 
 void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, int i)
@@ -237,14 +275,15 @@ void ItemRenderer::renderItem(EntityLiving* entityliving, ItemStack* itemstack, 
         {
             glDepthFunc(514);
             glDisable(2896);
-            mc->renderEngine->bindTexture(mc->renderEngine->getTexture("%blur%/misc/glint.png"));
-            // Console uses GL_LINEAR for the soft %blur% sheen.
-            mc->renderEngine->setBoundTextureFilter(false);
             glEnable(3042);
-            glBlendFunc(768, 1);
             const float glintScale = 0.125f;
             const float f7 = 0.76f;
-            glColor4f(0.5f * f7, 0.25f * f7, 0.8f * f7, 1.0f);
+            float cr = 0.5f * f7;
+            float cg = 0.25f * f7;
+            float cb = 0.8f * f7;
+            const bool emulatedGlint = mc->renderEngine->bindEnchantmentGlint(cr, cg, cb);
+            glBlendFunc(emulatedGlint ? 1 : 768, 1);
+            glColor4f(cr, cg, cb, 1.0f);
             glMatrixMode(5890);
             glPushMatrix();
             float f8 = glintScale;
@@ -661,20 +700,25 @@ void ItemRenderer::updateEquippedItem()
     {
         equippedProgress = 1.0f;
         prevEquippedProgress = 1.0f;
-        itemToRender = itemstack;
+        setItemToRender(itemstack);
         field_20099_f = entityplayer->inventory->currentItem;
         return;
     }
     ItemStack* itemstack1 = itemstack;
-    bool flag = field_20099_f == entityplayer->inventory->currentItem && itemstack1 == itemToRender;
+    bool flag = field_20099_f == entityplayer->inventory->currentItem && itemstack1 != nullptr && itemToRender != nullptr && itemstack1->itemID == itemToRender->itemID;
     if (itemToRender == nullptr && itemstack1 == nullptr)
     {
         flag = true;
     }
-    if (itemstack1 != nullptr && itemToRender != nullptr && itemstack1 != itemToRender && itemstack1->itemID == itemToRender->itemID && itemstack1->getItemDamage() == itemToRender->getItemDamage())
+    if (!flag && itemstack1 != nullptr && itemToRender != nullptr && sameRenderStack(itemstack1, itemToRender))
     {
-        itemToRender = itemstack1;
+        // Another slot holding an identical stack: adopt it without animating.
         flag = true;
+    }
+    if (flag && !sameRenderStack(itemstack1, itemToRender))
+    {
+        // Keep the snapshot current for rendering; this is not a switch.
+        setItemToRender(itemstack1);
     }
     float f = 0.4f;
     float f1 = flag ? 1.0f : 0.0f;
@@ -690,7 +734,7 @@ void ItemRenderer::updateEquippedItem()
     equippedProgress += f2;
     if (equippedProgress < 0.1f)
     {
-        itemToRender = itemstack1;
+        setItemToRender(itemstack1);
         field_20099_f = entityplayer->inventory->currentItem;
     }
 }

@@ -18,8 +18,8 @@ void playMenuClickSound(client::Minecraft* minecraft);
 void drawPlayerModelPreview(client::Minecraft* minecraft, ModelBiped* model, int centerX, int centerY, float scale, float yOffsetBlocks);
 
 bool usesConsoleBackground(client::Minecraft* minecraft);
-
 void drawConsolePanoramaBackground(client::Minecraft* minecraft, int width, int height, float zLevel);
+void drawTitleBlockLogo(client::Minecraft* minecraft, int centerX, int centerY);
 
 class PlayerSkinPreview
 {
@@ -80,7 +80,7 @@ protected:
     // Multiplies a 0xRRGGBB(AA) colour by the current GUI alpha.
     static int applyGuiAlpha(int color);
     void drawGradientRect(int left, int top, int right, int bottom, int colorTop, int colorBottom);
-    void drawCenteredString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color);
+    void drawCenteredString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color, bool shadow = true);
     void drawString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color);
     void drawTexturedModalRect(int x, int y, int u, int v, int width, int height);
     void drawTexturedModalRect(int x, int y, int u, int v, int width, int height, int textureWidth, int textureHeight);

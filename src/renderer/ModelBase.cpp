@@ -1,5 +1,8 @@
 #include "renderer/ModelBase.h"
 
+#include "renderer/ModelRenderer.h"
+#include "util/Random.h"
+
 namespace RevisionEngine
 {
 
@@ -41,6 +44,15 @@ void ModelBase::setLivingAnimations(EntityLiving* entityliving, float f, float f
     (void)f;
     (void)f1;
     (void)f2;
+}
+
+ModelRenderer* ModelBase::func_35393_a(util::Random& random)
+{
+    if (boxList.empty())
+    {
+        return nullptr;
+    }
+    return boxList[static_cast<std::size_t>(random.nextInt(static_cast<int>(boxList.size())))];
 }
 
 void ModelBase::setTextureOffset(const std::string& s, int i, int j)

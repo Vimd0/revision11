@@ -94,6 +94,14 @@ EntityPlayer::EntityPlayer(World* world) : EntityLiving(world)
     field_22062_y = 0.0f;
     field_22061_z = 0.0f;
     playerSpawnCoordinate = nullptr;
+    hasDeathPoint = false;
+    deathPointX = 0;
+    deathPointY = 0;
+    deathPointZ = 0;
+    deathPointDimension = 0;
+    deathPointTime = 0;
+    lastFootprintDistance = -1;
+    footprintOnRight = true;
     startMinecartRidingCoordinate = nullptr;
     timeInPortal = 0.0f;
     prevTimeInPortal = 0.0f;
@@ -295,6 +303,7 @@ void EntityPlayer::onUpdate()
         }
     }
     EntityLiving::onUpdate();
+    spawnSprintFootprints();
     if (!worldObj->multiplayerWorld && craftingInventory != nullptr && !craftingInventory->canInteractWith(this))
     {
         closeScreen();
@@ -354,6 +363,46 @@ void EntityPlayer::onUpdate()
     {
         foodStats->onUpdate(this);
     }
+}
+
+void EntityPlayer::spawnSprintFootprints()
+{
+    client::Minecraft* minecraft = client::Minecraft::theMinecraft;
+    if (minecraft == nullptr || minecraft->gameSettings == nullptr || !minecraft->gameSettings->showFootprint)
+    {
+        return;
+    }
+    if (worldObj == nullptr || worldObj->multiplayerWorld || !isSprinting() || !onGround)
+    {
+        return;
+    }
+    const int stepIndex = static_cast<int>(distanceWalkedModified);
+    if (stepIndex == lastFootprintDistance)
+    {
+        return;
+    }
+    lastFootprintDistance = stepIndex;
+
+    const int i = RevisionEngine::util::MathHelper::floor_double(posX);
+    const int j = RevisionEngine::util::MathHelper::floor_double(boundingBox->minY + 0.05);
+    const int k = RevisionEngine::util::MathHelper::floor_double(posZ);
+    if (worldObj->getBlockId(i, j, k) != Block::snow->blockID)
+    {
+        return;
+    }
+
+    footprintOnRight = !footprintOnRight;
+    const float yawRadians = rotationYaw * 0.017453292f;
+    const double side = (footprintOnRight ? 1.0 : -1.0) * 0.14;
+    const double offsetX = -static_cast<double>(RevisionEngine::util::MathHelper::cos(yawRadians)) * side;
+    const double offsetZ = -static_cast<double>(RevisionEngine::util::MathHelper::sin(yawRadians)) * side;
+    const double footX = posX + offsetX;
+    const double footZ = posZ + offsetZ;
+    if (worldObj->getBlockId(RevisionEngine::util::MathHelper::floor_double(footX), j, RevisionEngine::util::MathHelper::floor_double(footZ)) != Block::snow->blockID)
+    {
+        return;
+    }
+    worldObj->spawnFootprint(footX, static_cast<double>(j) + 0.15, footZ, rotationYaw, 0.5f);
 }
 
 void EntityPlayer::func_35201_a(ItemStack* itemstack, int i)
@@ -548,6 +597,15 @@ int EntityPlayer::getScore()
 
 void EntityPlayer::onDeath(DamageSource* damagesource)
 {
+    if (worldObj != nullptr)
+    {
+        hasDeathPoint = true;
+        deathPointX = RevisionEngine::util::MathHelper::floor_double(posX);
+        deathPointY = RevisionEngine::util::MathHelper::floor_double(posY);
+        deathPointZ = RevisionEngine::util::MathHelper::floor_double(posZ);
+        deathPointDimension = dimension;
+        deathPointTime = worldObj->getWorldTime();
+    }
     // Java 1.5.2 EntityPlayerMP.onDeath: broadcast the combat-tracker death
     // message before anything else.
     if (!worldObj->multiplayerWorld && combatTracker != nullptr)
@@ -954,7 +1012,12 @@ void EntityPlayer::useCurrentItemOnEntity(Entity* entity)
     ItemStack* itemstack = getCurrentEquippedItem();
     if (itemstack != nullptr && dynamic_cast<EntityLiving*>(entity) != nullptr)
     {
+        const int countBefore = itemstack->stackSize;
         itemstack->useItemOnEntity(static_cast<EntityLiving*>(entity));
+        if (capabilities != nullptr && capabilities->depleteBuckets)
+        {
+            itemstack->stackSize = countBefore;
+        }
         if (itemstack->stackSize <= 0)
         {
             itemstack->onItemDestroyedByUse(this);
@@ -1050,7 +1113,7 @@ void EntityPlayer::attackTargetEntityWithCurrentItem(Entity* entity)
             }
         }
         ItemStack* itemstack = getCurrentEquippedItem();
-        if (itemstack != nullptr && entityliving != nullptr)
+        if ((flag1 || worldObj->multiplayerWorld) && itemstack != nullptr && entityliving != nullptr)
         {
             itemstack->hitEntity(entityliving, this);
             if (itemstack->stackSize <= 0)
@@ -1457,7 +1520,7 @@ void EntityPlayer::moveEntityWithHeading(float f, float f1)
         {
             double d3 = motionY;
             float f2 = jumpMovementFactor;
-            jumpMovementFactor = 0.05f;
+            jumpMovementFactor = isSprinting() ? 0.05f * 1.3f : 0.05f;
             EntityLiving::moveEntityWithHeading(f, f1);
             motionY = d3 * 0.59999999999999998;
             jumpMovementFactor = f2;
@@ -1762,6 +1825,13 @@ void EntityPlayer::copyPlayer(EntityPlayer* entityplayer, bool keepEverything)
     skinSelection = entityplayer->skinSelection;
     skinId = entityplayer->skinId;
     texture = entityplayer->texture;
+    setPlayerSpawnCoordinate(entityplayer->playerSpawnCoordinate);
+    hasDeathPoint = entityplayer->hasDeathPoint;
+    deathPointX = entityplayer->deathPointX;
+    deathPointY = entityplayer->deathPointY;
+    deathPointZ = entityplayer->deathPointZ;
+    deathPointDimension = entityplayer->deathPointDimension;
+    deathPointTime = entityplayer->deathPointTime;
     if (keepEverything)
     {
         inventory->copyInventory(entityplayer->inventory);

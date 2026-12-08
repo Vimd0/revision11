@@ -96,9 +96,14 @@ void EntityMob::attackEntity(Entity* entity, float f)
 {
     if (attackTime <= 0 && f < 2.0f && entity->boundingBox->maxY > boundingBox->minY && entity->boundingBox->minY < boundingBox->maxY)
     {
-        attackTime = 20;
+        attackTime = getAttackTime();
         attackEntityAsMob(entity);
     }
+}
+
+int EntityMob::getAttackTime() const
+{
+    return 20;
 }
 
 float EntityMob::getBlockPathWeight(int i, int j, int k)

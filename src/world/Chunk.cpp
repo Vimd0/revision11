@@ -735,6 +735,12 @@ void Chunk::removeChunkBlockTileEntity(int i, int j, int k)
 
 void Chunk::onChunkLoad()
 {
+    if (isChunkLoaded)
+    {
+        // Re-loading a chunk that is still in the world would append its
+        // entity buckets to the world's loaded list a second time.
+        return;
+    }
     isChunkLoaded = true;
     std::vector<TileEntity*> tileentities;
     tileentities.reserve(chunkTileEntityMap.size());

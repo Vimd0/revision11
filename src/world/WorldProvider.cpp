@@ -28,7 +28,7 @@
 namespace RevisionEngine
 {
 
-WorldProvider::WorldProvider() : worldObj(nullptr), field_46067_b(EnumWorldType::DEFAULT), worldChunkMgr(nullptr), isAlternateDimension(false), isHellWorld(false), hasNoSky(false), lightBrightnessTable({}), worldType(0), colorsSunriseSunset({})
+WorldProvider::WorldProvider() : worldObj(nullptr), field_46067_b(EnumWorldType::DEFAULT), worldChunkMgr(nullptr), isAlternateDimension(false), isHellWorld(false), hasNoSky(false), lightBrightnessTable({}), worldType(0), dayLength(24000), colorsSunriseSunset({})
 {
 }
 
@@ -42,6 +42,9 @@ void WorldProvider::registerWorld(World* world)
 {
     worldObj = world;
     field_46067_b = world->getWorldInfo()->func_46133_t();
+    // Pocket's NormalDayCycleDimension runs Level::TICKS_PER_DAY = 19200 ticks
+    // (16 minutes); Java and beta both use 24000.
+    dayLength = world->getWorldInfo()->getWorldFeature() == EnumWorldFeature::POCKET ? 19200 : 24000;
     registerWorldChunkManager();
     generateLightBrightnessTable();
 }
@@ -129,8 +132,8 @@ bool WorldProvider::canCoordinateBeSpawn(int i, int j)
 
 float WorldProvider::calculateCelestialAngle(std::int64_t l, float f)
 {
-    int i = (int)(l % 24000L);
-    float f1 = ((float)i + f) / 24000.0f - 0.25f;
+    int i = (int)(l % static_cast<std::int64_t>(dayLength));
+    float f1 = ((float)i + f) / static_cast<float>(dayLength) - 0.25f;
     if (f1 < 0.0f)
     {
         f1++;
@@ -148,7 +151,7 @@ float WorldProvider::calculateCelestialAngle(std::int64_t l, float f)
 int WorldProvider::func_40470_b(std::int64_t l, float f)
 {
     (void)f;
-    return (int)(l / 24000L) % 8;
+    return (int)(l / static_cast<std::int64_t>(dayLength)) % 8;
 }
 
 float* WorldProvider::calcSunriseSunsetColors(float f, float f1, bool consolePalette)

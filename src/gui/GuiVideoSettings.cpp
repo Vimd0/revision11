@@ -8,6 +8,7 @@
 #include "common/StringTranslate.h"
 
 #include "client/Minecraft.h"
+#include "platform/AppPlatform.h"
 #include "util/EnumOptions.h"
 #include "util/GameSettings.h"
 
@@ -58,22 +59,28 @@ void GuiVideoSettings::initGui()
         util::EnumOptions enumoptions = videoOptions[k];
         if (!util::isFloatOption(enumoptions))
         {
-            controlList.push_back(new GuiSmallButton(
-                static_cast<int>(enumoptions),
-                (width / 2 - 155) + (i % 2) * 160,
-                height / 7 + var4 + 24 * (i >> 1),
-                &videoOptions[k],
-                guiGameSettings->getKeyBinding(enumoptions)));
+            GuiSmallButton* button = new GuiSmallButton(static_cast<int>(enumoptions), (width / 2 - 155) + (i % 2) * 160, height / 7 + var4 + 24 * (i >> 1), &videoOptions[k], guiGameSettings->getKeyBinding(enumoptions));
+            // Touch-native platforms are always fullscreen; the option is locked on.
+            if (platform::AppPlatform::get().isTouchscreen() && enumoptions == util::EnumOptions::FullScreen)
+            {
+                button->enabled = false;
+            }
+            // Touch-native platforms cannot use the desktop colour pipeline
+            // controls, so they stay at their defaults with a disabled face.
+            if (guiGameSettings->isOptionLocked(enumoptions))
+            {
+                button->enabled = false;
+            }
+            controlList.push_back(button);
         }
         else
         {
-            controlList.push_back(new GuiSlider(
-                static_cast<int>(enumoptions),
-                (width / 2 - 155) + (i % 2) * 160,
-                height / 7 + var4 + 24 * (i >> 1),
-                &videoOptions[k],
-                guiGameSettings->getKeyBinding(enumoptions),
-                guiGameSettings->getOptionFloatValue(enumoptions)));
+            GuiSlider* slider = new GuiSlider(static_cast<int>(enumoptions), (width / 2 - 155) + (i % 2) * 160, height / 7 + var4 + 24 * (i >> 1), &videoOptions[k], guiGameSettings->getKeyBinding(enumoptions), guiGameSettings->getOptionFloatValue(enumoptions));
+            if (guiGameSettings->isOptionLocked(enumoptions))
+            {
+                slider->enabled = false;
+            }
+            controlList.push_back(slider);
         }
         i++;
     }

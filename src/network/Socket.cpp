@@ -159,7 +159,7 @@ std::unique_ptr<Socket> Socket::accept()
     for (;;)
     {
         std::memset(&client, 0, sizeof(client));
-        int length = static_cast<int>(sizeof(client));
+        socklen_t length = static_cast<socklen_t>(sizeof(client));
         const SocketHandle connected = ::accept(static_cast<SocketHandle>(socketHandle), reinterpret_cast<sockaddr*>(&client), &length);
         if (connected != kInvalidSocket)
         {
@@ -183,7 +183,7 @@ unsigned short Socket::getLocalPort() const
     }
     sockaddr_in addr;
     std::memset(&addr, 0, sizeof(addr));
-    int length = static_cast<int>(sizeof(addr));
+    socklen_t length = static_cast<socklen_t>(sizeof(addr));
     if (::getsockname(static_cast<SocketHandle>(socketHandle), reinterpret_cast<sockaddr*>(&addr), &length) == kSocketError)
     {
         return 0;
@@ -199,7 +199,7 @@ std::string Socket::getRemoteAddress() const
     }
     sockaddr_in addr;
     std::memset(&addr, 0, sizeof(addr));
-    int length = static_cast<int>(sizeof(addr));
+    socklen_t length = static_cast<socklen_t>(sizeof(addr));
     if (::getpeername(static_cast<SocketHandle>(socketHandle), reinterpret_cast<sockaddr*>(&addr), &length) == kSocketError)
     {
         return {};
@@ -268,7 +268,11 @@ void Socket::close()
 {
     if (open || listening)
     {
+#if defined(_WIN32)
         ::shutdown(static_cast<SocketHandle>(socketHandle), SD_BOTH);
+#else
+        ::shutdown(static_cast<SocketHandle>(socketHandle), SHUT_RDWR);
+#endif
         net::closeSocketHandle(static_cast<SocketHandle>(socketHandle));
         socketHandle = 0;
         open = false;

@@ -88,10 +88,15 @@ void EntityPotion::splashEffect(MovingObjectPosition* movingobjectposition)
         return;
     }
     RevisionEngine::util::AxisAlignedBB* afakebb = boundingBox->expand(4.0, 2.0, 4.0);
-    std::vector<Entity*>& entities = worldObj->getEntitiesWithinAABB<EntityLiving>(afakebb);
+    std::vector<Entity*> entities = worldObj->getEntitiesWithinAABB<EntityLiving>(afakebb);
     for (std::size_t k = 0; k < entities.size(); k++)
     {
         Entity* entity = entities[k];
+        EntityLiving* entityliving = dynamic_cast<EntityLiving*>(entity);
+        if (entityliving == nullptr || entityliving->isDead)
+        {
+            continue;
+        }
         double d = getDistanceSqToEntity(entity);
         if (d >= 16.0)
         {
@@ -102,7 +107,6 @@ void EntityPotion::splashEffect(MovingObjectPosition* movingobjectposition)
         {
             d1 = 1.0;
         }
-        EntityLiving* entityliving = static_cast<EntityLiving*>(entity);
         for (std::size_t l = 0; l < list.size(); l++)
         {
             const PotionEffect& potioneffect = list[l];

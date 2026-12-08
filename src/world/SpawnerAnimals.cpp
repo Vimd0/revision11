@@ -22,6 +22,7 @@
 #include "world/ChunkCoordinates.h"
 #include "world/SpawnListEntry.h"
 #include "world/World.h"
+#include "world/WorldInfo.h"
 #include "world/BetaContent.h"
 #include "world/PocketContent.h"
 #include "world/WorldChunkManager.h"
@@ -30,6 +31,7 @@
 #include "util/MathHelper.h"
 #include "util/Random.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <unordered_map>
@@ -179,6 +181,7 @@ EntityLiving* spawnEntryAt(World* world, SpawnListEntry* entry, int x, int y, in
 }
 
 std::unordered_map<World*, int> pocketSpawnTicks;
+std::unordered_map<World*, unsigned int> pocketPlayerCursors;
 
 } // namespace
 
@@ -246,6 +249,12 @@ Entity* SpawnerAnimals::spawnCreature(World* world, const std::string& entityNam
         }
     }
     return entity;
+}
+
+void SpawnerAnimals::onWorldUnloaded(World* world)
+{
+    pocketSpawnTicks.erase(world);
+    pocketPlayerCursors.erase(world);
 }
 
 int SpawnerAnimals::performSpawning(World* world, bool spawnHostileMobs, bool spawnPeacefulMobs)
@@ -614,6 +623,12 @@ int SpawnerAnimals::performBetaEndGiantSpawning(World* world, bool spawnHostileM
     {
         return 0;
     }
+    // The encounter is one-shot: a killed Giant is recorded in the world's
+    // saved data, so leaving and re-entering the dimension does not bring it back.
+    if (world->getWorldInfo() != nullptr && world->getWorldInfo()->isGiantDefeated())
+    {
+        return 0;
+    }
     // One Giant at a time is enough: it never burns away in daylight, so a
     // second one would only crowd an already rare encounter off the islands.
     if (countEntitiesOfType(world, "Giant") >= 1)
@@ -694,9 +709,26 @@ int SpawnerAnimals::performPocketSpawning(World* world, bool spawnHostileMobs, b
         spawnHostileMobs = false;
     }
 
-    std::unordered_map<ChunkCoordIntPair, bool, ChunkCoordHash> chunksToPoll;
-    for (EntityPlayer* player : world->playerEntities)
+    std::vector<ChunkCoordIntPair> chunksToPoll;
+    if (spawnPeacefulMobs && world->isFiniteWorld())
     {
+        for (int chunkX = world->getWorldMinChunk(); chunkX < world->getWorldMaxChunk(); chunkX++)
+        {
+            for (int chunkZ = world->getWorldMinChunk(); chunkZ < world->getWorldMaxChunk(); chunkZ++)
+            {
+                chunksToPoll.push_back(ChunkCoordIntPair(chunkX, chunkZ));
+            }
+        }
+    }
+    else if (!world->playerEntities.empty())
+    {
+        unsigned int& cursor = pocketPlayerCursors[world];
+        if (cursor >= world->playerEntities.size())
+        {
+            cursor = 0;
+        }
+        EntityPlayer* player = world->playerEntities[cursor];
+        cursor = (cursor + 1) % static_cast<unsigned int>(world->playerEntities.size());
         int playerChunkX = util::MathHelper::floor_double(player->posX / 16.0);
         int playerChunkZ = util::MathHelper::floor_double(player->posZ / 16.0);
         for (int dx = -8; dx <= 8; dx++)
@@ -707,16 +739,27 @@ int SpawnerAnimals::performPocketSpawning(World* world, bool spawnHostileMobs, b
                 int chunkZ = playerChunkZ + dz;
                 if (world->isWithinWorldChunkBounds(chunkX, chunkZ))
                 {
-                    chunksToPoll[ChunkCoordIntPair(chunkX, chunkZ)] = false;
+                    chunksToPoll.push_back(ChunkCoordIntPair(chunkX, chunkZ));
                 }
             }
         }
     }
+    const int chunkCount = static_cast<int>(chunksToPoll.size());
+    const int chunkStart = chunkCount > 0 ? world->rand->nextInt(chunkCount) : 0;
 
     int totalSpawned = 0;
     ChunkCoordinates spawnPoint = world->getSpawnPoint();
     WorldChunkManager* manager = world->getWorldChunkManager();
     EnumCreatureType* types[3] = { EnumCreatureType::monster, EnumCreatureType::creature, EnumCreatureType::waterCreature };
+
+    std::unordered_map<std::string, int> entityCounts;
+    for (Entity* entity : world->loadedEntityList)
+    {
+        if (entity != nullptr)
+        {
+            entityCounts[EntityList::func_44040_a(EntityList::getEntityID(entity))]++;
+        }
+    }
 
     for (EnumCreatureType* type : types)
     {
@@ -734,9 +777,9 @@ int SpawnerAnimals::performPocketSpawning(World* world, bool spawnHostileMobs, b
             continue;
         }
 
-        for (auto& chunkEntry : chunksToPoll)
+        for (int chunkIndex = 0; chunkIndex < chunkCount; chunkIndex++)
         {
-            ChunkCoordIntPair chunk = chunkEntry.first;
+            ChunkCoordIntPair chunk = chunksToPoll[(chunkStart + chunkIndex) % chunkCount];
             ChunkPosition point = getRandomSpawningPointInChunk(world, chunk.chunkXPos * 16, chunk.chunkZPos * 16);
             int startX = point.x;
             int startY = point.y;
@@ -762,7 +805,7 @@ int SpawnerAnimals::performPocketSpawning(World* world, bool spawnHostileMobs, b
             if (type == EnumCreatureType::monster)
             {
                 maxOfType = (3 * chosen->itemWeight * categoryCap) / (2 * 30);
-                countOfType = countEntitiesOfType(world, entryClassName(chosen));
+                countOfType = entityCounts[entryClassName(chosen)];
                 if (countOfType >= maxOfType)
                 {
                     continue;
@@ -813,6 +856,7 @@ int SpawnerAnimals::performPocketSpawning(World* world, bool spawnHostileMobs, b
                     if (type == EnumCreatureType::monster)
                     {
                         countOfType++;
+                        entityCounts[entryClassName(chosen)]++;
                     }
                     if (clusterSize >= living->getMaxSpawnedInChunk())
                     {

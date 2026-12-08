@@ -3,6 +3,7 @@
 #include "world/Chunk.h"
 #include "world/ChunkCoordIntPair.h"
 #include "entity/Entity.h"
+#include "entity/EntityCamera.h"
 #include "entity/EntityList.h"
 #include "world/NextTickListEntry.h"
 #include "world/NibbleArray.h"
@@ -13,7 +14,9 @@
 #include "nbt/CompressedStreamTools.h"
 #include "nbt/NBTTagCompound.h"
 #include "nbt/NBTTagList.h"
+#include "platform/AppPlatform.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <istream>
@@ -40,18 +43,19 @@ Chunk* ChunkLoader::loadChunk(World* world, int i, int j)
 
     if (nbt == nullptr)
     {
+        RevisionEngine::platform::logMessage("[chunk] %d,%d could not be decoded; regenerating it\n", i, j);
         return nullptr;
     }
     if (!nbt->hasKey("Level"))
     {
-        std::printf("Chunk file at %d,%d is missing level data, skipping\n", i, j);
+        RevisionEngine::platform::logMessage("[chunk] %d,%d is missing level data; regenerating it\n", i, j);
         delete nbt;
         return nullptr;
     }
     nbt::NBTTagCompound* level = nbt->getCompoundTag("Level");
     if (level == nullptr || !level->hasKey("Blocks"))
     {
-        std::printf("Chunk file at %d,%d is missing block data, skipping\n", i, j);
+        RevisionEngine::platform::logMessage("[chunk] %d,%d is missing block data; regenerating it\n", i, j);
         delete nbt;
         return nullptr;
     }
@@ -219,19 +223,36 @@ Chunk* ChunkLoader::loadChunkIntoWorldFromCompound(World* world, nbt::NBTTagComp
     int totalBlocks = 256 * world->worldHeight;
     int nibbleSize = totalBlocks / 2;
 
-    // Block IDs — allocate a copy for the Chunk constructor (which takes
-    // ownership of the pointer).
+    // Block IDs — allocate a copy for the Chunk constructor.
     std::uint8_t* blocksArr = nullptr;
+    bool foreignColumnLayout = false;
     {
         std::vector<std::uint8_t> blocksVec = nbt->getByteArray("Blocks");
-        if (static_cast<int>(blocksVec.size()) >= totalBlocks)
+        const std::size_t columnCount = 256;
+        const std::size_t nativeSize = static_cast<std::size_t>(totalBlocks);
+        blocksArr = new std::uint8_t[nativeSize]();
+        if (blocksVec.size() == nativeSize)
         {
-            blocksArr = new std::uint8_t[totalBlocks];
-            std::memcpy(blocksArr, blocksVec.data(), totalBlocks);
+            std::memcpy(blocksArr, blocksVec.data(), nativeSize);
+        }
+        else if (blocksVec.size() >= columnCount * 256)
+        {
+            // 256-tall columns: keep y = 0..worldHeight-1 from each column.
+            const std::size_t copyHeight = std::min<std::size_t>(static_cast<std::size_t>(world->worldHeight), 256);
+            for (std::size_t column = 0; column < columnCount; column++)
+            {
+                std::memcpy(blocksArr + column * static_cast<std::size_t>(world->worldHeight), blocksVec.data() + column * 256, copyHeight);
+            }
+            foreignColumnLayout = true;
+        }
+        else if (blocksVec.size() > nativeSize)
+        {
+            std::memcpy(blocksArr, blocksVec.data(), nativeSize);
+            foreignColumnLayout = true;
         }
         else
         {
-            blocksArr = new std::uint8_t[totalBlocks]();
+            foreignColumnLayout = true;
         }
     }
 
@@ -239,11 +260,12 @@ Chunk* ChunkLoader::loadChunkIntoWorldFromCompound(World* world, nbt::NBTTagComp
     // ownsBlocks = true and allocates default data/skylight/blocklight.
     Chunk* chunk = new Chunk(world, blocksArr, i, j);
 
-    // Data nibbles (block metadata).
+    // Data nibbles (block metadata). An array from another column layout is
+    // rebuilt from scratch instead of having mismatched bytes copied into it.
     {
         std::vector<std::uint8_t> dataVec = nbt->getByteArray("Data");
         delete chunk->data;
-        if (static_cast<int>(dataVec.size()) >= nibbleSize)
+        if (!foreignColumnLayout && static_cast<int>(dataVec.size()) == nibbleSize)
         {
             std::uint8_t* arr = new std::uint8_t[nibbleSize];
             std::memcpy(arr, dataVec.data(), nibbleSize);
@@ -260,11 +282,13 @@ Chunk* ChunkLoader::loadChunkIntoWorldFromCompound(World* world, nbt::NBTTagComp
         }
     }
 
-    // Sky light.
+    // Sky light. A nibble array from another column layout is rebuilt from the
+    // loaded blocks instead of being copied with the wrong stride.
+    bool regenerateSkylight = foreignColumnLayout;
     {
         std::vector<std::uint8_t> slVec = nbt->getByteArray("SkyLight");
         delete chunk->skylightMap;
-        if (static_cast<int>(slVec.size()) >= nibbleSize)
+        if (!foreignColumnLayout && static_cast<int>(slVec.size()) == nibbleSize)
         {
             std::uint8_t* arr = new std::uint8_t[nibbleSize];
             std::memcpy(arr, slVec.data(), nibbleSize);
@@ -272,16 +296,8 @@ Chunk* ChunkLoader::loadChunkIntoWorldFromCompound(World* world, nbt::NBTTagComp
         }
         else
         {
-            chunk->skylightMap = nullptr;
-        }
-        if (chunk->skylightMap == nullptr || !chunk->skylightMap->isValid())
-        {
-            // Heightmap + sky light are invalid; regenerate.
-            delete chunk->heightMap;
-            chunk->heightMap = new std::uint8_t[256]();
-            delete chunk->skylightMap;
             chunk->skylightMap = new NibbleArray(totalBlocks, world->heightShift);
-            chunk->generateSkylightMap();
+            regenerateSkylight = true;
         }
     }
 
@@ -289,7 +305,7 @@ Chunk* ChunkLoader::loadChunkIntoWorldFromCompound(World* world, nbt::NBTTagComp
     {
         std::vector<std::uint8_t> blVec = nbt->getByteArray("BlockLight");
         delete chunk->blocklightMap;
-        if (static_cast<int>(blVec.size()) >= nibbleSize)
+        if (!foreignColumnLayout && static_cast<int>(blVec.size()) == nibbleSize)
         {
             std::uint8_t* arr = new std::uint8_t[nibbleSize];
             std::memcpy(arr, blVec.data(), nibbleSize);
@@ -309,13 +325,16 @@ Chunk* ChunkLoader::loadChunkIntoWorldFromCompound(World* world, nbt::NBTTagComp
 
     // Height map.
     {
-        std::vector<std::uint8_t> hmVec = nbt->getByteArray("HeightMap");
-        if (static_cast<int>(hmVec.size()) >= 256)
+        const bool wasModified = chunk->isModified;
+        if (regenerateSkylight)
         {
-            delete[] chunk->heightMap;
-            chunk->heightMap = new std::uint8_t[256];
-            std::memcpy(chunk->heightMap, hmVec.data(), 256);
+            chunk->generateSkylightMap();
         }
+        else
+        {
+            chunk->generateHeightMap();
+        }
+        chunk->isModified = wasModified;
     }
 
     // Terrain populated flag.
@@ -329,11 +348,19 @@ Chunk* ChunkLoader::loadChunkIntoWorldFromCompound(World* world, nbt::NBTTagComp
         {
             nbt::NBTTagCompound* entityNbt = static_cast<nbt::NBTTagCompound*>(entityTagList->tagAt(k));
             Entity* entity = EntityList::createEntityFromNBT(entityNbt, world);
-            if (entity != nullptr)
+            if (entity == nullptr)
             {
-                chunk->hasEntities = true;
-                chunk->addEntity(entity);
+                continue;
             }
+            if (dynamic_cast<EntityCamera*>(entity) != nullptr)
+            {
+                // Cameras are never saved, so any found in the chunk data is
+                // stale leftover: drop it instead of loading it back in.
+                delete entity;
+                continue;
+            }
+            chunk->hasEntities = true;
+            chunk->addEntity(entity);
         }
     }
 

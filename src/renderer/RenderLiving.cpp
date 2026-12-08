@@ -3,9 +3,11 @@
 #include "platform/GL.h"
 #include "client/Minecraft.h"
 #include "entity/Entity.h"
+#include "entity/EntityArrow.h"
 #include "entity/EntityLiving.h"
 #include "renderer/FontRenderer.h"
 #include "renderer/ModelBase.h"
+#include "renderer/ModelRenderer.h"
 #include "renderer/OpenGlHelper.h"
 #include "renderer/RenderEngine.h"
 #include "renderer/RenderHelper.h"
@@ -14,6 +16,9 @@
 #include "util/EnvironmentMode.h"
 #include "util/GameSettings.h"
 #include "util/MathHelper.h"
+#include "util/Random.h"
+
+#include <cmath>
 
 namespace RevisionEngine
 {
@@ -28,25 +33,28 @@ void RenderLiving::setRenderPassModel(ModelBase* modelbase)
     renderPassModel = modelbase;
 }
 
+void RenderLiving::syncRenderPassState()
+{
+    if (renderPassModel == nullptr)
+    {
+        return;
+    }
+    renderPassModel->onGround = mainModel->onGround;
+    renderPassModel->isRiding = mainModel->isRiding;
+    renderPassModel->field_40301_k = mainModel->field_40301_k;
+}
+
 void RenderLiving::doRenderLiving(EntityLiving* entityliving, double d, double d1, double d2, float f, float f1)
 {
     (void)f;
     glPushMatrix();
     glDisable(2884);
     mainModel->onGround = renderSwingProgress(entityliving, f1);
-    if (renderPassModel != nullptr)
-    {
-        renderPassModel->onGround = mainModel->onGround;
-    }
     mainModel->isRiding = entityliving->isRiding();
-    if (renderPassModel != nullptr)
-    {
-        renderPassModel->isRiding = mainModel->isRiding;
-    }
     mainModel->field_40301_k = entityliving->isChild();
     if (renderPassModel != nullptr)
     {
-        renderPassModel->field_40301_k = mainModel->field_40301_k;
+        syncRenderPassState();
     }
     // Java wraps the following pose block in try/catch
     // (exception.printStackTrace()); the ported subset has no throwing calls,
@@ -83,14 +91,12 @@ void RenderLiving::doRenderLiving(EntityLiving* entityliving, double d, double d
             {
                 continue;
             }
+            syncRenderPassState();
             renderPassModel->setLivingAnimations(entityliving, f8, f7, f1);
             renderPassModel->render(entityliving, f8, f7, f5, f3 - f2, f4, f6);
             if ((j & 0xf) == 0xf && !util::EnvironmentMode::isBeta())
             {
                 float f10 = static_cast<float>(entityliving->ticksExisted) + f1;
-                loadTexture("%blur%/misc/glint.png");
-                // Console loads the %blur% glint texture with GL_LINEAR (soft sheen).
-                renderManager->renderEngine->setBoundTextureFilter(false);
                 glEnable(3042);
                 float f12 = 0.5f;
                 glColor4f(f12, f12, f12, 1.0f);
@@ -100,8 +106,12 @@ void RenderLiving::doRenderLiving(EntityLiving* entityliving, double d, double d
                 {
                     glDisable(2896);
                     float f15 = 0.76f;
-                    glColor4f(0.5f * f15, 0.25f * f15, 0.8f * f15, 1.0f);
-                    glBlendFunc(768, 1);
+                    float cr = 0.5f * f15;
+                    float cg = 0.25f * f15;
+                    float cb = 0.8f * f15;
+                    const bool emulatedGlint = renderManager->renderEngine->bindEnchantmentGlint(cr, cg, cb, false);
+                    glColor4f(cr, cg, cb, 1.0f);
+                    glBlendFunc(emulatedGlint ? 1 : 768, 1);
                     glMatrixMode(5890);
                     glLoadIdentity();
                     float f17 = f10 * (0.001f + static_cast<float>(i1) * 0.003f) * 20.0f;
@@ -226,8 +236,44 @@ float RenderLiving::handleRotationFloat(EntityLiving* entityliving, float f)
 
 void RenderLiving::renderEquippedItems(EntityLiving* entityliving, float f)
 {
-    (void)entityliving;
-    (void)f;
+    // b1.8.1: arrows hitting living entities are no longer world entities.
+    // Instead, a counter tracks them, and they are rendered on random body parts seeded
+    // by the entity's ID. The count decays by one every 60 ticks via `EntityLiving::onUpdate`.
+    if (entityliving->arrowHitTempCounter <= 0 || mainModel == nullptr)
+    {
+        return;
+    }
+    EntityArrow* entityarrow = new EntityArrow(entityliving->worldObj, entityliving->posX, entityliving->posY, entityliving->posZ);
+    RevisionEngine::util::Random random(entityliving->entityId);
+    const float pixel = 0.0625f;
+    for (int i = 0; i < entityliving->arrowHitTempCounter; i++)
+    {
+        glPushMatrix();
+        ModelRenderer* modelrenderer = mainModel->func_35393_a(random);
+        if (modelrenderer != nullptr)
+        {
+            modelrenderer->postRender(pixel);
+            float f1 = random.nextFloat();
+            float f2 = random.nextFloat();
+            float f3 = random.nextFloat();
+            float f4 = (modelrenderer->boxMinX + (modelrenderer->boxMaxX - modelrenderer->boxMinX) * f1) / 16.0f;
+            float f5 = (modelrenderer->boxMinY + (modelrenderer->boxMaxY - modelrenderer->boxMinY) * f2) / 16.0f;
+            float f6 = (modelrenderer->boxMinZ + (modelrenderer->boxMaxZ - modelrenderer->boxMinZ) * f3) / 16.0f;
+            glTranslatef(f4, f5, f6);
+            f1 = f1 * 2.0f - 1.0f;
+            f2 = f2 * 2.0f - 1.0f;
+            f3 = f3 * 2.0f - 1.0f;
+            f1 *= -1.0f;
+            f2 *= -1.0f;
+            f3 *= -1.0f;
+            float f7 = RevisionEngine::util::MathHelper::sqrt_float(f1 * f1 + f3 * f3);
+            entityarrow->prevRotationYaw = entityarrow->rotationYaw = static_cast<float>((std::atan2(static_cast<double>(f1), static_cast<double>(f3)) * 180.0) / 3.1415927410125732);
+            entityarrow->prevRotationPitch = entityarrow->rotationPitch = static_cast<float>((std::atan2(static_cast<double>(f2), static_cast<double>(f7)) * 180.0) / 3.1415927410125732);
+            renderManager->renderEntityWithPosYaw(entityarrow, 0.0, 0.0, 0.0, 0.0f, f);
+        }
+        glPopMatrix();
+    }
+    delete entityarrow;
 }
 
 int RenderLiving::inheritRenderPass(EntityLiving* entityliving, int i, float f)

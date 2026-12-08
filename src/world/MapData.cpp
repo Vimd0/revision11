@@ -12,6 +12,11 @@
 namespace RevisionEngine
 {
 
+namespace
+{
+const int kPlayerPointerIcons[] = {0, 1, 2, 3, 8, 9, 10, 11};
+} // namespace
+
 MapData::MapData(const std::string& s) : WorldSavedData(s), xCenter(0), zCenter(0), dimension(0), scale(0), colors{}, field_28175_g(0)
 {
 }
@@ -83,11 +88,33 @@ void MapData::writeToNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound)
     nbttagcompound->setByteArray("colors", std::move(abyte));
 }
 
+int MapData::nextPointerIcon() const
+{
+    for (const int candidate : kPlayerPointerIcons)
+    {
+        bool taken = false;
+        for (const MapInfo* mapinfo : field_28174_h)
+        {
+            if (mapinfo->pointerIcon == candidate)
+            {
+                taken = true;
+                break;
+            }
+        }
+        if (!taken)
+        {
+            return candidate;
+        }
+    }
+    // More players than arrow colours: everyone else shares the first arrow.
+    return kPlayerPointerIcons[0];
+}
+
 void MapData::func_28169_a(EntityPlayer* entityplayer, ItemStack* itemstack)
 {
     if (field_28172_j.find(entityplayer) == field_28172_j.end())
     {
-        MapInfo* mapinfo = new MapInfo(this, entityplayer);
+        MapInfo* mapinfo = new MapInfo(this, entityplayer, nextPointerIcon());
         field_28172_j[entityplayer] = mapinfo;
         field_28174_h.push_back(mapinfo);
     }
@@ -109,7 +136,7 @@ void MapData::func_28169_a(EntityPlayer* entityplayer, ItemStack* itemstack)
         {
             continue;
         }
-        std::int8_t byte0 = 0;
+        std::int8_t byte0 = static_cast<std::int8_t>(mapinfo1->pointerIcon);
         std::int8_t byte1 = static_cast<std::int8_t>((int)((double)(f * 2.0f) + 0.5));
         std::int8_t byte2 = static_cast<std::int8_t>((int)((double)(f1 * 2.0f) + 0.5));
         std::int8_t byte3 = static_cast<std::int8_t>((int)((double)((entityplayer->rotationYaw * 16.0f) / 360.0f) + 0.5));

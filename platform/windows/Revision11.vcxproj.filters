@@ -558,6 +558,9 @@
     <ClInclude Include="..\..\src\world\WorldGenBeta.h">
       <Filter>src\world</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\world\WorldGenHouse.h">
+      <Filter>src\world</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\world\WorldGenFire.h">
       <Filter>src\world</Filter>
     </ClInclude>
@@ -628,6 +631,21 @@
     </ClCompile>
     <ClCompile Include="..\..\src\block\BlockCake.cpp">
       <Filter>src\block</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\block\BlockCoral.cpp">
+      <Filter>src\block</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\entity\EntityCamera.cpp">
+      <Filter>src\entity</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\item\ItemCamera.cpp">
+      <Filter>src\item</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\item\ItemQuiver.cpp">
+      <Filter>src\item</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\renderer\RenderCamera.cpp">
+      <Filter>src\renderer</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\block\BlockCauldron.cpp">
       <Filter>src\block</Filter>
@@ -3306,6 +3324,9 @@
       <Filter>src\world</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\world\WorldGenBeta.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\world\WorldGenHouse.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\world\WorldGenClay.cpp">

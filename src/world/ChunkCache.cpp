@@ -38,6 +38,11 @@ ChunkCache::ChunkCache(World* world, int i, int j, int k, int l, int i1, int j1)
     }
 }
 
+ChunkCache::~ChunkCache()
+{
+    delete[] chunkArray;
+}
+
 int ChunkCache::getBlockId(int i, int j, int k)
 {
     if (j < 0)
