@@ -140,7 +140,7 @@ Chunk* ChunkProviderLoadOrGenerate::provideChunk(int i, int j)
             {
                 chunk = chunkProvider->provideChunk(i, j);
                 chunk->removeUnknownBlocks();
-                RevisionEngine::platform::logMessage("[chunk] generated %d,%d (no usable saved data)\n", i, j);
+                REV11_LOG_DEBUG("[chunk] generated %d,%d (no usable saved data)\n", i, j);
             }
         }
         chunks[i1] = chunk;

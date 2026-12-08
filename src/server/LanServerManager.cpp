@@ -1,6 +1,8 @@
 #include "server/LanServerManager.h"
 #include <cstdio>
 
+#include "platform/AppPlatform.h"
+
 #include "entity/EntityOtherPlayerMP.h"
 #include "network/NetworkManager.h"
 #include "network/Packet255KickDisconnect.h"
@@ -120,10 +122,7 @@ void LanServerManager::tick()
     static int probe = 0;
     if (++probe % 120 == 0)
     {
-        std::fprintf(stderr, "[listen] tick probe running=1 bound=%d port=%u active=%d pending=%d\n",
-            (listenerSocket != nullptr && listenerSocket->isListening()) ? 1 : 0,
-            static_cast<unsigned>(port), static_cast<int>(activeConnections.size()),
-            static_cast<int>(pendingAccepts.size()));
+        REV11_LOG_DEBUG("[listen] tick probe running=1 bound=%d port=%u active=%d pending=%d\n", (listenerSocket != nullptr && listenerSocket->isListening()) ? 1 : 0, static_cast<unsigned>(port), static_cast<int>(activeConnections.size()), static_cast<int>(pendingAccepts.size()));
     }
     serviceAcceptQueue();
     {

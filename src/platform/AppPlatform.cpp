@@ -222,23 +222,49 @@ void writeLogFile(const char* text)
 } // namespace
 #endif
 
+namespace
+{
+
+void writeLogMessage(const char* format, va_list args)
+{
+    char buffer[1024];
+    std::vsnprintf(buffer, sizeof(buffer), format, args);
+#if defined(__ANDROID__)
+    // Logcat plus the crash-diagnostics file.
+    __android_log_print(ANDROID_LOG_INFO, "Revision11", "%s", buffer);
+    writeLogFile(buffer);
+#else
+    std::fprintf(stderr, "%s", buffer);
+#endif
+}
+
+} // namespace
+
 void logMessage(const char* format, ...)
 {
     if (format == nullptr)
     {
         return;
     }
-    char buffer[1024];
     va_list args;
     va_start(args, format);
-    std::vsnprintf(buffer, sizeof(buffer), format, args);
+    writeLogMessage(format, args);
     va_end(args);
-#if defined(__ANDROID__)
-    __android_log_print(ANDROID_LOG_INFO, "Revision11", "%s", buffer);
-    writeLogFile(buffer);
-#endif
-    std::fprintf(stderr, "%s", buffer);
 }
+
+#if defined(REV11_DEBUG_LOGGING)
+void logDebug(const char* format, ...)
+{
+    if (format == nullptr)
+    {
+        return;
+    }
+    va_list args;
+    va_start(args, format);
+    writeLogMessage(format, args);
+    va_end(args);
+}
+#endif
 
 void setTextInputActive(bool active, bool panWindow)
 {

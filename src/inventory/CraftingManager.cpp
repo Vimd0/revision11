@@ -22,6 +22,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <map>
 #include <string>
 
@@ -127,7 +129,7 @@ CraftingManager::CraftingManager()
     addShapelessRecipe(new ItemStack(Item::eyeOfEnder, 1), { RecipeObject(Item::enderPearl), RecipeObject(Item::blazePowder), });
 
     std::stable_sort(recipes.begin(), recipes.end(), RecipeSorter(*this));
-    std::fprintf(stderr, "Recipes loaded: %zu\n", recipes.size());
+    REV11_LOG_DEBUG("Recipes loaded: %zu\n", recipes.size());
 }
 
 void CraftingManager::addRecipe(ItemStack* itemstack, const std::vector<RecipeObject>& aobj, bool betaOnly)

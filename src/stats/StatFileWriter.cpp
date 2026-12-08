@@ -12,6 +12,8 @@
 #include "stats/StatsSyncher.h"
 
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <filesystem>
 #include <stdexcept>
 #include <string>
@@ -97,7 +99,7 @@ StatFileWriter::StatFileWriter(Session* session, const std::string& file)
             const std::string file3 = file1 + "/" + name;
             if (!fs::exists(file3))
             {
-                std::printf("Relocating %s\n", name.c_str());
+                REV11_LOG_DEBUG("Relocating %s\n", name.c_str());
                 std::error_code ec;
                 fs::rename(entry.path(), file3, ec);
             }

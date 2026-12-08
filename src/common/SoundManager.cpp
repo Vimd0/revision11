@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -618,7 +620,7 @@ void SoundManager::playSound(const std::string& name, float x, float y, float z,
     SoundPoolEntry* entry = soundPoolSounds->getRandomSoundFromSoundPool(name);
     if (entry == nullptr || volume <= 0.0f) return;
 
-    std::fprintf(stderr, "Playing sound %s at (%f, %f, %f)\n", name.c_str(), x, y, z);
+    REV11_LOG_DEBUG("Playing sound %s at (%f, %f, %f)\n", name.c_str(), x, y, z);
 
     // Decode the OGG file referenced by the SoundPoolEntry. The pool stores
     // the original file string as soundUrl (void* pointing to a std::string*).
@@ -677,7 +679,7 @@ void SoundManager::playStreaming(const std::string& name, float x, float y, floa
     SoundPoolEntry* entry = soundPoolStreaming->getRandomSoundFromSoundPool(name);
     if (entry == nullptr || volume <= 0.0f) return;
 
-    std::fprintf(stderr, "Playing streaming %s at (%f, %f, %f)\n", name.c_str(), x, y, z);
+    REV11_LOG_DEBUG("Playing streaming %s at (%f, %f, %f)\n", name.c_str(), x, y, z);
 
     const std::string* filePath = static_cast<const std::string*>(entry->soundUrl);
     if (filePath == nullptr || filePath->empty()) return;
@@ -689,7 +691,7 @@ void SoundManager::playStreaming(const std::string& name, float x, float y, floa
     // source and applies the 64-block linear falloff.
     if (downmixStereoToMono(audio))
     {
-        std::fprintf(stderr, "Downmixed stereo record %s to mono for positional audio\n", name.c_str());
+        REV11_LOG_DEBUG("Downmixed stereo record %s to mono for positional audio\n", name.c_str());
     }
 
     int idx = STREAMING_SOURCE;
@@ -741,7 +743,7 @@ void SoundManager::playSoundFX(const std::string& name, float volume, float pitc
     SoundPoolEntry* entry = soundPoolSounds->getRandomSoundFromSoundPool(name);
     if (entry == nullptr) return;
 
-    std::fprintf(stderr, "Playing sound FX %s\n", name.c_str());
+    REV11_LOG_DEBUG("Playing sound FX %s\n", name.c_str());
 
     const std::string* filePath = static_cast<const std::string*>(entry->soundUrl);
     if (filePath == nullptr || filePath->empty()) return;
@@ -834,7 +836,7 @@ void SoundManager::playRandomMusicIfReady(int dimension)
     SoundPoolEntry* entry = soundPoolMusic->getRandomSoundForDimension(dimension, options->customMusic);
     if (entry == nullptr) return;
 
-    std::fprintf(stderr, "Playing music %s\n", entry->soundName.c_str());
+    REV11_LOG_DEBUG("Playing music %s\n", entry->soundName.c_str());
 
     // Reset the music timer to a random value between 0 and 3 minutes (20 ticks per second).
     // When the Music Delay setting is off, the next track is scheduled immediately.
@@ -875,7 +877,7 @@ void SoundManager::playMenuTrailer()
     musicDecode.reset();
 
     const std::filesystem::path& file = menuTrailerFiles[rand.nextInt(static_cast<int>(menuTrailerFiles.size()))];
-    std::fprintf(stderr, "Playing menu trailer %s\n", file.filename().string().c_str());
+    REV11_LOG_DEBUG("Playing menu trailer %s\n", file.filename().string().c_str());
 
     // No extra wait once the clip ends: the rotation can pick its next track straight away.
     ticksBeforeMusic = 0;

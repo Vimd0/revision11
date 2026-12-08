@@ -133,6 +133,8 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -684,7 +686,7 @@ void NetClientHandler::handleHandshake(Packet2Handshake* packet2handshake)
     // worlds and other Revision11 builds send "-" and take the claimed
     // username at face value, so they still work.
     (void)packet2handshake;
-    std::fprintf(stderr, "[cli] got handshake, sending login as '%s'\n", mc->session->username.c_str());
+    REV11_LOG_DEBUG("[cli] got handshake, sending login as '%s'\n", mc->session->username.c_str());
     Packet1Login* login = new Packet1Login(mc->session->username, 23);
     if (mc->gameSettings != nullptr)
     {

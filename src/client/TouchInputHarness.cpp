@@ -102,18 +102,17 @@ public:
     {
     }
 
+    // Only failures are reported: the passing checks are counted silently so a
+    // run does not print several hundred lines.
     void check(bool condition, const char* description)
     {
         if (condition)
         {
-            std::printf("PASS  %s\n", description);
             ++passed;
+            return;
         }
-        else
-        {
-            std::printf("FAIL  %s\n", description);
-            ++failed;
-        }
+        std::fprintf(stderr, "FAIL  %s\n", description);
+        ++failed;
     }
 
     void checkNear(int actual, int expected, const char* description)

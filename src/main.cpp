@@ -214,7 +214,7 @@ int runGame([[maybe_unused]] int argc, char* argv[])
         }
     }
     mc.stop();
-    std::printf("Exited cleanly after %llu frames.\n", frameCount);
+    REV11_LOG_DEBUG("Exited cleanly after %llu frames.\n", frameCount);
     return 0;
 }
 

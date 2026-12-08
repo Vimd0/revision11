@@ -2,6 +2,8 @@
 
 #include <cmath>
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <vector>
 
 #include "world/BiomeGenBase.h"
@@ -73,7 +75,7 @@ bool MapGenStronghold::canSpawnStructureAtCoords(int i, int j)
     {
         if (i == chunkcoordintpair->chunkXPos && j == chunkcoordintpair->chunkZPos)
         {
-            std::printf("%d, %d\n", i, j);
+            REV11_LOG_DEBUG("%d, %d\n", i, j);
             return true;
         }
     }

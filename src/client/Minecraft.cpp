@@ -354,8 +354,8 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
 
     const char* glVersion = glGetString(7938);
     const char* glslVersion = glGetString(35724);
-    std::fprintf(stderr, "OpenGL: %s\n", glVersion != nullptr ? glVersion : "unknown");
-    std::fprintf(stderr, "GLSL: %s\n", glslVersion != nullptr ? glslVersion : "unknown");
+    REV11_LOG_DEBUG("OpenGL: %s\n", glVersion != nullptr ? glVersion : "unknown");
+    REV11_LOG_DEBUG("GLSL: %s\n", glslVersion != nullptr ? glslVersion : "unknown");
     try
     {
         // TexturePackList, RenderEngine, FontRenderer, language + colorizers.
@@ -448,7 +448,7 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
 
     sndManager = new RevisionEngine::SoundManager();
     sndManager->loadSoundSettings(gameSettings);
-    std::fprintf(stderr, "SoundManager: initialized %d sounds loaded\n", sndManager->getTotalSoundCount());
+    REV11_LOG_DEBUG("SoundManager: initialized %d sounds loaded\n", sndManager->getTotalSoundCount());
 
     // Dynamic texture effects
     renderEngine->registerTextureFX(new RevisionEngine::TextureLavaFX());
@@ -904,7 +904,7 @@ void Minecraft::preloadWorld(const std::string& message)
             theWorld->getBlockId(spawn.posX + x, 64, spawn.posZ + z);
             if ((totalChunks & 63) == 0)
             {
-                RevisionEngine::platform::logMessage("[world] preload %d/%d at %d,%d\n", totalChunks, totalChunkCount, spawn.posX + x, spawn.posZ + z);
+                REV11_LOG_DEBUG("[world] preload %d/%d at %d,%d\n", totalChunks, totalChunkCount, spawn.posX + x, spawn.posZ + z);
             }
             if (playerController != nullptr && playerController->func_35643_e())
             {

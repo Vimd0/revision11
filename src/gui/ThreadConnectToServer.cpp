@@ -7,6 +7,8 @@
 #include "network/Packet2Handshake.h"
 
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <exception>
 #include <thread>
 #include <utility>
@@ -28,9 +30,9 @@ void ThreadConnectToServer::start()
     {
         try
         {
-            std::fprintf(stderr, "[cli] connecting to %s:%d\n", host.c_str(), portNumber);
+            REV11_LOG_DEBUG("[cli] connecting to %s:%d\n", host.c_str(), portNumber);
             NetClientHandler* handler = new NetClientHandler(m, host, portNumber);
-            std::fprintf(stderr, "[cli] socket connected\n");
+            REV11_LOG_DEBUG("[cli] socket connected\n");
             {
                 std::lock_guard<std::mutex> lock(stateCopy->mutex);
                 if (stateCopy->cancelled)

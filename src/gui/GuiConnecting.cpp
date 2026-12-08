@@ -11,6 +11,8 @@
 #include "network/NetClientHandler.h"
 
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <mutex>
 
 namespace RevisionEngine
@@ -19,7 +21,7 @@ namespace RevisionEngine
 GuiConnecting::GuiConnecting(client::Minecraft* minecraft, const std::string& s, int i) : state(std::make_shared<GuiConnectingState>()), host(s), port(i)
 {
     this->mc = minecraft;
-    std::fprintf(stdout, "Connecting to %s, %d\n", host.c_str(), port);
+    REV11_LOG_DEBUG("Connecting to %s, %d\n", host.c_str(), port);
     minecraft->changeWorld1(nullptr);
 
     (new ThreadConnectToServer(minecraft, s, i, state))->start();

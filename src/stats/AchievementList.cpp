@@ -7,6 +7,8 @@
 
 #include <cstdio>
 
+#include "platform/AppPlatform.h"
+
 namespace RevisionEngine
 {
 
@@ -82,7 +84,7 @@ void AchievementList::func_27374_a()
     overkill = (new Achievement(25, "overkill", -4, 1, Item::swordDiamond, enchantments))->setSpecial()->registerAchievement();
     bookcase = (new Achievement(26, "bookcase", -3, 6, Block::bookShelf, enchantments))->registerAchievement();
 
-    std::fprintf(stderr, "Achievements loaded: %zu\n", achievementList.size());
+    REV11_LOG_DEBUG("Achievements loaded: %zu\n", achievementList.size());
 }
 
 } // namespace RevisionEngine

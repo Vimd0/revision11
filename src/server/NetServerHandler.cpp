@@ -83,6 +83,8 @@
 
 #include <algorithm>
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <utility>
 
 namespace RevisionEngine
@@ -145,7 +147,7 @@ std::string makeUniqueUsername(const LanServerManager* lanServer, const NetServe
 NetServerHandler::NetServerHandler(LanServerManager* server, std::unique_ptr<Socket> socket, World* world) : server(server), world(world), netManager(std::make_unique<NetworkManager>(std::move(socket), "LAN Client", this)), playerEntity(nullptr), state(ConnectionState::WaitingForHandshake), ticksExisted(0), ticksSinceLastKeepAlive(0), entitySyncCounter(0), openContainer(nullptr), openTileEntity(nullptr), openWindowId(-1), nextWindowId(1), chunkIndex(0), lastChunkCenterX(0), lastChunkCenterZ(0), streamedChunkCount(0), loginSent(false), clientX(0.0), clientY(0.0), clientZ(0.0), clientYaw(0.0f), clientPitch(0.0f), clientOnGround(true), lastMyX(0), lastMyY(0), lastMyZ(0), lastHostX(0), lastHostY(0), lastHostZ(0), lastMyYaw(0), lastMyPitch(0), lastHostYaw(0), lastHostPitch(0), remoteIp(socket != nullptr ? socket->getRemoteAddress() : std::string()), playerNumber(0), requestedSkin(0)
 {
     sendHandshake();
-    std::fprintf(stderr, "[srv] accepted from %s\n", remoteIp.c_str());
+    REV11_LOG_DEBUG("[srv] accepted from %s\n", remoteIp.c_str());
 }
 
 NetServerHandler::~NetServerHandler()
@@ -222,7 +224,7 @@ void NetServerHandler::handleLogin(Packet1Login* packet1login)
         return;
     }
     (void)packet1login;
-    std::fprintf(stderr, "[srv] handleLogin '%s'\n", packet1login->username.c_str());
+    REV11_LOG_DEBUG("[srv] handleLogin '%s'\n", packet1login->username.c_str());
     if (username.empty())
     {
         username = packet1login->username;

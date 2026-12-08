@@ -1144,7 +1144,7 @@ void GuiContainer::drawCloseButton(int mouseX, int mouseY)
 void GuiContainer::initGui()
 {
     GuiScreen::initGui();
-    std::fprintf(stderr, "Container screen: %s\n", typeid(*this).name());
+    REV11_LOG_DEBUG("Container screen: %s\n", typeid(*this).name());
     mc->thePlayer->craftingInventory = inventorySlots;
     guiLeft = (width - xSize) / 2;
     guiTop = (height - ySize) / 2;

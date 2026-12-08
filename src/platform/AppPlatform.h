@@ -89,6 +89,20 @@ __attribute__((format(printf, 1, 2)))
 #endif
 void logMessage(const char* format, ...);
 
+#if !defined(NDEBUG)
+#define REV11_DEBUG_LOGGING 1
+#endif
+
+#if defined(REV11_DEBUG_LOGGING)
+#if defined(__GNUC__)
+__attribute__((format(printf, 1, 2)))
+#endif
+void logDebug(const char* format, ...);
+#define REV11_LOG_DEBUG(...) ::RevisionEngine::platform::logDebug(__VA_ARGS__)
+#else
+#define REV11_LOG_DEBUG(...) ((void)0)
+#endif
+
 void setTextInputActive(bool active, bool panWindow = true);
 
 std::filesystem::path showOpenFileDialog(const std::string& title, const std::string& filterDescription, const std::string& filterPatterns);

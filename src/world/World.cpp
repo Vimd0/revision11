@@ -62,6 +62,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -2772,7 +2774,7 @@ void World::saveWorldIndirectly(IProgressUpdate* iprogressupdate)
     {
         std::fprintf(stderr, "%s\n", exception.what());
     }
-    std::fprintf(stderr, "World save completed\n");
+    REV11_LOG_DEBUG("World save completed\n");
 }
 
 void World::calculateInitialSkylight()

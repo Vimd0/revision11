@@ -5,6 +5,8 @@
 #include "common/J_JsonRootNode.h"
 
 #include <cstdio>
+
+#include "platform/AppPlatform.h"
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -187,7 +189,7 @@ void StringTranslate::func_44021_d()
     }
     catch (const std::exception& e)
     {
-        std::fprintf(stderr, "StringTranslate: IOException loading /lang/languages.json (%s)\n", e.what());
+        REV11_LOG_DEBUG("StringTranslate: IOException loading /lang/languages.json (%s)\n", e.what());
         return;
     }
     field_44027_c = treemap;
