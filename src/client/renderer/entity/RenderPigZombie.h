@@ -8,6 +8,7 @@ namespace RevisionEngine
 class ModelZombie;
 class ModelBiped;
 
+// Draws a zombie pigman with its golden sword.
 class RenderPigZombie : public RenderBiped
 {
 public:

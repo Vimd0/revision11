@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Collects the render passes of one world section and sorts them by distance.
 class RenderList
 {
 public:

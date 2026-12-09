@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Command failure with a translation key and format arguments.
 class CommandException : public std::runtime_error
 {
 public:
@@ -33,6 +34,7 @@ protected:
     std::vector<std::string> formatArgs;
 };
 
+// Command failure caused by wrong argument usage.
 class WrongUsageException : public CommandException
 {
 public:

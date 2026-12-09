@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a ghast with its scale animation.
 class RenderGhast : public RenderLiving
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Carried leaves block with a fixed texture.
 class BlockCarriedLeaves : public BlockLeavesBase
 {
     friend class Block;

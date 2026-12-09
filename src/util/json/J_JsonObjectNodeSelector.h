@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Selects a field from a JSON object.
 class J_JsonObjectNodeSelector : public J_LeafFunctor
 {
 public:

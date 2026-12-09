@@ -10,6 +10,7 @@
 namespace RevisionEngine
 {
 
+// Rotatable part of a model. It holds boxes and child parts and draws them with a cached display list.
 class ModelRenderer
 {
 public:

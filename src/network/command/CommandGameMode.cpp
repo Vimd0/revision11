@@ -58,9 +58,8 @@ void CommandGameMode::applyGameType(EntityPlayer* player, EnumGameType gameType)
         return;
     }
 
-    // MinecraftServer.setGameType (1.5.2): persist the game type on the world
-    // info of the world the player is in, and keep the host's loaded world in
-    // sync too (Java loops over every world server; here there are at most two).
+    // Persist the game type on the player's world info and keep the host's
+    // loaded world in sync too.
     if (player->getEntityWorld() != nullptr && player->getEntityWorld()->getWorldInfo() != nullptr)
     {
         player->getEntityWorld()->getWorldInfo()->setGameType(static_cast<int>(gameType));
@@ -71,10 +70,8 @@ void CommandGameMode::applyGameType(EntityPlayer* player, EnumGameType gameType)
         mc->theWorld->getWorldInfo()->setGameType(static_cast<int>(gameType));
     }
 
-    // ItemInWorldManager.setGameType (1.5.2): configurePlayerCapabilities plus
-    // sendPlayerAbilities. The port models the game type with the active
-    // PlayerController subclass, so the host player also gets a controller swap
-    // (creative instant-break/reach behaviour rides on it).
+    // Configure the player's abilities and send them to the client. The port
+    // models game type with the active PlayerController, so the host swaps it too.
     if (mc->playerController != nullptr && player == mc->thePlayer)
     {
         delete mc->playerController;

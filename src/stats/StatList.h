@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class StatBase;
 
+// Registry of all general, item and block statistics.
 class StatList
 {
 public:

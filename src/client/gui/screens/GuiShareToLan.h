@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class GuiButton;
 
+// Screen that opens the world to the local network.
 class GuiShareToLan : public GuiScreen
 {
 public:

@@ -443,9 +443,8 @@ void Block::setBlockBounds(float f, float f1, float f2, float f3, float f4, floa
 
 float Block::getBlockBrightness(IBlockAccess* iblockaccess, int i, int j, int k)
 {
-    // Beta maxes the sampled light with the block's own emission.
-    // Pocket's getBrightness samples the level directly, so a light-source cell
-    // uses whatever light reached it instead of being forced to full.
+    // Beta adds the block's own emission to the sampled light;
+    // Pocket uses the light that actually reached the cell.
     const int emission = util::EnvironmentMode::isBeta() ? lightValue[static_cast<std::size_t>(blockID)] : 0;
     return iblockaccess->getBrightness(i, j, k, emission);
 }
@@ -873,16 +872,6 @@ std::string Block::translateBlockName()
 std::string Block::getBlockName()
 {
     return blockName;
-}
-
-int Block::transformToValidBlockId(int blockId, int x, int y, int z)
-{
-    if (blockId == 0 || blocksList[static_cast<std::size_t>(blockId)] != nullptr)
-    {
-        return blockId;
-    }
-    Block* replacement = ((x + y + z) & 1) == 0 ? info_updateGame1 : info_updateGame2;
-    return replacement != nullptr ? replacement->blockID : 0;
 }
 
 bool Block::getEnableStats()

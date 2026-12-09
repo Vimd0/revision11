@@ -13,6 +13,7 @@ enum class EnumToolMaterial
     Count
 };
 
+// Values for a tool material: harvest level, durability, speed and damage.
 struct EnumToolMaterialInfo
 {
     int harvestLevel;

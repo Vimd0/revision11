@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 250: plugin channel payload.
 class Packet250CustomPayload : public Packet
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Smoke particle that rises, expands and fades.
 class EntitySmokeFX : public EntityFX
 {
 public:

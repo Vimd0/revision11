@@ -9,6 +9,7 @@ class EntityPlayer;
 class ItemStack;
 class World;
 
+// Food that restores hunger, saturation and health.
 class ItemFood : public Item
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Chooses block IDs for randomized structure fills.
 class StructurePieceBlockSelector
 {
 public:

@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class World;
 
+// Base class for features that place blocks in a world.
 class WorldGenerator
 {
 public:

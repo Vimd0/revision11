@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Snow layer that grows and melts.
 class BlockSnow : public Block
 {
     friend class Block;

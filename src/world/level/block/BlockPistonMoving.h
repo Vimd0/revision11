@@ -15,6 +15,7 @@ class TileEntity;
 class TileEntityPiston;
 class World;
 
+// Moving block used while a piston pushes.
 class BlockPistonMoving : public BlockContainer
 {
     friend class Block;

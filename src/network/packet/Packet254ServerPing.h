@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 254: server list ping request.
 class Packet254ServerPing : public Packet
 {
 public:

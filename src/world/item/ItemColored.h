@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Block item that applies a color to its block.
 class ItemColored : public ItemBlock
 {
 public:

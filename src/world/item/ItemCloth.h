@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Wool item that keeps its color in the damage value.
 class ItemCloth : public ItemBlock
 {
 public:

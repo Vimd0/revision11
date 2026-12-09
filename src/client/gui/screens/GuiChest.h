@@ -6,6 +6,7 @@ namespace RevisionEngine
 
 class IInventory;
 
+// Chest and other container inventory screen.
 class GuiChest : public GuiContainer
 {
 public:

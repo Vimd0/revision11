@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Bookshelf that drops books when broken.
 class BlockBookshelf : public Block
 {
     friend class Block;

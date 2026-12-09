@@ -16,6 +16,7 @@ class ComponentVillageStartPiece;
 class StructureBoundingBox;
 class World;
 
+// Base class for village pieces.
 class ComponentVillage : public StructureComponent
 {
 protected:

@@ -3,6 +3,7 @@
 namespace RevisionEngine::client
 {
 
+// Scripted harness that replays touch input for tests.
 class TouchInputHarness
 {
 public:

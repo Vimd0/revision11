@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Critical hit particle that follows the entity it hits.
 class EntityCrit2FX : public EntityFX
 {
 public:

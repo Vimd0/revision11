@@ -11,6 +11,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class NetHandler;
 
+// Network packet 20: spawn a named player entity.
 class Packet20NamedEntitySpawn : public Packet
 {
 public:

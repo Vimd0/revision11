@@ -58,6 +58,7 @@ namespace RevisionEngine::client
 namespace
 {
 
+// Screen stub that records the touch events it receives.
 class RecordingScreen : public RevisionEngine::GuiScreen
 {
 public:
@@ -72,6 +73,7 @@ public:
     }
 };
 
+// Inventory stub that counts slot changes during harness runs.
 class CountingInventory : public RevisionEngine::InventoryBasic
 {
 public:
@@ -95,6 +97,7 @@ public:
 
 } // namespace
 
+// Runs the scripted touch sequences and checks the results.
 class Harness
 {
 public:
@@ -307,9 +310,8 @@ int TouchInputHarness::run()
     harness.checkNear(mc->touchControls.lookPointerY(), expectedY, "finger Y is not stale/origin");
     harness.check(expectedX > 0 && expectedY > 0, "harness uses a non-origin coordinate");
 
-    // Motion tracks the finger and drives both look axes with the corrected
-    // screen-space signs. Test the axes independently so a swapped or
-    // half-inverted mapping cannot pass on drag magnitude alone.
+    // Motion tracks the finger and drives both look axes with corrected signs.
+    // Test the axes alone so a swapped or half-inverted mapping cannot pass.
     const float yawBefore = player->rotationYaw;
     harness.pushFinger(SDL_FINGERMOTION, 7, 340, 260);
     harness.pump();
@@ -365,9 +367,8 @@ int TouchInputHarness::run()
         harness.check(low > 0.0f && std::fabs(high / low - 4.096f) < 0.05f, "Sensitivity scales the turn linearly through the reference curve");
     }
 
-    // The gesture no longer holds the camera still until the 20 px destroy
-    // threshold: a drag under that threshold still turns, and one that crosses
-    // it does not jump the accumulated travel in a single frame.
+    // A drag under the 20 px destroy threshold still turns, and crossing it does
+    // not jump the accumulated travel in one frame.
     {
         const auto measureSteppedDrag = [&](int steps, int stepPixels)
         {
@@ -454,9 +455,8 @@ int TouchInputHarness::run()
     }
     harness.check(mc->feedbackAlpha <= 0.001f, "feedback alpha clears within the reference fade window");
 
-    // Split controls keep the same hold-to-use/break gesture, but the
-    // feedback ring itself is render-gated to the unified (non-split)
-    // scheme; only the gesture state is exercised headlessly here.
+    // Split controls keep the same hold-to-use/break gesture; only the gesture
+    // state is exercised headlessly here.
     settings->splitControls = true;
     harness.resetTouch();
     player->inventory->mainInventory[player->inventory->currentItem] = new RevisionEngine::ItemStack(RevisionEngine::Item::appleRed, 2);
@@ -480,10 +480,8 @@ int TouchInputHarness::run()
     player->inventory->mainInventory[player->inventory->currentItem] = heldItem;
     settings->splitControls = false;
 
-    // Bow hold-to-use: the draw must begin after the hold delay and stay
-    // active across ticks. The render-side crosshair shares this same
-    // isUsingItem state; clear the arrow before release so the harness does
-    // not spawn a projectile into the headless world.
+    // The bow draw must begin after the hold delay and stay active across ticks.
+    // Clear the arrow before release so the harness does not spawn a projectile.
     harness.resetTouch();
     const int bowSlot = player->inventory->currentItem;
     RevisionEngine::ItemStack* savedBowSlot = player->inventory->mainInventory[bowSlot];
@@ -560,10 +558,8 @@ int TouchInputHarness::run()
     delete waterBottle;
     player->prevPosX = player->posX;
 
-    // Pocket gates the feedback ring on movement: a touch that begins while
-    // walking is deferred until the live speed is back in range, then the
-    // ring stays for the rest of the gesture even if movement resumes.
-    // A gesture that begins standing keeps its ring throughout.
+    // Pocket gates the feedback ring on movement: a touch that begins while walking
+    // waits for the speed to drop, then keeps its ring for the rest of the gesture.
     harness.resetTouch();
     const int ringSlot = player->inventory->currentItem;
     RevisionEngine::ItemStack* ringSaved = player->inventory->mainInventory[ringSlot];
@@ -699,9 +695,8 @@ int TouchInputHarness::run()
     harness.check(player->motionY > static_cast<double>(motionBeforeAscent) + 0.01 && player->posY > yBeforeAscent, "a later held Jump still ascends in flight");
     settings->keyBindJump->pressed = false;
 
-    // The dedicated Sneak button is a double-tap toggle. A single tap
-    // leaves the state alone, the second tap inside the window flips it,
-    // and its hit area is the same size as Jump on the opposite side.
+    // Sneak is a double-tap toggle: one tap leaves it alone, the second flips it.
+    // Its hit area matches Jump on the other side.
     harness.resetTouch();
     harness.layoutTouch();
     const RevisionEngine::TouchRect& sneakRect = mc->touchControls.getSneakRect();
@@ -739,9 +734,8 @@ int TouchInputHarness::run()
     settings->keyBindForward->pressed = false;
     player->movementInput->touchMoveForward = 0.0f;
 
-    // Layout switches. The default keeps Sneak in the D-pad center and
-    // Jump on the right; swapping moves the complete controls and the
-    // flight pair follows Jump. Hiding Sneak removes its hit rectangle.
+    // Default layout keeps Sneak in the pad centre and Jump on the right; swapping
+    // moves both controls and the flight pair follows Jump. Hiding Sneak removes its hit rectangle.
     settings->swapJumpSneak = false;
     settings->showSneak = true;
     harness.layoutTouch();
@@ -925,9 +919,8 @@ int TouchInputHarness::run()
     harness.check(!player->movementInput->jump, "touch forward on dry land does not inject a jump");
     player->movementInput->touchMoveForward = 0.0f;
 
-    // In swapped mode the up/down cells render as part of the pad, but
-    // they are gesture-only: a direct press must not change flight height.
-    // Holding center Jump and swiping up/down is what operates them.
+    // In swapped mode the up/down cells are gesture-only: a direct press must not
+    // change flight height. Holding Jump and swiping up/down operates them.
     settings->swapJumpSneak = true;
     settings->showSneak = true;
     harness.layoutTouch();
@@ -1004,9 +997,8 @@ int TouchInputHarness::run()
         harness.pushFinger(SDL_FINGERUP, downSwipeFinger, rawCentreX(flightDown), rawCentreY(flightDown));
         harness.pump();
 
-        // A real thumb often crosses a corner or an adjacent direction on the
-        // way to the vertical cell. Those cells are not the fly buttons, but
-        // they must not cancel the Jump-seeded gesture.
+        // A thumb often crosses a corner on its way to the vertical cell. Those
+        // cells must not cancel the Jump-seeded gesture.
         const SDL_FingerID diagonalUpFinger = harness.nextFinger++;
         harness.pushFinger(SDL_FINGERDOWN, diagonalUpFinger, rawCentreX(flightJump), rawCentreY(flightJump));
         harness.pump();
@@ -1121,9 +1113,8 @@ int TouchInputHarness::run()
     settings->autoJump = false;
     player->setLocationAndAngles(0.5, 10.0, 0.5, 0.0f, 0.0f);
 
-    // Bucket actions use the exact clicked block and face. Collecting a
-    // water source replaces the held bucket in place; placing it on the
-    // top face of a solid block targets the block above, not the player's center screen ray.
+    // Bucket actions use the clicked block and face. Collecting a source replaces the
+    // held bucket; placing on a top face targets the block above.
     {
         const int bucketSlot = player->inventory->currentItem;
         RevisionEngine::ItemStack* savedBucketSlot = player->inventory->mainInventory[bucketSlot];
@@ -1156,9 +1147,8 @@ int TouchInputHarness::run()
         delete bucket;
     }
 
-    // Bucket/bottle picking must include the liquid block itself.
-    // Without the liquid flag, the ray passes through the source and the bucket
-    // never receives the block the finger tapped.
+    // Bucket and bottle picking must include the liquid block, or the ray passes
+    // through the source and the bucket never receives the tapped block.
     {
         world->setBlockWithNotify(5, 40, 5, RevisionEngine::Block::waterStill->blockID);
         RevisionEngine::util::MovingObjectPosition* liquidHit = world->rayTraceBlocksForPlayer(RevisionEngine::util::Vec3D::createVector(5.5, 42.0, 5.5), RevisionEngine::util::Vec3D::createVector(5.5, 38.5, 5.5), true);
@@ -1171,9 +1161,8 @@ int TouchInputHarness::run()
         harness.check(RevisionEngine::Item::bucketEmpty->isLiquidClipItem(), "empty bucket picks liquids");
         harness.check(!RevisionEngine::Item::bucketWater->isLiquidClipItem() && !RevisionEngine::Item::bucketLava->isLiquidClipItem(), "full buckets pick through liquids");
 
-        // A full bucket must not target the source. Its pick passes through
-        // the water to the solid floor, so the pour replaces the pool cell
-        // instead of adding a source above it.
+        // A full bucket must not target the source: its pick passes through to the
+        // floor, so the pour replaces the pool cell instead of adding a source above it.
         world->setBlockWithNotify(5, 39, 5, RevisionEngine::Block::stone->blockID);
         RevisionEngine::util::MovingObjectPosition* poolFloorHit = world->rayTraceBlocksForPlayer(RevisionEngine::util::Vec3D::createVector(5.5, 42.0, 5.5), RevisionEngine::util::Vec3D::createVector(5.5, 38.5, 5.5), false);
         harness.check(poolFloorHit != nullptr && poolFloorHit->typeOfHit == RevisionEngine::util::MovingObjectType::Tile && poolFloorHit->blockY == 39, "full bucket pick passes through the source to the floor");
@@ -1332,9 +1321,8 @@ int TouchInputHarness::run()
     harness.pushFinger(SDL_FINGERUP, padDragId, rawX(padOutX + 40), rawY(padOutY));
     harness.pump();
 
-    // A look thumb and a HUD finger are independent gestures. The hotbar tap
-    // must land while the camera keep turning, which is what the old
-    // primary/secondary pointer split swallowed.
+    // A look thumb and a HUD finger are independent gestures: the hotbar tap must
+    // work while the camera keeps turning.
     harness.resetTouch();
     harness.layoutTouch();
     {
@@ -1385,10 +1373,8 @@ int TouchInputHarness::run()
         harness.pump();
     }
 
-    // Preset-settable switches must accept an exact value,
-    // not only the cycling used by their menu buttons.
-    // The movement pad and the camera are independent: a world finger that
-    // starts a look gesture must not reset the pad another finger is holding.
+    // Preset switches accept an exact value, not only menu cycling. The movement pad
+    // and the camera are independent, so a look gesture must not reset a held pad.
     harness.resetTouch();
     harness.layoutTouch();
     {
@@ -1447,9 +1433,8 @@ int TouchInputHarness::run()
     harness.check(!settings->swapJumpSneak, "presets can set Swap Jump and Sneak to an exact value");
     harness.check(settings->showSneak, "presets can set Show Sneak to an exact value");
 
-    // Touch-native platforms lock the desktop colour-pipeline options: the
-    // value is ignored by every setter, which is what keeps a preset from
-    // handing the touch renderer a configuration its menus cannot undo.
+    // Touch platforms lock the desktop colour-pipeline options: every setter ignores
+    // the value, so a preset cannot leave a configuration the menus cannot undo.
     {
         RevisionEngine::platform::AppPlatform::get().setTouchscreenOverride(true);
         settings->mipmapping = false;
@@ -1686,10 +1671,8 @@ int TouchInputHarness::run()
         harness.check(countingChest.closes == 1, "destroying an unclosed chest screen still releases the chest state");
     }
 
-    // Creative touch moves treat the catalog as an infinite source:
-    // dropping a catalog item on the hotbar replaces that slot, dropping a
-    // hotbar stack on the catalog does nothing, and a double tap on a hotbar
-    // slot deletes that stack.
+    // Creative touch moves treat the catalog as an infinite source: dropping a catalog
+    // item replaces a hotbar slot, dropping on the catalog does nothing, and a double tap deletes.
     {
         RevisionEngine::PlayerController* savedController = mc->playerController;
         RevisionEngine::PlayerControllerCreative* creativeController = new RevisionEngine::PlayerControllerCreative(mc);
@@ -1734,9 +1717,8 @@ int TouchInputHarness::run()
         tapCreativeSlot(78);
         harness.check(player->inventory->mainInventory[6] == nullptr, "double tapping a creative hotbar slot deletes that stack");
 
-        // Deleting the very stack the player is using (itemInUse) must clear
-        // that reference first: it used to keep pointing at the freed stack,
-        // which crashed the next tick on Android.
+        // Clear itemInUse before deleting the stack in use; the stale reference used
+        // to crash the next tick on Android.
         player->inventory->mainInventory[6] = new RevisionEngine::ItemStack(RevisionEngine::Item::stick, 2);
         player->itemInUse = player->inventory->mainInventory[6];
         tapCreativeSlot(78);

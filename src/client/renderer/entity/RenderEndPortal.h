@@ -9,7 +9,7 @@ namespace RevisionEngine
 class TileEntity;
 class TileEntityEndPortal;
 
-// sixteen stacked, scrolling, texgen-mapped portal layers with the tunnel / particle-field textures.
+// Draws the scrolling layers of the end portal.
 class RenderEndPortal : public TileEntitySpecialRenderer
 {
 public:

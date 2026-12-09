@@ -8,6 +8,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag holding an ordered list of tags.
 class NBTTagList : public NBTBase
 {
 public:
@@ -25,7 +26,6 @@ public:
     void setTag(NBTBase* tag);
     NBTBase* tagAt(int index);
     int tagCount() const;
-    std::int8_t getTagType() const;
 
 private:
     void clearTags();

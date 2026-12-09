@@ -22,11 +22,6 @@ int CombatEntry::getDamageAmount() const
     return damageAmount;
 }
 
-int CombatEntry::getHealthBefore() const
-{
-    return healthBefore;
-}
-
 bool CombatEntry::isCombatHazard() const
 {
     // Java CombatEntry.func_94559_f: the damage source has an EntityLiving attacker.

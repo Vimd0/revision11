@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Maps JSON node type values to their index.
 class EnumJsonNodeTypeMappingHelper
 {
 public:

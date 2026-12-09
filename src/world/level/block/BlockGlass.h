@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Glass that drops nothing when broken.
 class BlockGlass : public BlockBreakable
 {
     friend class Block;

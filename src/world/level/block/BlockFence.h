@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Fence that blocks movement but not sight.
 class BlockFence : public Block
 {
     friend class Block;

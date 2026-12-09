@@ -17,9 +17,7 @@
 #include <initializer_list>
 #include <utility>
 
-// stb_vorbis: OGG Vorbis decoder (single-file library).
-// Vendored third-party code is compiled verbatim; silence the known /W4
-// noise it emits (unused/hiding locals and intentional narrowing casts).
+// stb_vorbis: vendored OGG Vorbis decoder. Silence its known /W4 noise.
 #ifdef _MSC_VER
 #pragma warning(push)
 #pragma warning(disable: 4456 4457 4244 4245 4701)
@@ -30,10 +28,8 @@
 #pragma warning(pop)
 #endif
 
-// The bundled AL header is an OpenAL 1.0-era header that omits the 1.1
-// distance-model constants. The runtime DLL is OpenAL Soft, which implements
-// them (linear clamped matches paulscode's ATTENUATION_LINEAR).
-// Define the missing constant if the header does not provide it.
+// The bundled AL header omits the 1.1 distance-model constants. Define the missing
+// ones; OpenAL Soft implements them. Linear clamped matches paulscode.
 #ifndef AL_LINEAR_DISTANCE_CLAMPED
 #define AL_LINEAR_DISTANCE_CLAMPED 0xD004
 #endif
@@ -67,9 +63,8 @@ SoundManager::DecodedAudio decodeOggFromPath(const std::filesystem::path& path)
         return result;
     }
 
-    // Decode via stb_vorbis — stb_vorbis_decode_memory returns the number of
-    // samples PER CHANNEL (not the interleaved length), or -1 on error.  The
-    // malloc'd 'decoded' buffer contains totalSamples * channels shorts.
+    // stb_vorbis_decode_memory returns samples per channel, or -1 on error; the
+    // buffer holds totalSamples * channels shorts.
     int channels = 0;
     int sampleRate = 0;
     short* decoded = nullptr;
@@ -87,17 +82,14 @@ SoundManager::DecodedAudio decodeOggFromPath(const std::filesystem::path& path)
     result.format = (channels == 1) ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16;
     result.sampleRate = sampleRate;
     // Copy the full interleaved PCM. Stereo files hold totalSamples * 2 shorts;
-    // copying only totalSamples previously truncated every stereo sound to half
-    // its duration (music/records stopped halfway through).
+    // copying only totalSamples cut every stereo sound to half its duration.
     result.pcmData.assign(decoded, decoded + static_cast<size_t>(totalSamples) * static_cast<size_t>(channels));
     free(decoded);
     return result;
 }
 
-// OpenAL treats multi-channel buffers as non-positional, so a stereo jukebox
-// stream would ignore its 3D position and the 64-block record falloff.
-// Mix interleaved stereo samples down to mono for records;
-// music and SFX keep their original channel layout.
+// OpenAL treats multi-channel buffers as non-positional. Mix stereo records down to
+// mono so they keep their 3D position and falloff; music and SFX are unchanged.
 bool downmixStereoToMono(SoundManager::DecodedAudio& audio)
 {
     if (audio.format != AL_FORMAT_STEREO16)
@@ -215,11 +207,8 @@ void SoundManager::initOpenAL()
     ALfloat orient[6] = {0.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f};
     alListenerfv(AL_ORIENTATION, orient);
 
-    // Use LINEAR (clamped) distance attenuation, matching paulscode's
-    // ATTENUATION_LINEAR: full volume at the source, then a linear fade to
-    // silence at the max distance. The OpenAL default is INVERSE_DISTANCE,
-    // which makes sounds inaudible far too quickly and produces the wrong
-    // volume/distance behaviour.
+    // Use LINEAR (clamped) attenuation to match paulscode: full volume at the source,
+    // then a linear fade to silence. The OpenAL default fades far too quickly.
     alDistanceModel(AL_LINEAR_DISTANCE_CLAMPED);
 
     initialized = true;
@@ -337,17 +326,14 @@ void SoundManager::loadSoundsFromDirectory(const std::filesystem::path& soundDir
         if (relPath.rfind("music/game/", 0) == 0)
         {
             const std::string musicName = relPath.substr(11);
-            // Music tracks are whitelisted: only the known overworld / nether /
-            // end tracks below are loaded. Any other file in music/game (including
-            // anything in an unexpected subfolder) is skipped completely.
+            // Only the known overworld, nether and end music tracks are loaded; any
+            // other file in music/game is skipped.
             const std::filesystem::path rest(musicName);
             const std::string stem = rest.stem().string();
             const std::string folder = rest.parent_path().generic_string();
 
-            // Tag the track with its dimension so each dimension can play its
-            // own playlist: nether/ -> -1, end/ -> 1, everything else -> 0.
-            // Vimdo tracks are custom content: they only enter the queue while
-            // the "Custom Music" option is on (enforced at selection time).
+            // Tag each track with its dimension: nether -> -1, end -> 1, else 0.
+            // Custom tracks only enter the queue while "Custom Music" is on.
             int dimension = 0;
             bool custom = false;
             bool allowed;
@@ -475,9 +461,8 @@ void SoundManager::closeMinecraft()
 
 int SoundManager::acquireSource(const std::string& name)
 {
-    // Console parity: at most MAX_SAME_SOUNDS_PLAYING copies of one sound may be
-    // alive at once. Once the cap is reached the oldest copy of that name is
-    // recycled, so a burst of identical sounds cannot starve the rest of the pool.
+    // At most MAX_SAME_SOUNDS_PLAYING copies of one sound may live at once. Recycle
+    // the oldest so a burst of identical sounds cannot starve the pool.
     int sameNameCount = 0;
     int oldestSameName = -1;
     for (int i = SOUND_SOURCE_BASE; i < SOUND_SOURCE_BASE + SOUND_SOURCE_COUNT; i++)
@@ -507,10 +492,8 @@ int SoundManager::acquireSource(const std::string& name)
         return idx;
     }
 
-    // Cycle through the SFX source pool. Java allocates a fresh source for every
-    // sound (up to 256) and never stops a still-playing one, so a sound always
-    // runs to completion. Match that by reusing a free/finished source first and
-    // only stopping a live source when every pool slot is busy.
+    // Reuse a free or finished source first and stop a live one only when every slot
+    // is busy, so each sound runs to completion like Java.
     int skip = 0;
     for (; skip < SOUND_SOURCE_COUNT; skip++)
     {
@@ -647,9 +630,8 @@ void SoundManager::playSound(const std::string& name, float x, float y, float z,
     alSourcei(src, AL_SOURCE_RELATIVE, AL_FALSE);
     alSourcei(src, AL_LOOPING, AL_FALSE);
 
-    // Distance model: attenuation factor 2, max distance 16 * volume
-    // under the LINEAR_DISTANCE model reproduces paulscode's
-    // ATTENUATION_LINEAR: volume fades linearly from full at distance 0 to silence at maxDist.
+    // LINEAR_DISTANCE with factor 2 and max distance 16 * volume matches paulscode:
+    // full volume at distance 0, silence at maxDist.
     alSourcef(src, AL_MAX_DISTANCE, distanceScalerForSound(name));
     alSourcef(src, AL_ROLLOFF_FACTOR, 1.0f);
     alSourcef(src, AL_REFERENCE_DISTANCE, 0.0f);
@@ -790,7 +772,7 @@ void SoundManager::playRandomMusicIfReady(int dimension)
         {
             stopSource(BGMUSIC_SOURCE);
         }
-        // Let the new dimension's playlist start promptly instead of 
+        // Let the new dimension's playlist start promptly instead of
         // waiting out the previous track's delay timer.
         ticksBeforeMusic = 0;
     }
@@ -950,10 +932,8 @@ void SoundManager::playMusicAudio(const std::string& name, const std::shared_ptr
     int idx = BGMUSIC_SOURCE;
     ALuint src = sources[idx].sourceId;
 
-    // Reset the source cleanly before (re)binding a new buffer. A source that
-    // finished an older one-shot buffer must be unbound before its buffer is
-    // deleted, otherwise rebinding may fail and the next scheduled track never
-    // plays (music keeps shuffling a gap but stays silent afterwards).
+    // Unbind the old buffer before deleting it. Rebinding a finished one-shot can
+    // fail, which leaves later music silent.
     alSourceStop(src);
     if (sources[idx].bufferId != 0)
     {

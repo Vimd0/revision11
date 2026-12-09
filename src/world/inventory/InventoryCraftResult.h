@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Single-slot inventory that holds a crafting result.
 class InventoryCraftResult : public IInventory
 {
 public:

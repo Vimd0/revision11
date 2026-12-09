@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Axe that cuts wood quickly and deals tool damage.
 class ItemAxe : public ItemTool
 {
 public:

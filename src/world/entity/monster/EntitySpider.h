@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityLiving;
 class PotionEffect;
 
+// Spider mob that can climb walls.
 class EntitySpider : public EntityMob
 {
 public:

@@ -8,6 +8,7 @@ namespace RevisionEngine::util
 class MovingObjectPosition;
 class Vec3D;
 
+// Axis-aligned bounding box used for collision and picking.
 class AxisAlignedBB
 {
 public:
@@ -21,7 +22,6 @@ public:
     AxisAlignedBB(double x0, double y0, double z0, double x1, double y1, double z1);
 
     static AxisAlignedBB* getBoundingBox(double x0, double y0, double z0, double x1, double y1, double z1);
-    static void clearBoundingBoxes();
     static void clearBoundingBoxPool();
     static AxisAlignedBB* getBoundingBoxFromPool(double x0, double y0, double z0, double x1, double y1, double z1);
 

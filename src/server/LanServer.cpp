@@ -24,9 +24,4 @@ void LanServer::updateLastSeen()
     timeLastSeen = currentTimeMillis();
 }
 
-long long LanServer::getTimeLastSeen() const
-{
-    return timeLastSeen;
-}
-
 } // namespace RevisionEngine

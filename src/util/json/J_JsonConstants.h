@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// JSON literal node for null, true or false.
 class J_JsonConstants : public J_JsonNode
 {
 public:

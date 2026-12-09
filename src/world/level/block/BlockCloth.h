@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Wool block with sixteen color variants.
 class BlockCloth : public Block
 {
     friend class Block;

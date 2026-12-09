@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 30: move an entity by a relative offset.
 class Packet30Entity : public Packet
 {
 public:

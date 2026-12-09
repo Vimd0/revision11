@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Efficiency enchantment: faster block breaking.
 class EnchantmentDigging : public Enchantment
 {
 public:

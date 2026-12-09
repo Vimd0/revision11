@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /publish.
 class CommandServerPublishLocal : public CommandBase
 {
 public:

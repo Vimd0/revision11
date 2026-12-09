@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class Material;
 
+// Liquid drop particle for water and lava, with the liquid colour and brightness.
 class EntityDropParticleFX : public EntityFX
 {
 public:

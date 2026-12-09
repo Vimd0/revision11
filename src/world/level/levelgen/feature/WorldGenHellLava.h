@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places lava pockets in the Nether.
 class WorldGenHellLava : public WorldGenerator
 {
 public:

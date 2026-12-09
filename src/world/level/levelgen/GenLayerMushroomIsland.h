@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Adds mushroom islands to the biome map.
 class GenLayerMushroomIsland : public GenLayer
 {
 public:

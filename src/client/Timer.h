@@ -5,6 +5,7 @@
 namespace RevisionEngine::util
 {
 
+// Fixed-step tick timer with interpolation for rendering.
 class Timer
 {
 public:

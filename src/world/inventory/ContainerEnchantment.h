@@ -16,6 +16,7 @@ namespace RevisionEngine
 
 class World;
 
+// Enchanting table container with item and lapis slots.
 class ContainerEnchantment : public Container
 {
 public:

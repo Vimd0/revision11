@@ -42,12 +42,6 @@ Vec3D* Vec3D::createVectorHelper(double x, double y, double z)
     return new Vec3D(x, y, z);
 }
 
-void Vec3D::clearVectorList()
-{
-    vectorList.clear();
-    nextVector = 0;
-}
-
 void Vec3D::initialize()
 {
     nextVector = 0;

@@ -13,6 +13,7 @@ namespace RevisionEngine
 class Block;
 class World;
 
+// Base tile entity with tick, save and render hooks.
 class TileEntity
 {
 public:

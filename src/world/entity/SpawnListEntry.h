@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Mob spawn entry with class, weight and group size.
 class SpawnListEntry : public WeightedRandomChoice
 {
 public:

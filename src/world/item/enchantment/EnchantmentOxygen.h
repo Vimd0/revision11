@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Respiration enchantment: longer underwater breathing.
 class EnchantmentOxygen : public Enchantment
 {
 public:

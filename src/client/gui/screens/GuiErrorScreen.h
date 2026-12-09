@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class GuiButton;
 
+// Generic screen that shows a fatal error message.
 class GuiErrorScreen : public GuiScreen
 {
 public:

@@ -281,10 +281,7 @@ World::~World()
     }
     ownedTileEntities.clear();
 
-    // Every non-player entity that was alive in this world belongs to it.
-    // The client owns the local player (EntityPlayerSP), so players are skipped;
-    // everything else (mobs, items, weather, queued deletions) would otherwise leak 
-    // whenever a dimension or save is replaced, which is a lot of memory in console worlds.
+    // The world owns all non-player entities, so free them with the world.
     std::unordered_set<Entity*> freedEntities;
     auto freeEntity = [&freedEntities](Entity* entity)
     {
@@ -745,10 +742,7 @@ bool World::setBlockAndMetadata(int i, int j, int k, int l, int i1)
     {
         return false;
     }
-    // The edge of a finite world is sealed: nothing may be built beyond
-    // the map bounds. The console illusion ring is still simulated normally
-    // (ice forming or melting, water spreading, pistons pushing into it);
-    // only the player's ability to target it is restricted, in the ray trace.
+    // Sealed border: nothing may be built outside a finite map.
     if (!isWithinWorldBounds(i, k))
     {
         return false;
@@ -800,9 +794,7 @@ Material* World::getBlockMaterial(int i, int j, int k)
     {
         return Material::air;
     }
-    // A save written by another platform (or a newer content set) can hold a
-    // block id this build never registered: blocksList[l] is then null and
-    // dereferencing it killed the whole process while a chunk populated.
+    // Unknown block IDs from other saves map to air, not a null dereference.
     Block* block = Block::blocksList[static_cast<std::size_t>(l)];
     return block != nullptr ? block->blockMaterial : Material::air;
 }
@@ -1209,11 +1201,6 @@ bool World::isDaytime()
     return skylightSubtracted < 4;
 }
 
-bool World::isNightMode() const
-{
-    return nightMode;
-}
-
 void World::setNightMode(bool flag)
 {
     nightMode = flag;
@@ -1248,8 +1235,8 @@ MovingObjectPosition* World::rayTraceBlocksForPlayer(Vec3D* vec3d, Vec3D* vec3d1
     {
         return hit;
     }
-    // Console: the outermost ring of the map  is not selectable at all, 
-    // and the ring's inward neighbours cannot be selected through the side face that points at the border.
+    // Console: the outermost ring of the map is not selectable at all, and the ring's
+    // inward neighbours cannot be selected through the side face that points at the border.
     const int minSelectable = getWorldMinBlock() + 1;
     const int maxSelectable = getWorldMaxBlock() - 2;
     int x = hit->blockX;
@@ -1640,9 +1627,7 @@ std::vector<AxisAlignedBB*>& World::getCollidingBoundingBoxes(Entity* entity, Ax
             {
                 continue;
             }
-            // One chunk lookup per block column instead of one per sampled
-            // block; entity movement calls this once per axis per tick, so
-            // this removes thousands of redundant provideChunk dispatches.
+            // Cache one chunk lookup per column; this runs per axis per tick.
             Chunk* chunk = getChunkFromChunkCoords(k1 >> 4, l1 >> 4);
             if (chunk == nullptr || chunk->isEmpty())
             {
@@ -2055,9 +2040,7 @@ void World::updateEntities()
     for (int k = 0; k < static_cast<int>(unloadedEntityList.size()); k++)
     {
         releaseEntitySkin(unloadedEntityList[k]);
-        // Only a dead entity is reclaimed; a live one stays parked in its
-        // chunk's entity bucket and returns on the next onChunkLoad (Java
-        // keeps chunk entities alive for the chunk's lifetime).
+        // Reclaim only dead entities; live ones stay in their chunk.
         if (unloadedEntityList[k]->isDead)
         {
             scheduleEntityDeletion(unloadedEntityList[k]);
@@ -2101,11 +2084,7 @@ void World::updateEntities()
         }
         Profiler::endSection();
     }
-    // Single compaction pass: erasing per dying entity was an O(n) vector
-    // shift, making mob-kill / item-pile frames O(n^2). Built-in removal also
-    // catches entities killed during another entity's update. Dead entities
-    // go to the reclamation list (freed after a grace period) instead of
-    // being dropped on the floor.
+    // Compact once per tick instead of shifting the list per death.
     {
         std::vector<Entity*> kept;
         kept.reserve(loadedEntityList.size());
@@ -2799,9 +2778,7 @@ void World::tick()
         difficultySetting = 3;
     }
     getWorldChunkManager()->cleanupCache();
-    // /tick off: keep chunks around the moving player alive, but stop weather,
-    // mob spawning, the daylight clock, scheduled block updates and random block ticks.
-    // Player movement/interaction lives in updateEntities().
+    // /tick off keeps chunks loaded but stops weather, spawns and ticks.
     if (!tickingEnabled)
     {
         chunkProvider->unload100OldestChunks();
@@ -2830,8 +2807,6 @@ void World::tick()
     // so its monsters keep the same density.
     const bool betaSkyIslandSpawner = worldProvider != nullptr && worldProvider->worldType == 1 && worldInfo->func_46133_t() == EnumWorldType::BETA;
     // The overworld spawner follows the world feature, not the terrain generator.
-    // A Default feature therefore keeps the Default mob set even
-    // when the terrain was generated by the Beta or Pocket generator.
     EnumWorldType spawnerType = EnumWorldType::DEFAULT;
     if (betaSkyIslandSpawner)
     {
@@ -2858,10 +2833,7 @@ void World::tick()
         SpawnerAnimals::performBetaSpawning(this, spawnHostileMobs, spawnPeacefulMobs);
         break;
     case EnumWorldType::POCKET:
-        // Pocket attempts a spawn every two ticks. Friendly mobs are only
-        // eligible in the two-tick window at the start of each 400-tick cycle,
-        // which deliberately leaves the surface full of monsters despite the
-        // generator having no cave spawn locations.
+        // Pocket tries a spawn every two ticks; friendly mobs only at cycle start.
         SpawnerAnimals::performPocketSpawning(this, spawnHostileMobs, spawnPeacefulMobs && worldInfo->getWorldTime() % 400L < 2L);
         break;
     default:
@@ -2913,10 +2885,7 @@ void World::tick()
         std::int64_t l1 = worldInfo->getWorldTime() + 1L;
         worldInfo->setWorldTime(l1);
     }
-    // Pocket's storage ticks on its own timer saves every 50th tick.
-    // Keeping the timer independent of the world clock also stops
-    // a frozen daylight cycle from saving every tick when the clock
-    // happens to sit on a multiple of the period.
+    // Autosave uses its own counter, so a frozen clock cannot force saves.
     saveTimer++;
     if (saveTimer >= autosavePeriod && !canNotSave)
     {
@@ -3675,10 +3644,7 @@ void World::updateTileEntityChunkAndDoNothing(int i, int j, int k, TileEntity* t
 
 void World::addLoadedEntities(const std::vector<Entity*>& list)
 {
-    // A chunk's entity buckets are handed over on every onChunkLoad. Appending
-    // blindly listed a mob twice whenever a chunk was re-loaded before the
-    // unload queue had been processed, which made it tick twice and could
-    // surface as a duplicate after the chunk was saved and read back.
+    // Add each entity once; a chunk reload can hand the same entity over again.
     for (Entity* entity : list)
     {
         if (entity == nullptr ||
@@ -3701,11 +3667,7 @@ void World::takePicture(EntityCamera* camera)
 
 void World::unloadEntities(const std::vector<Entity*>& list)
 {
-    // A player is never unloaded with the chunk it stands in. The chunk cache
-    // can evict the column under a player (a long trip, a teleport, a dimension
-    // change), and dropping the player from loadedEntityList stops
-    // updateEntities from ticking it for the rest of the session: the player
-    // freezes in place, stops being rendered and never rejoins the world.
+    // Never unload a player with its chunk, or it stops ticking for the session.
     for (Entity* entity : list)
     {
         if (entity == nullptr || dynamic_cast<EntityPlayer*>(entity) != nullptr)
@@ -4453,18 +4415,6 @@ void World::setBiomeIds(int chunkX, int chunkZ, const std::uint8_t* ids, int cou
     {
         mgr->setBiomeIds(chunkX, chunkZ, ids, count);
     }
-}
-
-int World::getLoadedChunkCount() const
-{
-    const ChunkProviderClient* clientProvider = dynamic_cast<const ChunkProviderClient*>(chunkProvider);
-    return clientProvider != nullptr ? clientProvider->loadedChunkCount() : -1;
-}
-
-BiomeGenBase* World::getBiomeCacheBiome(int x, int z) const
-{
-    WorldChunkManager* mgr = getWorldChunkManager();
-    return mgr != nullptr ? mgr->getBiomeGenAt(x, z) : nullptr;
 }
 
 } // namespace RevisionEngine

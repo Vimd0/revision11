@@ -5,6 +5,7 @@ namespace RevisionEngine
 
 class EntityLiving;
 
+// Interface for entity path navigation.
 class INavigate
 {
 public:

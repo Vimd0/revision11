@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Golden apple that heals the player and grants absorption.
 class ItemAppleGold : public ItemFood
 {
 public:

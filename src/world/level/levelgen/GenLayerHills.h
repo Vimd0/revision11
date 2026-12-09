@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Adds hills and variants to the biome map.
 class GenLayerHills : public GenLayer
 {
 public:

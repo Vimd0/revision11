@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Plains biome with tall grass and flowers.
 class BiomeGenPlains : public BiomeGenBase
 {
     friend class BiomeGenBase;

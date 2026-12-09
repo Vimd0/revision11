@@ -10,6 +10,7 @@ namespace RevisionEngine
 class J_JsonFieldBuilder;
 class J_JsonRootNode;
 
+// Builds a JSON object from fields.
 class J_JsonObjectNodeBuilder : public J_JsonNodeBuilder
 {
 public:
@@ -17,8 +18,6 @@ public:
 
     J_JsonRootNode* func_27235_a() const;
     J_JsonNode* buildNode() const override;
-
-    static const std::vector<J_JsonFieldBuilder*>& func_27236_a(const J_JsonObjectNodeBuilder& j_jsonobjectnodebuilder);
 
 private:
     std::vector<J_JsonFieldBuilder*> fieldBuilders;

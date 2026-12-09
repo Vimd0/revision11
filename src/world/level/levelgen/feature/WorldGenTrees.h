@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Grows a small tree with leaves and vines.
 class WorldGenTrees : public WorldGenerator
 {
 public:

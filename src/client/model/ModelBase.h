@@ -18,6 +18,7 @@ class Entity;
 class EntityLiving;
 class ModelRenderer;
 
+// Base class for entity models. It holds the boxes of the model and the animation hooks.
 class ModelBase
 {
 public:

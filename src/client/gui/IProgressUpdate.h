@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Interface for progress displays shown during world loading and saving.
 class IProgressUpdate
 {
 public:

@@ -233,9 +233,8 @@ void EntityLiving::playLivingSound()
 void EntityLiving::onEntityUpdate()
 {
     prevSwingProgress = swingProgress;
-    // Java's player swing is six ticks (reduced by Haste); Beta and Pocket's
-    // humanoid swing is eight. Non-player humanoids follow the active
-    // pipeline's player speed so their attack animation matches the world.
+    // Player swing is six ticks (reduced by Haste); other humanoids use eight and
+    // follow the active pipeline's player speed for the attack animation.
     if (!isPlayer())
     {
         const int swingDuration = util::EnvironmentMode::usesLegacyLighting() ? 8 : 6;
@@ -443,9 +442,8 @@ void EntityLiving::onUpdate()
         f2 = f * 3.0f;
         f1 = static_cast<float>((RevisionEngine::util::MathHelper::atan2(d1, d) * 180.0) / 3.1415926535897931) - 90.0f;
     }
-    // Snapping the rendered body yaw to the look yaw during a swing is the
-    // global body adjustment of the attack animation. Players always keep it;
-    // the Monster Attack Animation option gates it for every other entity.
+    // Snapping body yaw to look yaw during a swing is the attack animation's body
+    // adjustment. Players keep it; the Monster Attack Animation option gates others.
     if (swingProgress > 0.0f && (isPlayer() || util::EnvironmentMode::monsterAttackAnimationEnabled()))
     {
         f1 = rotationYaw;
@@ -1317,11 +1315,6 @@ Entity* EntityLiving::getCurrentTarget()
     return currentTarget;
 }
 
-void EntityLiving::setCurrentTarget(Entity* entity)
-{
-    currentTarget = entity;
-}
-
 float EntityLiving::updateRotation(float f, float f1, float f2)
 {
     float f3;
@@ -1378,9 +1371,8 @@ float EntityLiving::getSwingProgress(float f)
 
 void EntityLiving::swing()
 {
-    // The Monster Attack Animation option removes the swing for every
-    // non-player entity, not just its body-yaw adjustment. Players keep their
-    // own swingItem animation, which never goes through this method.
+    // The Monster Attack Animation option removes the swing for non-player
+    // entities. Players keep swingItem, which never goes through this method.
     if (!isPlayer() && !util::EnvironmentMode::monsterAttackAnimationEnabled())
     {
         return;

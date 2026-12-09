@@ -16,6 +16,7 @@ namespace RevisionEngine
 {
 
 class EntityPlayer;
+// Boat entity that carries players across water.
 class EntityBoat : public Entity
 {
 public:

@@ -9,6 +9,7 @@
 namespace RevisionEngine
 {
 
+// Options selected when a new world is created.
 class WorldSettings
 {
 public:

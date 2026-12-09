@@ -11,9 +11,9 @@ enum class EnumGameType
 {
     SURVIVAL = 0,
     CREATIVE = 1
-    //ADVENTURE = 2
 };
 
+// Implements /gamemode.
 class CommandGameMode : public CommandBase
 {
 public:
@@ -46,6 +46,7 @@ protected:
     std::string gameModeName(EnumGameType gameType) const;
 };
 
+// Implements /defaultgamemode.
 class CommandDefaultGameMode : public CommandGameMode
 {
 public:

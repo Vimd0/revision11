@@ -8,6 +8,7 @@ namespace RevisionEngine
 class IInventory;
 class ItemStack;
 
+// Brewing slot that accepts only brewing ingredients.
 class SlotBrewingStandIngredient : public Slot
 {
 public:

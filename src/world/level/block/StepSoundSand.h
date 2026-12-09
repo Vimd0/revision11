@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Footstep and break sounds for sand.
 class StepSoundSand final : public StepSound
 {
 public:

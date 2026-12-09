@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class World;
 
+// Places a slab or merges two slabs into a full block.
 class ItemSlab : public ItemBlock
 {
 public:

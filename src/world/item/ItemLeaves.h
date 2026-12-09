@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Leaves item that keeps the tree species.
 class ItemLeaves : public ItemBlock
 {
 public:

@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class RenderEngine;
 
+// Large explosion sprite that plays from the explosion texture sheet.
 class EntityLargeExplodeFX : public EntityFX
 {
 public:

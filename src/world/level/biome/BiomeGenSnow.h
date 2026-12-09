@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Snowy tundra biome.
 class BiomeGenSnow : public BiomeGenBase
 {
 public:

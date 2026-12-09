@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Still fluid block in the world.
 class BlockStationary : public BlockFluid
 {
     friend class Block;

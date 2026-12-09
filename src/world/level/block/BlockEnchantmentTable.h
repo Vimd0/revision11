@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class TileEntity;
 
+// Enchantment table that opens enchanting.
 class BlockEnchantmentTable : public BlockContainer
 {
     friend class Block;

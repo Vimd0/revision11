@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Zooms the map with a smoothing pass.
 class GenLayerSmoothZoom : public GenLayer
 {
 public:

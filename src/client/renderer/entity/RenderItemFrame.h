@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityItemFrame;
 class RenderBlocks;
 
+// Draws an item frame and the item or map it holds.
 class RenderItemFrame : public Render
 {
 public:

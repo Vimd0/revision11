@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// Corridor piece of a stronghold.
 class ComponentStrongholdCorridor : public ComponentStronghold
 {
 public:

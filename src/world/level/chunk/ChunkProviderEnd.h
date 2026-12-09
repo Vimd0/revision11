@@ -23,6 +23,7 @@ class NoiseGeneratorOctaves;
 class SpawnListEntry;
 class World;
 
+// Generates the terrain of the End dimension.
 class ChunkProviderEnd : public IChunkProvider
 {
 public:

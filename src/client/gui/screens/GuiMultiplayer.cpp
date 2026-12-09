@@ -487,25 +487,6 @@ void GuiMultiplayer::joinServer(int index)
     }
 }
 
-int GuiMultiplayer::getServerListSize() const
-{
-    return static_cast<int>(serverList.size());
-}
-
-int GuiMultiplayer::getLanServerCount() const
-{
-    return static_cast<int>(listofLanServers.size());
-}
-
-std::string GuiMultiplayer::getLanAddress(int index) const
-{
-    if (index < 0 || index >= static_cast<int>(listofLanServers.size()))
-    {
-        return "";
-    }
-    return listofLanServers[index]->getServerIpPort();
-}
-
 void GuiMultiplayer::joinServer(ServerNBTStorage* servernbtstorage)
 {
     std::string s = servernbtstorage->host;

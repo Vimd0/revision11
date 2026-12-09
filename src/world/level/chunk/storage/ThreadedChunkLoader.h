@@ -13,6 +13,7 @@
 namespace RevisionEngine
 {
 
+// Chunk loader that writes chunk data on the background I/O thread.
 class ThreadedChunkLoader : public IChunkLoader, public IThreadedFileIO
 {
 public:

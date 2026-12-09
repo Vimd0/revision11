@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 10: player position and orientation.
 class Packet10Flying : public Packet
 {
 public:

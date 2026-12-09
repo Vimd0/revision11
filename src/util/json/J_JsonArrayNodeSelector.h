@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Selects one element of a JSON array.
 class J_JsonArrayNodeSelector : public J_LeafFunctor
 {
 public:

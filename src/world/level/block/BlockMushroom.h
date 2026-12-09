@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Mushroom that can grow into a giant mushroom.
 class BlockMushroom : public BlockFlower
 {
     friend class Block;

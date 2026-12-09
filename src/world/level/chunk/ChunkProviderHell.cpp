@@ -56,10 +56,7 @@ ChunkProviderHell::ChunkProviderHell(World* world, std::int64_t l) : m_XZSize(0)
 
 bool ChunkProviderHell::isBedrockWall(int chunkX, int chunkZ, int localX, int localZ)
 {
-    // The thickness of the wall is redrawn from the surface RNG for every Y level,
-    // so the face is ragged vertically as well as along its length and
-    // every side of the map gets its own pattern. The X walls thicken along
-    // local X, and the Z walls along local Z, so all four sides face inward.
+    // The ragged bedrock wall is redrawn per Y level on all four sides.
     if (m_XZSize <= 0)
     {
         return false;

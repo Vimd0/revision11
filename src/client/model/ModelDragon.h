@@ -9,6 +9,7 @@ class Entity;
 class EntityDragon;
 class ModelRenderer;
 
+// Ender dragon model with head, neck, wings, legs and tail parts.
 class ModelDragon : public ModelBase
 {
 public:

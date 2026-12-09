@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class Item;
 
+// Item break particle that draws the item icon on its own texture layer.
 class EntityBreakingFX : public EntityFX
 {
 public:

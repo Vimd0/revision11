@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 17: enter or leave a bed.
 class Packet17Sleep : public Packet
 {
 public:

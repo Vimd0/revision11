@@ -11,6 +11,7 @@ namespace RevisionEngine
 class Block;
 class ItemStack;
 
+// Base class for tools with material, speed and durability.
 class ItemTool : public Item
 {
 public:

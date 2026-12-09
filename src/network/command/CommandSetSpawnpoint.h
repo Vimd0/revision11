@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /spawnpoint.
 class CommandSetSpawnpoint : public CommandBase
 {
 public:

@@ -11,12 +11,8 @@ class NBTTagCompound;
 namespace RevisionEngine
 {
 
-// IMob directly (NOT EntityMob): slimes run their own hop-based AI with no
-// pathfinding. The squish animation fields are public because the renderer
-// drives the squash-and-stretch off them. squishFactor (Java field_40139_a)
-// is the raw jump/land target; squishAmount (field_768_a) is smoothed toward
-// it each frame; prevSquishAmount (field_767_b) snapshots the post-smoothing
-// value for the renderer's partial-tick interpolation.
+// IMob directly, not EntityMob: slimes use hop-based AI with no pathfinding. The
+// squish fields are public because the renderer drives the squash-and-stretch.
 class EntitySlime : public EntityLiving, public IMob
 {
 public:

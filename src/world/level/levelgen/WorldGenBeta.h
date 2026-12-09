@@ -49,6 +49,7 @@ private:
     double originZ;
 };
 
+// Sums several Beta noise layers into one climate field.
 class BetaNoiseOctaves2
 {
 public:
@@ -63,6 +64,7 @@ private:
 
 void initializeBetaBiomes();
 
+// Biome and climate source for Beta-style worlds.
 class WorldChunkManagerBeta : public WorldChunkManager
 {
 public:
@@ -97,6 +99,7 @@ public:
     double* climateNoise;
 
 private:
+    // Cached biome block for one chunk.
     struct SavedBiomeBlock
     {
         std::array<BiomeGenBase*, 256> biomes{};
@@ -129,6 +132,7 @@ enum class BetaDimensionStyle
     END
 };
 
+// Generates Beta 1.7.3 terrain, caves and features.
 class ChunkProviderBeta : public IChunkProvider
 {
 public:

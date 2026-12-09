@@ -13,6 +13,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class World;
 
+// Creative-mode controller: instant block breaks and flight abilities.
 class PlayerControllerCreative : public PlayerController
 {
 public:

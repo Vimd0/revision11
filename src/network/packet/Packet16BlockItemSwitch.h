@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 16: change the held hotbar slot.
 class Packet16BlockItemSwitch : public Packet
 {
 public:

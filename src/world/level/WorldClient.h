@@ -14,6 +14,7 @@ class NetClientHandler;
 class WorldBlockPositionType;
 class WorldSettings;
 
+// Client-side world that follows chunks and entities sent by a server.
 class WorldClient : public World
 {
 public:

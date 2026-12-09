@@ -8,6 +8,7 @@ namespace RevisionEngine
 class GuiSlotStatsBlock;
 class GuiStats;
 
+// Sorts block statistics rows.
 struct SorterStatsBlock
 {
     GuiSlotStatsBlock* slotStatsBlockGUI;

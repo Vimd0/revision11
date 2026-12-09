@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// The End: dark sky, end stone terrain and no weather.
 class WorldProviderEnd : public WorldProvider
 {
 public:

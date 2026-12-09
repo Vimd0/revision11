@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places dead bushes on sand.
 class WorldGenDeadBush : public WorldGenerator
 {
 public:

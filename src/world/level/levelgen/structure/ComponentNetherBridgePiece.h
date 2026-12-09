@@ -15,6 +15,7 @@ namespace RevisionEngine
 class ComponentNetherBridgeStartPiece;
 class StructureNetherBridgePieceWeight;
 
+// Base class for nether fortress pieces.
 class ComponentNetherBridgePiece : public StructureComponent
 {
 public:

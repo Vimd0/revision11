@@ -5,6 +5,7 @@
 namespace RevisionEngine::util
 {
 
+// Java-compatible 48-bit linear congruential random generator.
 class Random
 {
 public:

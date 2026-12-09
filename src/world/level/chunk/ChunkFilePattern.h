@@ -9,6 +9,7 @@
 namespace RevisionEngine
 {
 
+// Matches the file names of chunk data files.
 class ChunkFilePattern
 {
 public:

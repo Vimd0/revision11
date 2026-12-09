@@ -128,9 +128,7 @@ bool WorldGenDungeons::generate(World* world, RevisionEngine::util::Random& rand
             {
                 if (k4 >= 8)
                 {
-                    // Java 1.1's `break label0` leaves the whole chest-position
-                    // loop; breaking only the loot loop would place an extra
-                    // chest and shift every later decoration's RNG.
+                    // Java breaks the whole chest loop here; stopping the outer loop keeps the RNG.
                     stopChestPlacement = true;
                     break;
                 }

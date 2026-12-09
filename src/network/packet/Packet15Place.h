@@ -8,6 +8,7 @@ namespace RevisionEngine
 class ItemStack;
 class NetHandler;
 
+// Network packet 15: place a block or use the held item.
 class Packet15Place : public Packet
 {
 public:

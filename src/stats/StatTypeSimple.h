@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Formats a plain statistic value.
 class StatTypeSimple : public IStatType
 {
 public:

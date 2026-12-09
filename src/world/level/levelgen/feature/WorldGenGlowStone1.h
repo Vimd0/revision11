@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Adds glowstone to Nether ceilings.
 class WorldGenGlowStone1 : public WorldGenerator
 {
 public:

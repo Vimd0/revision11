@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Lava pop particle that arcs and cools.
 class EntityLavaFX : public EntityFX
 {
 public:

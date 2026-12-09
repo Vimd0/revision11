@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Chicken mob that lays eggs and breeds with seeds.
 class EntityChicken : public EntityAnimal
 {
 public:

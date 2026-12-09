@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Unbreaking enchantment: a chance to skip durability loss.
 class EnchantmentDurability : public Enchantment
 {
 public:

@@ -10,6 +10,7 @@ namespace RevisionEngine
 class GuiTexturePacks;
 class Tessellator;
 
+// Texture pack list that shows pack names and descriptions.
 class GuiTexturePackSlot : public GuiSlot
 {
 public:

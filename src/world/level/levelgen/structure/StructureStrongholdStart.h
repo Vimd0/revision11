@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class World;
 
+// Starts a stronghold.
 class StructureStrongholdStart : public StructureStart
 {
 public:

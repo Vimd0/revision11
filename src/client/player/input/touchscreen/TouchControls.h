@@ -14,6 +14,7 @@ class TouchInputHarness;
 namespace RevisionEngine
 {
 
+// Axis-aligned rectangle used for touch hit testing.
 struct TouchRect
 {
     int x = 0;
@@ -27,6 +28,7 @@ struct TouchRect
     }
 };
 
+// Draws and handles the on-screen touch controls.
 class TouchControls
 {
 public:
@@ -93,7 +95,6 @@ public:
     bool hasPointerPosition() const { return pointerPositionValid; }
 
     const TouchRect& getHotbarRect() const { return hotbar; }
-    const TouchRect& getSlotRect(int slot) const;
     const TouchRect& getPadRect(PadButton button) const;
     const TouchRect& getChatRect() const { return chatButton; }
     const TouchRect& getPauseRect() const { return pauseButton; }
@@ -168,7 +169,6 @@ private:
     Pointer* claimPointer(std::uint64_t pointerId);
     void releasePointer(Pointer& pointer, client::Minecraft& mc, int x, int y);
     bool anyPointerActive() const;
-    int activePointerCount() const;
 
     PadButton padAt(int x, int y) const;
     bool isPadArea(int x, int y) const;
@@ -266,6 +266,7 @@ private:
     friend class client::TouchInputHarness;
 };
 
+// Turns touch look input into block breaking and placing.
 class TurnBuildInput
 {
 public:

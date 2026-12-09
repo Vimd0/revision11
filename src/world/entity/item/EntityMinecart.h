@@ -22,9 +22,8 @@ namespace RevisionEngine
 class EntityPlayer;
 class ItemStack;
 
-// vehicle that follows track shape (including powered-slope metadata),
-// supports chest (type 1) and furnace (type 2) variants, and interacts with
-// players via mount / chest GUI / coal fueling. Implements IInventory for the chest cart.
+// Rideable minecart that follows track shape and powered-slope metadata. Types 1
+// and 2 are the chest and furnace variants; the chest cart implements IInventory.
 class EntityMinecart : public Entity, public IInventory
 {
 public:

@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 25: spawn a painting.
 class Packet25EntityPainting : public Packet
 {
 public:

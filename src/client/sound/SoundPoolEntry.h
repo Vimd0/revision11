@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// One registered sound or music file.
 class SoundPoolEntry
 {
 public:

@@ -105,10 +105,7 @@ Chunk* ChunkProvider::loadChunk(int i, int j)
         {
             return emptyChunk;
         }
-        // A finite map never trusts chunks on disk outside its border: old
-        // saves (or a previously unbounded build) can contain ordinary terrain
-        // there, which would otherwise reappear behind the edge. Regenerate the
-        // stand-in chunk from the provider instead.
+        // Ignore chunks on disk outside a finite map; regenerate them instead.
         if (worldObj->isWithinWorldChunkBounds(i, j))
         {
             chunk = loadChunkFromFile(i, j);
@@ -193,9 +190,7 @@ void ChunkProvider::unloadAndSaveChunk(Chunk* chunk)
     {
         return;
     }
-    // EmptyChunk (void/ocean outside a finite map) has no block
-    // array at all, and neverSave chunks must not reach the serializer:
-    // it copies chunk->blocks, which would dereference null.
+    // Empty and never-save chunks have no block array; skip the serializer.
     if (chunk->neverSave || chunk->blocks == nullptr)
     {
         return;
@@ -282,9 +277,7 @@ bool ChunkProvider::unload100OldestChunks()
             droppedChunksSet.erase(long1);
             chunkMap.remove(long1);
             chunkList.erase(std::remove(chunkList.begin(), chunkList.end(), chunk1), chunkList.end());
-            // Dropping is the normal way chunks leave the map. Java lets them be
-            // collected; here the only owner has to free them or every chunk a
-            // player walks away from stays in memory for the rest of the session.
+            // Chunks removed from the map are owned here and must be deleted.
             if (chunk1 != nullptr && chunk1 != emptyChunk)
             {
                 delete chunk1;

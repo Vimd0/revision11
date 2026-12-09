@@ -113,9 +113,8 @@ void GuiScreen::mouseMovedOrUp(int mouseX, int mouseY, int button)
     }
     if (selectedButton != nullptr && button == 0)
     {
-        // This deferred path is only for actual GuiButton objects on a screen.
-        // The HUD hotbar and GuiContainer slots handle their own presses and do
-        // not go through selectedButton, so they stay immediate.
+        // This deferred path is only for GuiButton objects on a screen. The HUD hotbar
+        // and GuiContainer slots handle their presses directly.
         const bool touchMode = mc != nullptr && mc->touchscreenUi();
         GuiButton* released = selectedButton;
         selectedButton = nullptr;
@@ -155,24 +154,16 @@ void GuiScreen::initGui()
 {
 }
 
-void GuiScreen::handleInput()
-{
-    handleMouseInput();
-}
-
 void GuiScreen::handleMouseInput()
 {
-    // In Java, this drains Mouse.next()/Keyboard.next() queues.
-    // Our port synthesizes these from Window state in
-    // Minecraft::pollMouseAndKeyboard(). When a screen is open, the
-    // mouse clicks are forwarded here.
+    // Java drains Mouse.next()/Keyboard.next() here. Our port synthesizes these from
+    // Window state in pollMouseAndKeyboard() and forwards clicks to the open screen.
 }
 
 void GuiScreen::handleKeyboardInput()
 {
-    // In Java, this drains Keyboard.next(). Our port forwards
-    // key events through Minecraft::handleKeyboardInput() when
-    // currentScreen != null.
+    // Java drains Keyboard.next(); our port forwards key events through
+    // Minecraft::handleKeyboardInput() when a screen is open.
 }
 
 void GuiScreen::updateScreen()
@@ -181,27 +172,6 @@ void GuiScreen::updateScreen()
 
 void GuiScreen::mouseClickMove(int, int, int, long)
 {
-}
-
-void GuiScreen::getScaledMousePosition(int& x, int& y) const
-{
-    if (mc == nullptr)
-    {
-        x = 0;
-        y = 0;
-        return;
-    }
-    int rawX = 0;
-    int rawY = 0;
-    mc->getMousePosition(rawX, rawY);
-    if (mc->displayWidth <= 0 || mc->displayHeight <= 0)
-    {
-        x = rawX;
-        y = rawY;
-        return;
-    }
-    x = rawX * width / mc->displayWidth;
-    y = rawY * height / mc->displayHeight;
 }
 
 void GuiScreen::onGuiClosed()

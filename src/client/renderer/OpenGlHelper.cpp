@@ -59,9 +59,4 @@ void OpenGlHelper::setLightmapTextureCoords(int i, float f, float f1)
     }
 }
 
-bool OpenGlHelper::isUsingMultitextureARB()
-{
-    return OpenGlHelper::useMultitextureARB;
-}
-
 } // namespace RevisionEngine

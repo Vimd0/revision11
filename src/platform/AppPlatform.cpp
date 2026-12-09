@@ -43,6 +43,7 @@ namespace RevisionEngine::platform
 namespace
 {
 
+// Desktop platform backend: files, clipboard and no touchscreen.
 class DesktopAppPlatform final : public AppPlatform
 {
 public:
@@ -52,6 +53,7 @@ protected:
     bool nativeTouchscreen() const override { return false; }
 };
 
+// Touchscreen platform backend used on handheld devices.
 class TouchscreenAppPlatform final : public AppPlatform
 {
 public:
@@ -160,9 +162,8 @@ std::filesystem::path appDataDir()
 
 std::filesystem::path gameResourcesDir()
 {
-    // NOTE: intentionally not created. The game assets folder is provided by the
-    // player (see the "Grabbing Assets" steps) — the game must never create it,
-    // otherwise a missing folder would silently pass the startup existence check.
+    // Intentionally not created: the player provides the assets folder, and creating
+    // it would let a missing folder pass the startup existence check.
     return appDataDir() / "resource";
 }
 
@@ -357,19 +358,6 @@ void openFolder(const std::string& path)
     ShellExecuteA(nullptr, "open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #else
     (void)path;
-#endif
-}
-
-void setTextInputRect(int x, int y, int width, int height)
-{
-#if defined(__ANDROID__)
-    SDL_Rect rect = {x, y, width, height};
-    SDL_SetTextInputRect(&rect);
-#else
-    (void)x;
-    (void)y;
-    (void)width;
-    (void)height;
 #endif
 }
 

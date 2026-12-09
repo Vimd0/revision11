@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class GuiTextField;
 
+// Screen that adds or edits a multiplayer server entry.
 class GuiScreenAddServer : public GuiScreen
 {
 public:

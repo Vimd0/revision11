@@ -9,6 +9,7 @@ class World;
 class IBlockAccess;
 class EntityLiving;
 
+// Repeater that delays and shapes redstone.
 class BlockRedstoneRepeater : public Block
 {
     friend class Block;

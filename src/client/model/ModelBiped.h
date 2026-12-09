@@ -8,6 +8,7 @@ namespace RevisionEngine
 class Entity;
 class ModelRenderer;
 
+// Humanoid model with head, body, arms and legs, plus cloak, held-item and sneak poses.
 class ModelBiped : public ModelBase
 {
 public:

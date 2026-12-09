@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Maps each options row to the index of its value label group.
 class EnumOptionsMappingHelper
 {
 public:

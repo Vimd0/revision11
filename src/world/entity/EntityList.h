@@ -16,6 +16,7 @@ namespace RevisionEngine
 class Entity;
 class World;
 
+// Registry of entity classes, save names and egg colors.
 class EntityList
 {
 public:
@@ -28,7 +29,6 @@ public:
     static std::map<int, EntityEggInfo*> field_44041_a;
 
     static void addMapping(const std::string& s, int i, EntityFactory factory);
-    static void addAlias(const std::string& alias, const std::string& canonical);
     static void func_46152_a(const std::string& s, int i, int j, int k, EntityFactory factory);
     static Entity* createEntityInWorld(const std::string& s, World* world);
     static Entity* createEntityFromNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound, World* world);

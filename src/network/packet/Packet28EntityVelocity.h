@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 28: set an entity's motion.
 class Packet28EntityVelocity : public Packet
 {
 public:

@@ -848,19 +848,9 @@ void FontRenderer::setUnicodeFlag(bool par1)
     unicodeFlag = par1;
 }
 
-bool FontRenderer::getUnicodeFlag() const
-{
-    return unicodeFlag;
-}
-
 void FontRenderer::setBidiFlag(bool par1)
 {
     bidiFlag = par1;
-}
-
-bool FontRenderer::getBidiFlag() const
-{
-    return bidiFlag;
 }
 
 void FontRenderer::func_44032_a(bool flag)
@@ -885,10 +875,8 @@ void FontRenderer::func_40609_a(const std::string& s, int i, int j, int k, int l
 std::vector<std::string> FontRenderer::listFormattedStringToWidth(const std::string& par1Str, int par2)
 {
     const std::string wrapped = wrapFormattedStringToWidth(par1Str, par2);
-    // Java String.split("\n") on an empty string returns one empty element,
-    // not zero. Callers rely on that for blank lines (the ending poem and the
-    // credits are mostly blank-line separated), so an empty input has to keep
-    // its single empty line.
+    // Java split on "\n" gives one empty element for an empty string. Callers rely
+    // on that for blank lines in the credits and the ending poem.
     if (wrapped.empty())
     {
         return std::vector<std::string>{std::string()};

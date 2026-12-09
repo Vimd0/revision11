@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Built-in command set for the integrated and LAN server.
 class ServerCommandManager : public CommandHandler
 {
 public:

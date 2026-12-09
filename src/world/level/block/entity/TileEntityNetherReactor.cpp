@@ -194,7 +194,6 @@ ItemStack* TileEntityNetherReactor::getSpawnItem()
         case 5:
             return new ItemStack(Block::cactus, 1);
         case 6:
-            //return new ItemStack(Item::netherQuartz, 4);
             return getLowOddsSpawnItem();
         default:
             return getLowOddsSpawnItem();
@@ -233,23 +232,6 @@ bool TileEntityNetherReactor::checkLevelChange(int currentTime)
         }
     }
     return false;
-}
-
-void TileEntityNetherReactor::clearDomeSpace(int x, int y, int z)
-{
-    for (int curX = -12; curX <= 12; curX++)
-    {
-        for (int curY = -3; curY < 40; curY++)
-        {
-            for (int curZ = -12; curZ <= 12; curZ++)
-            {
-                if (curY > 2 || curX < -1 || curX > 1 || curZ < -1 || curZ > 1)
-                {
-                    worldObj->setBlockWithNotify(curX + x, curY + y, curZ + z, 0);
-                }
-            }
-        }
-    }
 }
 
 void TileEntityNetherReactor::finishReactorRun()

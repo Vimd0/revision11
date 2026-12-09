@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Adds island shapes to the biome map.
 class GenLayerIsland : public GenLayer
 {
 public:

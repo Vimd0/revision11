@@ -8,11 +8,8 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
-// The ghast runs its own waypoint-based flight AI with no pathfinding, drifts
-// through the air, and charges up fireball volleys at players it can see.
-// DataWatcher slot 16 is a byte marking the "about to fire" state that onUpdate
-// swaps the texture for. RenderGhast reads prevAttackCounter and field_40117_b
-// (= Java attackCounter) directly.
+// Waypoint-based flight AI with no pathfinding: drifts through the air and charges
+// fireball volleys at players it sees. Slot 16 marks the "about to fire" state.
 class EntityGhast : public EntityFlying, public IMob
 {
 public:

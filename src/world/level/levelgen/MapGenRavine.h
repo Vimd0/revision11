@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Carves ravines into the terrain.
 class MapGenRavine : public MapGenBase
 {
 public:

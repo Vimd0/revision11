@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// A queued write job for the background file I/O thread.
 class IThreadedFileIO
 {
 public:

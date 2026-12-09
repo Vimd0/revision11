@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Ender eye that finds strongholds and fills portal frames.
 class ItemEnderEye : public Item
 {
 public:

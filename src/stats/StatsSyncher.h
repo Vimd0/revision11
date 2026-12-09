@@ -11,6 +11,7 @@ namespace RevisionEngine
 
 class Session;
 
+// Sends and receives player statistics in the background.
 class StatsSyncher
 {
 public:

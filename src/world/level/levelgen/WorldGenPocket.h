@@ -22,7 +22,7 @@ class IProgressUpdate;
 class SpawnListEntry;
 class World;
 
-// Mersenne Twister as used by Pocket Edition. This deliberately does not inherit 
+// Mersenne Twister as used by Pocket Edition. This deliberately does not inherit
 // from util::Random: nextInt(n) is a plain modulo, nextInt() keeps 31 bits, and the seed is truncated to 32 bits.
 class PocketRandom
 {
@@ -54,6 +54,7 @@ private:
     float nextNextGaussian;
 };
 
+// Perlin noise with Pocket Edition gradients.
 class PocketImprovedNoise
 {
 public:
@@ -77,6 +78,7 @@ private:
     int p[512];
 };
 
+// Stacked Pocket Edition noise levels.
 class PocketPerlinNoise
 {
 public:
@@ -95,6 +97,7 @@ private:
 
 void initializePocketBiomes();
 
+// Biome and climate source for Pocket Edition worlds.
 class PocketBiomeSource
 {
 public:
@@ -118,6 +121,7 @@ private:
     std::unique_ptr<PocketPerlinNoise> noiseMap;
 };
 
+// Biome and climate source for Pocket Edition worlds.
 class WorldChunkManagerPocket : public WorldChunkManager
 {
 public:
@@ -144,6 +148,7 @@ public:
     PocketBiomeSource source;
 
 private:
+    // Cached biome block for one chunk.
     struct SavedBiomeBlock
     {
         std::array<BiomeGenBase*, 256> biomes{};
@@ -161,6 +166,7 @@ enum class PocketDimensionStyle
     END
 };
 
+// Generates Pocket Edition overworld, Nether and End terrain.
 class ChunkProviderPocket : public IChunkProvider
 {
 public:
@@ -193,10 +199,7 @@ private:
     float* getNetherHeights(float* out, int x, int y, int z, int width, int height, int depth);
     float* getEndHeights(float* out, int x, int y, int z, int width, int height, int depth);
     int topSolidBlock(int x, int z);
-    bool isEndIslandChunk(int chunkX, int chunkZ) const;
     Chunk* createConsoleBorderChunk(int chunkX, int chunkZ);
-    void applyNetherTerrain(std::uint8_t* blocks);
-    void applyEndTerrain(int chunkX, int chunkZ, std::uint8_t* blocks);
 
     World* worldObj;
     PocketDimensionStyle dimensionStyle;

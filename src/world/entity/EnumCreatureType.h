@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Creature categories used for mob caps and spawning.
 class EnumCreatureType
 {
 public:
@@ -13,8 +14,6 @@ public:
     static EnumCreatureType* waterCreature;
 
     static void initializeTypes();
-
-    const void* getCreatureClass() const;
     int getMaxNumberOfCreature() const;
     Material* getCreatureMaterial() const;
     bool getPeacefulCreature() const;

@@ -10,6 +10,7 @@ namespace RevisionEngine
 class GuiButton;
 class GuiScreen;
 
+// Generic yes/no confirmation dialog.
 class GuiYesNo : public GuiScreen
 {
 public:

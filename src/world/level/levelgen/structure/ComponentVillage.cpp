@@ -83,9 +83,7 @@ int ComponentVillage::getAverageGroundLevel(World* world, StructureBoundingBox s
 
 bool ComponentVillage::canVillageGoDeeper(StructureBoundingBox structureboundingbox)
 {
-    // Java passes the box as a (possibly null) reference and checks
-    // `structureboundingbox != null && structureboundingbox.minY > 10`;
-    // here it is always a value, so only the depth check remains.
+    // The box is always present here, so only the depth check remains.
     return structureboundingbox.minY > 10;
 }
 

@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class InventoryBasic;
 
+// Creative inventory screen with item tabs and search.
 class GuiContainerCreative : public GuiContainer
 {
 public:

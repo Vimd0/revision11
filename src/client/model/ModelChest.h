@@ -7,8 +7,7 @@ namespace RevisionEngine
 
 class ModelRenderer;
 
-// base boxes, drawn by func_35402_a. The knob copies the lid's hinge angle
-// each frame so both stay in sync.
+// Chest model with a lid that follows the open animation and a knob that copies the lid angle.
 class ModelChest : public ModelBase
 {
 public:

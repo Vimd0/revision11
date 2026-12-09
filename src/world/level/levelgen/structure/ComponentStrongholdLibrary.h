@@ -16,6 +16,7 @@ namespace RevisionEngine
 class StructurePieceTreasure;
 class World;
 
+// Library room of a stronghold.
 class ComponentStrongholdLibrary : public ComponentStronghold
 {
 public:

@@ -9,6 +9,7 @@ class EntityChicken;
 class EntityLiving;
 class ModelBase;
 
+// Draws a chicken with the wing flap animation.
 class RenderChicken : public RenderLiving
 {
 public:

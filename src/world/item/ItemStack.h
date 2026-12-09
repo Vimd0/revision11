@@ -24,6 +24,7 @@ class EntityPlayer;
 class Item;
 class World;
 
+// Item stack with item type, count and damage value.
 class ItemStack
 {
 public:

@@ -56,9 +56,8 @@ void RenderLiving::doRenderLiving(EntityLiving* entityliving, double d, double d
     {
         syncRenderPassState();
     }
-    // Java wraps the following pose block in try/catch
-    // (exception.printStackTrace()); the ported subset has no throwing calls,
-    // so the guard is dropped.
+    // Java wraps this pose block in try/catch. The ported subset has no throwing
+    // calls, so the guard is dropped.
     {
         float f2 = entityliving->prevRenderYawOffset + (entityliving->renderYawOffset - entityliving->prevRenderYawOffset) * f1;
         float f3 = entityliving->prevRotationYaw + (entityliving->rotationYaw - entityliving->prevRotationYaw) * f1;
@@ -236,9 +235,8 @@ float RenderLiving::handleRotationFloat(EntityLiving* entityliving, float f)
 
 void RenderLiving::renderEquippedItems(EntityLiving* entityliving, float f)
 {
-    // b1.8.1: arrows hitting living entities are no longer world entities.
-    // Instead, a counter tracks them, and they are rendered on random body parts seeded
-    // by the entity's ID. The count decays by one every 60 ticks via `EntityLiving::onUpdate`.
+    // b1.8.1 renders arrows that hit a living entity on random body parts seeded
+    // by the entity ID. The counter decays by one every 60 ticks.
     if (entityliving->arrowHitTempCounter <= 0 || mainModel == nullptr)
     {
         return;

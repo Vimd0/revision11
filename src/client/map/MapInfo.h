@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class MapData;
 
+// A map decoration icon placed on the map.
 class MapInfo
 {
 public:

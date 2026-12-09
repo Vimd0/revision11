@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Material for logic blocks such as redstone components.
 class MaterialLogic : public Material
 {
 public:

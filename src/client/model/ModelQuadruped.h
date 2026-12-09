@@ -7,8 +7,7 @@ namespace RevisionEngine
 
 class ModelRenderer;
 
-// head/body/four-leg box set shared by pig/cow/sheep, with the child-pose
-// render branch and the walking leg swing.
+// Head, body and four legs shared by the pig, cow and sheep models.
 class ModelQuadruped : public ModelBase
 {
 public:

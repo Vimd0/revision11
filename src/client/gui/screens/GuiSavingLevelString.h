@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// A progress message with a minimum display time.
 class GuiSavingLevelString
 {
 public:

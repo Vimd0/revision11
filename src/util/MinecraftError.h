@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Fatal error type for unrecoverable client failures.
 class MinecraftError : public std::exception
 {
 public:

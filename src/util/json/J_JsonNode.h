@@ -19,6 +19,7 @@ typedef std::variant<std::nullptr_t, J_JsonNode*, std::string, int, J_JsonNodeLi
 
 class J_JsonNodeSelector;
 
+// Base class for a JSON value.
 class J_JsonNode
 {
 public:

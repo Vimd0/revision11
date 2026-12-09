@@ -8,6 +8,7 @@ namespace RevisionEngine
 class J_JsonArrayNodeBuilder;
 class J_JsonListenerToJdomAdapter;
 
+// Stores the elements of a JSON array while it is built.
 class J_ArrayNodeContainer : public J_NodeContainer
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Wheat crops that grow in stages.
 class BlockCrops : public BlockFlower
 {
     friend class Block;

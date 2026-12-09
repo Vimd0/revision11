@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Builds a mossy cobblestone dungeon with a spawner and chests.
 class WorldGenDungeons : public WorldGenerator
 {
 public:

@@ -10,6 +10,7 @@ class NBTTagCompound;
 namespace RevisionEngine
 {
 
+// Jukebox tile entity that plays a record.
 class TileEntityRecordPlayer : public TileEntity
 {
 public:

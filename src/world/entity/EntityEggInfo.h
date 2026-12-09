@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Spawn egg colors for one mob type.
 class EntityEggInfo
 {
 public:

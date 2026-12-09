@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Computes the scaled GUI resolution from the window size and GUI scale.
 class ScaledResolution
 {
 public:

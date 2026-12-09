@@ -11,6 +11,7 @@ class Entity;
 class TileEntity;
 class World;
 
+// Chunk placeholder that ignores all block and entity changes.
 class EmptyChunk : public Chunk
 {
 public:

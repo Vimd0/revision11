@@ -11,6 +11,7 @@ class TileEntity;
 class TileEntityRenderer;
 class World;
 
+// Base class for renderers of tile entities that need their own drawing pass.
 class TileEntitySpecialRenderer
 {
 public:

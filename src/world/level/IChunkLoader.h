@@ -6,6 +6,7 @@ namespace RevisionEngine
 class Chunk;
 class World;
 
+// Loads and saves chunk data for a world.
 class IChunkLoader
 {
 public:

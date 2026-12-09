@@ -41,6 +41,7 @@ class EntityPlayer;
 class IBlockAccess;
 class World;
 
+// Base block class with texture, bounds, collision and drop hooks.
 class Block
 {
 public:
@@ -203,9 +204,6 @@ public:
     static Block* leaves_carried;
     static Block* info_reserved6;
     static BlockCoral* coral;
-
-    // Keeps unknown block IDs loadable by substituting an update block.
-    static int transformToValidBlockId(int blockId, int x, int y, int z);
 
     virtual ~Block() = default;
 

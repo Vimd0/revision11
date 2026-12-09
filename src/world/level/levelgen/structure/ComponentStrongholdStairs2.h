@@ -17,6 +17,7 @@ namespace RevisionEngine
 class ComponentStrongholdPortalRoom;
 class StructureComponent;
 
+// Stair piece that starts a stronghold.
 class ComponentStrongholdStairs2 : public ComponentStrongholdStairs
 {
 public:

@@ -237,19 +237,6 @@ bool TouchControls::anyPointerActive() const
     return false;
 }
 
-int TouchControls::activePointerCount() const
-{
-    int count = 0;
-    for (const Pointer& pointer : pointers)
-    {
-        if (pointer.active)
-        {
-            count++;
-        }
-    }
-    return count;
-}
-
 void TouchControls::layout(client::Minecraft& mc, int width, int height)
 {
     const float sizeScale = mc.gameSettings != nullptr ? 0.5f + std::max(0.0f, std::min(1.0f, mc.gameSettings->dPadSize)) : 1.0f;
@@ -279,9 +266,8 @@ void TouchControls::layout(client::Minecraft& mc, int width, int height)
     padRects[5] = TouchRect{dpadArea.x, dpadArea.y, padButtonSize, padButtonSize};
     padRects[6] = TouchRect{dpadArea.x + padButtonSize * 2, dpadArea.y, padButtonSize, padButtonSize};
 
-    // Touch uses a ten-cell bar: nine item cells plus the touchscreen
-    // inventory ("more items") button. The console HUD raises the bar by its
-    // vertical layout shift, so the hit areas move with GuiIngame's pixels.
+    // Touch uses a ten-cell bar: nine item cells plus the inventory button. The
+    // console HUD raises the bar, so its hit areas move with GuiIngame's pixels.
     int hotbarShift = 0;
     if (mc.gameSettings != nullptr && mc.gameSettings->uiTheme == 1)
     {
@@ -299,10 +285,8 @@ void TouchControls::layout(client::Minecraft& mc, int width, int height)
         slots[i] = i < visibleSlots ? TouchRect{barX + 1 + i * 20, barY, 20, 22} : TouchRect{};
     }
 
-    // The standard handheld layout puts Sneak in the centre of the movement
-    // pad and Jump in the separate right-hand cell. Swap Jump and Sneak
-    // exchanges those two complete controls, including their hit areas.
-    // Use Controller removes the on-screen movement pad entirely.
+    // The standard layout puts Sneak in the pad centre and Jump on the right.
+    // Swapping exchanges both complete controls; controller mode removes the pad.
     const bool controllerHud = mc.isControllerActive();
     dpadVisible = !controllerHud;
     jumpAtCenter = dpadVisible && mc.gameSettings != nullptr && mc.gameSettings->swapJumpSneak;
@@ -340,9 +324,8 @@ void TouchControls::layout(client::Minecraft& mc, int width, int height)
 
     if (!dpadVisible)
     {
-        // Controller mode removes the complete touch movement cluster,
-        // including the separate right-hand Jump/Sneak cell and its flight
-        // pair: neither its artwork nor its hit areas may remain active.
+        // Controller mode removes the whole touch movement cluster, including the
+        // right-hand Jump/Sneak cell and its flight pair.
         jumpButton = TouchRect{};
         sneakButton = TouchRect{};
         jumpArea = TouchRect{};
@@ -416,16 +399,6 @@ int TouchControls::getSlotAt(int x, int y) const
     return -1;
 }
 
-const TouchRect& TouchControls::getSlotRect(int slot) const
-{
-    static const TouchRect empty;
-    if (slot < 0 || slot >= MaxSlots)
-    {
-        return empty;
-    }
-    return slots[slot];
-}
-
 void TouchControls::clearPadState()
 {
     analogForward = 0.0f;
@@ -448,9 +421,8 @@ void TouchControls::clearPadState()
 
 void TouchControls::beginJumpPress(Pointer& pointer, bool flying)
 {
-    // A second isolated tap within the window is the only way to leave flight.
-    // The tap must have started while flying so the tap that enters
-    // flight cannot also count as the first half of an exit double-tap.
+    // Leave flight with a second isolated tap. The tap that entered flight must not
+    // count as the first half of the exit double-tap.
     jumpTapStartedFlying = flying;
     pointer.startedFlying = flying;
     const long long now = nowMillis();
@@ -489,10 +461,8 @@ void TouchControls::updateAnalog(int x, int y)
     const float dx = static_cast<float>(x) - centerX;
     const float dy = static_cast<float>(y) - centerY;
 
-    // Pocket: the D-pad is a stick as well as four buttons.
-    // It deliberately has no dead zone, so the analog direction keeps
-    // tracking continuously through the center/Jump cell.
-    // Screen Y grows downward, so adding PI makes upward = forward.
+    // Pocket's D-pad is also a stick and has no dead zone, so the direction keeps
+    // tracking through the centre cell. Screen Y grows down, so PI makes up = forward.
     const float angle = std::atan2(dy, dx) + 3.14159265358979323846f;
     analogForward = std::sin(angle);
     analogStrafe = std::cos(angle);
@@ -647,9 +617,8 @@ bool TouchControls::pointerDown(client::Minecraft& mc, float fx, float fy, std::
         return true;
     }
 
-    // Standard layout has a dedicated flight pair beside Jump. In the swapped
-    // layout those cells belong to the pad and are gesture-only: they render,
-    // but a direct press must not change flight height.
+    // The swapped layout keeps the flight pair gesture-only: its cells render, but
+    // a direct press must not change flight height.
     if (!jumpAtCenter && flying && flyUpArea.contains(x, y))
     {
         lastJumpTapMs = 0;
@@ -686,9 +655,8 @@ bool TouchControls::pointerDown(client::Minecraft& mc, float fx, float fy, std::
 
     if (hotbar.contains(x, y))
     {
-        // Hotbar slots are part of the HUD, not GUI screen buttons: select on press.
-        // The finger stays captured so holding the same cell can drop
-        // its stack; the inventory cell opens a screen and releases at once.
+        // Hotbar slots are HUD controls: select on press and keep the finger captured
+        // so the same cell can drop its stack. The inventory cell opens a screen.
         const int slot = getSlotAt(x, y);
         pressHotbarSlot(mc, x, y);
         if (slot >= 0 && slot != InventorySlot)
@@ -727,9 +695,8 @@ bool TouchControls::pointerDown(client::Minecraft& mc, float fx, float fy, std::
         return true;
     }
 
-    // Pocket starts every world touch in the deciding state, including the
-    // split-controls scheme. Split controls only change where the world is
-    // picked; they do not disable the hold gesture.
+    // Pocket starts every world touch in the deciding state, split controls included:
+    // split controls only change where the world is picked, not the hold gesture.
     actionCanDestroy = false;
     actionMove = 0.0f;
     gestureStartedMoving = false;
@@ -853,9 +820,8 @@ void TouchControls::pointerMove(client::Minecraft& mc, float fx, float fy, std::
             }
             if (!inside && !inPadZone)
             {
-                // Keep an active vertical flight gesture even if the finger
-                // leaves the pad's small border. Any other exit turns the
-                // finger into an ordinary camera finger instead.
+                // Keep an active vertical flight gesture even if the finger leaves the
+                // pad's border. Any other exit turns it into an ordinary camera finger.
                 if (flightSwipeActive && pointer->id == flightSwipePointerId && flightSwipeDirection != 0)
                 {
                     return;
@@ -997,9 +963,8 @@ void TouchControls::applyLookAccumulation(client::Minecraft& mc)
     }
     if (mc.gameSettings != nullptr && mc.gameSettings->smoothCamera && mc.entityRenderer != nullptr)
     {
-        // The desktop Smooth Camera path only receives mouse deltas. Queue the
-        // touch rotation for the renderer's existing MouseFilter instead of
-        // rotating directly, otherwise the option has no effect on touch.
+        // Desktop Smooth Camera only sees mouse deltas. Queue touch rotation for the
+        // renderer's MouseFilter, or the option has no effect on touch.
         mc.entityRenderer->queueTouchLook(turnYawRemaining, turnPitchRemaining);
         turnYawRemaining = 0.0f;
         turnPitchRemaining = 0.0f;
@@ -1092,9 +1057,8 @@ void TouchControls::tick(client::Minecraft& mc)
         const long long held = nowMillis() - pointerStartMs;
         if (held >= HoldStartMillis)
         {
-            // Pocket only turns the gesture into a destroy when the player is
-            // stationary and the finger has not travelled more than 20 px.
-            // Bows and food carry an explicit use-while-moving exception.
+            // Pocket only turns the gesture into a destroy when the player is stationary
+            // and the finger moved at most 20 px. Bows and food are exempt while moving.
             if ((!actionCanDestroy && !actionForceUse) || actionMove >= GestureTravelLimit)
             {
                 actionState = ActionState::Turning;

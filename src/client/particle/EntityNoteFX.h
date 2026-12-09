@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Note particle that takes its colour from the note pitch.
 class EntityNoteFX : public EntityFX
 {
 public:

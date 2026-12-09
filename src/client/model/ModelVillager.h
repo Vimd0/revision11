@@ -8,9 +8,7 @@ namespace RevisionEngine
 class Entity;
 class ModelRenderer;
 
-// big nose box (field_40340_a), robed body (field_40338_b), the fused
-// crossed-arms block (field_40339_c) and two legs (field_40336_d /
-// field_40337_e). Uses its own 64x64 texture size rather than the ModelBase default.
+// Villager model with a large nose, robed body, crossed arms and legs, on a 64x64 texture.
 class ModelVillager : public ModelBase
 {
 public:

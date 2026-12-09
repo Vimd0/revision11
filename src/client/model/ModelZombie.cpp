@@ -16,10 +16,8 @@ ModelZombie::ModelZombie() : ModelBiped()
 void ModelZombie::setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5)
 {
     ModelBiped::setRotationAngles(f, f1, f2, f3, f4, f5);
-    // Pocket sets the held right arm for any carried item,
-    // which makes ModelZombie skip the stretched pose and use the player arm hold.
-    // The Java and Beta pipelines keep the arm-up pose while holding, so
-    // the held item and the monster swing ride on the outstretched arms.
+    // Pocket sets the held right arm for any carried item and skips the
+    // stretched pose; the Java and Beta pipelines keep the arm-up pose.
     if (aimedBow)
     {
         return;

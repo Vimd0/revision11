@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /kill.
 class CommandKill : public CommandBase
 {
 public:

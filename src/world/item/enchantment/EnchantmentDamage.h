@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sharpness, Smite and Bane of Arthropods damage bonus.
 class EnchantmentDamage : public Enchantment
 {
 public:

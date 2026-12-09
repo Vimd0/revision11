@@ -7,6 +7,7 @@ namespace RevisionEngine::util
 {
 
 template <typename T>
+// Unordered map from int keys to values that keeps a key set.
 class IntHashMap
 {
 public:

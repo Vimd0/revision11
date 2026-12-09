@@ -14,6 +14,7 @@ class EntityPlayer;
 class NetClientHandler;
 class World;
 
+// Multiplayer controller that sends block and inventory actions to the server.
 class PlayerControllerMP : public PlayerController
 {
 public:

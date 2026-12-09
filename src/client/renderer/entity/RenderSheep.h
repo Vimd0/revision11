@@ -9,8 +9,7 @@ class EntityLiving;
 class EntitySheep;
 class ModelBase;
 
-// (the shorn body + the wool pass) switched by shouldRenderPass, with the
-// fleece-color tint applied to the wool texture.
+// Draws a sheep with the shorn body and the wool pass, tinted by the fleece colour.
 class RenderSheep : public RenderLiving
 {
 public:

@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Horizontal and vertical texture offset of a named model box.
 class TextureOffset
 {
 public:

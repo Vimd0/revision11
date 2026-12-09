@@ -15,6 +15,7 @@ inline long long currentTimeMillis()
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 }
 
+// Thrown when a packet ends before all expected bytes are read.
 class EndOfStreamError : public std::runtime_error
 {
 public:
@@ -27,6 +28,7 @@ public:
     }
 };
 
+// Reads big-endian primitives from a byte buffer or a stream source.
 class DataInputBuffer
 {
 public:
@@ -66,6 +68,7 @@ private:
     ReadSource source;
 };
 
+// Builds a big-endian byte buffer for outgoing packets.
 class DataOutputBuffer
 {
 public:

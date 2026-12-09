@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Ender pearl that teleports the thrower.
 class ItemEnderPearl : public Item
 {
 public:

@@ -8,8 +8,7 @@ namespace RevisionEngine
 class Entity;
 class ModelRenderer;
 
-// headwear overlay, body and four stumpy legs. The headwear part exists
-// but is never rendered, exactly as in Java.
+// Creeper model with head, body and four short legs. The headwear part exists but is never drawn.
 class ModelCreeper : public ModelBase
 {
 public:

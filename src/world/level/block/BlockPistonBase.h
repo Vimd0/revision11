@@ -12,6 +12,7 @@ class AxisAlignedBB;
 namespace RevisionEngine
 {
 
+// Piston base that moves blocks when powered.
 class BlockPistonBase : public Block
 {
     friend class Block;

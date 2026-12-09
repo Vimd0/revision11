@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sugar cane that grows near water.
 class BlockReed : public Block
 {
     friend class Block;

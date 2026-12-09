@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Falling sand or gravel that lands as a block.
 class EntityFallingSand : public Entity
 {
 public:

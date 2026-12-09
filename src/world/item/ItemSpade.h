@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Shovel that digs dirt, sand, gravel and snow.
 class ItemSpade : public ItemTool
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Grows a wide spruce tree.
 class WorldGenTaiga2 : public WorldGenerator
 {
 public:

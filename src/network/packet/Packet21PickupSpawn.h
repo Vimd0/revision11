@@ -10,6 +10,7 @@ namespace RevisionEngine
 class EntityItem;
 class NetHandler;
 
+// Network packet 21: spawn a dropped item entity.
 class Packet21PickupSpawn : public Packet
 {
 public:

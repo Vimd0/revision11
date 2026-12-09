@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Pig mob that can be saddled and bred with carrots.
 class EntityPig : public EntityAnimal
 {
 public:

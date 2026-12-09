@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 200: increment a player statistic.
 class Packet200Statistic : public Packet
 {
 public:

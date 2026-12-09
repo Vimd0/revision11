@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 106: acknowledge a container action.
 class Packet106Transaction : public Packet
 {
 public:

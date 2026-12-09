@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class World;
 
+// End portal room of a stronghold.
 class ComponentStrongholdPortalRoom : public ComponentStronghold
 {
 public:

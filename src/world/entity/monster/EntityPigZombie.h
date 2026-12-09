@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Zombie pigman that turns hostile when attacked.
 class EntityPigZombie : public EntityZombie
 {
 public:

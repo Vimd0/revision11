@@ -12,6 +12,7 @@ class NBTTagCompound;
 namespace RevisionEngine
 {
 
+// Sign tile entity that stores its text.
 class TileEntitySign : public TileEntity
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Death screen with respawn and title screen buttons.
 class GuiGameOver : public GuiScreen
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Scheduled block update with a due time.
 class NextTickListEntry
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /clear.
 class CommandClearInventory : public CommandBase
 {
 public:

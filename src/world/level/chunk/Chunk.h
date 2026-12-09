@@ -22,6 +22,7 @@ class NibbleArray;
 class TileEntity;
 class World;
 
+// A 16x16 column of blocks with light data, entities and tile entities.
 class Chunk
 {
 public:

@@ -99,9 +99,8 @@ std::string findResourceRoot(const char* argv0)
 }
 
 #if defined(__ANDROID__)
-// The player-supplied game assets (terrain, fonts, sounds) are recognizable by
-// the files the renderer loads first. A folder that only holds the bundled
-// menu resources is incomplete and would crash the engine during startup.
+// Player-supplied assets are recognized by terrain.png and the default font.
+// A folder that holds only the bundled menu resources is incomplete.
 bool isCompleteGameAssetRoot(const std::filesystem::path& dir)
 {
     std::error_code ec;
@@ -116,10 +115,8 @@ int runGame([[maybe_unused]] int argc, char* argv[])
     std::vector<std::string> resourceRoots;
 
 #if defined(__ANDROID__)
-    // The APK carries the menu/language resources as an asset tree; the platform
-    // unpacks it into app-private storage so the filesystem-based loaders can
-    // read it. It is unpacked beside, never into, the AppData resource folder,
-    // so an extracted tree can never make missing game assets look present.
+    // The APK unpacks its bundled resources into app-private storage beside,
+    // never into, the AppData folder, so missing assets cannot look present.
     const std::filesystem::path bundledResources = RevisionEngine::platform::android::ensureBundledResources();
     if (bundledResources.empty())
     {
@@ -184,7 +181,7 @@ int runGame([[maybe_unused]] int argc, char* argv[])
     {
         std::fprintf(stderr, "Failed to initialize the engine.\n");
 #if defined(__ANDROID__)
-        RevisionEngine::platform::showErrorDialog("Revision11", "Revision11 could not start its renderer.\n\n" "The game assets are incomplete or this device did not provide a usable OpenGL ES 1.1 context. Check the resource folder that contains terrain.png and font/, then launch the game again.");
+        RevisionEngine::platform::showErrorDialog("Revision11", "Revision11 could not start its renderer.\n\n" "The game assets are incomplete or this device did not provide a usable OpenGL ES 1.1 context. Check the " "resource folder that contains terrain.png and font/, then launch the game again.");
         RevisionEngine::platform::android::terminateApplication(1);
 #endif
         return 1;
@@ -368,6 +365,7 @@ void crashWrite(int fd, const char* text)
     ::write(fd, buffer, static_cast<std::size_t>(end - buffer));
 }
 
+// State passed to the crash backtrace unwinder.
 struct CrashUnwindState
 {
     int fd;
@@ -536,10 +534,8 @@ void hangDumpHandler(int, siginfo_t*, void*)
     ::close(fd);
 }
 
-// Runs on the watchdog thread, so it may use the ordinary library: it is not a
-// signal handler. Called only when the poked thread never entered its handler,
-// which means it is parked in the kernel or has SIGUSR1 masked; the kernel's own
-// view of the thread then points at the call that never returns.
+// Runs on the watchdog thread, so ordinary library calls are safe. Used when
+// the poked thread never entered its handler and is stuck in the kernel.
 void writeHangFallback(unsigned long long heartbeat, int killResult)
 {
     std::ofstream log(crashLogPath, std::ios::app);
@@ -607,9 +603,8 @@ void hangWatchdogBody()
             std::this_thread::sleep_for(std::chrono::seconds(2));
             if (hangDumpsWritten.load(std::memory_order_relaxed) == written)
             {
-                // The directed signal never landed, which means that thread has
-                // it masked. ITIMER_PROF is charged to whichever thread burns
-                // the CPU, so it reaches a spinning thread that ignores signals aimed at it directly.
+                // The directed signal never landed, so that thread masks it. ITIMER_PROF
+                // reaches a spinning thread that ignores directly targeted signals.
                 struct itimerval timer = {};
                 timer.it_value.tv_usec = 20000;
                 ::setitimer(ITIMER_PROF, &timer, nullptr);

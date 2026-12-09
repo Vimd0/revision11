@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Formats a distance statistic in metres.
 class StatTypeDistance : public IStatType
 {
 public:

@@ -11,6 +11,7 @@
 namespace RevisionEngine
 {
 
+// Texture pack loaded from a zip file.
 class TexturePackCustom : public TexturePackBase
 {
 public:

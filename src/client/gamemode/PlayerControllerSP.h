@@ -13,6 +13,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class World;
 
+// Single-player controller that edits the local world directly.
 class PlayerControllerSP : public PlayerController
 {
 public:

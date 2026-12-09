@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Weighted loot entry for a structure chest.
 class StructurePieceTreasure : public WeightedRandomChoice
 {
 public:

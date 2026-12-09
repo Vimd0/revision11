@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Base AI task that can start, continue and reset.
 class EntityAIBase
 {
 public:

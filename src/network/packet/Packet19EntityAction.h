@@ -8,6 +8,7 @@ namespace RevisionEngine
 class Entity;
 class NetHandler;
 
+// Network packet 19: sneak, sprint or leave-bed action.
 class Packet19EntityAction : public Packet
 {
 public:

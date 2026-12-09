@@ -10,6 +10,7 @@ namespace RevisionEngine
 class IChunkProvider;
 class World;
 
+// Base class for cave and ravine carvers.
 class MapGenBase
 {
 public:

@@ -16,6 +16,7 @@ class DamageSource;
 class EntityPlayer;
 class ItemStack;
 class World;
+// Dropped item entity with pickup delay and stack data.
 class EntityItem : public Entity
 {
 public:

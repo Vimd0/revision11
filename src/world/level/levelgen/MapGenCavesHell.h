@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Carves the cave systems of the Nether.
 class MapGenCavesHell : public MapGenBase
 {
 public:

@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Replaces block IDs that no longer exist with valid ones.
 class ChunkBlockMap
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Animated still lava texture.
 class TextureLavaFX : public TextureFX
 {
 public:

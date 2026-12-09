@@ -17,6 +17,7 @@ namespace RevisionEngine
 class FontRenderer;
 class Tessellator;
 
+// Draws the loading progress overlay and its status text.
 class LoadingScreenRenderer : public IProgressUpdate, public Gui
 {
 public:

@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Selects an object field by name.
 class J_JsonFieldNodeSelector : public J_LeafFunctor
 {
 public:

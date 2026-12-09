@@ -8,6 +8,7 @@ namespace RevisionEngine
 class InventoryPlayer;
 class World;
 
+// Crafting table screen.
 class GuiCrafting : public GuiContainer
 {
 public:

@@ -10,6 +10,7 @@
 namespace RevisionEngine
 {
 
+// Background thread that runs queued writes in order.
 class ThreadedFileIOBase
 {
 public:

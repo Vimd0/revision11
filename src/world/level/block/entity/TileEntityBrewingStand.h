@@ -14,6 +14,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class ItemStack;
 
+// Brewing stand inventory that controls the brew timer.
 class TileEntityBrewingStand : public TileEntity, public IInventory
 {
 public:

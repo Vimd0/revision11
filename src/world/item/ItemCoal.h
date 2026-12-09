@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Coal or charcoal item, chosen by damage value.
 class ItemCoal : public Item
 {
 public:

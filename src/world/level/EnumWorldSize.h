@@ -5,9 +5,8 @@
 namespace RevisionEngine
 {
 
-// Console worlds are the classic 864x864 block map (54 chunks).
-// Nether is scaled down by the console hell scale. 
-// Pocket worlds use the landed map size of 256x256 blocks (16 chunks).
+// Console worlds are 864x864 blocks (54 chunks); the Nether is scaled down.
+// Pocket worlds are 256x256 blocks (16 chunks).
 enum class EnumWorldSize
 {
     INFINITE,

@@ -80,10 +80,8 @@ ItemStack* ItemStack::splitStack(int i)
 
 Item* ItemStack::getItem() const
 {
-    // itemID can originate from the network, so bound it before indexing
-    // Item::itemsList. Callers already have to cope with a null Item because
-    // most array slots are legitimately empty, and returning null here keeps
-    // a bad ID from turning into an out-of-bounds read.
+    // Bound network-supplied IDs before indexing Item::itemsList; null is a valid
+    // result and keeps a bad ID from reading out of bounds.
     if (itemID < 0 || itemID >= static_cast<int>(Item::itemsList.size()))
     {
         return nullptr;

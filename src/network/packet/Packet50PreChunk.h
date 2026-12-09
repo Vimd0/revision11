@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 50: load or unload a chunk on the client.
 class Packet50PreChunk : public Packet
 {
 public:

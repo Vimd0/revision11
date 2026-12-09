@@ -43,6 +43,7 @@ namespace RevisionEngine
 namespace
 {
 
+// Hashes chunk coordinates for the spawn eligibility map.
 struct ChunkCoordHash
 {
     std::size_t operator()(const ChunkCoordIntPair& c) const
@@ -222,35 +223,6 @@ int SpawnerAnimals::countEntities(World* world, EnumCreatureType* type)
     return count;
 }
 
-Entity* SpawnerAnimals::spawnCreature(World* world, const std::string& entityName, int x, int y, int z)
-{
-    // Finite maps never spawn anything in the continuation terrain beyond their border.
-    if (!world->isWithinWorldBounds(x, z))
-    {
-        return nullptr;
-    }
-    Entity* entity = EntityList::createEntityInWorld(entityName, world);
-    if (entity == nullptr)
-    {
-        return nullptr;
-    }
-    entity->setLocationAndAngles(static_cast<double>(x) + 0.5, static_cast<double>(y), static_cast<double>(z) + 0.5, 0.0f, 0.0f);
-    EntityLiving* living = dynamic_cast<EntityLiving*>(entity);
-    if (living != nullptr)
-    {
-        if (living->getCanSpawnHere())
-        {
-            world->spawnEntityInWorld(entity);
-        }
-        else
-        {
-            delete entity;
-            return nullptr;
-        }
-    }
-    return entity;
-}
-
 void SpawnerAnimals::onWorldUnloaded(World* world)
 {
     pocketSpawnTicks.erase(world);
@@ -398,9 +370,7 @@ int SpawnerAnimals::performBetaSpawning(World* world, bool spawnHostileMobs, boo
         return 0;
     }
 
-    // b1.7.3 used the full 17x17 chunk square (including its border) for the
-    // population gate and spawning. The 1.1 spawner excludes that border and
-    // then picks a biome from the spawn point; that is the main reason the two worlds behaved differently.
+    // Beta counts the 17x17 chunk border for spawning; 1.1 does not.
     std::unordered_map<ChunkCoordIntPair, bool, ChunkCoordHash> eligibleChunks;
     for (EntityPlayer* player : world->playerEntities)
     {
@@ -768,9 +738,7 @@ int SpawnerAnimals::performPocketSpawning(World* world, bool spawnHostileMobs, b
         {
             continue;
         }
-        // Pocket's level caps, not the 1.1 per-256-chunk caps. Twenty monsters
-        // is high for a map with no caves: the surface itself is the spawn
-        // floor, and the two-tick cadence keeps it populated at night.
+        // Pocket caps: 20 monsters, 15 creatures and 10 others per level.
         const int categoryCap = type == EnumCreatureType::monster ? 20 : type == EnumCreatureType::creature ? 15 : 10;
         if (countEntities(world, type) > categoryCap)
         {

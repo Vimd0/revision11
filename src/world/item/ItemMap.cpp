@@ -22,11 +22,8 @@ namespace RevisionEngine
 namespace
 {
 
-// Console maps use scale 3 (1024 blocks across the 128 pixel texture).
-// Finite maps such as pocket worlds pick the smallest scale that still covers
-// the whole map, so the border lands inside the item instead of far outside.
-// MapItemRenderer draws every finite world at the console frame size, so the
-// pocket map's finer scale fills the same 108 px area as a console map.
+// Console maps use scale 3; finite worlds pick the smallest scale that covers
+// the map, so the border stays inside the item and fills the 108 px frame.
 int mapScaleForWorld(World* world)
 {
     if (world == nullptr || !world->isFiniteWorld())
@@ -186,9 +183,7 @@ void ItemMap::updateMapData(World* world, Entity* entity, MapData* mapdata)
             bool flag = k2 * k2 + l2 * l2 > (j1 - 2) * (j1 - 2);
             int i3 = ((j / i + k1) - c / 2) * i;
             int j3 = ((k / i + j2) - c1 / 2) * i;
-            // Do not draw outside a finite map: console edition skips
-            // empty chunks here, while our ocean/void continuation chunks
-            // would otherwise paint sea or black beyond the border.
+            // Skip pixels outside a finite map so continuation chunks do not paint sea or black.
             if (world->isFiniteWorld() && !world->isWithinWorldBounds(i3, j3))
             {
                 continue;

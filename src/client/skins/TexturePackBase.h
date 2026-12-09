@@ -12,6 +12,7 @@ class Minecraft;
 namespace RevisionEngine
 {
 
+// Base class for built-in and custom texture packs.
 class TexturePackBase
 {
 public:

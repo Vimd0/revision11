@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class World;
 
+// Room piece of a mineshaft.
 class ComponentMineshaftRoom : public StructureComponent
 {
 public:

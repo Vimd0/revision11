@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class J_JsonRootNode;
 
+// Builds a JSON array from child values.
 class J_JsonArrayNodeBuilder : public J_JsonNodeBuilder
 {
 public:

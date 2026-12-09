@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class World;
 
+// Prison room of a stronghold.
 class ComponentStrongholdPrison : public ComponentStronghold
 {
 public:

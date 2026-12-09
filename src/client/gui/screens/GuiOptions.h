@@ -13,6 +13,7 @@ namespace RevisionEngine::util
 namespace RevisionEngine
 {
 
+// Options menu that links to the settings screens.
 class GuiOptions : public GuiScreen
 {
 public:

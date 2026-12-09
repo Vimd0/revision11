@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class StructureComponent;
 
+// Builds the corridors, crossings and stairs of a mineshaft.
 class StructureMineshaftPieces
 {
 public:

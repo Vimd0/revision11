@@ -19,6 +19,7 @@ class IBlockAccess;
 class TileEntity;
 class World;
 
+// End portal that teleports the player to the End.
 class BlockEndPortal : public BlockContainer
 {
     friend class Block;

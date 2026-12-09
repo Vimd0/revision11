@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a lily pad on water.
 class ItemLilyPad : public ItemColored
 {
 public:

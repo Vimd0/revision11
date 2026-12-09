@@ -3,6 +3,7 @@
 namespace RevisionEngine::util
 {
 
+// Thread-local pool of reusable int arrays for level generation.
 class IntCache
 {
 public:

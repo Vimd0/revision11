@@ -10,9 +10,7 @@ class EntityDragon;
 class EntityLiving;
 class ModelDragon;
 
-// Extends RenderLiving with the dragon-specific body rotation (rotateDragonBody),
-// the body-wave alpha pass (func_40280_a), the death-corruption pass
-// (renderDragonDying), the healing beam (renderDragon), and the eye glow.
+// Draws the ender dragon with the body wave, the death animation and the healing beam.
 class RenderDragon : public RenderLiving
 {
 public:

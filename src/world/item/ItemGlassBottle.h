@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Empty bottle used to collect water.
 class ItemGlassBottle : public Item
 {
 public:

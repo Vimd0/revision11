@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NBTTagCompound;
 
+// Spawner tile entity that spawns mobs on a timer.
 class TileEntityMobSpawner : public TileEntity
 {
 public:

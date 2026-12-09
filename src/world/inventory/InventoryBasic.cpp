@@ -91,21 +91,4 @@ void InventoryBasic::closeChest()
 {
 }
 
-void InventoryBasic::addListener(IInvBasic* listener)
-{
-    field_20073_d.push_back(listener);
-}
-
-void InventoryBasic::removeListener(IInvBasic* listener)
-{
-    for (auto it = field_20073_d.begin(); it != field_20073_d.end(); ++it)
-    {
-        if (*it == listener)
-        {
-            field_20073_d.erase(it);
-            return;
-        }
-    }
-}
-
 } // namespace RevisionEngine

@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Base choice that carries a selection weight.
 class WeightedRandomChoice
 {
 public:

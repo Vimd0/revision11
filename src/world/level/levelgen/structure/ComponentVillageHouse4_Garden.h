@@ -15,6 +15,7 @@ namespace RevisionEngine
 class StructureBoundingBox;
 class World;
 
+// House with a garden in a village.
 class ComponentVillageHouse4_Garden : public ComponentVillage
 {
 public:

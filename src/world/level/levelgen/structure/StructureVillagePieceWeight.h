@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Weighted village piece with an instance limit.
 class StructureVillagePieceWeight
 {
 public:

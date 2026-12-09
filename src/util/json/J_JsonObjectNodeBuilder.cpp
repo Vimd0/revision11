@@ -29,9 +29,4 @@ J_JsonNode* J_JsonObjectNodeBuilder::buildNode() const
     return func_27235_a();
 }
 
-const std::vector<J_JsonFieldBuilder*>& J_JsonObjectNodeBuilder::func_27236_a(const J_JsonObjectNodeBuilder& j_jsonobjectnodebuilder)
-{
-    return j_jsonobjectnodebuilder.fieldBuilders;
-}
-
 } // namespace RevisionEngine

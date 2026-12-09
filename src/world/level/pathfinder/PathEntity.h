@@ -11,6 +11,7 @@ namespace RevisionEngine
 class Entity;
 class PathPoint;
 
+// A finished path: its points, current index and target position.
 class PathEntity
 {
 public:

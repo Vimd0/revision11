@@ -10,6 +10,7 @@ class GameSettings;
 namespace RevisionEngine
 {
 
+// Movement input read from the key bindings.
 class MovementInputFromOptions : public MovementInput
 {
 public:

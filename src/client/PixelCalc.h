@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Converts between millimetres and pixels for UI scaling.
 class PixelCalc
 {
 public:

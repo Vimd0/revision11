@@ -6,6 +6,7 @@ namespace RevisionEngine
 
 class TileEntityDispenser;
 
+// Dispenser and dropper container with nine slots.
 class ContainerDispenser : public Container
 {
 public:

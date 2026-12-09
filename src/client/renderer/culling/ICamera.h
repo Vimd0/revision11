@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Interface for objects that test whether a box is inside the view.
 class ICamera
 {
 public:

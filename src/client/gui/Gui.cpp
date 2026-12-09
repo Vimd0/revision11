@@ -42,21 +42,6 @@ float Gui::getGuiAlpha()
     return g_guiAlpha;
 }
 
-int Gui::applyGuiAlpha(int color)
-{
-    if (g_guiAlpha >= 1.0f)
-    {
-        return color;
-    }
-    int alpha = (color >> 24) & 0xff;
-    if (alpha == 0)
-    {
-        // Colours passed without an explicit alpha are opaque.
-        alpha = 255;
-    }
-    return (color & 0x00ffffff) | (static_cast<int>(static_cast<float>(alpha) * g_guiAlpha) << 24);
-}
-
 namespace
 {
 int textColorWithGuiAlpha(int color)
@@ -100,6 +85,7 @@ namespace
 constexpr int kPanoramaBlurRadius = 2;
 constexpr int kPanoramaBlurPasses = 3;
 
+// Caches the blurred day and night panorama textures.
 struct PanoramaBlurCache
 {
     RevisionEngine::RenderEngine* engine = nullptr;
@@ -251,49 +237,6 @@ void drawConsolePanoramaBackground(client::Minecraft* minecraft, int width, int 
     tessellator.draw();
 }
 
-void drawPlayerModelPreview(client::Minecraft* minecraft, ModelBiped* model, int centerX, int centerY, float scale, float yOffsetBlocks)
-{
-    if (minecraft == nullptr || model == nullptr)
-    {
-        return;
-    }
-
-    // Slow idle turn: ~12 seconds per revolution.
-    const long nowMs = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count());
-    const float bodyRotY = static_cast<float>((nowMs / 30) % 360);
-
-    const bool shading = minecraft->gameSettings != nullptr && minecraft->gameSettings->entityShading;
-
-    glEnable(32826); // GL_RESCALE_NORMAL
-    glEnable(2903);  // GL_COLOR_MATERIAL
-    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    glPushMatrix();
-
-    glTranslatef(static_cast<float>(centerX), static_cast<float>(centerY), 50.0f);
-    glScalef(-scale, scale, scale);
-    glRotatef(180.0f, 0.0f, 0.0f, 1.0f);
-
-    glRotatef(135.0f, 0.0f, 1.0f, 0.0f);
-    RenderHelper::enableStandardItemLighting(shading);
-    glRotatef(-135.0f, 0.0f, 1.0f, 0.0f);
-
-    minecraft->renderEngine->bindTexture(minecraft->renderEngine->getTexture("/mob/char.png"));
-    glEnable(3008); // GL_ALPHA_TEST
-
-    glRotatef(180.0f - bodyRotY, 0.0f, 1.0f, 0.0f);
-    glScalef(-1.0f, -1.0f, 1.0f);
-
-    const float fs = 0.0625f;
-    glTranslatef(0.0f, -yOffsetBlocks * fs - (1.0f / 128.0f), 0.0f);
-
-    model->render(nullptr, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, fs);
-
-    glPopMatrix();
-    RenderHelper::disableStandardItemLighting();
-    glDisable(2903);
-    glDisable(32826);
-}
-
 namespace
 {
 constexpr float kSwingCycle = 18.0f;
@@ -379,9 +322,8 @@ void PlayerSkinPreview::render(client::Minecraft* minecraft, int centerX, int ce
     model->onGround = (animation == Attacking) ? (swingTime / kSwingCycle) : -9990.0f;
     if (animation != Attacking)
     {
-        // ModelBiped::setRotationAngles only writes the body yaw and the arm
-        // pivot offsets while swinging, so at -9990 those fields would keep
-        // their last swing values and the pose would freeze. Reset them to the model's neutral pose.
+        // ModelBiped::setRotationAngles writes the body yaw and arm offsets only while
+        // swinging, so reset them to the neutral pose to avoid a frozen pose.
         model->bipedBody->rotateAngleY = 0.0f;
         model->bipedRightArm->rotationPointX = -5.0f;
         model->bipedRightArm->rotationPointZ = 0.0f;

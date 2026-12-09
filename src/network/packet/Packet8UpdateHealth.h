@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 8: player health and hunger.
 class Packet8UpdateHealth : public Packet
 {
 public:

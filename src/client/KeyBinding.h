@@ -8,6 +8,7 @@
 namespace RevisionEngine::util
 {
 
+// A named key binding with its current pressed state.
 class KeyBinding
 {
 public:

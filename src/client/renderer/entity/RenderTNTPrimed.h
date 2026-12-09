@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws primed TNT with the flash that grows as the fuse burns.
 class RenderTNTPrimed : public Render
 {
 public:

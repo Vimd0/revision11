@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// The Nether: fixed dim light, lava sea and no natural spawn.
 class WorldProviderHell : public WorldProvider
 {
 public:

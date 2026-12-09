@@ -29,6 +29,7 @@ class ItemStack;
 class Material;
 class World;
 
+// Base class for every object that lives and moves in a world.
 class Entity
 {
 public:
@@ -193,7 +194,6 @@ protected:
     virtual void fall(float f);
     void setBeenAttacked();
     bool isEntityInvulnerable() const;
-    bool setEntityInvulnerable(bool flag);
     virtual void readEntityFromNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound) = 0;
     virtual void writeEntityToNBT(RevisionEngine::nbt::NBTTagCompound* nbttagcompound) = 0;
     RevisionEngine::nbt::NBTTagList* newDoubleNBTList(const double* ad, int length);

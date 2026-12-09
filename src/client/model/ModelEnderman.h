@@ -5,9 +5,8 @@
 namespace RevisionEngine
 {
 
-// every part rebuilt at the enderman's -14 offset and elongated boxes.
-// setRotationAngles halves the limb swing, clamps it to +-0.4 radians and
-// applies the carrying/attacking arm poses.
+// Enderman model with elongated limbs and a lowered body offset.
+// It halves and clamps the limb swing and applies the carrying and attacking poses.
 class ModelEnderman : public ModelBiped
 {
 public:

@@ -135,29 +135,6 @@ float MathHelper::wrapAngleTo180_float(float value)
     return value - 180.0f;
 }
 
-float MathHelper::stepToward(float current, float target)
-{
-    if (target < current)
-    {
-        const float next = current - 0.04f;
-        if (next > 1.0f) return 1.0f;
-        if (next > target) return next;
-        return target;
-    }
-    if (target > current)
-    {
-        const float next = current + 0.02f;
-        if (next <= target && next > 0.0f) return next;
-        return target;
-    }
-    return current;
-}
-
-bool MathHelper::stringNullOrLengthZero(const char* s)
-{
-    return s == nullptr || s[0] == '\0';
-}
-
 int MathHelper::getRandomIntegerInRange(Random& random, int i, int j)
 {
     if (i >= j)

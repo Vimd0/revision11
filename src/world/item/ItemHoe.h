@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Hoe that turns dirt or grass into farmland.
 class ItemHoe : public Item
 {
 public:

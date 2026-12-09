@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// Crossing piece of a mineshaft.
 class ComponentMineshaftCross : public StructureComponent
 {
 public:

@@ -14,6 +14,7 @@ class EntityLiving;
 class EntityPlayer;
 class World;
 
+// Keeps the camera position, the view vectors and the block under the camera.
 class ActiveRenderInfo
 {
 public:

@@ -16,6 +16,7 @@ namespace RevisionEngine
 class RenderEngine;
 class Tessellator;
 
+// Draws text with the bitmap font, colors and formatting codes.
 class FontRenderer
 {
 public:
@@ -41,9 +42,7 @@ public:
     void func_40609_a(const std::string& s, int i, int j, int k, int l, bool flag);
 
     void setUnicodeFlag(bool flag);
-    bool getUnicodeFlag() const;
     void setBidiFlag(bool flag);
-    bool getBidiFlag() const;
     void func_44032_a(bool flag);
     void func_46123_b(bool flag);
 

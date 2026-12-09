@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 29: remove entities from the world.
 class Packet29DestroyEntity : public Packet
 {
 public:

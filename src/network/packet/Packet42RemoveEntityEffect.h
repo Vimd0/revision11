@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 42: remove a status effect from an entity.
 class Packet42RemoveEntityEffect : public Packet
 {
 public:

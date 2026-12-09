@@ -16,6 +16,7 @@ namespace RevisionEngine
 
 class World;
 
+// Grows a large tree with a branching trunk.
 class WorldGenBigTree : public WorldGenerator
 {
 public:

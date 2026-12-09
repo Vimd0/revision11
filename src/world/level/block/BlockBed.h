@@ -15,6 +15,7 @@ class EntityPlayer;
 class IBlockAccess;
 class World;
 
+// Bed that sets the spawn point and skips the night.
 class BlockBed : public Block
 {
     friend class Block;

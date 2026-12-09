@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityLiving;
 class EntitySquid;
 
+// Draws a squid with its tentacle rotation.
 class RenderSquid : public RenderLiving
 {
 public:

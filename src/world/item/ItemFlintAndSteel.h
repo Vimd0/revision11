@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Flint and steel that lights fire and nether portals.
 class ItemFlintAndSteel : public Item
 {
 public:

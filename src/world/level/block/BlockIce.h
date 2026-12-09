@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Ice that melts near light.
 class BlockIce : public BlockBreakable
 {
     friend class Block;

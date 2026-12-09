@@ -11,6 +11,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 1: login response with world and player settings.
 class Packet1Login : public Packet
 {
 public:

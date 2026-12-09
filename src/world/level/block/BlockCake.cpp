@@ -110,7 +110,7 @@ void BlockCake::eatCakeSlice(World* world, int i, int j, int k, EntityPlayer* en
 {
     if (BetaContent::isBetaWorld(world))
     {
-        // Beta cake eats instantly and heals three health points, 
+        // Beta cake eats instantly and heals three health points,
         // with no hunger or full-health gate.
         if (entityplayer->getEntityHealth() < 20)
         {

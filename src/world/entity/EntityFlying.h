@@ -5,10 +5,8 @@
 namespace RevisionEngine
 {
 
-// For flying mobs (ghast, slime's airborne cousin): ignores fall damage and
-// reimplements moveEntityWithHeading without the gravity + ladder handling of
-// EntityLiving. The Java moveEntityWithHeading recomputes the ground friction
-// block twice; that quirk is preserved.
+// Flying mobs ignore fall damage and move without EntityLiving's gravity and
+// ladder handling. The Java double ground-friction lookup is preserved.
 class EntityFlying : public EntityLiving
 {
 public:

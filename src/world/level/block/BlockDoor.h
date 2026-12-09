@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Door with two halves, a hinge side and an open state.
 class BlockDoor : public Block
 {
     friend class Block;

@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Base class for noise generators.
 class NoiseGenerator
 {
 public:

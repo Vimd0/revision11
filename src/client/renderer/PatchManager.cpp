@@ -190,6 +190,7 @@ bool patchTargetForTexturePath(const std::string& texturePath, PatchTarget& targ
     return false;
 }
 
+// A patch entry together with the image that it applies.
 struct ResolvedPatch
 {
     const PatchEntry* entry = nullptr;

@@ -16,9 +16,8 @@ namespace RevisionEngine
 
 class NetClientHandler;
 
-// connecting to a multiplayer server. Shows a "Connecting..." or "Authorizing..."
-// message while ThreadConnectToServer establishes a NetClientHandler on a worker thread.
-// Pumps incoming packets each update.
+// Screen shown while ThreadConnectToServer connects: displays "Connecting..." or
+// "Authorizing..." and pumps incoming packets each update.
 class GuiConnecting : public GuiScreen
 {
 public:

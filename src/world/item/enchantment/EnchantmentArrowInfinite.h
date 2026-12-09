@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Infinity enchantment: arrows are not consumed.
 class EnchantmentArrowInfinite : public Enchantment
 {
 public:

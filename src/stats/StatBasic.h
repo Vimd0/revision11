@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class IStatType;
 
+// Simple statistic with no special formatting.
 class StatBasic : public StatBase
 {
 public:

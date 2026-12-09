@@ -6,6 +6,7 @@
 namespace RevisionEngine::util
 {
 
+// Holds the water tint table used by biome colors.
 class ColorizerWater
 {
 public:

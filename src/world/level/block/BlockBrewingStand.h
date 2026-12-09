@@ -17,6 +17,7 @@ class EntityPlayer;
 class TileEntity;
 class World;
 
+// Brewing stand that brews potions.
 class BlockBrewingStand : public BlockContainer
 {
     friend class Block;

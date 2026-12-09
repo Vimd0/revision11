@@ -14,6 +14,7 @@
 namespace RevisionEngine
 {
 
+// Supplies the character set allowed in chat and text fields.
 class ChatAllowedCharacters
 {
 public:

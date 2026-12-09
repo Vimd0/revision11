@@ -15,6 +15,7 @@ namespace RevisionEngine
 class StructureBoundingBox;
 class World;
 
+// Hall building of a village.
 class ComponentVillageHall : public ComponentVillage
 {
 public:

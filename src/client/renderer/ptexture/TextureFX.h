@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class RenderEngine;
 
+// Base class for animated textures that update their own 16x16 image.
 class TextureFX
 {
 public:

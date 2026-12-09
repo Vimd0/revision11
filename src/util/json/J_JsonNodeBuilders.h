@@ -11,6 +11,7 @@ class J_JsonArrayNodeBuilder;
 class J_JsonObjectNodeBuilder;
 class J_JsonStringNodeBuilder;
 
+// Factory for the standard JSON node builders.
 class J_JsonNodeBuilders
 {
 public:

@@ -49,9 +49,8 @@ constexpr int kTimedOutError = EAGAIN;
 constexpr int kWouldBlockError = EWOULDBLOCK;
 #endif
 
-// Resets the socket library exactly once per process. A no-op on POSIX,
-// where the kernel provides the stack. Throws std::runtime_error on failure,
-// matching the behaviour Socket::connect previously relied on.
+// Starts the socket library once per process; throws on failure. No-op on
+// POSIX, where the kernel provides the stack.
 void ensureSocketLibrary();
 
 // Counterpart to ensureSocketLibrary() for the LAN discovery threads, which

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Animated nether portal texture.
 class TexturePortalFX : public TextureFX
 {
 public:

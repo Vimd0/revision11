@@ -35,6 +35,7 @@ class TileEntity;
 class World;
 class WorldRenderer;
 
+// Draws the world: sky, clouds, chunks and entities. It also tracks the sections that need an update.
 class RenderGlobal : public IWorldAccess
 {
 public:
@@ -72,7 +73,6 @@ public:
     void doNothingWithTileEntity(int i, int j, int k, TileEntity* tileentity) override;
     void takePicture(class EntityCamera* camera) override;
     void playAuxSFX(EntityPlayer* entityplayer, int i, int j, int k, int l, int i1) override;
-    void func_28137_f();
     std::string getDebugInfoRenders();
     std::string getDebugInfoEntities();
 
@@ -114,7 +114,6 @@ private:
     int countEntitiesTotal;
     int countEntitiesRendered;
     int countEntitiesHidden;
-    std::array<int, 50000> dummyBuf50k;
     RevisionEngine::platform::GLIntBuffer occlusionResult;
     int renderersLoaded;
     int renderersBeingClipped;

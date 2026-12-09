@@ -5,6 +5,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag that marks the end of a compound.
 class NBTTagEnd : public NBTBase
 {
 public:

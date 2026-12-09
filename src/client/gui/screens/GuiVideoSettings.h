@@ -12,6 +12,7 @@ namespace RevisionEngine::util
 namespace RevisionEngine
 {
 
+// Video and graphics settings screen.
 class GuiVideoSettings : public GuiScreen
 {
 public:

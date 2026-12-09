@@ -8,6 +8,7 @@ namespace RevisionEngine
 class Entity;
 class ModelRenderer;
 
+// Ender crystal model with the rotating outer frame and the inner cube.
 class ModelEnderCrystal : public ModelBase
 {
 public:

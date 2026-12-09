@@ -6,6 +6,7 @@
 namespace RevisionEngine::util
 {
 
+// Tints grass by temperature and humidity.
 class ColorizerGrass
 {
 public:

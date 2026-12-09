@@ -10,6 +10,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// Dead bush that drops sticks.
 class BlockDeadBush : public BlockFlower
 {
     friend class Block;

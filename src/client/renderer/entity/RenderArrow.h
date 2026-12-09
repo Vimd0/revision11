@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a flying arrow in the world.
 class RenderArrow : public Render
 {
 public:

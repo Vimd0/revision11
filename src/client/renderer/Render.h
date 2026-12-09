@@ -18,10 +18,7 @@ class RenderBlocks;
 class RenderManager;
 class World;
 
-// renderer base with the fire overlay + soft-shadow drawing, the two static
-// AABB helpers, and the RenderManager/loadTexture plumbing shared by
-// RenderLiving/RenderPlayer. getTextureForDownloadableImage returns false (as
-// Java does when not downloadable); EntityAnimal shadow branch deferred.
+// Base renderer with the fire overlay, the shadow pass and the shared render-manager helpers.
 class Render
 {
 public:
@@ -32,8 +29,6 @@ public:
 
     void setRenderManager(RenderManager* rendermanager);
     void doRenderShadowAndFire(Entity* entity, double d, double d1, double d2, float f, float f1);
-
-    static void renderOffsetAABB(RevisionEngine::util::AxisAlignedBB* axisalignedbb, double d, double d1, double d2);
     static void renderAABB(const RevisionEngine::util::AxisAlignedBB& axisalignedbb);
 
 protected:

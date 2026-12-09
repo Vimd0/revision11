@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 6: world spawn position.
 class Packet6SpawnPosition : public Packet
 {
 public:

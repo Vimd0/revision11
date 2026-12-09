@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Shapeless recipe made from an unordered item list.
 class ShapelessRecipes : public IRecipe
 {
 public:

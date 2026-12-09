@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class J_JsonRootNode;
 
+// Parses JSON text into a DOM of J_JsonNode objects.
 class J_JdomParser
 {
 public:

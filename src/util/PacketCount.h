@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Thread-safe counters for sent and received packet traffic.
 class PacketCount
 {
 public:

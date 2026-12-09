@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Grass block that spreads to dirt.
 class BlockGrass : public Block
 {
     friend class Block;

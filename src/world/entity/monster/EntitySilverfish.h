@@ -12,6 +12,7 @@ class NBTTagCompound;
 namespace RevisionEngine
 {
 
+// Silverfish mob that hides in stone blocks.
 class EntitySilverfish : public EntityMob
 {
 public:

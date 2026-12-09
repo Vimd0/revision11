@@ -11,6 +11,7 @@ namespace RevisionEngine
 class World;
 class IBlockAccess;
 
+// Redstone torch that inverts a signal.
 class BlockRedstoneTorch : public BlockTorch
 {
     friend class Block;

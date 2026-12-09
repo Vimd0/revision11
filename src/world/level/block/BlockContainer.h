@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class TileEntity;
 
+// Block with an inventory tile entity.
 class BlockContainer : public Block
 {
     friend class Block;

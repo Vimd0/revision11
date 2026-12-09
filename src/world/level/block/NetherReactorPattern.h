@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Block pattern for the nether reactor spire.
 class NetherReactorPattern
 {
 public:

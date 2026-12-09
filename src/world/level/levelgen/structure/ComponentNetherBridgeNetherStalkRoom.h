@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// Nether wart room of a nether fortress.
 class ComponentNetherBridgeNetherStalkRoom : public ComponentNetherBridgePiece
 {
 public:

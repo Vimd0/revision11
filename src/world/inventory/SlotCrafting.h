@@ -9,6 +9,7 @@ class EntityPlayer;
 class InventoryCrafting;
 class IInventory;
 
+// Crafting output slot that consumes grid items on take.
 class SlotCrafting : public Slot
 {
 public:

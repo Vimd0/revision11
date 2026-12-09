@@ -7,12 +7,11 @@
 namespace RevisionEngine
 {
 
+// Loads language files and resolves translation keys.
 class StringTranslate
 {
 public:
     static StringTranslate* getInstance();
-
-    static void setResourceRoot(const std::string& root);
     static void setResourceRoots(const std::vector<std::string>& roots);
     static const std::vector<std::string>& resourceRoots();
 

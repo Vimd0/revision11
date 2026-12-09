@@ -10,6 +10,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// TNT that explodes when lit.
 class BlockTNT : public Block
 {
     friend class Block;

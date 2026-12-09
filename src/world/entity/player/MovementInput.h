@@ -5,6 +5,7 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
+// Movement intent from keyboard or controller.
 class MovementInput
 {
 public:

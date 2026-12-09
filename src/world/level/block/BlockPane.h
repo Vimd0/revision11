@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Thin pane such as glass or iron bars.
 class BlockPane : public Block
 {
     friend class Block;

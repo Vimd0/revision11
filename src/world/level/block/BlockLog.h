@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Log with wood species metadata.
 class BlockLog : public Block
 {
     friend class Block;

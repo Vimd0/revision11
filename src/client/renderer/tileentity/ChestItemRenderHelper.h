@@ -6,6 +6,7 @@ namespace RevisionEngine
 class Block;
 class TileEntityChest;
 
+// Draws a chest as an item and keeps the temporary tile entity it needs.
 class ChestItemRenderHelper
 {
 public:

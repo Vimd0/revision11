@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Ladder that lets entities climb walls.
 class BlockLadder : public Block
 {
     friend class Block;

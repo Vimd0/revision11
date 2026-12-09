@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Skeleton mob that shoots arrows.
 class EntitySkeleton : public EntityMob
 {
 public:

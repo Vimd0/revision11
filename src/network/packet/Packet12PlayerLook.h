@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Network packet 12: player look angles only.
 class Packet12PlayerLook : public Packet10Flying
 {
 public:

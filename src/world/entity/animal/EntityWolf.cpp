@@ -214,7 +214,6 @@ void EntityWolf::updateEntityActionState()
     }
 }
 
-// Fixes the fleeingTick panic when wolves are angry. Commented out for parity.
 /*float EntityWolf::getSpeedModifier()
 {
     float f = EntityLiving::getSpeedModifier();
@@ -460,10 +459,8 @@ Entity* EntityWolf::findPlayerToAttack()
 void EntityWolf::setEntityToAttack(Entity* entity)
 {
     EntityAnimal::setEntityToAttack(entity);
-    // Java 1.5.2 EntityWolf.setAttackTarget: acquiring a player target is what
-    // marks the wolf angry. Without this the angry flag is only ever set from
-    // EntityWolf::attackEntityFrom, so a wolf that locks onto a player drops the
-    // chase as soon as findPlayerToAttack stops volunteering a target.
+    // Acquiring a player target marks the wolf angry. Without this the flag would
+    // only come from attackEntityFrom, so a locked-on wolf would drop the chase.
     if (dynamic_cast<EntityPlayer*>(entity) != nullptr)
     {
         setAngry(true);

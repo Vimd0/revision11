@@ -10,6 +10,7 @@
 namespace RevisionEngine
 {
 
+// Builds vertex buffers for quads and lines and flushes them to OpenGL.
 class Tessellator
 {
 public:
@@ -38,39 +39,9 @@ public:
     void setTranslationD(double d, double d1, double d2);
     void setTranslationF(float f, float f1, float f2);
 
-    static void setTryVBOHarness(bool v);
-    static void setConvertQuadsToTrianglesHarness(bool v);
     static void setColorAlphaMultiplier(float f);
-    static bool getConvertQuadsToTriangles();
-    bool getUseVBO() const;
-    bool getIsDrawing() const;
-    int getVertexCount() const;
-    int getRawBufferIndex() const;
-    int getAddedVertices() const;
-    const std::vector<int>& getRawBuffer() const;
-    int rawBufferAt(std::size_t i) const;
-    const RevisionEngine::platform::GLByteBuffer& getByteBuffer() const;
-    const RevisionEngine::platform::GLIntBuffer& getIntBuffer() const;
-    const RevisionEngine::platform::GLFloatBuffer& getFloatBuffer() const;
-    const RevisionEngine::platform::GLShortBuffer& getShortBuffer() const;
-    const RevisionEngine::platform::GLIntBuffer& getVertexBuffers() const;
-    int getVboIndex() const;
-    int getVboCount() const;
-    int getDrawMode() const;
-    bool getHasTexture() const;
-    bool getHasColor() const;
-    bool getHasBrightness() const;
-    bool getHasNormals() const;
-    bool getIsColorDisabled() const;
-    int getBufferSize() const;
-    double getTextureU() const;
-    double getTextureV() const;
     int getBrightness() const;
-    int getColor() const;
-    double getXOffset() const;
     double getYOffset() const;
-    double getZOffset() const;
-    int getNormal() const;
 
 private:
     static bool convertQuadsToTriangles;

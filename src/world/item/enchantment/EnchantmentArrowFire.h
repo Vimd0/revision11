@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Flame enchantment: arrows set targets on fire.
 class EnchantmentArrowFire : public Enchantment
 {
 public:

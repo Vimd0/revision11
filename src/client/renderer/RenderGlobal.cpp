@@ -91,17 +91,10 @@ std::int64_t currentTimeMillis()
 
 RenderGlobal::RenderGlobal(client::Minecraft* minecraft, RevisionEngine::RenderEngine* renderengine) : mc(minecraft), renderEngine(renderengine), worldObj(nullptr), globalRenderBlocks(nullptr), occlusionEnabled(false), cloudOffsetX(0), renderDistance(-1), renderEntitiesStartupCounter(2), renderersLoaded(0), renderersBeingClipped(0), renderersBeingOccluded(0), renderersBeingRendered(0), renderersSkippingRenderPass(0), dummyRenderInt(0), worldRenderersCheckIndex(0), prevSortX(-9999.0), prevSortY(-9999.0), prevSortZ(-9999.0), frustrumCheckOffset(0)
 {
-    // Java: dummyBuf50k = new int[50000];  (std::array member, zero-init
-    // would be done by the compiler here but Java's fresh int[] is zeroed
-    // too; the buffer is never read by the ported subset.)
     occlusionResult = GLAllocation::createDirectIntBuffer(64);
     int byte0 = 34;
-    // One entry per renderer column, not per 8-block slice. renderChunksTall
-    // is worldHeight / 16 (16), so loadRenderers can create up to
-    // 34 * 34 * 16 renderers; the old 8 here left the last ~1600 of them at the
-    // far render distances reading occlusion query ids and display list names
-    // past the end of their pools. The garbage ids made exactly those chunk
-    // coordinates flicker or stay invisible while Advanced OpenGL was on.
+    // One entry per renderer column, not per 8-block slice. renderChunksTall is
+    // 16, so the pools hold 34 * 34 * 16 renderers or the far columns read past them.
     int byte1 = 16;
     glRenderListBase = GLAllocation::generateDisplayLists(byte0 * byte0 * byte1 * 3);
     occlusionEnabled = OpenGlCapsChecker::checkARBOcclusion();
@@ -110,14 +103,12 @@ RenderGlobal::RenderGlobal(client::Minecraft* minecraft, RevisionEngine::RenderE
         occlusionResult.clear();
         glOcclusionQueryBase = GLAllocation::createDirectIntBuffer(byte0 * byte0 * byte1);
         glOcclusionQueryBase.clear();
-        // Java then runs glOcclusionQueryBase.position(0) and
-        // glOcclusionQueryBase.limit(byte0*byte0*byte1); createDirectIntBuffer
-        // already returns position 0 / limit capacity, so both are no-ops.
+        // Java then sets position 0 and the buffer limit. createDirectIntBuffer
+        // already returns those values, so both calls are no-ops.
         RevisionEngine::platform::glGenQueriesARB(glOcclusionQueryBase);
     }
-    // Two star fields: Java's pinpricks and beta's chunkier 0.25-0.5 quads.
-    // The second list is compiled once here so switching Rendering Pipeline at run
-    // time does not need to rebuild display lists.
+    // Two star fields: Java's pinpricks and beta's chunkier quads. The second
+    // list is compiled once so a pipeline switch needs no rebuild.
     starGLCallList = GLAllocation::generateDisplayLists(5);
     glPushMatrix();
     glNewList(starGLCallList, 4864);
@@ -147,9 +138,8 @@ RenderGlobal::RenderGlobal(client::Minecraft* minecraft, RevisionEngine::RenderE
         }
     }
     glEndList();
-    // Pocket generated its sky plane on a 128-block grid out to 512 blocks,
-    // which is wider and coarser than the Java plane above. Keeping the two
-    // lists separate lets the Pocket pipeline draw its own sheet without changing Java or Beta.
+    // Pocket drew its sky plane on a 128-block grid out to 512 blocks. The
+    // separate list lets the Pocket pipeline draw its own sheet.
     glSkyPocketList = starGLCallList + 4;
     glNewList(glSkyPocketList, 4864);
     {
@@ -742,10 +732,8 @@ void RenderGlobal::computeCullingVisibility(EntityLiving* viewer)
         {
             if (step.entryFace == 6)
             {
-                // The camera's own section, or a section whose graph has not
-                // been built yet. Neither has a usable entry face, so every
-                // face is a candidate; an unbuilt section must not cut the
-                // search and blank out everything behind it.
+                // The camera's own section, or a section with no graph yet, has
+                // no usable entry face, so every face is a candidate.
                 if (renderer->visibilityReady && !renderer->faceIsOpen(face))
                 {
                     continue;
@@ -908,10 +896,8 @@ int RenderGlobal::renderSortedRenderers(int i, int j, int k, double d)
 
 void RenderGlobal::renderAllRenderLists(int i, double d)
 {
-    // Display lists with packed brightness coordinates need the lightmap.
-    // Several legacy block paths (water, plants, doors, ladders and others)
-    // leave the brightness ramp to this lookup instead of baking it into their
-    // vertex colours; disabling it renders those blocks full-bright.
+    // Packed brightness coordinates need the lightmap: legacy block paths
+    // (water, plants, doors, ladders) go full-bright without it.
     (void)i;
     mc->entityRenderer->enableLightmap(d);
     for (int j = 0; j < static_cast<int>(allRenderLists.size()); j++)
@@ -984,9 +970,8 @@ void RenderGlobal::renderSky(float f)
     }
     const bool betaSky = util::EnvironmentMode::isBeta();
     const bool pocketSky = util::EnvironmentMode::isPocket();
-    // The Sky Islands is the one dimension with beta terrain but no sky roof.
-    // It must skip the lower sky sheet under either rendering pipeline; otherwise
-    // the Java pipeline draws its black void curtain below the islands.
+    // The Sky Islands is the one beta-terrain dimension without a sky roof, so
+    // it skips the lower sky sheet under either pipeline.
     const bool betaSkyIslands = worldObj->worldProvider->worldType == 1 && !worldObj->worldProvider->hasNoSky;
     // Pocket follows beta's celestial orbit orientation but keeps the Java star field and moon phases.
     const bool legacyOrbit = betaSky || pocketSky;
@@ -1049,9 +1034,8 @@ void RenderGlobal::renderSky(float f)
         float f7 = af[0];
         float f9 = af[1];
         float f12 = af[2];
-        // The fan has two colour components: the bright centre and the faded
-        // outer ring. The console lightmap variance has to reach both, or the
-        // rim stays Java-orange around the brown centre.
+        // The fan has a bright center and a faded rim, so the console lightmap
+        // variance must reach both, or the rim stays Java-orange.
         float ringRed = af[0];
         float ringGreen = af[1];
         float ringBlue = af[2];
@@ -1066,11 +1050,8 @@ void RenderGlobal::renderSky(float f)
         }
         if (consoleSunrise)
         {
-            // Console bug: the console Tesselator leaves the second
-            // texture stage's UVs unset for this untextured fan
-            // so the pane samples the terrain lightmap at the player's position.
-            // At dawn/dusk that sky-light sample is ~0.6, which multiplies
-            // the orange palette into the blackish brown color.
+            // Console bug: the second texture stage's UVs stay unset for this
+            // untextured fan, so it samples the terrain lightmap at the player.
             const float skyBrightness = worldObj->func_35464_b(1.0f);
             const float skyLight = worldObj->worldProvider->lightBrightnessTable[15] * (skyBrightness * 0.95f + 0.05f);
             float redGreenShade = skyLight * (skyBrightness * 0.65f + 0.35f);
@@ -1134,9 +1115,8 @@ void RenderGlobal::renderSky(float f)
     int i1 = (f19a / 4) % 2;
     if (betaSky)
     {
-        // Beta drew one unchanging moon.png. The full-moon cell of the phase
-        // atlas is the same graphic, so no extra texture asset is required.
-        // Pocket keeps the phase atlas while using beta's orbit.
+        // Beta drew one unchanging moon.png, which matches the full-moon cell of
+        // the phase atlas, so no extra asset is needed.
         l = 0;
         i1 = 0;
     }
@@ -2091,9 +2071,7 @@ EntityFX* RenderGlobal::func_40193_b(const std::string& s, double d, double d1, 
 
 void RenderGlobal::obtainEntitySkin(Entity* entity)
 {
-    // DEFERRED: entity.updateCloak() + renderEngine.obtainImageData,
-    // new ImageBufferDownload()) - ImageBufferDownload and the
-    // downloadable-image path are not ported.
+    // DEFERRED: entity.updateCloak() and ImageBufferDownload are not ported.
     (void)entity;
 }
 
@@ -2109,11 +2087,6 @@ void RenderGlobal::doNothingWithTileEntity(int i, int j, int k, TileEntity* tile
     (void)j;
     (void)k;
     (void)tileentity;
-}
-
-void RenderGlobal::func_28137_f()
-{
-    GLAllocation::deleteDisplayLists(glRenderListBase);
 }
 
 void RenderGlobal::takePicture(EntityCamera* camera)

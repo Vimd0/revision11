@@ -10,6 +10,7 @@ namespace RevisionEngine
 class BiomeGenBase;
 class StructureStart;
 
+    // Places villages in suitable biomes.
     class MapGenVillage : public MapGenStructure
 {
     public:

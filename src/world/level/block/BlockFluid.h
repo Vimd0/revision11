@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Base fluid block with level and flow logic.
 class BlockFluid : public Block
 {
     friend class Block;

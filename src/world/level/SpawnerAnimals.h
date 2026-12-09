@@ -16,6 +16,7 @@ class Entity;
 class EnumCreatureType;
 class World;
 
+// Spawns hostile and peaceful mobs in loaded chunks.
 class SpawnerAnimals
 {
 public:
@@ -29,7 +30,6 @@ public:
 
 private:
     static int countEntities(World* world, EnumCreatureType* type);
-    static Entity* spawnCreature(World* world, const std::string& entityName, int x, int y, int z);
     static std::string entityClassToString(const void* entityClass);
 };
 

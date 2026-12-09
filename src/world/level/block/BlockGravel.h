@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Gravel that can drop flint.
 class BlockGravel : public BlockSand
 {
     friend class Block;

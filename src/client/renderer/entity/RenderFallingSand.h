@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a falling sand or gravel block.
 class RenderFallingSand : public Render
 {
 public:

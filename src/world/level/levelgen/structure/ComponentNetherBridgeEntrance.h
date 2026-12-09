@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// Entrance piece of a nether fortress.
 class ComponentNetherBridgeEntrance : public ComponentNetherBridgePiece
 {
 public:

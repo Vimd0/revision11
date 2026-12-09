@@ -15,6 +15,7 @@ namespace RevisionEngine::nbt
 namespace RevisionEngine
 {
 
+// Disk save handler for a single world directory.
 class SaveHandler : public ISaveHandler
 {
 public:

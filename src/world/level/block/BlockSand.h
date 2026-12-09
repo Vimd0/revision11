@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sand that falls when unsupported.
 class BlockSand : public Block
 {
     friend class Block;

@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Reads the current OpenGL matrices into the frustum planes.
 class ClippingHelperImpl : public ClippingHelper
 {
 public:

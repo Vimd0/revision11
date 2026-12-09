@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// A queued command line and the sender that issued it.
 struct ServerCommand
 {
     std::string command;

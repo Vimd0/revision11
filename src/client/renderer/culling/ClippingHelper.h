@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Tests boxes against the six planes of the view frustum.
 class ClippingHelper
 {
 public:

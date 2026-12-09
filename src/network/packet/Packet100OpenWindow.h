@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 100: open a container window.
 class Packet100OpenWindow : public Packet
 {
 public:

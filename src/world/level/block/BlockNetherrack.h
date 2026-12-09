@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Netherrack that burns forever.
 class BlockNetherrack : public Block
 {
     friend class Block;

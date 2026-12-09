@@ -79,9 +79,8 @@ void GuiControls::mouseClicked(int mouseX, int mouseY, int button)
 {
     if (buttonId >= 0)
     {
-        // Java GuiControls.mouseClicked: assign mouse button to the
-        // active binding. LWJGL button numbering: left=0, right=1,
-        // middle=2. The keybind keyCode is (lwjglButton - 100).
+        // Java assigns the clicked mouse button to the active binding. LWJGL buttons:
+        // left=0, right=1, middle=2; the key code is (button - 100).
         options->setKeyBinding(buttonId, -100 + button);
         controlList[buttonId]->displayString = options->getOptionDisplayString(buttonId);
         buttonId = -1;

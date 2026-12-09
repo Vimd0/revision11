@@ -161,9 +161,8 @@ float PlayerControllerSP::getBlockReachDistance()
 void PlayerControllerSP::onWorldChange(World* world)
 {
     PlayerController::onWorldChange(world);
-    // ItemInWorldManager.initializeGameType (1.5.2): a freshly loaded world
-    // applies its persisted game type to the player's capabilities.
-    // Without this a creative world loads with survival abilities.
+    // A loaded world applies its saved game type to the player's abilities;
+    // without this a creative world loads with survival abilities.
     if (world != nullptr && world->getWorldInfo() != nullptr && mc->thePlayer != nullptr && mc->thePlayer->capabilities != nullptr)
     {
         const int gameType = world->getWorldInfo()->getGameType();

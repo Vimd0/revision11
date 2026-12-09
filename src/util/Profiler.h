@@ -8,6 +8,7 @@
 namespace RevisionEngine::util
 {
 
+// Section timer that records per-frame profiling results.
 class Profiler
 {
 public:

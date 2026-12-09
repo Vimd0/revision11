@@ -15,6 +15,7 @@ namespace RevisionEngine
 class StructureBoundingBox;
 class World;
 
+// Torch post of a village.
 class ComponentVillageTorch : public ComponentVillage
 {
 public:

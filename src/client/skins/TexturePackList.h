@@ -17,6 +17,7 @@ class Minecraft;
 namespace RevisionEngine
 {
 
+// Finds texture packs and tracks the selected one.
 class TexturePackList
 {
 public:

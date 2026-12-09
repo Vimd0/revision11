@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Integer block position that can be used as a hash key.
 class ChunkPosition
 {
 public:

@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Limits village placement to suitable biomes.
 class GenLayerVillageLandscape : public GenLayer
 {
 public:

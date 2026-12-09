@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Grows swamp trees with vines.
 class WorldGenSwamp : public WorldGenerator
 {
 public:

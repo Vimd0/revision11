@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class LanServer;
 
+// LAN worlds found by the discovery thread.
 class LanServerList
 {
 public:

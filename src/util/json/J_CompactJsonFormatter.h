@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class J_JsonNode;
 
+// Writes a JSON tree without whitespace.
 class J_CompactJsonFormatter : public J_JsonFormatter
 {
 public:

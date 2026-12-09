@@ -25,6 +25,7 @@ const std::array<int, 16> ItemDye::dyeColors = { 0x1e1b1b, 0xb3312c, 0x3b511a, 0
 
 namespace
 {
+// Restores a dye stack after a creative-mode use.
 class CreativeDyeGuard
 {
 public:

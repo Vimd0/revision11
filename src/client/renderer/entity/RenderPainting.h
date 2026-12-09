@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class EntityPainting;
 
+// Draws a painting on its wall, with the frame and the art.
 class RenderPainting : public Render
 {
 public:

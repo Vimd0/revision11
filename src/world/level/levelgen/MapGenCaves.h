@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Carves the cave systems of the overworld.
 class MapGenCaves : public MapGenBase
 {
 public:

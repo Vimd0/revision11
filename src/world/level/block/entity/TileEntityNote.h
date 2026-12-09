@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class World;
 
+// Note block tile entity that stores its pitch.
 class TileEntityNote : public TileEntity
 {
 public:

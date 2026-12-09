@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Tracks the display lists and texture names owned by the client and allocates GL buffers.
 class GLAllocation
 {
 public:
@@ -15,16 +16,9 @@ public:
     static int generateDisplayLists(int i);
     static void generateTextureNames(RevisionEngine::platform::GLIntBuffer& intbuffer);
     static void deleteDisplayLists(int i);
-    static void deleteTexturesAndDisplayLists();
     static RevisionEngine::platform::GLByteBuffer createDirectByteBuffer(int i);
     static RevisionEngine::platform::GLIntBuffer createDirectIntBuffer(int i);
     static RevisionEngine::platform::GLFloatBuffer createDirectFloatBuffer(int i);
-
-    static int displayListsSize();
-    static int displayListBase(int i);
-    static int displayListCount(int i);
-    static int textureNamesSize();
-    static int textureName(int i);
 
 private:
     static std::vector<int> displayLists;

@@ -13,6 +13,7 @@ class TileEntity;
 class TileEntitySpecialRenderer;
 class World;
 
+// Chooses the special renderer for each tile entity and draws it.
 class TileEntityRenderer
 {
 public:
@@ -35,7 +36,6 @@ public:
     void renderTileEntity(TileEntity* tileentity, float f);
     void renderTileEntityAt(TileEntity* tileentity, double d, double d1, double d2, float f);
     TileEntitySpecialRenderer* getSpecialRendererForClass(const std::type_index& class1);
-    bool hasSpecialRenderer(TileEntity* tileentity);
     TileEntitySpecialRenderer* getSpecialRendererForEntity(TileEntity* tileentity);
     FontRenderer* getFontRenderer();
 

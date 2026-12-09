@@ -10,6 +10,7 @@ namespace RevisionEngine
 class J_JsonRootNode;
 class J_JsonStringNode;
 
+// Factory for primitive JSON nodes and builders.
 class J_JsonNodeFactories
 {
 public:

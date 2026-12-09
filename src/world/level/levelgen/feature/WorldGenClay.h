@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a clay blob under water or sand.
 class WorldGenClay : public WorldGenerator
 {
 public:

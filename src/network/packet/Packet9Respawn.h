@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 9: respawn or dimension change.
 class Packet9Respawn : public Packet
 {
 public:

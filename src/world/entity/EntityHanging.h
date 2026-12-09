@@ -16,9 +16,8 @@ class DamageSource;
 class EntityLightningBolt;
 class World;
 
-// A wall-mounted entity that lives at a tile
-// position facing one of four directions, and drops itself when its support
-// vanishes or it is knocked off the wall.
+// Wall-mounted entity at a tile position facing one of four directions. It drops
+// itself when its support vanishes or it is knocked off the wall.
 class EntityHanging : public Entity
 {
 public:

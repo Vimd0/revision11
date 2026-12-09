@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Water splash particle that falls back into the water.
 class EntitySplashFX : public EntityRainFX
 {
 public:

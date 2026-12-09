@@ -15,6 +15,7 @@ class MovingObjectPosition;
 namespace RevisionEngine
 {
 
+// Thrown splash potion that applies effects on impact.
 class EntityPotion : public EntityThrowable
 {
 public:

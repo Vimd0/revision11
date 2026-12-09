@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places water lilies on water surfaces.
 class MapGenWaterlily : public WorldGenerator
 {
 public:

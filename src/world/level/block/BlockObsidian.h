@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Obsidian that resists explosions.
 class BlockObsidian : public BlockStone
 {
     friend class Block;

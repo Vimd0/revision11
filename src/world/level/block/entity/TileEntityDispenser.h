@@ -19,6 +19,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class ItemStack;
 
+// Dispenser inventory that stores and shoots items.
 class TileEntityDispenser : public TileEntity, public IInventory
 {
 public:

@@ -15,6 +15,7 @@ class Minecraft;
 namespace RevisionEngine::util
 {
 
+// Stores options and key bindings, and saves them to options.txt.
 class GameSettings
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Fishing rod that casts a bobber and reels in loot.
 class ItemFishingRod : public Item
 {
 public:

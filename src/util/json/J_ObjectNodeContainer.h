@@ -8,6 +8,7 @@ namespace RevisionEngine
 class J_JsonListenerToJdomAdapter;
 class J_JsonObjectNodeBuilder;
 
+// Stores the fields of a JSON object.
 class J_ObjectNodeContainer : public J_NodeContainer
 {
 public:

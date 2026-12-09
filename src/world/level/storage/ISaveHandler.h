@@ -12,6 +12,7 @@ class IChunkLoader;
 class WorldInfo;
 class WorldProvider;
 
+// Interface for per-world storage of level data and players.
 class ISaveHandler
 {
 public:

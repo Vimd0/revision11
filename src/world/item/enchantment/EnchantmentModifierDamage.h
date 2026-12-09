@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class DamageSource;
 
+// Sums armor protection enchantments into a damage value.
 class EnchantmentModifierDamage : public IEnchantmentModifier
 {
 public:

@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class GuiTextField;
 
+// Screen that renames a saved world.
 class GuiRenameWorld : public GuiScreen
 {
 public:

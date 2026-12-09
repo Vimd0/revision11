@@ -10,6 +10,7 @@ class EntityMooshroom;
 class ModelBase;
 class ModelCowBeta;
 
+// Draws a mooshroom with its mushrooms.
 class RenderMooshroom : public RenderLiving
 {
 public:

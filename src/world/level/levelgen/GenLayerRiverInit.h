@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Seeds the river generation layer.
 class GenLayerRiverInit : public GenLayer
 {
 public:

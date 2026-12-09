@@ -53,10 +53,8 @@ void WorldProvider::generateLightBrightnessTable()
 {
     if (util::EnvironmentMode::isPocket())
     {
-        // Pocket Edition's ramp (Dimension::updateLightRamp) is the same
-        // rational curve as beta but addresses sixteen levels, and its
-        // ambient term is boosted threefold: level 0 is 0.15 rather than
-        // 0.05, and full daylight tops out at 0.9 instead of 1.0.
+        // Pocket's light ramp uses the beta rational curve over sixteen levels,
+        // with a threefold ambient boost: 0.15 at level 0 and 0.9 at full daylight.
         const float ambient = 0.05f;
         for (int i = 0; i <= 15; i++)
         {

@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class Socket;
 
+// Accepts incoming socket connections for the server.
 class ServerListenThread
 {
 public:

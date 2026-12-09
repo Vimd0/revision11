@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Network packet 33: relative movement plus look angles.
 class Packet33RelEntityMoveLook : public Packet30Entity
 {
 public:

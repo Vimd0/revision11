@@ -15,6 +15,7 @@ namespace RevisionEngine
 class StructureBoundingBox;
 class World;
 
+// Farm field of a village.
 class ComponentVillageField2 : public ComponentVillage
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine::util
 {
 
+// One named profiling section with its share of frame time.
 class ProfilerResult
 {
 public:

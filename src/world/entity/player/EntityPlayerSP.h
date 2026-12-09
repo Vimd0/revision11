@@ -15,6 +15,8 @@ class MovementInput;
 class Session;
 class TileEntitySign;
 class World;
+
+// Client player in a single-player or integrated world.
 class EntityPlayerSP : public EntityPlayer
 {
 public:

@@ -275,10 +275,8 @@ Minecraft::Minecraft() : running_(false), width(0), height(0), turnBuild(touchCo
         {
             return findPlayerByName(username);
         });
-    // Java ServerCommandManager.notifyAdmins: relay feedback to every other
-    // commands-allowed player as a gray italic [sender: message] line, and
-    // log it for the host console. flags&1 (CommandGameMode) suppresses the
-    // sender's own echo, handled in CommandBase.
+    // Relay command feedback to other commands-allowed players as a gray italic
+    // [sender: message] line and log it. flags&1 suppresses the sender's own echo.
     CommandBase::setAdminNotifier([this](ICommandSender* isender, const std::string& message, int flags)
         {
             (void)flags;
@@ -352,7 +350,9 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
     displayWidth = width;
     displayHeight = height;
 
+    [[maybe_unused]]
     const char* glVersion = glGetString(7938);
+    [[maybe_unused]]
     const char* glslVersion = glGetString(35724);
     REV11_LOG_DEBUG("OpenGL: %s\n", glVersion != nullptr ? glVersion : "unknown");
     REV11_LOG_DEBUG("GLSL: %s\n", glslVersion != nullptr ? glslVersion : "unknown");
@@ -422,20 +422,16 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
     glLoadIdentity();
     checkGLError("Startup");
     glCapabilities = new RevisionEngine::OpenGlCapsChecker();
-    // already handled above): EntityRenderer + RenderManager.itemRenderer,
-    // Session/StatFileWriter, MouseHelper, RenderGlobal. The world is NOT
-    // created here — the player starts at the main menu and creates a world
-    // through the GuiSelectWorld flow (or startTestWorld for testing).
+    // Already handled above: EntityRenderer, item renderer, stats, mouse and RenderGlobal.
+    // The world is created later from the menu, not here.
     entityRenderer = new RevisionEngine::EntityRenderer(this);
     RevisionEngine::RenderManager::getInstance()->itemRenderer = new RevisionEngine::ItemRenderer(this);
     loadingScreen = new RevisionEngine::LoadingScreenRenderer(this);
     guiParticles = new RevisionEngine::GuiParticle(this);
     ingameGUI = new RevisionEngine::GuiIngame(this);
     guiAchievement = new RevisionEngine::GuiAchievement(this);
-    // Session before startGame() runs. There is no account system, so the name
-    // is whatever `username` says in options.txt ("Steve" by default). It is
-    // used for the in-game name, the stats file (via StatFileWriter), the chat
-    // tag and the multiplayer handshake, so the session must exist before the player is created.
+    // The session must exist before the player is created: it supplies the player
+    // name, stats file, chat tag and multiplayer handshake.
     session = new RevisionEngine::Session(gameSettings->username, "");
     statFileWriter = new RevisionEngine::StatFileWriter(session, defaultAppDataDir().string());
     // new StatStringFormatKeyInv(this))`. Func_27374_a() has already run (via
@@ -463,11 +459,8 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
 
     checkGLError("Post startup");
 
-    // Android can hand a fresh launch in a preserved process a brand-new EGL
-    // context. The entity models live in RenderManager's statics, so their
-    // compiled display lists outlive the context they were made in: without
-    // this the player and every mob came back distorted or invisible after
-    // leaving with "Quit Game" and reopening the application.
+    // A preserved Android process can get a new EGL context. Model display lists
+    // outlive it, so rebuild them or the player and mobs render distorted or invisible.
     RevisionEngine::ModelRenderer::invalidateDisplayLists();
 
     running_ = true;
@@ -475,19 +468,6 @@ bool Minecraft::init(int initWidth, int initHeight, const std::string& title)
     // Start intro sequence.
     displayGuiScreen(new RevisionEngine::GuiIntro());
     return true;
-}
-
-void Minecraft::scaledTessellator(int i, int j, int k, int l, int i1, int j1)
-{
-    const float f = 0.00390625f;
-    const float f1 = 0.00390625f;
-    RevisionEngine::Tessellator& tessellator = RevisionEngine::Tessellator::instance;
-    tessellator.startDrawingQuads();
-    tessellator.addVertexWithUV(i + 0.0, j + j1, 0.0, static_cast<float>(k) * f, static_cast<float>(l + j1) * f1);
-    tessellator.addVertexWithUV(i + i1, j + j1, 0.0, static_cast<float>(k + i1) * f, static_cast<float>(l + j1) * f1);
-    tessellator.addVertexWithUV(i + i1, j + 0.0, 0.0, static_cast<float>(k + i1) * f, static_cast<float>(l) * f1);
-    tessellator.addVertexWithUV(i + 0.0, j + 0.0, 0.0, static_cast<float>(k) * f, static_cast<float>(l) * f1);
-    tessellator.draw();
 }
 
 void Minecraft::loadScreen()
@@ -536,21 +516,13 @@ void Minecraft::shutdown()
 
 void Minecraft::changeWorld1(RevisionEngine::World* world)
 {
-    // In Java this simply delegates to changeWorld2(world, "").
-    // We keep the multiplayer disconnect here since it must happen
-    // BEFORE saveWorldIndirectly sends its final packets.
+    // Java delegates to changeWorld2(world, ""). Disconnect first: it must run
+    // before saveWorldIndirectly sends its final packets.
     if (world == nullptr && theWorld != nullptr && theWorld->multiplayerWorld)
     {
         theWorld->sendQuittingDisconnectingPacket();
     }
     changeWorld2(world, "");
-}
-
-bool Minecraft::lineIsCommand(const std::string& s)
-{
-    // A chat line is a command when it starts with '/'.
-    const auto first = s.find_first_not_of(" \t\r\n");
-    return first != std::string::npos && s[first] == '/';
 }
 
 void Minecraft::runCommand(const std::string& line, RevisionEngine::ICommandSender* sender)
@@ -659,10 +631,8 @@ void Minecraft::startWorld(const std::string& folderName, const std::string& wor
 
     if (saveLoader != nullptr && saveLoader->isOldMapFormat(folderName))
     {
-        // The McRegion converter is not ported. Bailing out here used to leave
-        // the loading screen without a world at all, which looked like the game
-        // hanging. Load the world directly instead: unknown chunk data is
-        // skipped and regenerated by the chunk loader.
+        // The McRegion converter is not ported. Load the world directly instead:
+        // the chunk loader skips and regenerates unknown chunk data.
         std::fprintf(stderr, "World %s is in an old map format; loading it without conversion\n", folderName.c_str());
     }
     {
@@ -827,9 +797,8 @@ void Minecraft::changeWorld(RevisionEngine::World* world, const std::string& mes
             mcLanServer->terminate();
             mcLanServer.reset();
         }
-        // Detach RenderGlobal from the old World BEFORE freeing it: worldObj
-        // still points at oldWorld until changeWorld runs, and its
-        // removeWorldAccess must not touch a freed worldAccesses container.
+        // Detach RenderGlobal before freeing the old world: worldObj still points
+        // at it, and removeWorldAccess must not touch a freed container.
         if (renderGlobal != nullptr)
         {
             renderGlobal->changeWorld(nullptr);
@@ -1096,9 +1065,8 @@ void Minecraft::usePortal(int dimension)
     thePlayer->worldObj = theWorld;
     if (thePlayer->isEntityAlive() && j < 1)
     {
-        // A portal can sit close enough to a finite map's edge that the
-        // scaled return coordinate falls outside it. Keep the arrival inside
-        // the destination map before the portal search and final placement.
+        // A portal near a finite map edge can scale outside it. Clamp the arrival
+        // before the portal search and final placement.
         if (theWorld != nullptr && theWorld->isFiniteWorld())
         {
             const double margin = 8.0;
@@ -1371,11 +1339,8 @@ void Minecraft::resize(int w, int h)
 
 void Minecraft::onGraphicsContextRestored()
 {
-    // Android can hand the app back a new EGL context after it sat in the
-    // background. Entity models kept their compiled display lists, which then
-    // pointed at names the new context does not own: the player and the mobs
-    // came back distorted or invisible. Everything the renderer cached in GL
-    // state has to be rebuilt before the next frame.
+    // A new EGL context after backgrounding invalidates every cached display list.
+    // Rebuild all cached GL state before the next frame.
     RevisionEngine::ModelRenderer::invalidateDisplayLists();
     if (renderEngine != nullptr)
     {
@@ -1412,9 +1377,8 @@ void Minecraft::requestCameraScreenshot(RevisionEngine::EntityCamera* camera)
 
 void Minecraft::updatePixelCalc()
 {
-    // Pocket Edition Minecraft::transformResolution: keep pixelCalc in raw
-    // screen pixels and pixelCalcUi in scaled GUI pixels so touch UI can be
-    // laid out in physical millimetres.
+    // Keep pixelCalc in raw screen pixels and pixelCalcUi in scaled GUI pixels so
+    // touch UI can be laid out in physical millimetres.
     const float pixelsPerMillimeter = gameSettings->getPixelsPerMillimeter();
     pixelCalc.setPixelsPerMillimeter(pixelsPerMillimeter);
     RevisionEngine::ScaledResolution scaledresolution(*gameSettings, displayWidth, displayHeight);
@@ -1630,9 +1594,8 @@ void Minecraft::pollController()
     std::vector<int> presses;
     window->consumeControllerButtonPresses(presses);
 
-    // Track real activity, not just a connected pad: any press, any held button
-    // or any stick pushed past its dead zone counts, so the interface switches
-    // to controller mode on the first input and back again after a pause.
+    // Any press, held button or stick past its dead zone counts as controller input;
+    // the interface switches modes on first input and after a pause.
     bool anyControllerInput = !presses.empty();
     for (int button = 0; button < SDL_CONTROLLER_BUTTON_MAX && !anyControllerInput; button++)
     {
@@ -1944,10 +1907,8 @@ void Minecraft::pollMouseAndKeyboard()
 
     const bool touchMode = turnBuild.usesTouchscreen(*this);
 
-    // Pointer events are queued by the platform layer, so a complete tap
-    // survives even when down and up occur between two game ticks.
-    // Native finger events and left-button mouse events share this path in touch
-    // mode, so a quick click cannot disappear between state samples.
+    // Pointer events are queued by the platform layer, so a complete tap survives
+    // even when down and up occur between two game ticks.
     std::vector<RevisionEngine::platform::PointerEvent> pointerEvents;
     window->consumePointerEvents(pointerEvents);
     for (const RevisionEngine::platform::PointerEvent& event : pointerEvents)
@@ -1960,9 +1921,8 @@ void Minecraft::pollMouseAndKeyboard()
 
         if (currentScreen != nullptr)
         {
-            // A finger must work on every screen. A queued mouse click is
-            // used for screens only in touch mode; otherwise the ordinary
-            // state-based mouse path below handles it.
+            // A finger must work on every screen. Queued mouse clicks are used for
+            // screens only in touch mode; otherwise the state-based path below handles it.
             if (!event.fromTouch && !touchMode)
             {
                 continue;
@@ -2513,9 +2473,8 @@ void Minecraft::runTick()
     {
         displayGuiScreen(new RevisionEngine::GuiChat(std::string("/")));
     }
-    // Smooth Camera is a rebindable toggle (Controls screen; C by default)
-    // rather than the old hard-coded F9. isPressed() is a one-shot edge, so
-    // holding the key cannot flap the option.
+    // Smooth Camera is rebindable (C by default), not hard-coded to F9.
+    // isPressed() is a one-shot edge, so holding the key cannot toggle it twice.
     if (currentScreen == nullptr && gameSettings->keyBindSmoothCamera->isPressed())
     {
         gameSettings->smoothCamera = !gameSettings->smoothCamera;
@@ -2526,11 +2485,8 @@ void Minecraft::runTick()
     }
     if (thePlayer != nullptr && thePlayer->usesConsoleInteractions())
     {
-        // Attack always works (even while using an item) and swings/attacks on a
-        // quarter-second auto-repeat while held (ticksPerSecond / 4);
-        // use is gated on "using an item", and creative mode routes placement
-        // through LocalPlayer::creativeModeHandleMouseClick so blocks repeat as the player sweeps the crosshair.
-        // This is heavily remnescent of beta 1.6.6's input handling.
+        // Attack always works and repeats every quarter second while held; use is
+        // gated on "using an item", and creative placement repeats while sweeping.
         const bool attackDown = gameSettings->keyBindAttack->pressed;
         const bool useDown = gameSettings->keyBindUseItem->pressed;
         while (gameSettings->keyBindAttack->isPressed());
@@ -2586,9 +2542,8 @@ void Minecraft::runTick()
     {
         if (thePlayer != nullptr && thePlayer->isUsingItem())
         {
-            // The touch hold owns its own item-use lifetime; the keyboard
-            // release path must not cancel a bow draw or sword block on the
-            // next tick just because the use key is not physically held.
+            // The touch hold owns its use lifetime; the keyboard release path must not
+            // cancel a bow draw or sword block on the next tick.
             if (turnBuild.usesDesktopInput(*this) && !gameSettings->keyBindUseItem->pressed)
             {
                 playerController->onStoppedUsingItem(thePlayer);
@@ -2793,10 +2748,8 @@ void Minecraft::touchContinueHold()
         touchStopBreaking();
         return;
     }
-    // Long-use items (food, bow, potions) own their countdown through itemInUse
-    // Instant-use items repeat at the normal use delay. Keep this on the
-    // item-use path even when the crosshair is over a block; otherwise
-    // food and other usable items would fall back to placement logic.
+    // Long-use items own their countdown through itemInUse; instant items repeat
+    // at the normal use delay. Keep usable items off the placement path.
     if (thePlayer->isUsingItem())
     {
         return;
@@ -2903,10 +2856,8 @@ void Minecraft::touchTapBlock()
         return;
     }
 
-    // A quick tap is the build/place path. It intentionally has no sendUseItem
-    // fallback: tapping a block with food or another usable item must not eat,
-    // throw, or otherwise use the item. Placement therefore only happens when
-    // the held stack's own onItemUse/onItemRightClick logic places a block or placeable item.
+    // A quick tap is the build/place path only. It has no sendUseItem fallback, so
+    // tapping with food or a potion must not use the item.
     ItemStack* itemstack = thePlayer->inventory->getCurrentItem();
     const int stackSize = itemstack == nullptr ? 0 : itemstack->stackSize;
     rightClickDelayTimer = (gameSettings->interactionStyle == 1) ? 5 : 4;
@@ -3021,9 +2972,8 @@ bool Minecraft::clickMouse(int i)
 
 void Minecraft::creativeModeHandleMouseClick(int button, bool buttonPressed)
 {
-    // While the use button is held in creative mode, auto-repeat placement only when the
-    // player has swept a whole unit from the last click position, snapping the pick to the
-    // ideal position so repeated placements stay on a regular grid.
+    // In creative mode, repeated placement waits for a full block of movement and
+    // snaps to the grid so placements stay regular.
     if (buttonPressed)
     {
         if (creativeClickRepeatState == CREATIVE_CLICK_OLD_REPEAT)
@@ -3322,9 +3272,8 @@ const char* const kBrightnessFragmentShader =
     "    gl_FragColor = vec4(pow(clamp(texel.rgb, 0.0, 1.0), vec3(gammaExponent)), 1.0);\n"
     "}\n";
 
-// Builds the gamma pass once. Returns false, after reporting the compiler log,
-// when the driver cannot provide GLSL; brightness is then left at the frame's
-// own values rather than replaced by a different (additive) transfer.
+// Builds the gamma pass once. Without GLSL it reports the compiler log and leaves
+// brightness at the frame's own values.
 bool buildBrightnessProgram(unsigned int& program, int& exponentLocation)
 {
     const GLBuint shaders[2] = {glCreateShader(0x8B31), glCreateShader(0x8B30)}; // vertex, fragment
@@ -3425,9 +3374,8 @@ void Minecraft::applyScreenBrightness() const
     glDisable(2912); // fog
     glDisable(3042); // blend: the pass replaces the frame rather than mixing
     glEnable(3553);  // texture
-    // Only RGB is written. The HUD, text and screens composite with per-pixel
-    // alpha, and replacing the frame's alpha channel made every translucent
-    // layer read as black.
+    // Write only RGB: the HUD and screens use per-pixel alpha, and replacing the
+    // alpha channel made translucent layers read as black.
     glColorMask(true, true, true, false);
 
     glActiveTexture(33984); // GL_TEXTURE0
@@ -3461,11 +3409,8 @@ void Minecraft::applyScreenBrightness() const
     glPopMatrix();
     glMatrixMode(5888);
 
-    // The pass turns alpha test, blend, culling and depth off so it covers the
-    // whole window. A normal frame leaves them the other way round, and the
-    // next frame's world pass runs before anything re-enables alpha test, so
-    // without this cutout textures (leaves, glass, tall grass) would draw their
-    // transparent texels as black whenever the brightness is off 50%.
+    // Cover the whole window with alpha test, blend, culling and depth off.
+    // Otherwise cutout textures draw their transparent texels as black.
     glEnable(2884);
     glEnable(2929);
     glEnable(3008);
@@ -3594,31 +3539,6 @@ bool Minecraft::tick()
     util::Profiler::endSection();
 
     return true;
-}
-
-void Minecraft::installResource(const std::string& name, const std::filesystem::path& file)
-{
-    const size_t slashPos = name.find('/');
-    if (slashPos == std::string::npos) return;
-
-    std::string category = name.substr(0, slashPos);
-    std::string soundName = name.substr(slashPos + 1);
-
-    // These are never used.
-    if (sndManager == nullptr) return;
-
-    if (category == "sound" || category == "newsound")
-    {
-        sndManager->addSound(soundName, file);
-    }
-    else if (category == "streaming")
-    {
-        sndManager->addStreaming(soundName, file);
-    }
-    else if (category == "music" || category == "newmusic")
-    {
-        sndManager->addMusic(soundName, file);
-    }
 }
 
 void Minecraft::onSoundOptionsChanged()
@@ -3920,9 +3840,8 @@ void Minecraft::render(float partialTicks)
 
 void Minecraft::capturePanorama(float partialTicks)
 {
-    // Creates an clean strip panorama of our current world position.
-    // The strip is an equirectangular band: 360 x 63.22 degrees with
-    // the horizon at row 48 (the 90-degree art's rows 128..465).
+    // Builds a strip panorama of the current position: a 360 x 63.22 degree
+    // equirectangular band with the horizon at row 48.
 
     if (!gameSettings->debugCamEnable || entityRenderer == nullptr || renderEngine == nullptr ||
         theWorld == nullptr || thePlayer == nullptr || renderViewEntity == nullptr || window == nullptr)
@@ -3941,9 +3860,8 @@ void Minecraft::capturePanorama(float partialTicks)
     constexpr double kPixelsPerDegree = kStripWidth / 360.0;
     // Horizon row: 21.07 degrees of sky above, 42.14 degrees of ground below.
     constexpr double kHorizonRow = 48.0;
-    // Height/width of a 90-degree-wide face. 110 degrees of vertical FOV is
-    // needed because at its left/right border a face only reaches -45.3
-    // degrees of elevation, just inside the band's -42.1 degree bottom edge.
+    // Height and width of a 90-degree face. Its edges reach only -45.3 degrees, so
+    // 110 degrees of vertical FOV keeps them inside the band's bottom edge.
     constexpr double kFaceHeightPerWidth = 1.4297;
 
     const int oldDisplayWidth = displayWidth;
@@ -4040,11 +3958,8 @@ void Minecraft::capturePanorama(float partialTicks)
     }
     glViewport(0, 0, oldDisplayWidth, oldDisplayHeight);
 
-    // Resample onto the equirectangular band. Each sample is a direction:
-    // azimuth is linear in x and elevation linear in y, so the four cube faces
-    // collapse into one constant angular scale with no edge magnification. The
-    // nearest face centre is within +-45 degrees, so exactly one face supplies
-    // the sample. A 3x3 box filter per output pixel handles the joins.
+    // Resample the cube faces onto the equirectangular band: azimuth maps to x and
+    // elevation to y, so one face supplies each sample. A 3x3 box filter joins the seams.
     struct ColumnSample
     {
         int face;
@@ -4125,10 +4040,8 @@ void Minecraft::capturePanorama(float partialTicks)
                     const unsigned char* row1 = facePixels + static_cast<std::size_t>(y1) * faceWidth * 3;
                     for (int c = 0; c < 3; c++)
                     {
-                        const double top = row0[static_cast<std::size_t>(column.x0) * 3 + c] * (1.0 - column.fx) +
-                                           row0[static_cast<std::size_t>(column.x1) * 3 + c] * column.fx;
-                        const double bottom = row1[static_cast<std::size_t>(column.x0) * 3 + c] * (1.0 - column.fx) +
-                                              row1[static_cast<std::size_t>(column.x1) * 3 + c] * column.fx;
+                        const double top = row0[static_cast<std::size_t>(column.x0) * 3 + c] * (1.0 - column.fx) + row0[static_cast<std::size_t>(column.x1) * 3 + c] * column.fx;
+                        const double bottom = row1[static_cast<std::size_t>(column.x0) * 3 + c] * (1.0 - column.fx) + row1[static_cast<std::size_t>(column.x1) * 3 + c] * column.fx;
                         const int value = static_cast<int>(top + (bottom - top) * fy + 0.5);
                         if (c == 0)
                         {

@@ -13,6 +13,7 @@ class IStatStringFormat;
 class Item;
 class ItemStack;
 
+// An achievement with its icon, description and parent.
 class Achievement : public StatBase
 {
 public:

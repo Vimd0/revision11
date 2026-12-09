@@ -19,6 +19,7 @@ class IChunkLoader;
 class SpawnListEntry;
 class World;
 
+// Caches loaded chunks and loads or generates new ones.
 class ChunkProvider : public IChunkProvider
 {
 public:

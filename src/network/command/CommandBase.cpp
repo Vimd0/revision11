@@ -72,39 +72,6 @@ double CommandBase::parseDouble(ICommandSender* isender, const std::string& s)
     }
 }
 
-double CommandBase::parseDoubleBounded(ICommandSender* isender, const std::string& s, double minimum, double maximum)
-{
-    double value = parseDouble(isender, s);
-    if (value < minimum)
-    {
-        throw CommandException("commands.generic.double.tooSmall", { std::to_string(value), std::to_string(minimum) });
-    }
-    if (value > maximum)
-    {
-        throw CommandException("commands.generic.double.tooBig", { std::to_string(value), std::to_string(maximum) });
-    }
-    return value;
-}
-
-std::int64_t CommandBase::parseLong(ICommandSender* isender, const std::string& s)
-{
-    (void)isender;
-    try
-    {
-        std::size_t pos = 0;
-        std::int64_t value = std::stoll(s, &pos);
-        if (pos != s.size())
-        {
-            throw std::invalid_argument(s);
-        }
-        return value;
-    }
-    catch (...)
-    {
-        throw CommandException("commands.generic.num.invalid", { s });
-    }
-}
-
 bool CommandBase::doesStringStartWith(const std::string& s, const std::string& s1)
 {
     if (s1.size() < s.size())

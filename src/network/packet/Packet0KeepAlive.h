@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 0: keeps an idle connection alive.
 class Packet0KeepAlive : public Packet
 {
 public:

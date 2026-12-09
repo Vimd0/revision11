@@ -125,10 +125,8 @@ void EntityEnderman::onLivingUpdate()
     }
     if (isBetaStyle())
     {
-        // b1.8 EntityEnderman.onLivingUpdate spawns one motionless
-        // "largesmoke" mote per tick, positioned anywhere inside the body box
-        // and with no initial velocity. The drifting two-particle portal aura
-        // belongs to the later Java Enderman.
+        // b1.8-pre2 :) spawns one motionless "largesmoke" mote per tick anywhere inside
+        // the body box, with no initial velocity. The portal aura came later.
         worldObj->spawnParticle("largesmoke", posX + (rand->nextDouble() - 0.5) * (double)width, posY + rand->nextDouble() * (double)height, posZ + (rand->nextDouble() - 0.5) * (double)width, 0.0, 0.0, 0.0);
     }
     else
@@ -377,7 +375,7 @@ std::string EntityEnderman::getLivingSound()
 {
     if (isBetaStyle())
     {
-        // b1.8's Enderman borrowed the zombie voice set.
+        // b1.8-pre2 :) Enderman borrowed the zombie voice set.
         return "mob.zombie";
     }
     return entityToAttack != nullptr ? "mob.endermen.scream" : "mob.endermen.idle";

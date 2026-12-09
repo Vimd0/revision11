@@ -9,6 +9,7 @@
 namespace RevisionEngine
 {
 
+// Converts old McRegion saves to the current format.
 class SaveConverterMcRegion : public SaveFormatOld
 {
 public:

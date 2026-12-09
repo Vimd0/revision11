@@ -5,8 +5,7 @@
 namespace RevisionEngine
 {
 
-// with the classic arms-stretched-forward zombie pose applied on top of
-// the biped swing animation in setRotationAngles.
+// Zombie model that adds the arms-forward pose to the biped animation.
 class ModelZombie : public ModelBiped
 {
 public:

@@ -11,6 +11,7 @@ namespace RevisionEngine
 
 class ICommand;
 
+// Interface for looking up and running registered commands.
 class ICommandManager
 {
 public:

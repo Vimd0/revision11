@@ -19,6 +19,7 @@ class Render;
 class RenderEngine;
 class World;
 
+// Chooses the renderer for each entity and draws it at the camera-relative position.
 class RenderManager
 {
 public:

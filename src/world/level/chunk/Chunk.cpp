@@ -144,7 +144,7 @@ void Chunk::propagateSkylightOcclusion(int i, int j)
 
 void Chunk::updateSkylight_do()
 {
-    // Console: an empty chunk's heightmap is all zero, so its column heights 
+    // Console: an empty chunk's heightmap is all zero, so its column heights
     // must never be used to decide where to relight - that would light fake areas against real terrain.
     if (isEmpty())
     {
@@ -164,11 +164,7 @@ void Chunk::updateSkylight_do()
                 int k = getHeightValue(i, j);
                 int l = xPosition * 16 + i;
                 int i1 = zPosition * 16 + j;
-                // Console: columns beyond the edge of a finite world have no terrain,
-                // so they report a height of 0. Using them here would fake a area
-                // from y=0 up to the terrain height and relight the whole column 
-                // once per block change, which stalls the game whenever a block is
-                // placed near the border. Only in-world neighbours take part.
+                // Columns outside a finite map have no terrain; skip them when relighting.
                 int j1 = k;
                 if (worldObj->isWithinWorldBounds(l - 1, i1))
                 {

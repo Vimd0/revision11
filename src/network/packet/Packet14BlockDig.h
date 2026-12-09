@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 14: start, stop or finish breaking a block.
 class Packet14BlockDig : public Packet
 {
 public:

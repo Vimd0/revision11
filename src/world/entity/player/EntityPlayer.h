@@ -29,6 +29,7 @@ class PlayerCapabilities;
 class StatBase;
 class TileEntitySign;
 class World;
+// Player entity shared by the client and the server.
 class EntityPlayer : public EntityLiving, public ICommandSender
 {
 public:

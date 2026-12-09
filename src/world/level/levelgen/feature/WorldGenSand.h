@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places sand patches on beaches and shores.
 class WorldGenSand : public WorldGenerator
 {
 public:

@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Checks at startup whether the OpenGL driver supports ARB occlusion queries.
 class OpenGlCapsChecker
 {
 public:

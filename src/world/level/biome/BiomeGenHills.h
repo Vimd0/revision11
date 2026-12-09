@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Hills and extreme hills biomes.
 class BiomeGenHills : public BiomeGenBase
 {
     friend class BiomeGenBase;

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Lightning strike effect that ignites blocks and entities.
 class EntityLightningBolt : public EntityWeatherEffect
 {
 public:

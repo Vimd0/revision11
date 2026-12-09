@@ -26,11 +26,6 @@ EntityAITasks::~EntityAITasks()
     }
 }
 
-void EntityAITasks::func_46118_a(int i, EntityAIBase* entityaibase)
-{
-    field_46120_a.push_back(new EntityAITaskEntry(this, i, entityaibase));
-}
-
 void EntityAITasks::func_46115_a()
 {
     std::vector<EntityAITaskEntry*> arraylist;

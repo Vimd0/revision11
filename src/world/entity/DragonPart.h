@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class EntityDragonBase;
 
+// Hit box part of the ender dragon that forwards hits.
 class DragonPart : public Entity
 {
 public:

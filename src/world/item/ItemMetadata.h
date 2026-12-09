@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Block item whose damage value picks the block variant.
 class ItemMetadata : public ItemBlock
 {
 public:

@@ -198,9 +198,8 @@ int CommandServerBan::processCommand(ICommandSender* isender, const std::vector<
         if (player != nullptr)
         {
             client::Minecraft* mc = client::Minecraft::theMinecraft;
-            // findOnlinePlayer also matches the host's own name, and
-            // getLanServer() is null whenever the host is not sharing.
-            // sibling /banip and /kick-by-ip paths both guard this.
+            // findOnlinePlayer also matches the host name, and getLanServer()
+            // is null when the host is not sharing; /banip guards this too.
             if (mc != nullptr && mc->getLanServer() != nullptr)
             {
                 mc->getLanServer()->forEachHandler([&](NetServerHandler* handler)

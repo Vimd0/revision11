@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class World;
 
+// Piston arm block during and after a push.
 class BlockPistonExtension : public Block
 {
     friend class Block;

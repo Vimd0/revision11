@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// End biome: the floating end island.
 class BiomeGenEnd : public BiomeGenBase
 {
 public:

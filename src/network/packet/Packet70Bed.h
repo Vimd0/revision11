@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 70: bed state, weather and time changes.
 class Packet70Bed : public Packet
 {
 public:

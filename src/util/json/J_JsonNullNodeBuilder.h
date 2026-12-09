@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class J_JsonNode;
 
+// Builds the JSON null literal.
 class J_JsonNullNodeBuilder : public J_JsonNodeBuilder
 {
 public:

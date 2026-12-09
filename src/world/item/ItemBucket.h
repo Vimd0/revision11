@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Bucket that collects or places a fluid.
 class ItemBucket : public Item
 {
 public:

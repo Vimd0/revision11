@@ -15,6 +15,7 @@ namespace RevisionEngine
 class StructureVillagePieceWeight;
 class WorldChunkManager;
 
+// Well piece that starts a village.
 class ComponentVillageStartPiece : public ComponentVillageWell
 {
 public:

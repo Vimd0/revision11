@@ -15,6 +15,7 @@ namespace RevisionEngine
 class SpawnListEntry;
 class World;
 
+// Places nether fortresses in the Nether.
 class MapGenNetherBridge : public MapGenStructure
 {
 public:

@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Material for cobweb blocks: no collision and slow movement.
 class MaterialWeb final : public Material
 {
 public:

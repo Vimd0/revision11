@@ -11,6 +11,7 @@ namespace RevisionEngine
 
 class J_JsonRootNode;
 
+// Thrown when a JSON path does not match the tree.
 class J_JsonNodeDoesNotMatchPathElementsException : public J_JsonNodeDoesNotMatchJsonNodeSelectorException
 {
 public:

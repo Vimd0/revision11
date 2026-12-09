@@ -33,11 +33,8 @@ class ItemStack;
 class Potion;
 class PotionEffect;
 
-// The "/mob/char.png" texture default and entityType (empty string for Java's
-// null, never read here) follow the Java field values. getMaxHealth() stays
-// pure virtual (Java abstract), so EntityLiving is not instantiable directly.
-// entityInit() is not called from this constructor (the base Entity never calls
-// the pure virtual); concrete subclasses call it first.
+// Defaults follow the Java fields: the "/mob/char.png" texture and an empty
+// entityType. getMaxHealth() stays pure virtual, so subclass ctors call entityInit().
 class EntityLiving : public Entity
 {
 public:
@@ -133,7 +130,6 @@ public:
     void faceEntity(Entity* entity, float f, float f1);
     bool hasCurrentTarget();
     Entity* getCurrentTarget();
-    void setCurrentTarget(Entity* entity);
     void onEntityDeath();
     virtual bool getCanSpawnHere();
     virtual void finalizeMobSpawn(); // console: run after a spawn egg creates the mob

@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 41: add a status effect to an entity.
 class Packet41EntityEffect : public Packet
 {
 public:

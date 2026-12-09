@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 26: spawn an experience orb.
 class Packet26EntityExpOrb : public Packet
 {
 public:

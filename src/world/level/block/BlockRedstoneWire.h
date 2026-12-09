@@ -11,6 +11,7 @@ namespace RevisionEngine
 class World;
 class IBlockAccess;
 
+// Redstone wire that carries power.
 class BlockRedstoneWire : public Block
 {
     friend class Block;

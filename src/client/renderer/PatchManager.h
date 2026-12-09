@@ -8,6 +8,7 @@ namespace RevisionEngine
 
 class ImageData;
 
+// Texture pack style whose patches apply.
 enum class TerrainStyle
 {
     Default = 0,
@@ -15,12 +16,14 @@ enum class TerrainStyle
     Pocket = 2
 };
 
+// Texture sheet that a patch writes into.
 enum class PatchTarget
 {
     Terrain,
     Items
 };
 
+// How a patch is placed: one sprite, one atlas cell, or a full sheet.
 enum class PatchMode
 {
     Sprite,
@@ -28,6 +31,7 @@ enum class PatchMode
     FullSheet
 };
 
+// One texture patch: target sheet, mode, style, destination and file name.
 struct PatchEntry
 {
     PatchTarget target = PatchTarget::Terrain;
@@ -38,6 +42,7 @@ struct PatchEntry
     std::string fileName;
 };
 
+// Loads the texture patch list and applies the patches to the terrain and item sheets.
 class PatchManager
 {
 public:

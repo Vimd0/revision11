@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Network packet 32: change an entity's look angles.
 class Packet32EntityLook : public Packet30Entity
 {
 public:

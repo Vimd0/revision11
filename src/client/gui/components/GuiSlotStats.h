@@ -12,6 +12,7 @@ class GuiStats;
 class StatCrafting;
 class Tessellator;
 
+// Base statistics list that sorts and draws stat rows.
 class GuiSlotStats : public GuiSlot
 {
 public:

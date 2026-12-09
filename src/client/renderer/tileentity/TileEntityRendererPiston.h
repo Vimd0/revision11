@@ -10,6 +10,7 @@ class TileEntity;
 class TileEntityPiston;
 class World;
 
+// Draws a moving piston head while it extends or retracts.
 class TileEntityRendererPiston : public TileEntitySpecialRenderer
 {
 public:

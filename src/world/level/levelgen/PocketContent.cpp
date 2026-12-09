@@ -95,11 +95,6 @@ bool isPocketWorld(const World* world)
     return world != nullptr && world->isPocketWorldFeature();
 }
 
-bool isPocketBlockAccess(const IBlockAccess* access)
-{
-    return isPocketWorld(dynamic_cast<const World*>(access));
-}
-
 bool isCurrentWorldPocket()
 {
     client::Minecraft* minecraft = client::Minecraft::theMinecraft;

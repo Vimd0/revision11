@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class World;
 
+// Rail that guides minecarts.
 class BlockRail : public Block
 {
     friend class Block;

@@ -21,9 +21,8 @@ class DamageSource;
 class EntityLiving;
 class World;
 
-// Constant normalized acceleration thrust with no gravity, ray
-// traced block + entity collision, a 1.0 flaming explosion and 4 damage on
-// impact, and it burns while alive (setFire(1) each tick).
+// Constant normalized acceleration with no gravity, ray-traced block and entity
+// collision, a 1.0 explosion for 4 damage, and setFire(1) every tick while alive.
 class EntityFireball : public Entity
 {
 public:

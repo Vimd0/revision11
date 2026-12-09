@@ -8,6 +8,7 @@ namespace RevisionEngine
 class InventoryPlayer;
 class World;
 
+// Stonecutter screen for stone crafting recipes.
 class GuiStonecutter : public GuiContainer
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Glowing obsidian made by the nether reactor.
 class BlockGlowingObsidian : public BlockObsidian
 {
     friend class Block;

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places fire on netherrack in the Nether.
 class WorldGenFire : public WorldGenerator
 {
 public:

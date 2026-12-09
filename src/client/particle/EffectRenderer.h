@@ -15,6 +15,7 @@ class RenderEngine;
 class Tessellator;
 class World;
 
+// Owns and draws the world particle layers, and creates block break and hit effects.
 class EffectRenderer
 {
 public:

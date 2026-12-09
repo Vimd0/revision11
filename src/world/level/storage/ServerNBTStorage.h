@@ -10,6 +10,7 @@ class NBTTagCompound;
 namespace RevisionEngine
 {
 
+// Cached status of one multiplayer server entry.
 class ServerNBTStorage
 {
 public:

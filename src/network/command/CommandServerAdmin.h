@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class ICommandSender;
 
+// Implements /op.
 class CommandServerOp : public CommandBase
 {
 public:
@@ -20,6 +21,7 @@ public:
     std::vector<std::string> addTabCompletionOptions(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /deop.
 class CommandServerDeop : public CommandBase
 {
 public:
@@ -30,6 +32,7 @@ public:
     std::vector<std::string> addTabCompletionOptions(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /ban.
 class CommandServerBan : public CommandBase
 {
 public:
@@ -41,6 +44,7 @@ public:
     std::vector<std::string> addTabCompletionOptions(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /ban-ip.
 class CommandServerBanIp : public CommandBase
 {
 public:
@@ -59,6 +63,7 @@ protected:
     void banIp(ICommandSender* isender, const std::string& ip, const std::string& reason);
 };
 
+// Implements /banlist.
 class CommandServerBanlist : public CommandBase
 {
 public:
@@ -70,6 +75,7 @@ public:
     std::vector<std::string> addTabCompletionOptions(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /pardon.
 class CommandServerPardon : public CommandBase
 {
 public:
@@ -81,6 +87,7 @@ public:
     std::vector<std::string> addTabCompletionOptions(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /pardon-ip.
 class CommandServerPardonIp : public CommandBase
 {
 public:
@@ -92,6 +99,7 @@ public:
     std::vector<std::string> addTabCompletionOptions(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /whitelist.
 class CommandServerWhitelist : public CommandBase
 {
 public:

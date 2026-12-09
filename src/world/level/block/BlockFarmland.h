@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Farmland that supports crops and dries out.
 class BlockFarmland : public Block
 {
     friend class Block;

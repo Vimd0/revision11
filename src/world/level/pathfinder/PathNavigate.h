@@ -9,6 +9,7 @@ class EntityLiving;
 class PathEntity;
 class World;
 
+// Moves a living entity along a path and stops at the goal.
 class PathNavigate : public INavigate
 {
 public:

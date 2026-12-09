@@ -11,6 +11,7 @@ namespace RevisionEngine
 class J_Functor;
 class J_JsonNodeSelector;
 
+// Thrown when a chained JSON selector stops matching.
 class J_JsonNodeDoesNotMatchChainedJsonNodeSelectorException : public J_JsonNodeDoesNotMatchJsonNodeSelectorException
 {
 public:

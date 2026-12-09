@@ -20,6 +20,7 @@ class ItemStack;
 class MapCoord;
 class MapInfo;
 
+// Saved map contents: colors, decorations and their NBT form.
 class MapData : public WorldSavedData
 {
 public:

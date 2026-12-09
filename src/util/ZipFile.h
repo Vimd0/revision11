@@ -20,12 +20,8 @@ public:
     std::uint32_t localHeaderOffset;
 };
 
-// Minimal java.util.zip.ZipFile replacement built on the already-linked zlib.
-// Reads the whole archive into memory, locates the End Of Central Directory
-// record, walks the central directory into an entry map, and decompresses a
-// single entry on demand with inflate(). Only the store (0) and deflate (8)
-// compression methods are handled; other methods fail like an unreadable
-// entry would in Java (getEntry returns null / getInputStream fails).
+// Minimal java.util.zip.ZipFile on zlib: reads the central directory, then
+// inflates one entry on demand (store and deflate only).
 class ZipFile
 {
 public:

@@ -24,6 +24,7 @@ class WorldGenerator;
 class SpawnListEntry;
 class EnumCreatureType;
 
+// Base biome: climate, blocks, spawn lists and decoration.
 class BiomeGenBase
 {
 public:

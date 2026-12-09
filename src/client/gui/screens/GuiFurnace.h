@@ -7,6 +7,7 @@ namespace RevisionEngine
 class InventoryPlayer;
 class TileEntityFurnace;
 
+// Furnace inventory screen with progress and flame indicators.
 class GuiFurnace : public GuiContainer
 {
 public:

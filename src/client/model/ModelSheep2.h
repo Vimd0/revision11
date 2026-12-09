@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sheep body model that tilts the head down while the sheep grazes.
 class ModelSheep2 : public ModelQuadruped
 {
 public:

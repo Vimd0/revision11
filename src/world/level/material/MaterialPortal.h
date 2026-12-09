@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Material for portal blocks.
 class MaterialPortal : public Material
 {
 public:

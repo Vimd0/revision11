@@ -62,11 +62,6 @@ StringTranslate* StringTranslate::getInstance()
     return &instance;
 }
 
-void StringTranslate::setResourceRoot(const std::string& root)
-{
-    setResourceRoots({root});
-}
-
 void StringTranslate::setResourceRoots(const std::vector<std::string>& roots)
 {
     resourceRootList = roots;
@@ -189,6 +184,8 @@ void StringTranslate::func_44021_d()
     }
     catch (const std::exception& e)
     {
+        // The log macro is empty in release builds, so keep the variable referenced.
+        (void)e;
         REV11_LOG_DEBUG("StringTranslate: IOException loading /lang/languages.json (%s)\n", e.what());
         return;
     }

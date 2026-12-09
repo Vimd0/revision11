@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class J_JsonNode;
 
+// Builds the JSON true literal.
 class J_JsonTrueNodeBuilder : public J_JsonNodeBuilder
 {
 public:

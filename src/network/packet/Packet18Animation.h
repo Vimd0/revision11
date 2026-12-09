@@ -8,6 +8,7 @@ namespace RevisionEngine
 class Entity;
 class NetHandler;
 
+// Network packet 18: entity arm swing animation.
 class Packet18Animation : public Packet
 {
 public:

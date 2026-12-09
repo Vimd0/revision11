@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a small house structure.
 class WorldGenHouse : public WorldGenerator
 {
 public:

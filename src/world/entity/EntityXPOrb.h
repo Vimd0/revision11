@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Experience orb dropped by mobs, mining and smelting.
 class EntityXPOrb : public Entity
 {
 public:
@@ -21,7 +22,6 @@ public:
     bool attackEntityFrom(DamageSource* damagesource, int i) override;
     void onCollideWithPlayer(EntityPlayer* entityplayer) override;
     int getEntityBrightnessForRender(float f) override;
-    int getXpValue() const;
     int getTextureByXP() const;
     static int getXPSplit(int i);
 

@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Broadcasts LAN discovery pings and collects replies.
 class ThreadLanServerFind
 {
 public:

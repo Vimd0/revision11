@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Dye that colors wool and sheep.
 class ItemDye : public Item
 {
 public:

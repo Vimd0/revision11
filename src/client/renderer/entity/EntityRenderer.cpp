@@ -69,11 +69,8 @@ using RevisionEngine::platform::gluPerspective;
 namespace
 {
 
-// Java System.currentTimeMillis() / System.nanoTime(), file-local like the
-// ItemRenderer.cpp copy (Java's statics are calls on the platform, not
-// Minecraft members). nanoTime uses a monotonic clock to match System.nanoTime
-// semantics; the frame-duration math in updateCameraAndRender never compares
-// across the two helpers.
+// System.currentTimeMillis() and System.nanoTime() equivalents, file-local
+// like the ItemRenderer.cpp copy. nanoTime must be monotonic.
 std::int64_t currentTimeMillis()
 {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
@@ -84,9 +81,7 @@ std::int64_t nanoTime()
     return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
-// Mirrors java.lang.Math.random(): a single global PRNG feeding the static
-// calls. The Java decompile calls Math.random() (not the EntityRenderer.random
-// field) in updateTorchFlicker.
+// Mirrors Math.random(): one global PRNG for the static calls that Java makes.
 RevisionEngine::util::Random mathRandom;
 
 } // namespace
@@ -839,9 +834,8 @@ void EntityRenderer::setupCameraTransform(float f, int i)
         }
     }
 
-    // Keep the world projection and viewport for the next frame's freeform
-    // touch pick. The view rotation is rebuilt from the live camera angles in
-    // getMouseOver, so the one-frame-old modelview is never needed.
+    // Keep the world projection and viewport for the next frame's touch pick.
+    // getMouseOver rebuilds the view rotation from the live camera angles.
     RevisionEngine::platform::glGetFloat(2983, pickProjection);
     RevisionEngine::platform::glGetInteger(2978, pickViewport);
 }
@@ -887,9 +881,8 @@ void EntityRenderer::renderHand(float f, int i)
     {
         setupViewBobbing(f);
     }
-    // The debug camera aims independently of the body, so the first-person
-    // hand would point wherever the player's yaw points instead of into the
-    // view. Hide it while the debug camera is driving the view.
+    // The debug camera aims independently, so hide the first-person hand while
+    // it drives the view.
     if (mc->renderViewEntity != nullptr && mc->gameSettings->thirdPersonView == 0 && !mc->gameSettings->debugCamEnable && !mc->renderViewEntity->isPlayerSleeping() && !mc->gameSettings->hideGUI && !mc->playerController->func_35643_e())
     {
         enableLightmap(f);
@@ -1240,9 +1233,8 @@ void EntityRenderer::updateCameraAndRender(float f)
         return;
     }
     anaglyphEnable = mc->gameSettings->anaglyph;
-    // Java creates a ScaledResolution and computes the scaled mouse
-    // coordinates (locals i/j/k/i1) here for the HUD, then calls
-    // `mc.ingameGUI.renderGameOverlay(f, mc.currentScreen != null, k, i1)`.
+    // Java builds a ScaledResolution and the scaled mouse coordinates here,
+    // then calls mc.ingameGUI.renderGameOverlay(...).
     RevisionEngine::ScaledResolution scaledresolution(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
     int scaledW = scaledresolution.getScaledWidth();
     int scaledH = scaledresolution.getScaledHeight();
@@ -1258,9 +1250,8 @@ void EntityRenderer::updateCameraAndRender(float f)
     if (mc->theWorld != nullptr)
     {
         RevisionEngine::util::Profiler::startSection("level");
-        // Pixel Density: only the 3D world renders at the reduced internal resolution.
-        // It is captured and upscaled before the HUD and any open
-        // screen, which then draw at native resolution on top.
+        // Pixel Density: only the 3D world uses the reduced internal resolution.
+        // It is upscaled before the HUD and any open screen draw at native size.
         const float pixelDensityScale = 0.25f + mc->gameSettings->pixelDensity * 0.75f;
         int lowW = static_cast<int>(static_cast<float>(mc->displayWidth) * pixelDensityScale + 0.5f);
         int lowH = static_cast<int>(static_cast<float>(mc->displayHeight) * pixelDensityScale + 0.5f);
@@ -1326,9 +1317,8 @@ void EntityRenderer::updateCameraAndRender(float f)
         }
         renderEndNanoTime = nanoTime();
     }
-    // Java clears the depth buffer (256 = GL_DEPTH_BUFFER_BIT) before
-    // drawing the screen, rather than disabling depth testing. This preserves
-    // depth-test state while resetting the buffer so the GUI draws on top of the world.
+    // Java clears the depth buffer (GL_DEPTH_BUFFER_BIT) instead of disabling
+    // depth test, so the GUI draws on top of the world.
     glClear(256);
     if (mc->currentScreen != nullptr)
     {
@@ -1500,17 +1490,15 @@ void EntityRenderer::renderWorld(float f, long long l)
         if (debugViewDirection == 0)
         {
             RevisionEngine::RenderHelper::enableStandardItemLighting(mc->gameSettings->entityShading);
-            // Java: `renderglobal.renderEntities(entityliving.getPosition(f),
-            // Vec3D::createVector, which returns a Vec3D owned by the Vec3D pool
-            // (vectorList); it must NOT be deleted here.
+            // Java: renderglobal.renderEntities(entityliving.getPosition(f), ...).
+            // The Vec3D comes from the pool and must not be deleted here.
             RevisionEngine::util::Vec3D* vec3d = entityliving->getPosition(f);
             renderglobal->renderEntities(vec3d, &frustrum, f);
             enableLightmap(f);
             if (mc->effectRenderer != nullptr)
             {
-                // The tile-entity pass (RenderGlobal::renderEntities) resets the
-                // lighting to the default directional setup, so re-apply the
-                // entity shading option for lit layer-3 effects like the item pickup particle.
+                // The tile-entity pass resets the lighting, so re-apply the entity
+                // shading option for lit layer-3 effects like the pickup particle.
                 RevisionEngine::RenderHelper::enableStandardItemLighting(mc->gameSettings->entityShading);
                 mc->effectRenderer->func_1187_b(entityliving, f);
             }
@@ -1621,9 +1609,6 @@ void EntityRenderer::renderWorld(float f, long long l)
     RevisionEngine::util::Profiler::endSection();
 }
 
-// radius of the player at the precipitation height, gated by
-// mc.gameSettings.particles: All keeps (int)(100F * f * f) drops, Decreased
-// halves them, Minimal emits none.
 void EntityRenderer::addRainParticles()
 {
     if (mc->theWorld == nullptr || mc->renderViewEntity == nullptr || mc->effectRenderer == nullptr)
@@ -1738,9 +1723,8 @@ void EntityRenderer::renderRainSnow(float f)
     }
     EntityLiving* entityliving = mc->renderViewEntity;
     World* world = mc->theWorld;
-    // b1.7.3 and Pocket classify precipitation from the biome itself: snowy
-    // biomes always draw snow, while the remaining biomes draw rain only when
-    // canSpawnLightningBolt() is true. The Java 1.1 path keeps its temperature cutoff.
+    // b1.7.3 and Pocket pick precipitation from the biome: snowy biomes draw
+    // snow, others draw rain when canSpawnLightningBolt() is true.
     const EnumWorldType worldType = world->getWorldInfo()->func_46133_t();
     const bool legacyClimate = worldType == EnumWorldType::BETA || worldType == EnumWorldType::POCKET;
     int k = RevisionEngine::util::MathHelper::floor_double(entityliving->posX);
@@ -2043,9 +2027,8 @@ void EntityRenderer::setupFog(int i, float f)
         glFogi(2917, 9729);
         glFogf(2915, 0.0f);
         glFogf(2916, 8.0f);
-        // Deferred: Java gates the NV-only glFogi(34138, 34139) fog-distance
-        // mode on GLContext.getCapabilities().GL_NV_fog_distance; the GL
-        // bridge has no such probe, so the calls are omitted.
+        // Deferred: Java gates the NV fog-distance mode on GL_NV_fog_distance.
+        // The GL bridge has no such probe.
         glFogf(2915, 0.0f);
         return;
     }
@@ -2135,9 +2118,8 @@ void EntityRenderer::setupFog(int i, float f)
     else
     {
         float f5 = farPlaneDistance;
-        // Java's void fog shortened the far distance by camera height above
-        // the bottom of the world. Pocket had no height term at all: its fog
-        // always ran from 60% of the view distance to the view distance.
+        // Java's void fog shortened the far distance by camera height above the
+        // world bottom. Pocket had no height term.
         if (util::EnvironmentMode::isJava() && mc->theWorld->worldProvider->func_46064_i() && !flag)
         {
             double d = static_cast<double>((entityliving->getEntityBrightnessForRender(f) & 0xf00000) >> 20) / 16.0 + (entityliving->lastTickPosY + (entityliving->posY - entityliving->lastTickPosY) * static_cast<double>(f) + 4.0) / 32.0;

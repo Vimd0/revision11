@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Adds hanging glowstone to Nether ceilings.
 class WorldGenGlowStone2 : public WorldGenerator
 {
 public:

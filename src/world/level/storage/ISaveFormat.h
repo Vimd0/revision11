@@ -11,6 +11,7 @@ class ISaveHandler;
 class SaveFormatComparator;
 class WorldInfo;
 
+// Interface for a save format that lists, converts and loads worlds.
 class ISaveFormat
 {
 public:

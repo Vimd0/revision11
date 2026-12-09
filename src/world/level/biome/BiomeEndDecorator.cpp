@@ -155,9 +155,8 @@ void BiomeEndDecorator::decorate()
 
     if (chunk_X == 0 && chunk_Z == 0)
     {
-        // Spawn the dragon only when the End is first generated; if a dragon
-        // already exists (loaded back from the saved DIM1 world), leave it in
-        // place so the fight survives leaving and re-entering the dimension.
+        // Spawn the dragon only on first generation; a dragon loaded from the
+        // saved DIM1 world stays, so the fight survives leaving and re-entering.
         bool dragonExists = false;
         std::vector<Entity*>& entities = currentWorld->getLoadedEntityList();
         for (Entity* entity : entities)

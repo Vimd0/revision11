@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Note block that plays a tuned note.
 class BlockNote : public BlockContainer
 {
     friend class Block;

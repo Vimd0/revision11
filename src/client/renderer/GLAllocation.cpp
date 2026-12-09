@@ -34,8 +34,7 @@ void GLAllocation::deleteDisplayLists(int i)
     std::vector<int>::iterator it = std::find(displayLists.begin(), displayLists.end(), i);
     if (it == displayLists.end())
     {
-        // Java: displayLists.get(-1) on a java.util.ArrayList under JDK 6/7/8
-        // falls through rangeCheck() to elementData(-1) and throws
+        // Java: displayLists.get(-1) on an ArrayList throws
         // ArrayIndexOutOfBoundsException with message "-1".
         throw std::out_of_range("-1");
     }
@@ -43,27 +42,6 @@ void GLAllocation::deleteDisplayLists(int i)
     glDeleteLists(static_cast<GLBuint>(displayLists[j]), displayLists[j + 1]);
     displayLists.erase(displayLists.begin() + static_cast<std::ptrdiff_t>(j));
     displayLists.erase(displayLists.begin() + static_cast<std::ptrdiff_t>(j));
-}
-
-void GLAllocation::deleteTexturesAndDisplayLists()
-{
-    for (int i = 0; i < static_cast<int>(displayLists.size()); i += 2)
-    {
-        glDeleteLists(static_cast<GLBuint>(displayLists[i]), displayLists[i + 1]);
-    }
-
-    RevisionEngine::platform::GLIntBuffer intbuffer = createDirectIntBuffer(static_cast<int>(textureNames.size()));
-    intbuffer.flip();
-    glDeleteTextures(static_cast<int>(intbuffer.remaining()), intbuffer.ptr());
-    for (int j = 0; j < static_cast<int>(textureNames.size()); j++)
-    {
-        intbuffer.put(static_cast<unsigned int>(textureNames[j]));
-    }
-    intbuffer.flip();
-    glDeleteTextures(static_cast<int>(intbuffer.remaining()), intbuffer.ptr());
-
-    displayLists.clear();
-    textureNames.clear();
 }
 
 RevisionEngine::platform::GLByteBuffer GLAllocation::createDirectByteBuffer(int i)
@@ -79,31 +57,6 @@ RevisionEngine::platform::GLIntBuffer GLAllocation::createDirectIntBuffer(int i)
 RevisionEngine::platform::GLFloatBuffer GLAllocation::createDirectFloatBuffer(int i)
 {
     return createDirectByteBuffer(i << 2).asFloatBuffer();
-}
-
-int GLAllocation::displayListsSize()
-{
-    return static_cast<int>(displayLists.size() / 2);
-}
-
-int GLAllocation::displayListBase(int i)
-{
-    return displayLists[i * 2];
-}
-
-int GLAllocation::displayListCount(int i)
-{
-    return displayLists[i * 2 + 1];
-}
-
-int GLAllocation::textureNamesSize()
-{
-    return static_cast<int>(textureNames.size());
-}
-
-int GLAllocation::textureName(int i)
-{
-    return textureNames[i];
 }
 
 } // namespace RevisionEngine

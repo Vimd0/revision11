@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Network packet 11: player position only.
 class Packet11PlayerPosition : public Packet10Flying
 {
 public:

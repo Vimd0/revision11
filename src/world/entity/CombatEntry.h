@@ -8,6 +8,7 @@ namespace RevisionEngine
 class DamageSource;
 class Entity;
 
+// One recorded hit: damage source, amount and time.
 class CombatEntry
 {
 public:
@@ -15,7 +16,6 @@ public:
 
     DamageSource* getDamageSource() const;
     int getDamageAmount() const;
-    int getHealthBefore() const;
     bool isCombatHazard() const;
     std::string getFallLocation() const;
     std::string getAttackerName() const;

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Seeds that plant crops on farmland.
 class ItemSeeds : public Item
 {
 public:

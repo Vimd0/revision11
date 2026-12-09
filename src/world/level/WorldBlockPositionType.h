@@ -5,6 +5,7 @@ namespace RevisionEngine
 
 class WorldClient;
 
+// Pending block update received from a server.
 class WorldBlockPositionType
 {
 public:

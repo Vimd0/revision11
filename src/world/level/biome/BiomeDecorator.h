@@ -13,9 +13,8 @@ namespace RevisionEngine
 class World;
 class BiomeGenBase;
 
-// sand/clay patches, trees, plants, mushrooms, reeds, pumpkins, cacti and
-// water/lava springs for one chunk; per-biome counts are set by the biome
-// subclasses. The generateLakes flag only controls the WorldGenLiquids springs.
+// Places sand/clay patches, trees, plants, mushrooms, reeds, pumpkins, cacti and
+// springs for one chunk. Per-biome counts come from the biome; generateLakes gates springs.
 class BiomeDecorator
 {
 public:

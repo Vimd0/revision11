@@ -196,11 +196,6 @@ void EntityXPOrb::onCollideWithPlayer(EntityPlayer* entityplayer)
     }
 }
 
-int EntityXPOrb::getXpValue() const
-{
-    return xpValue;
-}
-
 int EntityXPOrb::getTextureByXP() const
 {
     if (xpValue >= 2477)

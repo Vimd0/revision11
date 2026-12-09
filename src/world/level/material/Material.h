@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Base material properties: solidity, liquid and flammability.
 class Material
 {
 public:

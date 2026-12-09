@@ -12,11 +12,11 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
+// Parses @a/@p/@r selectors and matches player targets.
 class PlayerSelector
 {
 public:
     static std::vector<EntityPlayer*> matchPlayers(ICommandSender* isender, const std::string& token);
-    static EntityPlayer* matchOnePlayer(ICommandSender* isender, const std::string& token);
     static std::string matchPlayersAsString(ICommandSender* isender, const std::string& token);
     static bool matchesMultiplePlayers(const std::string& token);
     static bool hasArguments(const std::string& token);

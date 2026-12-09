@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class GuiSnooper;
 
+// Scrollable list of snooper data rows.
 class GuiSnooperList : public GuiSlot
 {
 public:

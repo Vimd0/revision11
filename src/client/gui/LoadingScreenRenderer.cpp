@@ -64,10 +64,8 @@ void LoadingScreenRenderer::setupDisplay(const std::string& s)
         }
     }
     currentString = s;
-    // Use the live framebuffer size (displayWidth/displayHeight), not
-    // getWidth()/getHeight(): the latter are frozen at the launch-time window
-    // size (Minecraft.width/height are only set during init), so a resized
-    // window would stretch the loading screen.
+    // Use the live framebuffer size, not getWidth()/getHeight(): those are frozen
+    // at launch, so a resized window would stretch the loading screen.
     ScaledResolution scaledresolution(*mc->gameSettings, mc->displayWidth, mc->displayHeight);
     glClear(256);
     glMatrixMode(5889);

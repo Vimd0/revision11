@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
+// Level metadata that is saved in level.dat.
 class WorldInfo
 {
 public:
@@ -38,7 +39,6 @@ public:
     void setSpawnY(int i);
     void setSpawnZ(int i);
     void setWorldTime(std::int64_t l);
-    void setSizeOnDisk(std::int64_t l);
     void setPlayerNBTTagCompound(RevisionEngine::nbt::NBTTagCompound* nbttagcompound);
     void setSpawn(int i, int j, int k);
 
@@ -68,7 +68,6 @@ public:
     EnumWorldSize getWorldSize() const;
     EnumWorldFeature getWorldFeature() const;
     bool areCommandsAllowed() const;
-    void setCommandsAllowed(bool flag);
 
     bool isGiantDefeated() const;
     void setGiantDefeated(bool flag);

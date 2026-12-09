@@ -9,6 +9,7 @@
 namespace RevisionEngine
 {
 
+// Save handler for the older per-chunk directory layout.
 class SaveOldDir : public SaveHandler
 {
 public:

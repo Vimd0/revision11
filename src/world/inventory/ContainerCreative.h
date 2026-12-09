@@ -10,6 +10,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class ItemStack;
 
+// Creative item picker backed by a fake inventory.
 class ContainerCreative : public Container
 {
 public:

@@ -9,6 +9,7 @@ class Entity;
 class EntityPlayer;
 class TileEntity;
 
+// Receives world events such as sounds, particles and entity skins.
 class IWorldAccess
 {
 public:

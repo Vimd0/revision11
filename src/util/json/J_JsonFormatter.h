@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class J_JsonRootNode;
 
+// Writes a JSON tree as a single output string.
 class J_JsonFormatter
 {
 public:

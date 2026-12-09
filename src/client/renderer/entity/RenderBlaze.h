@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a blaze entity.
 class RenderBlaze : public RenderLiving
 {
 public:

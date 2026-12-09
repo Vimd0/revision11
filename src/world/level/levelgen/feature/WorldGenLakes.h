@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a lake of water or lava.
 class WorldGenLakes : public WorldGenerator
 {
 public:

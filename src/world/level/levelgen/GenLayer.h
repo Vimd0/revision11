@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Base class for the biome generation layers.
 class GenLayer
 {
 public:

@@ -7,9 +7,8 @@ namespace RevisionEngine
 
 class EntityAIBase;
 
-// EntityAITaskEntry. Owns the ordered task list that EntityLiving ticks from
-// func_46014_aS: addTask() appends by insertion order and the executor skips
-// a task whose priority or bitmask conflicts with an already-running task.
+// Ordered task list ticked by EntityLiving: addTask() appends by insertion order
+// and the executor skips tasks that conflict with a running task's priority or mask.
 class EntityAITasks
 {
 public:
@@ -24,8 +23,6 @@ public:
 
     EntityAITasks();
     ~EntityAITasks();
-
-    void func_46118_a(int i, EntityAIBase* entityaibase);
     void func_46115_a();
 
 private:

@@ -17,6 +17,7 @@ namespace RevisionEngine
 namespace
 {
 
+// zlib stream state for one chunk compression pass.
 struct DeflateState
 {
     z_stream strm;
@@ -461,11 +462,6 @@ bool RegionFile::outOfBounds(int i, int j)
 int RegionFile::getOffset(int i, int j)
 {
     return offsets[i + j * 32];
-}
-
-bool RegionFile::isChunkSaved(int i, int j)
-{
-    return getOffset(i, j) != 0;
 }
 
 void RegionFile::setOffset(int i, int j, int k)

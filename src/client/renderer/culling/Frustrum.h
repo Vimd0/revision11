@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ClippingHelper;
 
+// Camera frustum that culls world renderers outside the view.
 class Frustrum : public ICamera
 {
 public:

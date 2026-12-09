@@ -6,6 +6,7 @@
 namespace RevisionEngine::util
 {
 
+// Tints foliage by temperature and humidity.
 class ColorizerFoliage
 {
 public:

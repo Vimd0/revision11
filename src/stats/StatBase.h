@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class IStatType;
 
+// Base statistic with an id, name and formatter.
 class StatBase
 {
 public:

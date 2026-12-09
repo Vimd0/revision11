@@ -10,6 +10,7 @@ namespace RevisionEngine
 class Entity;
 class NetHandler;
 
+// Network packet 34: teleport an entity to absolute coordinates.
 class Packet34EntityTeleport : public Packet
 {
 public:

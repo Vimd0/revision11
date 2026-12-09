@@ -7,9 +7,8 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
-// Variant of the slime. Overrides the factory, jump dynamics,
-// sounds, drops, and spawn rules from EntitySlime; crucially, func_40132_ae()
-// returns an EntityMagmaCube so it splits into magma cubes (not slimes).
+// Slime variant with its own jump dynamics, sounds, drops and spawn rules.
+// func_40132_ae() returns a magma cube, so splits stay magma cubes.
 class EntityMagmaCube : public EntitySlime
 {
 public:

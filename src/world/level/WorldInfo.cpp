@@ -237,11 +237,6 @@ void WorldInfo::setWorldTime(std::int64_t l)
     worldTime = l;
 }
 
-void WorldInfo::setSizeOnDisk(std::int64_t l)
-{
-    sizeOnDisk = l;
-}
-
 void WorldInfo::setPlayerNBTTagCompound(RevisionEngine::nbt::NBTTagCompound* nbttagcompound)
 {
     playerTag = nbttagcompound;
@@ -367,11 +362,6 @@ void WorldInfo::setGiantDefeated(bool flag)
 bool WorldInfo::areCommandsAllowed() const
 {
     return allowCommands;
-}
-
-void WorldInfo::setCommandsAllowed(bool flag)
-{
-    allowCommands = flag;
 }
 
 } // namespace RevisionEngine

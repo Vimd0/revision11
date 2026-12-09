@@ -21,9 +21,8 @@ int CommandServerTestFor::processCommand(ICommandSender*, const std::vector<std:
     {
         throw WrongUsageException("commands.testfor.usage");
     }
-    // Java: else if (!(par1ICommandSender instanceof TileEntityCommandBlock))
-    // throw new CommandException("commands.testfor.failed").
-    // 1.1 has no command blocks, so every sender fails like a plain player would.
+    // Java throws commands.testfor.failed for every non-command-block sender;
+    // this version has no command blocks, so all senders fail here.
     throw CommandException("commands.testfor.failed");
 }
 

@@ -418,9 +418,8 @@ void GuiContainer::executeTouchMove(Slot* target)
     }
     if (isCreativeCatalogSlot(target))
     {
-        // The catalog is an infinite source, never a destination. Dropping a
-        // hotbar stack on it does nothing; a hotbar entry is deleted by
-        // double tapping that slot instead.
+        // The catalog is an infinite source. Dropping a hotbar stack on it does nothing;
+        // double tap the hotbar slot to delete that entry.
         clearTouchSelection();
         return;
     }
@@ -431,9 +430,8 @@ void GuiContainer::executeTouchMove(Slot* target)
         clearTouchSelection();
         return;
     }
-    // A merge only needs the destination to accept the source. Result slots
-    // reject every stack by design, so requiring the reverse direction here
-    // used to block moving a crafted result onto a matching stack.
+    // A merge only needs the destination to accept the source. Result slots reject
+    // every stack, so requiring the reverse blocked moving a result onto a matching stack.
     if (!sameItem && targetStack != nullptr && (!source->isItemValid(targetStack) || targetStack->stackSize > source->getSlotStackLimit()))
     {
         clearTouchSelection();
@@ -1191,9 +1189,8 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
     glTranslatef(static_cast<float>(i), static_cast<float>(j), 0.0f);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 
-    // The selection fill is a background layer: it must sit behind the
-    // container's labels, item glyphs, block models and item counts.
-    // The outline is drawn later, above all slot content.
+    // Draw the selection fill behind labels, item glyphs, models and counts; the
+    // outline is drawn later above all slot content.
     if (touchUi() && touchSelectedSlot != nullptr)
     {
         drawTouchSelectionBackground();
@@ -1208,10 +1205,8 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
     OpenGlHelper::setLightmapTextureCoords(OpenGlHelper::lightmapEnabled, static_cast<float>(lightU), static_cast<float>(lightV));
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 
-    // Header text/labels drawn BEFORE the slot items and the dragged cursor
-    // item so block/item graphics composite on top of the title. Depth test is
-    // off so the labels stay legible everywhere; the items drawn afterwards
-    // pass GL_LEQUAL and overwrite them wherever they overlap.
+    // Header labels are drawn before slot items and the cursor item so graphics
+    // composite on top. Depth test is off; later items overwrite them with GL_LEQUAL.
     glDisable(32826);
     RenderHelper::disableStandardItemLighting();
     glDisable(2929);
@@ -1241,9 +1236,8 @@ void GuiContainer::drawScreen(int mouseX, int mouseY, float partialTicks)
             int l1 = slot1->xDisplayPosition;
             int i2 = slot1->yDisplayPosition;
             drawGradientRect(l1, i2, l1 + 16, i2 + 16, 0x80ffffff, 0x80ffffff);
-            // drawGradientRect leaves blending off. Every slot item after the
-            // hovered one is drawn before the next highlight, so without this
-            // their translucent textures (ice, glass) turn fully opaque.
+            // drawGradientRect leaves blending off. Restore it, or later translucent
+            // slot textures (ice, glass) draw fully opaque.
             glEnable(3042);
             glBlendFunc(770, 771);
             glEnable(2896);
@@ -1429,9 +1423,8 @@ void GuiContainer::drawItemStack(ItemStack* itemstack, int x, int y, const std::
     zLevel = 200.0f;
     itemRender.zLevel = 200.0f;
     itemRender.renderItemIntoGUI(fontRenderer, mc->renderEngine, itemstack, x, y);
-    // Java 1.5.2 drawItemStack draws the overlay 8 pixels higher while a touchscreen
-    // drag stack is floating (the item itself is drawn 8 pixels higher too),
-    // so the count/durability stay attached to the item and clear of the finger.
+    // Java draws the touch drag stack and its overlay 8 pixels higher so the count
+    // and durability stay attached to the item.
     itemRender.renderItemOverlayIntoGUI(fontRenderer, mc->renderEngine, itemstack, x, y - (draggedStack != nullptr ? 8 : 0), altText);
     itemRender.zLevel = 0.0f;
     zLevel = 0.0f;
@@ -1731,9 +1724,8 @@ void GuiContainer::onGuiClosed()
             inventorySlots = nullptr;
         }
     }
-    // Drop every cached pointer that references the reclaimed container's
-    // slots/stacks so a stray queued keyTyped/mouse event can never dereference
-    // a freed Slot (defensive: drawScreen would re-derive theSlot anyway).
+    // Drop cached pointers into the reclaimed container so a queued key or mouse
+    // event cannot dereference a freed slot.
     theSlot = nullptr;
     clickedSlot = nullptr;
     lastClickSlot = nullptr;
@@ -1775,11 +1767,6 @@ void GuiContainer::updateCraftingInventorySlot(Container*, int, ItemStack*)
 
 void GuiContainer::updateCraftingInventoryInfo(Container*, int, int)
 {
-}
-
-void GuiContainer::func_85141_a(ItemStack*, int, int, bool)
-{
-    // Deferred: creative inventory drag-splitting tooltip
 }
 
 int GuiContainer::func_85144_a(int i)

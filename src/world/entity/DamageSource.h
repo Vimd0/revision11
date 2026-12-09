@@ -10,6 +10,7 @@ class EntityLiving;
 class EntityPlayer;
 class EntityArrow;
 
+// Named damage sources with the context of a hit.
 class DamageSource
 {
 public:

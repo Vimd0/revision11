@@ -14,7 +14,6 @@ class World;
 namespace PocketContent
 {
 bool isPocketWorld(const World* world);
-bool isPocketBlockAccess(const IBlockAccess* access);
 bool isCurrentWorldPocket();
 
 bool isAllowedBlock(const Block* block, int metadata);

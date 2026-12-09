@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class Particle;
 
+// Holds and renders GUI particle effects.
 class GuiParticle
 {
 public:

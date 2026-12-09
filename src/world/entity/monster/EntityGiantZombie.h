@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Giant zombie: a scaled zombie without special behavior.
 class EntityGiantZombie : public EntityMob
 {
 public:

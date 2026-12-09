@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class EntityCamera;
 
+// Draws the camera entity that takes a picture of the world.
 class RenderCamera : public Render
 {
 public:

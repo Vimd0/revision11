@@ -7,6 +7,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag holding a signed byte.
 class NBTTagByte : public NBTBase
 {
 public:

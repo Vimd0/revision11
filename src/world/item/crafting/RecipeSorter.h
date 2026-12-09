@@ -6,6 +6,7 @@ namespace RevisionEngine
 class CraftingManager;
 class IRecipe;
 
+// Comparator that orders recipes by size and type.
 class RecipeSorter
 {
 public:

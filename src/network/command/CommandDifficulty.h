@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /difficulty.
 class CommandDifficulty : public CommandBase
 {
 public:

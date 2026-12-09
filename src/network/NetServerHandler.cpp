@@ -201,9 +201,8 @@ bool NetServerHandler::isInWorld() const
 
 void NetServerHandler::handleKeepAlive(Packet0KeepAlive* packet0keepalive)
 {
-    // Java measures latency here; accepting the reply is enough to keep the
-    // activity counters happy on both ends. The joiner echoes our randomId,
-    // and GuiDownloadTerrain probes with randomId 0.
+    // Latency is not measured; accepting the reply keeps both ends' activity
+    // counters happy. The joiner echoes our randomId, and the terrain screen uses 0.
     (void)packet0keepalive;
 }
 
@@ -281,10 +280,8 @@ void NetServerHandler::handleLogin(Packet1Login* packet1login)
         return;
     }
 
-    // Spawn guests on the host player's current column. world->getSpawnPoint()
-    // can be (0,0) (void) for a world whose spawn was never persisted, which
-    // drops every guest into the void before any terrain streams in. The host
-    // entity is the authoritative "where the playable terrain is" point.
+    // Spawn guests on the host player's column: the world spawn can be (0,0)
+    // for an unpersisted world, which would drop guests into the void.
     const int hostColX = static_cast<int>(std::floor(hostPlayer->posX));
     const int hostColZ = static_cast<int>(std::floor(hostPlayer->posZ));
     const double spawnX = static_cast<double>(hostColX) + 0.5;
@@ -437,9 +434,8 @@ void NetServerHandler::sendChunk(int chunkX, int chunkZ)
     mapChunk->zSize = 16;
     mapChunk->chunk = std::move(buffer);
     mapChunk->chunkSize = static_cast<int>(mapChunk->chunk.size());
-    // Biome ids ride along with the chunk so the client tints with the host's
-    // biomes. Without them the client regenerates its own and flat or
-    // custom-biome worlds render the bedrock/void colour as fog.
+    // Send biome ids with the chunk so the client tints with the host's biomes;
+    // otherwise flat or custom-biome worlds render void colours as fog.
     WorldChunkManager* biomeMgr = world->getWorldChunkManager();
     if (biomeMgr != nullptr)
     {
@@ -795,11 +791,6 @@ void NetServerHandler::sendEntityTeleport(Entity* entity)
     teleport->yaw = static_cast<std::int8_t>((entity->rotationYaw * 256.0f) / 360.0f);
     teleport->pitch = static_cast<std::int8_t>((entity->rotationPitch * 256.0f) / 360.0f);
     sendPacket(teleport);
-}
-
-void NetServerHandler::sendEntityMove(Entity*, int, int, int, int, int)
-{
-    // Kept for API symmetry; movement is handled in syncWorldEntities.
 }
 
 void NetServerHandler::reapplyClientPosition()

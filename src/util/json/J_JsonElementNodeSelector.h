@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Selects an element by index from a JSON array.
 class J_JsonElementNodeSelector : public J_LeafFunctor
 {
 public:

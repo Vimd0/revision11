@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /enchant.
 class CommandEnchant : public CommandBase
 {
 public:

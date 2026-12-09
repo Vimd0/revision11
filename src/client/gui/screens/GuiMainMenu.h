@@ -13,6 +13,7 @@ class Block;
 class GuiButton;
 class ModelBiped;
 
+// Title screen with the main menu buttons.
 class GuiMainMenu : public GuiScreen
 {
 public:

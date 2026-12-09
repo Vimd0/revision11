@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Cloud particle that expands and fades as it drifts.
 class EntityCloudFX : public EntityFX
 {
 public:

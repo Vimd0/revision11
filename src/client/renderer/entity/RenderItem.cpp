@@ -349,38 +349,6 @@ void RenderItem::renderDroppedItem(EntityItem* entityitem, int iconIndex, int co
     }
 }
 
-void RenderItem::func_40267_a(int i, int j)
-{
-    Tessellator& tessellator = Tessellator::instance;
-    float f = (float)((i % 16) * 16 + 0) / 256.0f;
-    float f1 = (float)((i % 16) * 16 + 16) / 256.0f;
-    float f2 = (float)((i / 16) * 16 + 0) / 256.0f;
-    float f3 = (float)((i / 16) * 16 + 16) / 256.0f;
-    float f4 = 1.0f;
-    float f5 = 0.5f;
-    float f6 = 0.25f;
-    for (int k = 0; k < j; k++)
-    {
-        glPushMatrix();
-        if (k > 0)
-        {
-            float f7 = (random->nextFloat() * 2.0f - 1.0f) * 0.3f;
-            float f8 = (random->nextFloat() * 2.0f - 1.0f) * 0.3f;
-            float f9 = (random->nextFloat() * 2.0f - 1.0f) * 0.3f;
-            glTranslatef(f7, f8, f9);
-        }
-        glRotatef(180.0f - renderManager->playerViewY, 0.0f, 1.0f, 0.0f);
-        tessellator.startDrawingQuads();
-        tessellator.setNormal(0.0f, 1.0f, 0.0f);
-        tessellator.addVertexWithUV(0.0f - f5, 0.0f - f6, 0.0, f, f3);
-        tessellator.addVertexWithUV(f4 - f5, 0.0f - f6, 0.0, f1, f3);
-        tessellator.addVertexWithUV(f4 - f5, 1.0f - f6, 0.0, f1, f2);
-        tessellator.addVertexWithUV(0.0f - f5, 1.0f - f6, 0.0, f, f2);
-        tessellator.draw();
-        glPopMatrix();
-    }
-}
-
 void RenderItem::drawItemIntoGui(FontRenderer* fontrenderer, RenderEngine* renderengine, int itemID, int damage, int iconIndex, int x, int y, bool hotbarIcon)
 {
     (void)fontrenderer;
@@ -423,7 +391,7 @@ void RenderItem::drawItemIntoGui(FontRenderer* fontrenderer, RenderEngine* rende
         float bb = static_cast<float>(blockColor & 0xFF) / 255.0f;
         if (consoleHotbar)
         {
-            // Console applies no Item color to the 3D tile path. 
+            // Console applies no Item color to the 3D tile path.
             glColor4f(1.0f, 1.0f, 1.0f, guiAlpha);
         }
         else if (field_27004_a)
@@ -589,9 +557,8 @@ void RenderItem::renderItemOverlayIntoGUI(FontRenderer* fontrenderer, RenderEngi
     // Stack count label (only when count > 1)
     if (renderCount && itemstack->stackSize > 1)
     {
-        // guiAlpha carries the HUD "Interface Opacity" (1.0 everywhere else).
-        // FontRenderer forces full opacity for alpha bytes 0-3, so clamp tiny
-        // alphas and skip the label at 0 instead of snapping it opaque.
+        // guiAlpha carries the HUD opacity (1.0 elsewhere). FontRenderer forces
+        // alpha bytes 0-3 to full, so clamp tiny alphas and skip the label at 0.
         const int countA = (guiAlpha <= 0.0f) ? 0 : std::max(4, static_cast<int>(guiAlpha * 255.0f));
         if (countA > 0)
         {

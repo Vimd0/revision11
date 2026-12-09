@@ -14,6 +14,7 @@
 namespace RevisionEngine
 {
 
+// Indexes sound entries by base name and picks random variants.
 class SoundPool
 {
 public:

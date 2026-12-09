@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class Entity;
 class EntityLiving;
+// Indirect hit, such as an arrow: reports the projectile and its owner.
 class EntityDamageSourceIndirect : public EntityDamageSource
 {
 public:

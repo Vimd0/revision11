@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Cactus that grows on sand and hurts entities.
 class BlockCactus : public Block
 {
     friend class Block;

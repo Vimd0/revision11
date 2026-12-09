@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Instant Health and Instant Harm potions.
 class PotionHealth : public Potion
 {
 public:

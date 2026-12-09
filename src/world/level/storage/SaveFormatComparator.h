@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Sortable summary of one saved world for the world list.
 class SaveFormatComparator
 {
 public:

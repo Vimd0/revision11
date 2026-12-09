@@ -10,6 +10,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// Fire that spreads and burns entities.
 class BlockFire : public Block
 {
     friend class Block;

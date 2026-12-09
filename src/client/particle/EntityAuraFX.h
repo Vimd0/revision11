@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Potion aura particle that rises and fades.
 class EntityAuraFX : public EntityFX
 {
 public:

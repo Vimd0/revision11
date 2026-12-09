@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Word lists used to build random enchantment names.
 class EnchantmentNameParts
 {
 public:

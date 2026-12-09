@@ -32,9 +32,8 @@ void RenderHelper::enableStandardItemLighting(bool directionalShading)
     glEnable(16385);
     glEnable(2903);
     glColorMaterial(1032, 5634);
-    // When directional shading is disabled the two lights' diffuse terms are
-    // zeroed and the light-model ambient is raised so that entities are lit
-    // uniformly (flat) at full brightness while still passing through the colour material.
+    // With directional shading off, the diffuse terms are zeroed and the
+    // ambient term is raised, so entities are lit flat at full brightness.
     float f = directionalShading ? 0.4f : 1.0f;
     float f1 = directionalShading ? 0.6f : 0.0f;
     float f2 = 0.0f;
@@ -103,9 +102,8 @@ void RenderHelper::restoreHudAlphaBlend()
         glDisable(3042);
         return;
     }
-    // GL_CONSTANT_ALPHA / GL_ONE_MINUS_CONSTANT_ALPHA (0x8003/0x8004). Using
-    // the blend factor rather than the per-vertex alpha keeps layers that set
-    // their own glColor alpha (armor dyes, item tints) inside the fade.
+    // GL_CONSTANT_ALPHA / GL_ONE_MINUS_CONSTANT_ALPHA. Blending with the
+    // factor keeps layers that set their own colour alpha inside the fade.
     glEnable(3042);
     glBlendColor(0.0f, 0.0f, 0.0f, hudAlphaValue);
     glBlendFunc(32771, 32772);

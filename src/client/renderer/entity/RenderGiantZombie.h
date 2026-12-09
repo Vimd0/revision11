@@ -10,6 +10,7 @@ class EntityGiantZombie;
 class EntityLiving;
 class ModelBase;
 
+// Draws a giant zombie at its configured scale.
 class RenderGiantZombie : public RenderLiving
 {
 public:

@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ContainerEnchantment;
 
+// Enchanting table slot for the item to enchant.
 class SlotEnchantment : public Slot
 {
 public:

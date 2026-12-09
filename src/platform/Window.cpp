@@ -39,9 +39,8 @@ Window::~Window()
 
 bool Window::init(int initWidth, int initHeight, const std::string& title)
 {
-    // Touch events are routed by the game itself. Leaving SDL's mouse
-    // emulation enabled would deliver the same finger twice: once as a
-    // finger and once as a synthetic mouse button.
+    // The game routes touch events itself. SDL mouse emulation would deliver the
+    // same finger twice, as a finger and a synthetic mouse button.
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 #if defined(__ANDROID__)
     // The touch layout is designed for landscape; let Android rotate the
@@ -109,10 +108,8 @@ bool Window::init(int initWidth, int initHeight, const std::string& title)
 
     SDL_GL_SetSwapInterval(1);
 
-    // Enable SDL2 text input events (SDL_TEXTINPUT). Without this, the game
-    // cannot receive typed characters accounting for keyboard layout, shift,
-    // and caps lock. On Android this also shows the IME, so the port enables
-    // it only while a text field is focused (see setTextInputActive).
+    // Enable SDL text input so typed characters respect layout, shift and caps lock.
+    // On Android this shows the IME, so it is enabled only while a field is focused.
 #if !defined(__ANDROID__)
     SDL_StartTextInput();
 #endif
@@ -127,9 +124,8 @@ bool Window::init(int initWidth, int initHeight, const std::string& title)
     }
 #endif
 
-    // Window/taskbar icon from resource/icon.png. The executable itself
-    // carries the .ico version via the resource file; this sets the live
-    // window icon (SDL copies the pixels, so the surface can be freed after).
+    // Window and taskbar icon from resource/icon.png; the .ico in the executable sets
+    // the file icon. SDL copies the pixels, so the surface can be freed.
     {
         const std::string iconPath = RevisionEngine::StringTranslate::resourcePath("icon.png");
         std::string data;
@@ -308,9 +304,8 @@ void Window::pollEvents()
         }
 
         case SDL_MOUSEBUTTONDOWN:
-            // A click is not guaranteed to be preceded by a motion event.
-            // The button event carries the authoritative position, and touch taps
-            // in particular often arrive without any motion at all.
+            // A click need not be preceded by a motion event. The button event carries
+            // the authoritative position, and touch taps often arrive without motion.
             mouseX = lastEvent.button.x;
             mouseY = lastEvent.button.y;
             if (lastEvent.button.button < mouseButtons.size())
@@ -540,9 +535,8 @@ void Window::setRelativeMouse(bool enabled)
 bool Window::toggleFullscreen()
 {
 #ifdef __ANDROID__
-    // The Android window is inherently fullscreen and its surface size is
-    // owned by the system. Asking SDL for desktop fullscreen here would try
-    // to resize it, so only track the (locked) setting.
+    // The Android window is inherently fullscreen and its surface is owned by the
+    // system; only track the locked setting instead of asking SDL to resize it.
     fullscreen = true;
     SDL_GetWindowSize(window, &width, &height);
     return fullscreen;

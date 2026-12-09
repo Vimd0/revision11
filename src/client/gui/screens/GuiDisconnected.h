@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Error screen shown after the client disconnects from a server.
 class GuiDisconnected : public GuiScreen
 {
 public:

@@ -51,11 +51,7 @@ namespace RevisionEngine
 EntityPlayerSP::EntityPlayerSP(client::Minecraft* minecraft, World* world, Session* session, int i) : EntityPlayer(world), movementInput(nullptr), mc(minecraft), sprintToggleTimer(0), sprintingTicksLeft(0), renderArmYaw(0.0f), renderArmPitch(0.0f), prevRenderArmYaw(0.0f), prevRenderArmPitch(0.0f)
 {
     dimension = i;
-    // This doesn't even work lol.
-    /*if (session != nullptr && session->username != "" && session->username.length() > 0)
-    {
-        skinUrl = "http://s3.amazonaws.com/MinecraftSkins/" + session->username + ".png";
-    }*/
+    // Java builds the skin URL from the session name; our port does not use it.
     username = session->username;
 }
 
@@ -473,9 +469,8 @@ void EntityPlayerSP::onItemPickup(Entity* entity, int /*i*/)
 
 void EntityPlayerSP::sendChatMessage(const std::string& s)
 {
-    // Java 1.5.2 routes every chat line through the server's NetServerHandler:
-    // '/' lines go to the command manager, anything else is broadcast as
-    // "<Name> message". The integrated LAN host plays that server role here.
+    // Java routes chat through the server's NetServerHandler: '/' lines go to the
+    // command manager, others broadcast as "<Name> message"; the LAN host plays it here.
     if (!s.empty() && s[0] == '/')
     {
         mc->runCommand(s, this);

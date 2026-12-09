@@ -3523,15 +3523,12 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f, float fAlpha)
             block->setBlockBounds(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
         }
         setRenderBoundsFromBlock(block);
-        // Java 1.5.2 RenderBlocks.java:8013 rotates the cube 90 deg about Y
-        // before centring it on the origin. Without this every 3D block item
-        // is a quarter turn off, which is what made the item frame's back
-        // plate (five renderBlockAsItem calls) render rotated.
+        // Java 1.5.2 rotates the cube 90 deg about Y before centring it on the
+        // origin. Without this, every 3D block item is a quarter turn off.
         glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
         glTranslatef(-0.5f, -0.5f, -0.5f);
-        // Console GUI cube shading and the grass top tint are applied by
-        // the face helpers through applyConsoleFaceShade: top 1.0, sides 0.43,
-        // bottom 0.4, with the biome colour on the grass top only.
+        // Console GUI cube shading: top 1.0, sides 0.43, bottom 0.4, with the
+        // biome colour on the grass top only.
         tessellator.startDrawingQuads();
         tessellator.setNormal(0.0f, -1.0f, 0.0f);
         renderBottomFace(block, 0.0, 0.0, 0.0, block->getBlockTextureFromSideAndMetadata(0, i));
@@ -3546,10 +3543,8 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f, float fAlpha)
         }
         tessellator.startDrawingQuads();
         tessellator.setNormal(0.0f, 1.0f, 0.0f);
-        // The console top face keeps the grass biome colour; every other block
-        // takes the plain white all six faces use.
-        // Console uses the colour table's fixed grass color for the
-        // item icon's top face rather than the Java grass colourizer.
+        // The console top face keeps the grass biome colour and uses the colour
+        // table's fixed grass colour; every other face is plain white.
         consoleTopColor = (!pocketHeldGrass && consoleItemShade && flag) ? util::ConsoleColours::GRASS_COMMON : -1;
         // Pocket's carried grass tile draws the 12,12 atlas cell on top instead of the
         // grass top, and never applies the grass colourizer to it.
@@ -3668,13 +3663,8 @@ void RenderBlocks::renderBlockAsItem(Block* block, int i, float f, float fAlpha)
     }
     else if (k == 22)
     {
-        // Java 1.5.2 RenderBlocks.java:7646-7652 rotates the chest 90 deg about Y
-        // and centres it on the origin before handing off to the item helper.
-        // Dropping this transform left the held and dropped chest rotated a
-        // quarter turn and offset out of the hand, which is the position bug.
-        // Both callers of this path (ItemRenderer.renderItem and
-        // RenderItem.doRenderItem) wrap the call in glPushMatrix/glPopMatrix,
-        // so the transform does not leak.
+        // Java 1.5.2 rotates the chest 90 deg about Y and centres it before the
+        // item helper runs. Both callers wrap this in glPushMatrix/glPopMatrix.
         glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
         glTranslatef(-0.5f, -0.5f, -0.5f);
         ChestItemRenderHelper::instance->func_35609_a(block, i, f, fAlpha);
@@ -4060,9 +4050,8 @@ bool RenderBlocks::renderBlockTorch(Block* block, int i, int j, int k)
     Tessellator& tessellator = Tessellator::instance;
     if (util::EnvironmentMode::usesLegacyLighting())
     {
-        // b1.7.3 and Pocket Edition fed the block's own brightness through
-        // the vertex colour and left the lightmap at full. Emitting torches were forced to 1.0,
-        // so unlit redstone torches fell back to the surrounding light instead of glowing.
+        // b1.7.3 and Pocket put the block brightness in the vertex colour and kept
+        // the lightmap at full. Emitting torches were forced to 1.0, so they glowed.
         float f = block->getBlockBrightness(blockAccess, i, j, k);
         if (Block::lightValue[static_cast<std::size_t>(block->blockID)] > 0)
         {
@@ -6171,9 +6160,8 @@ bool RenderBlocks::renderBlockEndPortalFrame(Block* block, int i, int j, int k)
         Tessellator& tessellator = Tessellator::instance;
         tessellator.setBrightness(block->getMixedBrightnessForBlock(blockAccess, i, j, k));
         tessellator.setColorOpaque_F(1.0f, 1.0f, 1.0f);
-        // drawCrossedSquares appends to the chunk's already-open tessellator;
-        // starting a drawing here would throw "Already tesselating!" during a
-        // chunk rebuild (eye insertion or a day/night update).
+        // This appends to the chunk's open tessellator. Starting a drawing here
+        // would throw "Already tesselating!" during a chunk rebuild.
         drawCrossedSquares(block, l, static_cast<double>(i), static_cast<double>(j), static_cast<double>(k));
         clearOverrideBlockTexture();
         return true;

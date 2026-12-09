@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Glowstone that lights its surroundings.
 class BlockGlowStone : public Block
 {
     friend class Block;

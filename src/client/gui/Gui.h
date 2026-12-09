@@ -15,12 +15,11 @@ class ModelBiped;
 
 void playMenuClickSound(client::Minecraft* minecraft);
 
-void drawPlayerModelPreview(client::Minecraft* minecraft, ModelBiped* model, int centerX, int centerY, float scale, float yOffsetBlocks);
-
 bool usesConsoleBackground(client::Minecraft* minecraft);
 void drawConsolePanoramaBackground(client::Minecraft* minecraft, int width, int height, float zLevel);
 void drawTitleBlockLogo(client::Minecraft* minecraft, int centerX, int centerY);
 
+// Renders a rotating player model with walk, sneak and attack animations.
 class PlayerSkinPreview
 {
 public:
@@ -56,10 +55,7 @@ private:
     float rotation;
 };
 
-// Elements. Provides draw primitives (drawRect, drawGradientRect,
-// drawTexturedModalRect, drawHorizontalLine, drawVerticalLine) and the
-// text helpers (drawCenteredString, drawString). zLevel controls the
-// depth offset for textured quads.
+// Base drawing surface: rectangles, gradients, textured quads and text helpers.
 class Gui
 {
 public:
@@ -77,8 +73,6 @@ protected:
     void drawHorizontalLine(int x1, int x2, int y, int color);
     void drawVerticalLine(int x, int y1, int y2, int color);
     static void drawRect(int left, int top, int right, int bottom, int color);
-    // Multiplies a 0xRRGGBB(AA) colour by the current GUI alpha.
-    static int applyGuiAlpha(int color);
     void drawGradientRect(int left, int top, int right, int bottom, int colorTop, int colorBottom);
     void drawCenteredString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color, bool shadow = true);
     void drawString(FontRenderer* fontrenderer, const std::string& s, int x, int y, int color);

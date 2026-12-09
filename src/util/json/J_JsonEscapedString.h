@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Escapes a string for JSON output.
 class J_JsonEscapedString
 {
 public:

@@ -11,6 +11,7 @@ namespace RevisionEngine::nbt
 
 class NBTTagCompound;
 
+// Reads and writes gzip-compressed NBT data.
 class CompressedStreamTools
 {
 public:

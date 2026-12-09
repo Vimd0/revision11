@@ -12,6 +12,7 @@ class Chunk;
 class EmptyChunk;
 class World;
 
+// Holds the chunks that the server sends to a client.
 class ChunkProviderClient : public IChunkProvider
 {
 public:

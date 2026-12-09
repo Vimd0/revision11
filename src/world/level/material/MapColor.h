@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Map colour entries used when drawing maps.
 class MapColor
 {
 public:

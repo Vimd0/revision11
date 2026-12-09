@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Silk Touch enchantment: blocks drop themselves.
 class EnchantmentUntouching : public Enchantment
 {
 public:

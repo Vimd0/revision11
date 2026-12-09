@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Chunk X and Z coordinates with a packed hash key.
 class ChunkCoordIntPair
 {
 public:

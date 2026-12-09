@@ -7,17 +7,12 @@
 #include <stdexcept>
 #include <vector>
 
-// ------------------------------------------------------------------
-// GL bridge types for the GL foundation classes; safe alongside
-// <GL/glew.h> (no GL function declarations). glbGetCapabilities() mirrors
-// Java's GLContext.getCapabilities(). The buffer classes model java.nio
-// direct buffers (all four views share one backing array via shared_ptr;
-// native byte order - little-endian, as the pinned JRE 8 build).
-// ------------------------------------------------------------------
+// GL bridge types for the GL foundation classes, safe alongside <GL/glew.h>.
+// Buffer classes model java.nio direct buffers over one shared little-endian array.
 
-// GL bridge scalar types, at global scope so the extern "C" declarations in
-// GL.h and the port classes can use them unqualified. Distinct names
-// (GLB* = GL Bridge) avoid clashing with GLEW's GLuint/GLfloat etc.
+// GL bridge scalar types at global scope so the extern "C" declarations and port
+// classes can use them unqualified. GLB* names avoid clashing with GLEW.
+
 typedef unsigned int GLBuint;
 typedef float GLBfloat;
 
@@ -30,6 +25,7 @@ typedef float GLBfloat;
 namespace RevisionEngine::platform
 {
 
+// OpenGL feature flags detected for the current context.
 struct GLCapabilities
 {
     bool arbMultitexture;
@@ -46,6 +42,7 @@ class GLIntBuffer;
 class GLFloatBuffer;
 class GLShortBuffer;
 
+// Growable byte buffer that uploads to an OpenGL buffer.
 class GLByteBuffer
 {
 public:
@@ -119,9 +116,8 @@ public:
         position += length;
     }
 
-    // Java ByteBuffer.getInt(int)/putInt(int) at an absolute byte offset,
-    // host native byte order (little-endian, matching the pinned JRE 8).
-    // RenderEngine uses these to build mipmap levels from imageData.
+    // Java ByteBuffer get/putInt at an absolute byte offset, native little-endian.
+    // RenderEngine uses these to build mipmap levels.
     int getInt(std::size_t byteOffset) const
     {
         int v;
@@ -139,6 +135,7 @@ public:
     GLShortBuffer asShortBuffer();
 };
 
+// Growable int buffer that uploads to an OpenGL buffer.
 class GLIntBuffer
 {
 public:
@@ -212,6 +209,7 @@ public:
     }
 };
 
+// Growable float buffer that uploads to an OpenGL buffer.
 class GLFloatBuffer
 {
 public:
@@ -286,6 +284,7 @@ public:
     }
 };
 
+// Growable short buffer that uploads to an OpenGL buffer.
 class GLShortBuffer
 {
 public:

@@ -13,10 +13,8 @@ namespace RevisionEngine
 class EntityPlayer;
 class World;
 
-// projectile thrown at the stronghold: it launches toward the stronghold
-// position given by func_40090_a, trails portal (bubble in water) particles,
-// and despawns after ~80 ticks either dropping an eye of ender or shattering
-// with the 2003 world effect (shatterOrDrop picked 4 in 5 at launch).
+// Eye of ender projectile: flies toward the stronghold position from func_40090_a,
+// leaves portal particles, and despawns after about 80 ticks.
 class EntityEnderEye : public Entity
 {
 public:

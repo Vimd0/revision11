@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class Block;
 
+// Block digging particle that samples the block texture for the given metadata and side.
 class EntityDiggingFX : public EntityFX
 {
 public:

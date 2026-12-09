@@ -35,9 +35,4 @@ std::string J_JsonStringNode::toString() const
     return "JsonStringNode value:[" + value + "]";
 }
 
-int J_JsonStringNode::func_27223_a(const J_JsonStringNode& j_jsonstringnode) const
-{
-    return value.compare(j_jsonstringnode.value);
-}
-
 } // namespace RevisionEngine

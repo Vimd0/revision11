@@ -8,6 +8,7 @@ namespace RevisionEngine
 
 class RegionFile;
 
+// Collects one chunk's compressed bytes before they are written.
 class RegionFileChunkBuffer
 {
 public:

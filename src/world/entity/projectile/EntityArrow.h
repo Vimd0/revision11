@@ -16,6 +16,7 @@ class DamageSource;
 class EntityLiving;
 class EntityPlayer;
 class World;
+// Arrow projectile that hits blocks and entities.
 class EntityArrow : public Entity
 {
 public:

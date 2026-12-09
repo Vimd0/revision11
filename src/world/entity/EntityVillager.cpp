@@ -58,9 +58,8 @@ void EntityVillager::setProfession(int i)
 
 void EntityVillager::finalizeMobSpawn()
 {
-    // Rolls a random profession for mobs created by a spawn egg.
-    // The roll is widened by one so a villager with no profession
-    // (the otherwise-unused villager.png texture) can also appear.
+    // Rolls a profession for spawn-egg villagers, widened by one so a villager
+    // with no profession (the unused villager.png texture) can also appear.
     setProfession(rand->nextInt(6) - 1);
 }
 

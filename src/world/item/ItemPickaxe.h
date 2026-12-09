@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Pickaxe that mines stone and ores.
 class ItemPickaxe : public ItemTool
 {
 public:

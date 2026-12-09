@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /testfor.
 class CommandServerTestFor : public CommandBase
 {
 public:

@@ -35,10 +35,8 @@ void Render::loadTexture(const std::string& s)
 
 bool Render::loadDownloadableImageTexture(const std::string& s, const std::string* s1)
 {
-    // DEFERRED: Java calls renderengine.getTextureForDownloadableImage(s, s1)
-    // - the downloadable-image texture path (RenderEngine) is not ported.
-    // Java returns false whenever the image is not downloadable, which the
-    // ported callers treat as "use the normal texture".
+    // DEFERRED: the downloadable-image texture path is not ported. Java
+    // returns false when the image is not downloadable.
     (void)s;
     (void)s1;
     return false;
@@ -179,9 +177,8 @@ void Render::renderEntityOnFirePocket(Entity* entity, double d, double d1, doubl
 
 void Render::renderShadow(Entity* entity, double d, double d1, double d2, float f, float f1)
 {
-    // Shadows are unlit overlays. Leaving the entity pass's lighting enabled
-    // would shade them through the stale colour material (GLES1 cannot track
-    // per-vertex colours into GL_COLOR_MATERIAL), tinting every shadow.
+    // Shadows are unlit overlays, so the entity pass lighting is off:
+    // GLES1 cannot track per-vertex colours into GL_COLOR_MATERIAL.
     const bool lightingEnabled = glIsEnabled(2896) != 0;
     if (lightingEnabled)
     {
@@ -289,48 +286,6 @@ void Render::renderShadowOnBlock(Block* block, double d, double d1, double d2, i
     tessellator.addVertexWithUV(d7, d9, d11, f2, f5);
     tessellator.addVertexWithUV(d8, d9, d11, f3, f5);
     tessellator.addVertexWithUV(d8, d9, d10, f3, f4);
-}
-
-void Render::renderOffsetAABB(RevisionEngine::util::AxisAlignedBB* axisalignedbb, double d, double d1, double d2)
-{
-    glDisable(3553);
-    Tessellator& tessellator = Tessellator::instance;
-    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    tessellator.startDrawingQuads();
-    tessellator.setTranslationD(d, d1, d2);
-    tessellator.setNormal(0.0f, 0.0f, -1.0f);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->minZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->minZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->minZ);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->minZ);
-    tessellator.setNormal(0.0f, 0.0f, 1.0f);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->maxZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->maxZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->maxZ);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->maxZ);
-    tessellator.setNormal(0.0f, -1.0f, 0.0f);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->minZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->minZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->maxZ);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->maxZ);
-    tessellator.setNormal(0.0f, 1.0f, 0.0f);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->maxZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->maxZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->minZ);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->minZ);
-    tessellator.setNormal(-1.0f, 0.0f, 0.0f);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->maxZ);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->maxZ);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->maxY, axisalignedbb->minZ);
-    tessellator.addVertex(axisalignedbb->minX, axisalignedbb->minY, axisalignedbb->minZ);
-    tessellator.setNormal(1.0f, 0.0f, 0.0f);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->minZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->minZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->maxY, axisalignedbb->maxZ);
-    tessellator.addVertex(axisalignedbb->maxX, axisalignedbb->minY, axisalignedbb->maxZ);
-    tessellator.setTranslationD(0.0, 0.0, 0.0);
-    tessellator.draw();
-    glEnable(3553);
 }
 
 void Render::renderAABB(const RevisionEngine::util::AxisAlignedBB& axisalignedbb)

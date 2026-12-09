@@ -10,6 +10,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class ModelBiped;
 
+// Draws players with their skin, armor, cloak, ears, and name tag.
 class RenderPlayer : public RenderLiving
 {
 public:

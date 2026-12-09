@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Runtime error that carries a player-facing message.
 class MinecraftException : public std::runtime_error
 {
 public:

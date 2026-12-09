@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Wood planks with species metadata.
 class BlockWood : public Block
 {
 public:

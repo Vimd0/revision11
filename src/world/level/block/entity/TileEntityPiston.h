@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class Entity;
 
+// Piston tile entity that animates a moving block.
 class TileEntityPiston : public TileEntity
 {
 public:

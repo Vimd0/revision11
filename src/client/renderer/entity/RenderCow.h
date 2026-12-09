@@ -10,6 +10,7 @@ class EntityLiving;
 class ModelBase;
 class ModelCowBeta;
 
+// Draws a cow with either the Java model or the beta cow model.
 class RenderCow : public RenderLiving
 {
 public:

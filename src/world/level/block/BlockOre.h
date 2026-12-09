@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Ore that drops its item and follows silk touch rules.
 class BlockOre : public Block
 {
     friend class Block;

@@ -14,6 +14,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// Perlin noise with a seeded permutation table.
 class NoiseGeneratorPerlin : public NoiseGenerator
 {
 public:

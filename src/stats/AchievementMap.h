@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Maps achievement ids to their names.
 class AchievementMap
 {
 public:

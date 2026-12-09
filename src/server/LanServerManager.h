@@ -19,6 +19,7 @@ class ServerConfigurationManager;
 class Socket;
 class World;
 
+// Shared state for the LAN advertise and discovery threads.
 struct LanServerContext
 {
     World* world = nullptr;
@@ -28,6 +29,7 @@ struct LanServerContext
     std::function<void(const std::string&)> chatHook;
 };
 
+// Publishes the integrated server to the LAN and tracks clients.
 class LanServerManager
 {
 public:
@@ -43,7 +45,6 @@ public:
     unsigned short getPort() const;
 
     EntityPlayer* getHostPlayer() const;
-    World* getWorld() const;
     int getServerMode() const;
     bool isAllowCommands() const;
 

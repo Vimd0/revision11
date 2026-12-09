@@ -5,6 +5,7 @@ namespace RevisionEngine
 
 class CraftingManager;
 
+// Registers armor crafting recipes.
 class RecipesArmor
 {
 public:

@@ -8,8 +8,7 @@ namespace RevisionEngine
 class Entity;
 class ModelRenderer;
 
-// two-page, hinge, rim and cover boxes of the floating open book, with the
-// page-flip / wobble driven by setRotationAngles.
+// Open book model with covers, pages and a flipping page that wobble over time.
 class ModelBook : public ModelBase
 {
 public:

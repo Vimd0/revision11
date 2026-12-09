@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class Entity;
 class World;
+// Moves entities between dimensions and builds the destination portal.
 class Teleporter
 {
 public:

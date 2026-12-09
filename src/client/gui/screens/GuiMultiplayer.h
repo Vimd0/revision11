@@ -15,6 +15,7 @@ class GuiSlotServer;
 class LanServer;
 class ServerNBTStorage;
 
+// Multiplayer server list and connection screen.
 class GuiMultiplayer : public GuiScreen
 {
 public:
@@ -33,9 +34,6 @@ public:
     static void decrementThreadsPending();
     static void pollServer(ServerNBTStorage* servernbtstorage);
     void joinServer(int index);
-    int getServerListSize() const;
-    int getLanServerCount() const;
-    std::string getLanAddress(int index) const;
 
 protected:
     void keyTyped(const std::string& c, int keyCode) override;

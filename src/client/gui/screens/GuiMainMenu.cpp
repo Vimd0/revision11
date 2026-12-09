@@ -41,10 +41,8 @@ constexpr float kIdleFadeDelayTicks = 30.0f * 20.0f;
 constexpr float kIdleFadeSeconds = 1.0f;
 constexpr int kLogoY = 30;
 constexpr int kLogoPixelHeight = 44;
-// Right-stick dead zones for the title-screen model, modelled on the console
-// "Change Skin" screen. Turning the model is analogue and starts on a light
-// tilt, while cycling the pose is a discrete press that needs a firm push, so
-// a stick held for rotation cannot also spin through the animations.
+// Right-stick dead zones for the title-screen model: turning is analogue and starts
+// on a light tilt, while cycling the pose needs a firm push.
 constexpr float kPreviewRotateDeadzone = 0.30f;
 constexpr float kPreviewAnimateDeadzone = 0.75f;
 
@@ -347,9 +345,8 @@ void GuiMainMenu::initGui()
         splashText = "Happy new year!";
     }
 
-    // Java GuiMainMenu.initGui: allocate 256x256 panorama viewport texture.
-    // The initial pixel data is blank; glCopyTexSubImage2D overwrites it
-    // every frame with the rendered skybox.
+    // Java allocates a 256x256 panorama viewport; the pixels start blank and
+    // glCopyTexSubImage2D overwrites them with the rendered skybox each frame.
     viewportTexture = mc->renderEngine->allocateAndSetupTexture(ImageData::create(256, 256));
 
     // Seed the falling 3D logo blocks (they drop into place when the screen first appears).
@@ -373,9 +370,8 @@ void GuiMainMenu::initGui()
     multiplayerButton = new GuiButton(2, width / 2 - 100, i + 24, stringtranslate->translateKey("menu.multiplayer"));
     controlList.push_back(multiplayerButton);
 
-    // Java 1.5.2 doesn't have the "Texture Packs" (menu.mods) button from
-    // the main menu; texture packs are reachable from Options instead.
-    // Button id 3 is reserved for the realms button in 1.5.2.
+    // 1.5.2 has no "Texture Packs" button on the main menu; packs live under Options.
+    // Button id 3 is reserved for the realms button.
 
     // Disabled because there is no tutorial to launch yet.
     GuiButton* tutorialButton = new GuiButton(6, width / 2 - 100, i + 48, stringtranslate->translateKey("menu.tutorial"));

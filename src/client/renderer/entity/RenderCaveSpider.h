@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a cave spider at its smaller scale.
 class RenderCaveSpider : public RenderSpider
 {
 public:

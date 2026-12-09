@@ -8,10 +8,8 @@ namespace RevisionEngine
 class Entity;
 class ModelRenderer;
 
-// the two-pass slime render. The constructor argument is the texture V
-// offset: 0 builds the translucent outer shell box only, any value > 0
-// rebuilds the body one step smaller plus the eye/mouth detail boxes.
-// RenderSlime pairs a ModelSlime(16) main model with a ModelSlime(0) render pass model.
+// Slime model. The texture V offset in the constructor selects the translucent shell
+// with 0, or the inner body with eyes and mouth with 16.
 class ModelSlime : public ModelBase
 {
 public:

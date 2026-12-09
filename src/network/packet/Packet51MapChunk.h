@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 51: compressed chunk terrain and biome data.
 class Packet51MapChunk : public Packet
 {
 public:

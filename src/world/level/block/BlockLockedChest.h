@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Locked chest that cannot be opened.
 class BlockLockedChest : public Block
 {
     friend class Block;

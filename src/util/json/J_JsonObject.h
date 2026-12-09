@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// JSON object node.
 class J_JsonObject : public J_JsonRootNode
 {
 public:

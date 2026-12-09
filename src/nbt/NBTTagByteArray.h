@@ -8,6 +8,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag holding a byte array.
 class NBTTagByteArray : public NBTBase
 {
 public:

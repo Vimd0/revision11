@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /kick.
 class CommandServerKick : public CommandBase
 {
 public:

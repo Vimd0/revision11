@@ -11,6 +11,7 @@ class InventoryCraftResult;
 class InventoryPlayer;
 class World;
 
+// Workbench container with the 3x3 crafting grid.
 class ContainerWorkbench : public Container
 {
 public:

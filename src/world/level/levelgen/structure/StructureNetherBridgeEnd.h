@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// End piece of a nether fortress.
 class StructureNetherBridgeEnd : public ComponentNetherBridgePiece
 {
 public:

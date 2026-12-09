@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sets up the standard item lighting and the translucent HUD blend state.
 class RenderHelper
 {
 public:

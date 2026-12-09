@@ -8,6 +8,7 @@ namespace RevisionEngine
 class IBlockAccess;
 class World;
 
+// Nether portal that teleports entities.
 class BlockPortal : public BlockBreakable
 {
     friend class Block;

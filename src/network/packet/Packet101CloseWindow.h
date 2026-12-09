@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 101: close a container window.
 class Packet101CloseWindow : public Packet
 {
 public:

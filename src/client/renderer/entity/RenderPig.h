@@ -8,6 +8,8 @@ namespace RevisionEngine
 class EntityLiving;
 class EntityPig;
 class ModelBase;
+
+// Draws a pig with the saddle overlay when it is saddled.
 class RenderPig : public RenderLiving
 {
 public:

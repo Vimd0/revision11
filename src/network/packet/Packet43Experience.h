@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 43: experience bar and level.
 class Packet43Experience : public Packet
 {
 public:

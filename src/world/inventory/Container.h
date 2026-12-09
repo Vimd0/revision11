@@ -12,6 +12,7 @@ class ItemStack;
 class Slot;
 class ICrafting;
 
+// Base container: slots, click handling and transfer rules.
 class Container
 {
 public:

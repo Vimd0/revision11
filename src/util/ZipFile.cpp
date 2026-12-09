@@ -150,8 +150,7 @@ std::shared_ptr<std::vector<unsigned char>> ZipFile::getInputStream(const ZipEnt
     {
         return nullptr;
     }
-    // ZIP64 encodes sizes as 0xFFFFFFFF (real values live in an extra field
-    // this parser does not understand). Reject the sentinel and other
+    // ZIP64 encodes sizes as 0xFFFFFFFF. Reject the sentinel and other
     // implausible sizes up front instead of allocating gigabytes.
     if (entry.uncompressedSize >= 0xFFFFFFF0u)
     {

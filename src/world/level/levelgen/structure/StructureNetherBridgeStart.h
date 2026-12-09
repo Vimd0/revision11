@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class World;
 
+// Starts a nether fortress.
 class StructureNetherBridgeStart : public StructureStart
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Carves river biomes into the map.
 class GenLayerRiver : public GenLayer
 {
 public:

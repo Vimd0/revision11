@@ -11,6 +11,7 @@ namespace RevisionEngine
 
 class GuiLanguage;
 
+// Language list that selects the active locale.
 class GuiSlotLanguage : public GuiSlot
 {
 public:

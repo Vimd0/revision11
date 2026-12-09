@@ -10,6 +10,7 @@ class Minecraft;
 namespace RevisionEngine
 {
 
+// Animated clock texture that follows the time of day.
 class TextureWatchFX : public TextureFX
 {
 public:

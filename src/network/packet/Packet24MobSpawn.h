@@ -14,6 +14,7 @@ class EntityLiving;
 class NetHandler;
 class WatchableObject;
 
+// Network packet 24: spawn a mob entity.
 class Packet24MobSpawn : public Packet
 {
 public:

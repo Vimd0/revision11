@@ -13,6 +13,7 @@ class GuiSlot;
 class StatFileWriter;
 class Tessellator;
 
+// Statistics screen with general, block and item tabs.
 class GuiStats : public GuiScreen
 {
 public:

@@ -9,6 +9,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class ItemStack;
 
+// Interface for a slot-backed item inventory.
 class IInventory
 {
 public:

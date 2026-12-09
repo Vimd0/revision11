@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Axis-aligned box used to place and clip structure pieces.
 class StructureBoundingBox
 {
 public:

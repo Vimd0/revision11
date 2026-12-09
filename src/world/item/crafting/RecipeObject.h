@@ -11,6 +11,7 @@ namespace RevisionEngine
 class Block;
 class Item;
 
+// Recipe ingredient: item, metadata and count.
 class RecipeObject
 {
 public:

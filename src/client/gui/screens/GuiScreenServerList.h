@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class GuiTextField;
 
+// Screen that asks for a server address before joining.
 class GuiScreenServerList : public GuiScreen
 {
 public:

@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Sapling item that keeps the tree species.
 class ItemSapling : public ItemBlock
 {
 public:

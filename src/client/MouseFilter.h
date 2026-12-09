@@ -3,6 +3,7 @@
 namespace RevisionEngine::util
 {
 
+// Smooths mouse movement to damp small camera jitter.
 class MouseFilter
 {
 public:

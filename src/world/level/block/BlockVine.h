@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Vine that spreads across walls.
 class BlockVine : public Block
 {
     friend class Block;

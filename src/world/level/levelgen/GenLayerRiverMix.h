@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Merges river biomes with the land biomes.
 class GenLayerRiverMix : public GenLayer
 {
 public:

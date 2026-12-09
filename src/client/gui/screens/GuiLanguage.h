@@ -15,6 +15,7 @@ namespace RevisionEngine
 class GuiSmallButton;
 class GuiSlotLanguage;
 
+// Language selection screen.
 class GuiLanguage : public GuiScreen
 {
 public:

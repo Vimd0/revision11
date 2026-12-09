@@ -16,6 +16,7 @@ namespace RevisionEngine
 class StructurePieceTreasure;
 class World;
 
+// Corridor with a chest in a stronghold.
 class ComponentStrongholdChestCorridor : public ComponentStronghold
 {
 public:

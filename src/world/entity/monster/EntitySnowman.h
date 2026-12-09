@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
+// Snow golem that throws snowballs at monsters.
 class EntitySnowman : public EntitySnowmanBase
 {
 public:

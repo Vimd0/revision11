@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sapling that grows into a tree.
 class BlockSapling : public BlockFlower
 {
     friend class Block;

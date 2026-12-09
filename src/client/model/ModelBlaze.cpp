@@ -21,11 +21,6 @@ ModelBlaze::ModelBlaze()
     field_40322_b->addBox(-4.0f, -4.0f, -4.0f, 8, 8, 8);
 }
 
-int ModelBlaze::func_40321_a()
-{
-    return 8;
-}
-
 void ModelBlaze::render(Entity* entity, float f, float f1, float f2, float f3, float f4, float f5)
 {
     (void)entity;

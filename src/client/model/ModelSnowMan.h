@@ -8,6 +8,7 @@ namespace RevisionEngine
 class Entity;
 class ModelRenderer;
 
+// Snow golem model with body, head and arms.
 class ModelSnowMan : public ModelBase
 {
 public:

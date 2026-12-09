@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ServerNBTStorage;
 
+// Background thread that pings a server for its status.
 class ThreadPollServers
 {
 public:

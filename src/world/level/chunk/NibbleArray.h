@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Packed 4-bit array used for block and sky light.
 class NibbleArray
 {
 public:

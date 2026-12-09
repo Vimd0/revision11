@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class J_JsonNode;
 
+// Builds a JSON number node.
 class J_JsonNumberNodeBuilder : public J_JsonNodeBuilder
 {
 public:

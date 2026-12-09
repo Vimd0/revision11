@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 3: chat message.
 class Packet3Chat : public Packet
 {
 public:

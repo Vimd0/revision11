@@ -7,6 +7,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag holding a UTF-8 string.
 class NBTTagString : public NBTBase
 {
 public:

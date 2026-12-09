@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 2: client handshake with its username.
 class Packet2Handshake : public Packet
 {
 public:

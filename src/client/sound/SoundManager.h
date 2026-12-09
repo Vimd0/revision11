@@ -25,6 +25,7 @@ namespace RevisionEngine
 class EntityLiving;
 class SoundPool;
 
+// Loads sounds and music, and plays them through OpenAL.
 class SoundManager
 {
 public:
@@ -48,9 +49,8 @@ public:
     void addStreaming(const std::string& name, const std::filesystem::path& file);
     void addMusic(const std::string& name, const std::filesystem::path& file, int dimension = 0, bool custom = false);
 
-    // Registers every .ogg under soundDir. When scanning several resource roots
-    // (bundled first, AppData second), pass the same `seen` set so a sound with
-    // the same relative path is only registered from the highest-priority root.
+    // Registers every .ogg under soundDir. When scanning several roots, pass the same
+    // `seen` set so each relative path is registered only from the highest-priority root.
     void loadSoundsFromDirectory(const std::filesystem::path& soundDir, std::unordered_set<std::string>* seen = nullptr);
 
     void playRandomMusicIfReady(int dimension = 0);
@@ -58,8 +58,7 @@ public:
     void playMenuTrailer();
     void stopMenuTrailer();
 
-    // from the player entity. Called every frame in the render loop under
-    // Profiler "sound".
+    // Updates positional sounds from the player entity every frame.
     void func_338_a(EntityLiving* entity, float partialTicks);
 
     void playStreaming(const std::string& name, float x, float y, float z, float volume, float pitch);

@@ -10,6 +10,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// Cobweb that slows entities.
 class BlockWeb : public Block
 {
     friend class Block;

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Fence gate that opens by hand or redstone.
 class BlockFenceGate : public Block
 {
     friend class Block;

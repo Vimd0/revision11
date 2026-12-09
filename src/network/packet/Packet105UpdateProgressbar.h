@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 105: update a container progress bar.
 class Packet105UpdateProgressbar : public Packet
 {
 public:

@@ -103,11 +103,6 @@ int FoodStats::getFoodLevel() const
     return foodLevel;
 }
 
-int FoodStats::getPrevFoodLevel() const
-{
-    return prevFoodLevel;
-}
-
 bool FoodStats::needFood() const
 {
     return foodLevel < 20;

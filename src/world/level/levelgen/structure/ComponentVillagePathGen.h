@@ -16,6 +16,7 @@ class ComponentVillageStartPiece;
 class StructureBoundingBox;
 class World;
 
+// Path piece of a village.
 class ComponentVillagePathGen : public ComponentVillageRoadPiece
 {
 public:

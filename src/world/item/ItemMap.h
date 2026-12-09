@@ -11,6 +11,7 @@ class ItemStack;
 class MapData;
 class World;
 
+// Map that records and draws explored terrain.
 class ItemMap : public ItemMapBase
 {
 public:

@@ -101,9 +101,8 @@ void WorldRenderer::setPosition(int i, int j, int k)
     const auto cached = visibilityCache().find(sectionVisibilityKey(i, j, k));
     if (cached != visibilityCache().end())
     {
-        // This section was walked before, either by another renderer slot or
-        // by this one at an earlier ring position. Reuse the graph until the
-        // chunk rebuild (which recomputes and re-stores it).
+        // This section was walked before, so reuse the graph until the chunk
+        // rebuild recomputes and stores it.
         visibilityFaces = cached->second.first;
         visibilityConnections = cached->second.second;
         visibilityReady = true;

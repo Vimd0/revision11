@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class J_JsonNodeSelector;
 
+// Chains two functors into one selector step.
 class J_ChainedFunctor : public J_Functor
 {
 public:

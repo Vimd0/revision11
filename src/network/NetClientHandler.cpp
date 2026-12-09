@@ -675,16 +675,8 @@ void NetClientHandler::handleSleep(Packet17Sleep* packet17sleep)
 
 void NetClientHandler::handleHandshake(Packet2Handshake* packet2handshake)
 {
-    // Revision11 does no account or user verification. A Java client answers
-    // the server key by asking session.minecraft.net to confirm the player
-    // ("hasJoined"); we never contact a session service and simply log in
-    // with the configured username, so the server key is irrelevant here.
-    //
-    // The consequence is deliberate: any server that requires that check -
-    // which includes every original Java 1.1 server - cannot be joined with
-    // this client, because we cannot produce a valid hasJoined result. LAN
-    // worlds and other Revision11 builds send "-" and take the claimed
-    // username at face value, so they still work.
+    // No account verification: the server key is ignored and the configured
+    // username is used, so servers that require hasJoined cannot be joined.
     (void)packet2handshake;
     REV11_LOG_DEBUG("[cli] got handshake, sending login as '%s'\n", mc->session->username.c_str());
     Packet1Login* login = new Packet1Login(mc->session->username, 23);

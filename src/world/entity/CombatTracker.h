@@ -10,6 +10,7 @@ class CombatEntry;
 class DamageSource;
 class EntityLiving;
 
+// Collects recent hits and derives the death message.
 class CombatTracker
 {
 public:

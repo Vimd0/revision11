@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class World;
 
+// Stonecutter bench block.
 class BlockStonecutter : public Block
 {
     friend class Block;

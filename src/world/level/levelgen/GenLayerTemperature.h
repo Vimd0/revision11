@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Converts climate values into temperatures.
 class GenLayerTemperature : public GenLayer
 {
 public:

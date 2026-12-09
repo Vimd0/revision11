@@ -5,6 +5,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag holding a float.
 class NBTTagFloat : public NBTBase
 {
 public:

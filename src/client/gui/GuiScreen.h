@@ -17,6 +17,7 @@ class FontRenderer;
 class GuiButton;
 class GuiParticle;
 
+// Base class for full-screen GUI screens and their input handling.
 class GuiScreen : public Gui
 {
 public:
@@ -30,14 +31,12 @@ public:
     virtual void mouseClicked(int mouseX, int mouseY, int button);
     virtual void mouseMovedOrUp(int mouseX, int mouseY, int button);
     virtual void mouseClickMove(int mouseX, int mouseY, int clickedButton, long timeSinceLastClick);
-    void getScaledMousePosition(int& x, int& y) const;
 
     int touchscreenClickCount = 0; // Java field_92018_d: touchscreen event debounce counter.
     void suppressNextTouchRelease();
     virtual void actionPerformed(GuiButton* button);
     void setWorldAndResolution(class client::Minecraft* minecraft, int width, int height);
     virtual void initGui();
-    void handleInput();
     virtual void handleMouseInput();
     virtual void handleKeyboardInput();
     virtual void updateScreen();

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Pumpkin that can be carved and lit.
 class BlockPumpkin : public Block
 {
     friend class Block;

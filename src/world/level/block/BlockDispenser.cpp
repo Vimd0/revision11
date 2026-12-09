@@ -231,9 +231,8 @@ void BlockDispenser::dispenseItem(World* world, int i, int j, int k, RevisionEng
                 Entity* entity = EntityList::createEntity(itemstack->getItemDamage(), world);
                 if (entity != nullptr)
                 {
-                    // One full block along the facing unit vector, then centred
-                    // in that block (the +0.5). A half-block offset left the mob
-                    // inside the dispenser whenever it faced -X/-Z.
+                    // Place one full block along the facing vector and center it (+0.5); a
+                    // half-block offset left mobs inside the dispenser on -X/-Z facings.
                     entity->setLocationAndAngles(static_cast<double>(i) + static_cast<double>(i1) + 0.5, static_cast<double>(j) + 0.2, static_cast<double>(k) + static_cast<double>(j1) + 0.5, 0.0f, 0.0f);
                     world->spawnEntityInWorld(entity);
                 }

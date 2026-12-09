@@ -9,6 +9,7 @@ class SignModel;
 class TileEntity;
 class TileEntitySign;
 
+// Draws the board of a sign and its four lines of text.
 class TileEntitySignRenderer : public TileEntitySpecialRenderer
 {
 public:

@@ -60,9 +60,8 @@ IChunkProvider* WorldProviderEnd::getChunkProvider()
 
 float WorldProviderEnd::calculateCelestialAngle(std::int64_t l, float f)
 {
-    // Beta's End shares the overworld's copied WorldInfo and clock. Let the
-    // normal sky provider move the sun and step skylight instead of pinning
-    // this dimension at noon. The later End keeps its fixed celestial angle.
+    // Beta's End shares the overworld's WorldInfo and clock, so the normal sky
+    // provider moves the sun and steps skylight. The later End stays at noon.
     if (field_46067_b == EnumWorldType::BETA)
     {
         return WorldProvider::calculateCelestialAngle(l, f);
@@ -73,9 +72,8 @@ float WorldProviderEnd::calculateCelestialAngle(std::int64_t l, float f)
 
 bool WorldProviderEnd::hasWeather() const
 {
-    // Beta's End keeps its sky and skylight, so it cannot use hasNoSky to opt
-    // out of weather. Weather is still an overworld feature and must not run
-    // or render in the sky-island dimension (wouldn't make sense logically anyway).
+    // Beta's End keeps its sky and skylight, so it cannot use hasNoSky to opt out
+    // of weather. Weather must not run in the sky-island dimension.
     return field_46067_b != EnumWorldType::BETA && WorldProvider::hasWeather();
 }
 
@@ -133,10 +131,8 @@ bool WorldProviderEnd::func_28112_c()
 
 bool WorldProviderEnd::func_46064_i()
 {
-    // Beta's End has open void below its sky islands, but it must not draw the
-    // overworld's depth fog: that darkens the clear sky and spawns the
-    // "depthsuspend" void particles near the bottom of the world. This also
-    // disables the shortened void-fog distance in EntityRenderer::setupFog.
+    // Beta's End has open void below the islands but must not draw the overworld
+    // depth fog, which darkens the sky and spawns void particles.
     if (worldObj->getWorldInfo()->func_46133_t() == EnumWorldType::BETA)
     {
         return false;
@@ -179,9 +175,8 @@ ChunkCoordinates* WorldProviderEnd::getEntrancePortalLocation()
     if (worldObj != nullptr &&
         worldObj->getWorldInfo()->func_46133_t() == EnumWorldType::POCKET)
     {
-        // The standard End podium, pillars and Dragon are centred on the
-        // world origin. The platform starts above the island so entering the
-        // dimension never places the player inside End stone.
+        // The End podium, pillars and dragon are centred on the world origin. The
+        // platform starts above the island so entry never lands inside stone.
         return new ChunkCoordinates(0, 70, 0);
     }
     if (worldObj != nullptr && worldObj->isFiniteWorld())

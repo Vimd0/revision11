@@ -12,6 +12,7 @@
 namespace RevisionEngine::platform
 {
 
+// One pointer or touch event from the window.
 struct PointerEvent
 {
     enum class Type
@@ -30,6 +31,7 @@ struct PointerEvent
     float fy = 0.0f;
 };
 
+// Native window, input events and OpenGL context.
 class Window
 {
 public:

@@ -10,6 +10,7 @@
 namespace RevisionEngine
 {
 
+// Brewing helpers: effect lists and potion color blending.
 class PotionHelper
 {
 public:

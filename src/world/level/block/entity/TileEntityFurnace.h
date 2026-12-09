@@ -14,6 +14,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class ItemStack;
 
+// Furnace inventory that tracks fuel and smelting progress.
 class TileEntityFurnace : public TileEntity, public IInventory
 {
 public:

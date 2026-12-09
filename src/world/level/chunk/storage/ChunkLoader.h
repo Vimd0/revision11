@@ -15,6 +15,7 @@ namespace RevisionEngine
 class Chunk;
 class World;
 
+// Loads and saves chunk data as NBT files in a world folder.
 class ChunkLoader : public IChunkLoader
 {
 public:

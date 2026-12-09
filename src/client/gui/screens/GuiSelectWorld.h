@@ -18,6 +18,7 @@ class GuiButton;
 class SaveFormatComparator;
 class Tessellator;
 
+// World list rows for the select-world screen.
 class GuiWorldSlot : public GuiSlot
 {
 public:
@@ -35,6 +36,7 @@ private:
     int selectedWorld;
 };
 
+// World selection screen with create, delete and play actions.
 class GuiSelectWorld : public GuiScreen
 {
     friend class GuiWorldSlot;

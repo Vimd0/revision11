@@ -119,6 +119,7 @@ BiomeGenBase* betaClimateBiome(double temperature, double humidity)
     return biome != nullptr ? biome : betaBiomes[0];
 }
 
+// Carves Beta-style cave systems.
 class MapGenCavesBeta : public MapGenBase
 {
 public:
@@ -735,7 +736,7 @@ BiomeGenBase** WorldChunkManagerBeta::getBiomeGenAt(BiomeGenBase** abiomegenbase
         rendererBiomeBuffer.resize(static_cast<std::size_t>(k) * static_cast<std::size_t>(l));
         out = rendererBiomeBuffer.data();
     }
-    // The generation path keeps b1.7.3's x-major climate/biome arrays, but the renderer and BiomeCacheBlock 
+    // The generation path keeps b1.7.3's x-major climate/biome arrays, but the renderer and BiomeCacheBlock
     // index these arrays x + z * width. Transpose only this consumer-facing form.
     for (int x = 0; x < k; x++)
     {
@@ -1216,9 +1217,7 @@ void ChunkProviderBeta::generateSkyIslandTerrain(
     constexpr int verticalCell = 4;
     constexpr int latticeSize = gridWidth * gridHeight * gridDepth;
 
-    // b1.7.3's unused ChunkProviderSky is the sky-island generator. It samples
-    // a 3x33x3 density lattice two blocks apart, then trims each column with a
-    // steep -30 taper instead of using the later End's radial island.
+    // Beta's sky-island terrain: a 3x33x3 density lattice with a -30 taper.
     std::array<double, gridWidth * gridDepth> climateScale{};
     std::array<double, gridWidth * gridDepth> climateDepth{};
     std::array<double, latticeSize> blendBuffer{};
@@ -1288,14 +1287,10 @@ void ChunkProviderBeta::generateSkyIslandTerrain(
                 {
                     value = low + (high - low) * blend;
                 }
-                // ChunkProviderSky computes a vertical-distance term here but
-                // never subtracts it from the density; the ceiling and lower
-                // tapers below are what carve the sky-island shape.
+                // Beta computes this vertical term but never uses it; keep the constant.
                 value -= 8.0;
 
-                // ChunkProviderSky's 32-layer ceiling taper. This is the
-                // -30 shear that gives the b1.7.3 sky dimension its islands,
-                // not TheEndLevelRandomLevelSource's -3000 radial shear.
+                // The -30 ceiling taper makes the Beta sky islands.
                 if (gy > gridHeight - 32)
                 {
                     const double slide =

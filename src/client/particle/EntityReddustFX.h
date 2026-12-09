@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Redstone dust particle whose color comes from the dust strength.
 class EntityReddustFX : public EntityFX
 {
 public:

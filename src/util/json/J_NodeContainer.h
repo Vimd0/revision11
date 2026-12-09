@@ -6,6 +6,7 @@ namespace RevisionEngine
 class J_JsonFieldBuilder;
 class J_JsonNodeBuilder;
 
+// Interface for nodes that contain child values.
 class J_NodeContainer
 {
 public:

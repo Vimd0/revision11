@@ -10,6 +10,7 @@ namespace RevisionEngine
 class World;
 class BlockRail;
 
+// Rail connection and curve logic.
 class RailLogic
 {
 public:

@@ -6,6 +6,7 @@ namespace RevisionEngine
 class InventoryCrafting;
 class ItemStack;
 
+// Interface for a crafting recipe.
 class IRecipe
 {
 public:

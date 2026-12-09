@@ -8,6 +8,7 @@ namespace RevisionEngine
 class J_JsonNodeBuilder;
 class J_JsonStringNode;
 
+// Builds one name/value field of a JSON object.
 class J_JsonFieldBuilder
 {
 public:

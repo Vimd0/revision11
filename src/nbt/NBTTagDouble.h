@@ -5,6 +5,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag holding a double.
 class NBTTagDouble : public NBTBase
 {
 public:

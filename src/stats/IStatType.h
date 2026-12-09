@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Formats a statistic value for display.
 class IStatType
 {
 public:

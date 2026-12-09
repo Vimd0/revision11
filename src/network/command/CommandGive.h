@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /give.
 class CommandGive : public CommandBase
 {
 public:

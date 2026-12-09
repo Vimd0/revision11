@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class TileEntity;
 
+// Sign that shows text.
 class BlockSign : public BlockContainer
 {
     friend class Block;

@@ -10,6 +10,7 @@ namespace RevisionEngine
 class BiomeGenBase;
 class StructureStart;
 
+// Places scattered desert pyramids and jungle temples.
 class RandomScatteredLargeFeature : public MapGenStructure
 {
 public:

@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
+// Dragon egg that teleports when hit.
 class BlockDragonEgg : public Block
 {
     friend class Block;

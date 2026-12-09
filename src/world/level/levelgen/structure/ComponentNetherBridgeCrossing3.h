@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// Large crossing piece of a nether fortress.
 class ComponentNetherBridgeCrossing3 : public ComponentNetherBridgePiece
 {
 public:

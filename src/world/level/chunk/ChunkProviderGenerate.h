@@ -28,6 +28,7 @@ class NoiseGeneratorOctaves;
 class SpawnListEntry;
 class World;
 
+// Generates normal overworld terrain.
 class ChunkProviderGenerate : public IChunkProvider
 {
 public:

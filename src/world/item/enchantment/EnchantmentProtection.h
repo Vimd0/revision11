@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class DamageSource;
 
+// Protection, fire, blast and projectile protection.
 class EnchantmentProtection : public Enchantment
 {
 public:

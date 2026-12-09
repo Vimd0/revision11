@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Player abilities such as flying and invulnerability.
 class PlayerCapabilities
 {
 public:

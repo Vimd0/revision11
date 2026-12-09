@@ -15,6 +15,7 @@
 namespace RevisionEngine
 {
 
+// Writes one compressed chunk into a region file.
 class ChunkDataOutputStream : public std::ostream
 {
 public:
@@ -41,6 +42,7 @@ public:
     ~ChunkDataOutputStream() override;
 };
 
+// Stores chunks in a 32x32 sector region file with compressed payloads.
 class RegionFile
 {
 public:
@@ -72,7 +74,6 @@ public:
     void write(int i, const std::uint8_t* bytes, int j);
     bool outOfBounds(int i, int j);
     int getOffset(int i, int j);
-    bool isChunkSaved(int i, int j);
     void setOffset(int i, int j, int k);
     void setChunkTimestamp(int i, int j, int k);
     void close();

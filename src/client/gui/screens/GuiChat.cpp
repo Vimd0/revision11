@@ -398,9 +398,8 @@ void GuiChat::mouseClicked(int mouseX, int mouseY, int button)
         }
     }
 
-    // Java: inputField.mouseClicked(par1, par2, par3) — clicking inside the
-    // entry box repositions the caret; then super.mouseClicked for the
-    // hovered-player-name click path.
+    // Java: clicking inside the entry box repositions the caret, then
+    // super.mouseClicked handles hovered player names.
     inputField->mouseClicked(mouseX, mouseY, button);
     GuiScreen::mouseClicked(mouseX, mouseY, button);
     // Java: if mc.ingameGUI.field_933_a != null, append hovered name to the

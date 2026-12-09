@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 53: change one block.
 class Packet53BlockChange : public Packet
 {
 public:

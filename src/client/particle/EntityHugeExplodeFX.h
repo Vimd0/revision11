@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Huge explosion particle with a ring of sprites that fades out.
 class EntityHugeExplodeFX : public EntityFX
 {
 public:

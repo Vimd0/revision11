@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a zombie with the arms-forward pose.
 class RenderZombie : public RenderBiped
 {
 public:

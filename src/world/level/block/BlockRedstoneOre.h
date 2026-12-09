@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Redstone ore that lights when stepped on.
 class BlockRedstoneOre : public Block
 {
     friend class Block;

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws an experience orb as a billboard icon.
 class RenderXPOrb : public Render
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Rail that powers redstone when a cart passes.
 class BlockDetectorRail : public BlockRail
 {
     friend class Block;

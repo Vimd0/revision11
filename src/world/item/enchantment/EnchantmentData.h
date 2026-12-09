@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Enchantment id and level pair used to apply an effect.
 class EnchantmentData : public WeightedRandomChoice
 {
 public:

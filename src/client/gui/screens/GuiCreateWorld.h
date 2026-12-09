@@ -20,6 +20,7 @@ class ISaveFormat;
 class WorldInfo;
 class WorldSettings;
 
+// Screen that configures and creates a new world.
 class GuiCreateWorld : public GuiScreen
 {
 public:

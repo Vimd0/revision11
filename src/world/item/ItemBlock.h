@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Places the block that it represents.
 class ItemBlock : public Item
 {
 public:

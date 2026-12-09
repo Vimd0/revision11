@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /time.
 class CommandTime : public CommandBase
 {
 public:

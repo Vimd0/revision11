@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Enchantment table particle that floats up around the book.
 class EntityEnchantmentTableParticleFX : public EntityFX
 {
 public:

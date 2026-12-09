@@ -86,24 +86,9 @@ void BanEntry::setBanStartDate(const std::string& formattedDate)
     banStartDate = formattedDate.empty() ? std::to_string(nowMillis()) : formattedDate;
 }
 
-const std::string& BanEntry::getBanStartDate() const
-{
-    return banStartDate;
-}
-
 void BanEntry::setBannedBy(const std::string& s)
 {
     bannedBy = s;
-}
-
-const std::string& BanEntry::getBannedBy() const
-{
-    return bannedBy;
-}
-
-void BanEntry::setBanEndDate(const std::string& formattedDate)
-{
-    banEndDate = formattedDate;
 }
 
 const std::string& BanEntry::getBanEndDate() const
@@ -210,9 +195,8 @@ std::string BanEntry::formatDate(const std::string& millisSinceEpoch)
 
 bool BanEntry::parseDate(const std::string& text, std::string& millisSinceEpochOut)
 {
-    // Accept the format buildBanString writes: "yyyy-MM-dd HH:mm:ss Z" where the
-    // zone is "+HHMM" or "+HH:MM". sscanf falls short on the optional colon, so
-    // split the zone off manually.
+    // Parse "yyyy-MM-dd HH:mm:ss Z" where the zone is "+HHMM" or "+HH:MM".
+    // sscanf cannot handle the optional colon, so split the zone off manually.
     int year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
     if (std::sscanf(text.c_str(), "%d-%d-%d %d:%d:%d", &year, &month, &day, &hour,
             &minute, &second) == 6)

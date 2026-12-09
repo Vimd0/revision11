@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Screen shown while the player sleeps in multiplayer.
 class GuiSleepMP : public GuiScreen
 {
 public:

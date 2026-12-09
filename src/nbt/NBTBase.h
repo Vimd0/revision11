@@ -8,6 +8,7 @@
 namespace RevisionEngine::nbt
 {
 
+// Base class for all named NBT tags.
 class NBTBase
 {
 public:

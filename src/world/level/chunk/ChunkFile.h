@@ -11,6 +11,7 @@
 namespace RevisionEngine
 {
 
+// A chunk file and the coordinates parsed from its name.
 class ChunkFile
 {
 public:
@@ -18,6 +19,7 @@ public:
     const int xChunk;
     const int yChunk;
 
+    // Chunk X and Y coordinates parsed from a file name.
     struct ChunkCoords
     {
         int x;

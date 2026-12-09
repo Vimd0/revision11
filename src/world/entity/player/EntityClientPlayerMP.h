@@ -17,6 +17,7 @@ class NetClientHandler;
 class Session;
 class World;
 
+// Client player for a remote or LAN server.
 class EntityClientPlayerMP : public EntityPlayerSP
 {
 public:

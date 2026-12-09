@@ -13,6 +13,7 @@ class ModelRenderer;
 class Tessellator;
 class TexturedQuad;
 
+// Textured box of a model part, built from texture offsets and a box size.
 class ModelBox
 {
 public:

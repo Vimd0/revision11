@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Wraps the multi-texture calls and keeps the lightmap texture units in sync.
 class OpenGlHelper
 {
 public:
@@ -17,9 +18,6 @@ public:
     static void setActiveTexture(int i);
     static void setClientActiveTexture(int i);
     static void setLightmapTextureCoords(int i, float f, float f1);
-
-    // Harness accessor for Java's private useMultitextureARB
-    static bool isUsingMultitextureARB();
 
 private:
     static bool useMultitextureARB;

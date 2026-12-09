@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Knockback enchantment: extra melee knockback.
 class EnchantmentKnockback : public Enchantment
 {
 public:

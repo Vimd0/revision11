@@ -14,6 +14,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// Sums several Perlin octaves into one noise field.
 class NoiseGeneratorOctaves : public NoiseGenerator
 {
 public:

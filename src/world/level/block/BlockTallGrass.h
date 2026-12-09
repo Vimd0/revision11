@@ -10,6 +10,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// Tall grass and fern block.
 class BlockTallGrass : public BlockFlower
 {
     friend class Block;

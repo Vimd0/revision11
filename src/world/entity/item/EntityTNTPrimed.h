@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Primed TNT that counts down and explodes.
 class EntityTNTPrimed : public Entity
 {
 public:
@@ -16,7 +17,6 @@ public:
     void onUpdate() override;
     bool canBeCollidedWith() override;
     float getShadowSize() override;
-    void onKillCommand();
 
 protected:
     void entityInit() override;

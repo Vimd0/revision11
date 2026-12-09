@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /seed.
 class CommandShowSeed : public CommandBase
 {
 public:

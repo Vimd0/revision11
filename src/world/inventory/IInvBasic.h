@@ -5,6 +5,7 @@ namespace RevisionEngine
 
 class InventoryBasic;
 
+// Listener for inventory content changes.
 class IInvBasic
 {
 public:

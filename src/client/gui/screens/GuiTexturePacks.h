@@ -15,6 +15,7 @@ namespace util
 {
 class GameSettings;
 }
+// Texture pack selection screen.
 class GuiTexturePacks : public GuiScreen
 {
 public:

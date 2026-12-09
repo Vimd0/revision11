@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Cauldron that holds water.
 class BlockCauldron : public Block
 {
     friend class Block;

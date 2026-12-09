@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /list.
 class CommandServerList : public CommandBase
 {
 public:

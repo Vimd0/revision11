@@ -1052,10 +1052,8 @@ void EntityPlayer::swingItem()
 
 void EntityPlayer::attackTargetEntityWithCurrentItem(Entity* entity)
 {
-    // Java 1.5.2 EntityPlayer.java:1133 wraps this body in
-    // if (entity.canAttackWithItem()) { if (!entity.func_85031_j(this)) { ... } }.
-    // func_85031_j lets hanging entities (item frames) destroy themselves here,
-    // so the tool is not charged and no hit particles are spawned.
+    // Java wraps this in canAttackWithItem() and func_85031_j(this): hanging
+    // entities (item frames) destroy themselves, so the tool is not charged.
     if (!entity->canAttackWithItem() || entity->func_85031_j(this))
     {
         return;
@@ -1358,9 +1356,8 @@ void EntityPlayer::addChatMessage(const std::string& s)
 
 void EntityPlayer::sendPlayerAbilities()
 {
-    // Base player has no network handler; the SP subclass pushes capabilities
-    // into the local player, and a future MP subclass would packet them out
-    // (EntityPlayerMP.sendPlayerAbilities → Packet202PlayerAbilities).
+    // Base player has no network handler: the SP subclass pushes capabilities into
+    // the local player, and an MP subclass would send Packet202PlayerAbilities.
 }
 
 void EntityPlayer::setHealth(int i)

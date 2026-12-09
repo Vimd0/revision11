@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Formats a time statistic in hours, minutes or days.
 class StatTypeTime : public IStatType
 {
 public:

@@ -228,9 +228,8 @@ void EntityArrow::onUpdate()
     {
         if (movingobjectposition->entityHit != nullptr)
         {
-            // A player who is blocking with a sword and facing the incoming
-            // arrow deflects it: the projectile bounces away without damage,
-            // matching Creative's effective invulnerability.
+            // A player blocking with a sword and facing the arrow deflects it:
+            // the projectile bounces away without damage, as in Creative.
             bool deflected = false;
             EntityPlayer* blockingPlayer = dynamic_cast<EntityPlayer*>(movingobjectposition->entityHit);
             if (blockingPlayer != nullptr && blockingPlayer->isBlocking())
@@ -304,9 +303,8 @@ void EntityArrow::onUpdate()
                     }
                 }
                 worldObj->playSoundAtEntity(this, betaFeature ? "random.drr" : "random.bowhit", 1.0f, 1.2f / (rand->nextFloat() * 0.2f + 0.9f));
-                // b1.8.1 removes the arrow here. The victim's arrow counter is
-                // what keeps it visible, rendered stuck in its body by
-                // RenderLiving without leaving a live projectile behind.
+                // b1.8.1 removes the arrow here; the victim's arrow counter keeps it
+                // rendered stuck in the body without leaving a live projectile.
                 setEntityDead();
                 delete movingobjectposition;
                 return;

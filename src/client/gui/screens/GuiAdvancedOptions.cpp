@@ -99,6 +99,7 @@ static util::EnumOptions movementOptions[] = {
     util::EnumOptions::MusicDelay, util::EnumOptions::CustomMusic,
     util::EnumOptions::ClickSound, util::EnumOptions::HurtSound};
 
+// One option value in a graphics preset.
 struct PresetSetting
 {
     util::EnumOptions option;

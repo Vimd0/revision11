@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
+// Player inventory and crafting screen.
 class GuiInventory : public GuiContainer
 {
 public:

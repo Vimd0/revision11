@@ -11,6 +11,7 @@ namespace RevisionEngine
 class DamageSource;
 class EntityLiving;
 
+// Base enchantment: id, weight, level range and targets.
 class Enchantment
 {
 public:

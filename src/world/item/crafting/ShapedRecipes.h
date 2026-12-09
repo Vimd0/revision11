@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Shaped recipe with a fixed pattern and ingredient map.
 class ShapedRecipes : public IRecipe
 {
 public:

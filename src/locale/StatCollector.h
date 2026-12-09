@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Translates language keys to the active locale.
 class StatCollector
 {
 public:

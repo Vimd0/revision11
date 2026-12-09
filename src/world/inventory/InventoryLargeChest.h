@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Combined inventory for a double chest.
 class InventoryLargeChest : public IInventory
 {
 public:

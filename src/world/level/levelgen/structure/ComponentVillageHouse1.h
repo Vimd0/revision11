@@ -15,6 +15,7 @@ namespace RevisionEngine
 class StructureBoundingBox;
 class World;
 
+// Small house of a village.
 class ComponentVillageHouse1 : public ComponentVillage
 {
 public:

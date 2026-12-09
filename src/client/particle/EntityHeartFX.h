@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Heart particle that rises while it shrinks.
 class EntityHeartFX : public EntityFX
 {
 public:

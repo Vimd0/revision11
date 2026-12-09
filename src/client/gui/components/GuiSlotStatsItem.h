@@ -8,6 +8,7 @@ namespace RevisionEngine
 class GuiStats;
 class Tessellator;
 
+// Statistics list for item statistics.
 class GuiSlotStatsItem : public GuiSlotStats
 {
 public:

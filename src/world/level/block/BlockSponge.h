@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sponge that absorbs nearby water.
 class BlockSponge : public Block
 {
     friend class Block;

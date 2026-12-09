@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class J_ChainedFunctor;
 
+// Base class for selectors that navigate a JSON tree.
 class J_JsonNodeSelector
 {
 public:

@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Save handler for worlds that are not written to disk.
 class NoSaveHandler : public ISaveHandler
 {
 public:

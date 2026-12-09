@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a fireball as a billboard item icon.
 class RenderFireball : public Render
 {
 public:

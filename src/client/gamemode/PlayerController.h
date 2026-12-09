@@ -14,9 +14,8 @@ class EntityPlayer;
 class ItemStack;
 class World;
 
-// The base class provides default implementations for most methods; concrete
-// subclasses PlayerControllerSP (survival) and PlayerControllerCreative
-// (creative) override the ones that differ.
+// Base class with default implementations; PlayerControllerSP and
+// PlayerControllerCreative override what differs.
 class PlayerController
 {
 public:

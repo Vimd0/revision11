@@ -6,6 +6,7 @@ namespace RevisionEngine
 
 class IInventory;
 
+// Chest container that maps chest slots to the inventory.
 class ContainerChest : public Container
 {
 public:

@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class IInvBasic;
 
+// Simple inventory with a name, size and stack limit.
 class InventoryBasic : public IInventory
 {
 public:
@@ -24,9 +25,6 @@ public:
     bool isUseableByPlayer(EntityPlayer* entityplayer) override;
     void openChest() override;
     void closeChest() override;
-
-    void addListener(IInvBasic* listener);
-    void removeListener(IInvBasic* listener);
 
 private:
     std::string inventoryTitle;

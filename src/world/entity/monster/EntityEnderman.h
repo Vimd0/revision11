@@ -13,6 +13,7 @@ namespace RevisionEngine
 class Block;
 class EntityPlayer;
 
+// Enderman mob that teleports and carries blocks.
 class EntityEnderman : public EntityMob
 {
 public:

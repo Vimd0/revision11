@@ -8,6 +8,7 @@ namespace RevisionEngine
 class ItemStack;
 class NetHandler;
 
+// Network packet 103: set one container slot.
 class Packet103SetSlot : public Packet
 {
 public:

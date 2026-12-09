@@ -96,11 +96,6 @@ float EntityTNTPrimed::getShadowSize()
     return 0.0f;
 }
 
-void EntityTNTPrimed::onKillCommand()
-{
-    fuse = 0;
-}
-
 void EntityTNTPrimed::writeEntityToNBT(nbt::NBTTagCompound* nbttagcompound)
 {
     nbttagcompound->setByte("Fuse", (std::int8_t)fuse);

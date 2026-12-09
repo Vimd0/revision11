@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Dirt that can grow grass and mycelium.
 class BlockDirt : public Block
 {
     friend class Block;

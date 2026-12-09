@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Generation layer that seeds the first island shapes.
 class LayerIsland : public GenLayer
 {
 public:

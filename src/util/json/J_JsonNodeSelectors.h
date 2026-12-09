@@ -11,6 +11,7 @@ namespace RevisionEngine
 class J_JsonNodeSelector;
 class J_JsonStringNode;
 
+// Factory for the standard JSON node selectors.
 class J_JsonNodeSelectors
 {
 public:

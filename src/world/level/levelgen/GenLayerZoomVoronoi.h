@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Zooms the biome map with Voronoi cell selection.
 class GenLayerZoomVoronoi : public GenLayer
 {
 public:

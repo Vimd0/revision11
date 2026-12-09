@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// JSON number node.
 class J_JsonNumberNode : public J_JsonNode
 {
 public:

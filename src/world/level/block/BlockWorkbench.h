@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class World;
 
+// Crafting table that opens the crafting screen.
 class BlockWorkbench : public Block
 {
     friend class Block;

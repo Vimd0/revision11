@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Wooden slab with species metadata.
 class BlockWoodSlab : public BlockStep
 {
 public:

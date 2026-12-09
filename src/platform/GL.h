@@ -2,12 +2,8 @@
 
 #include "platform/GLTypes.h"
 
-// Minimal GL bridge for GLAllocation/OpenGlCapsChecker/OpenGlHelper.
-// Real build: glGenLists/glGenTextures/glDeleteLists/glDeleteTextures come
-// from opengl32.lib (via the GLBCALL convention macro); the 3 GL 1.3
-// multitexture calls (glActiveTexture/glClientActiveTexture/
-// glMultiTexCoord2f, plain __cdecl) are defined in GL.cpp vs GLEW's table;
-// harnesses link their own stubs. Do not include <GL/glew.h> in this TU.
+// Minimal GL bridge for GLAllocation, OpenGlCapsChecker and OpenGlHelper.
+// Real builds link opengl32.lib; GL.cpp defines the three GL 1.3 multitexture calls.
 
 #ifdef __cplusplus
 extern "C" {
@@ -38,9 +34,7 @@ void glUseProgram(GLBuint program);
 int glGetUniformLocation(GLBuint program, const char* name);
 void glUniform1f(int location, GLBfloat value);
 
-// GL 1.0/1.1 texture + lighting state calls used by the render foundation
-// (RenderEngine, TexturePackCustom/Default, TextureFX, RenderHelper). All
-// exported by opengl32.lib like the four above.
+// GL 1.0/1.1 texture and lighting state calls used by the render foundation.
 void GLBCALL glBindTexture(GLBuint target, GLBuint texture);
 void GLBCALL glTexParameteri(GLBuint target, int pname, int param);
 void GLBCALL glDisable(GLBuint cap);
@@ -102,9 +96,7 @@ void GLBCALL glFogi(GLBuint pname, int param);
 void GLBCALL glLineWidth(GLBfloat width);
 void GLBCALL glPolygonOffset(GLBfloat factor, GLBfloat units);
 
-// GL 1.0 scissor test, used to clip the scrolling Advanced Options list to
-// the region between its two separator lines. Exported by opengl32.lib like
-// the rest above (enable GL_SCISSOR_TEST = 0x0C11 first).
+// GL 1.0 scissor test, used to clip the Advanced Options list between its separators.
 void GLBCALL glScissor(int x, int y, int width, int height);
 
 // GL 1.0 texture-coordinate-generation calls used by RenderEndPortal,
@@ -128,13 +120,8 @@ void GLBCALL glReadPixels(int x, int y, int width, int height, GLBuint format, G
 }
 #endif
 
-// ------------------------------------------------------------------
-// Pointer wrappers for Tessellator and the render stack, mirroring LWJGL:
-// buffer forms pass the pointer at the buffer's current position, the
-// (type, stride, offset) forms a raw VBO byte offset. Not extern "C"
-// (java.nio-style buffer types); real vs GLEW's __glew* pointers,
-// harnesses vs injectable stubs; VBO names #undef'd in GL.cpp.
-// ------------------------------------------------------------------
+// LWJGL-style pointer wrappers for Tessellator and the render stack: buffer forms
+// pass the current position, the (type, stride, offset) forms a raw VBO byte offset.
 namespace RevisionEngine::platform
 {
 
@@ -151,22 +138,15 @@ void glGenBuffersARB(int count, GLBuint* buffers);
 void glBindBufferARB(GLBuint target, GLBuint buffer);
 void glBufferDataARB(GLBuint target, const GLByteBuffer& buffer, GLBuint usage);
 
-// GL_ARB_occlusion_query entry points used by RenderGlobal's per-chunk
-// visibility culling (LWJGL's org.lwjgl.opengl.ARBOcclusionQuery). The two
-// buffer forms mirror LWJGL's glGenQueriesARB(IntBuffer) /
-// glGetQueryObjectuARB(id, pname, IntBuffer) overloads: the buffer argument
-// passes the pointer at the buffer's current position. GL.cpp defines them
-// against GLEW's __glew* function pointers (the names are GLEW macros there,
-// #undef'd before defining), gated at runtime by glbGetCapabilities().
+// ARB occlusion query entry points used by RenderGlobal's per-chunk visibility culling.
+// Buffer forms pass the pointer at the buffer's current position.
 void glGenQueriesARB(GLIntBuffer& buffer);
 void glBeginQueryARB(GLBuint target, GLBuint id);
 void glEndQueryARB(GLBuint target);
 void glGetQueryObjectuARB(GLBuint id, GLBuint pname, GLIntBuffer& buffer);
 
-// Buffer-based texture/lighting/query wrappers mirroring LWJGL: the buffer
-// argument passes the pointer at its current position. glGetFloat/
-// glGetInteger write into the buffer (non-const); glLight/glLightModel
-// read a 4-float buffer; glTexImage2D/glTexSubImage2D upload imageData.
+// LWJGL-style buffer wrappers: the buffer argument passes its current position;
+// glGet* write into it, glLight* read it, and glTexImage2D uploads imageData.
 void glDeleteTextures(const GLIntBuffer& buffer);
 void glCallLists(const GLIntBuffer& buffer);
 void glFog(GLBuint pname, const GLFloatBuffer& buffer);
@@ -178,16 +158,12 @@ void glTexGen(GLBuint coord, GLBuint pname, const GLFloatBuffer& buffer);
 void glTexImage2D(GLBuint target, int level, int internalFormat, int width, int height, int border, GLBuint format, GLBuint type, const GLByteBuffer& buffer);
 void glTexSubImage2D(GLBuint target, int level, int xOffset, int yOffset, int width, int height, GLBuint format, GLBuint type, const GLByteBuffer& buffer);
 
-// LWJGL org.lwjgl.util.glu.GLU.gluUnProject (Project.gluUnProject), the
-// only GLU call the client makes (ActiveRenderInfo). Pure matrix math, no
-// GL calls; reads the three matrices/buffers at their current position and
-// writes the object coordinates into objectCoords. Returns false on a
-// singular matrix, matching LWJGL's boolean result.
+// LWJGL gluUnProject for ActiveRenderInfo. Pure matrix math; reads the matrices at
+// their current position and returns false on a singular matrix.
 bool gluUnProject(GLBfloat winx, GLBfloat winy, GLBfloat winz, const GLFloatBuffer& modelview, const GLFloatBuffer& projection, const GLIntBuffer& viewport, const GLFloatBuffer& objectCoords);
 
-// LWJGL org.lwjgl.util.glu.GLU.gluPerspective (Project.gluPerspective):
-// builds the perspective projection matrix and multiplies it into the
-// current matrix (EntityRenderer). Pure matrix math, no GL calls.
+// LWJGL gluPerspective for EntityRenderer: builds the projection matrix and
+// multiplies it into the current matrix. Pure matrix math.
 void gluPerspective(GLBfloat fovy, GLBfloat aspect, GLBfloat zNear, GLBfloat zFar);
 
 } // namespace RevisionEngine::platform

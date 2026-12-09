@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Lookup table that maps door directions.
 class EnumDoorHelper
 {
 public:

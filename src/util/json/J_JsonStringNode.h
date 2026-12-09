@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// JSON string node.
 class J_JsonStringNode : public J_JsonNode
 {
 public:
@@ -18,7 +19,6 @@ public:
     J_JsonNodeList getElements() const override;
 
     std::string toString() const override;
-    int func_27223_a(const J_JsonStringNode& j_jsonstringnode) const;
 
 private:
     const std::string value;

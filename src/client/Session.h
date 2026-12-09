@@ -8,6 +8,7 @@ namespace RevisionEngine
 
 class Block;
 
+// Holds the signed-in user name and session identifiers.
 class Session
 {
 public:

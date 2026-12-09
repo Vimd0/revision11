@@ -64,10 +64,7 @@ void GuiWinGame::func_41041_e()
     }
     if (mc->theWorld != nullptr && mc->theWorld->multiplayerWorld)
     {
-        // deferred: EntityClientPlayerMP respawn path
-        // EntityClientPlayerMP* entityclientplayermp = (EntityClientPlayerMP*)mc->thePlayer;
-        // entityclientplayermp->sendInventoryChanged();
-        // entityclientplayermp->sendQueue.addToSendQueue(new Packet9Respawn(...));
+        // Deferred: EntityClientPlayerMP respawn path (inventory sync and Packet9Respawn).
     }
     else
     {
@@ -292,9 +289,8 @@ void GuiWinGame::drawScreen(int mouseX, int mouseY, float partialTicks)
             }
             else
             {
-                // Java sets the seed once per line per update and lets the
-                // shadow pass consume the random obfuscation stream before the
-                // normal pass, so both passes shimmer together.
+                // Java seeds once per line per update and lets the shadow pass consume
+                // the random stream first, so both passes shimmer together.
                 fontRenderer->field_41064_c.setSeed((long)j1 * 0xfca99533L + (long)(updateCounter / 4));
                 fontRenderer->func_40609_a(s, k + 1, i1 + 1, wrapWidth, 0xffffff, true);
                 fontRenderer->func_40609_a(s, k, i1, wrapWidth, 0xffffff, false);

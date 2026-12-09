@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Stone with granite variants.
 class BlockStone : public Block
 {
     friend class Block;

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Milk bucket that clears all potion effects.
 class ItemBucketMilk : public Item
 {
 public:

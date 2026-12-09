@@ -12,6 +12,7 @@ class GameSettings;
 namespace RevisionEngine
 {
 
+// Chat display settings screen.
 class ScreenChatOptions : public GuiScreen
 {
 public:

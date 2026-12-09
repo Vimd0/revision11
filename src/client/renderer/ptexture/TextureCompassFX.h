@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class World;
 
+// Animated compass texture that points to the world spawn.
 class TextureCompassFX : public TextureFX
 {
 public:

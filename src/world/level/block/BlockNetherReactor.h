@@ -9,6 +9,7 @@ class EntityPlayer;
 class TileEntity;
 class World;
 
+// Nether reactor core that starts a reaction.
 class BlockNetherReactor : public BlockContainer
 {
     friend class Block;

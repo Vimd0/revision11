@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Carried grass block with a fixed texture.
 class BlockCarriedGrass : public Block
 {
     friend class Block;

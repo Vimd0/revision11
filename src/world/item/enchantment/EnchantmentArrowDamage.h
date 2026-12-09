@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Power enchantment: extra arrow damage.
 class EnchantmentArrowDamage : public Enchantment
 {
 public:

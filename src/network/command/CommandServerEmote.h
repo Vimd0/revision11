@@ -9,6 +9,7 @@ namespace RevisionEngine
 {
 class ICommandSender;
 
+// Implements /me.
 class CommandServerEmote : public CommandBase
 {
 public:
@@ -29,6 +30,7 @@ public:
     static std::vector<std::string> gatherConnectedPlayerNames();
 };
 
+// Implements /say.
 class CommandServerSay : public CommandBase
 {
 public:

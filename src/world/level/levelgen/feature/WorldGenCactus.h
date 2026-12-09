@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places cactus columns on sand.
 class WorldGenCactus : public WorldGenerator
 {
 public:

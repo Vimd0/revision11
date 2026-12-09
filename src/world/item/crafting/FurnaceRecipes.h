@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Smelting recipes and their experience rewards.
 class FurnaceRecipes
 {
 public:

@@ -24,6 +24,7 @@ class LanServerManager;
 class TileEntity;
 class World;
 
+// Server-side connection handler for one remote player.
 class NetServerHandler : public NetHandler, public ICommandSender
 {
 public:
@@ -98,8 +99,6 @@ private:
 
     void syncWorldEntities();
     void sendEntityTeleport(Entity* entity);
-    void sendEntityMove(Entity* entity, int lastX, int lastY, int lastZ, int lastYaw, int lastPitch);
-
     void tryOpenBlockWindow(int x, int y, int z, int blockId);
     void openContainerWindow(int windowId, int inventoryType, const std::string& title, int slotCount);
     void closeContainerWindow();

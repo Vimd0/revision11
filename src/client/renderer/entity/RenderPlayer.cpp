@@ -91,9 +91,8 @@ void RenderPlayer::renderPlayer(EntityPlayer* entityplayer, double d, double d1,
     }
     modelArmorChestplate->isSneak = modelArmor->isSneak = modelBipedMain->isSneak = entityplayer->isSneaking();
     double d3 = d1 - static_cast<double>(entityplayer->yOffset);
-    // Java: `if (entityplayer.isSneaking() && !(entityplayer instanceof
-    // EntityPlayerSP)) d3 -= 0.125D;` (the not-camera-followed player shrinks
-    // its rendered height while sneaking).
+    // Java: if the player sneaks and is not the camera-followed player, lower
+    // the rendered height by 0.125D.
     if (entityplayer->isSneaking() && dynamic_cast<EntityPlayerSP*>(entityplayer) == nullptr)
     {
         d3 -= 0.125;
@@ -324,9 +323,8 @@ void RenderPlayer::renderPlayerScale(EntityPlayer* entityplayer, float f)
 {
     (void)entityplayer;
     (void)f;
-    // Pocket's PlayerRenderer inherits MobRenderer::scale(), which is empty:
-    // the player is rendered at the same 1.0 scale as every other mob instead
-    // of Java's 0.9375 player-only shrink.
+    // Pocket's MobRenderer::scale() is empty, so the player renders at 1.0 like
+    // every other mob instead of Java's 0.9375 shrink.
     if (util::EnvironmentMode::isPocket())
     {
         return;

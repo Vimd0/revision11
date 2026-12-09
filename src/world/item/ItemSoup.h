@@ -9,6 +9,7 @@ class EntityPlayer;
 class ItemStack;
 class World;
 
+// Mushroom stew that feeds the player and returns a bowl.
 class ItemSoup : public ItemFood
 {
 public:

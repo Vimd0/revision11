@@ -7,6 +7,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag holding a 64-bit integer.
 class NBTTagLong : public NBTBase
 {
 public:

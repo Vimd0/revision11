@@ -5,6 +5,7 @@ namespace RevisionEngine
 
 class CraftingManager;
 
+// Registers tool recipes.
 class RecipesTools
 {
 public:

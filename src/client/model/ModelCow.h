@@ -5,15 +5,15 @@
 namespace RevisionEngine
 {
 
-// Java: horns and udders are extra boxes attached to the head and body renderers.
+// Cow model that adds horns and udders to the quadruped body.
 class ModelCow : public ModelQuadruped
 {
 public:
     ModelCow();
 };
 
-// Beta 1.7.3: horns and udders are separate renderers with their own
-// rotation points, and the horns copy the head's pitch/yaw each frame.
+// Beta 1.7.3 cow model with separate horn and udder renderers.
+// The horns copy the head angles each frame.
 class ModelCowBeta : public ModelQuadruped
 {
 public:

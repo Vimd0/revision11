@@ -12,6 +12,7 @@
 namespace
 {
 
+// Result of matching a brewing ingredient.
 struct EffectMatch
 {
     bool jEmpty;  // == (list == null)

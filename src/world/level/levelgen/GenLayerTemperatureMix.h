@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Mixes temperatures from two parent layers.
 class GenLayerTemperatureMix : public GenLayer
 {
 public:

@@ -5,9 +5,8 @@ namespace RevisionEngine
 
 class EntityLiving;
 
-// EntityLiving toward a target position each tick from func_46034_a(): turns
-// the yaw toward the target (max 30 degrees/tick), sets moveForward to the
-// configured speed, and requests a jump when the target is above the mob.
+// Steers EntityLiving toward a target each tick: turns yaw by at most 30 degrees,
+// sets moveForward to the configured speed, and jumps when the target is above.
 class EntityMoveHelper
 {
 public:

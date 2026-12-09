@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places sugar cane near water.
 class WorldGenReed : public WorldGenerator
 {
 public:

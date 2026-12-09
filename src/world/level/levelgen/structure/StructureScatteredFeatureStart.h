@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class World;
 
+// Starts a scattered desert or jungle feature.
 class StructureScatteredFeatureStart : public StructureStart
 {
 public:

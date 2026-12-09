@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Replaces land next to water with beach biomes.
 class GenLayerShore : public GenLayer
 {
 public:

@@ -13,6 +13,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class ItemFood;
 
+// Hunger and saturation, with healing and starving.
 class FoodStats
 {
 public:
@@ -26,7 +27,6 @@ public:
     void writeStatsToNBT(nbt::NBTTagCompound* nbttagcompound);
 
     int getFoodLevel() const;
-    int getPrevFoodLevel() const;
     bool needFood() const;
     void addExhaustion(float f);
     float getFoodSaturationLevel() const;

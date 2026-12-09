@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 22: one entity collects an item.
 class Packet22Collect : public Packet
 {
 public:

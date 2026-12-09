@@ -211,9 +211,8 @@ void EntityDragon::onLivingUpdate()
     {
         if (isVulnerable())
         {
-            // Console never snaps a sitting dragon to the podium.
-            // The landing approach physically flies it to the final path node;
-            // once perched, only scanning rotates it toward a player.
+            // Console never snaps a sitting dragon to the podium: the landing
+            // approach flies it to the final node, and only scanning rotates it.
             motionX = motionY = motionZ = 0.0;
             randomYawVelocity = 0.0f;
             if (getAction() == SITTING_SCANNING)
@@ -685,9 +684,8 @@ void EntityDragon::strafeAttackTarget()
 
 void EntityDragon::navigateToNextPathNode()
 {
-    // Select exactly one path node. The final perch/attack point is appended
-    // only after every real node has been reached, so the dragon flies the
-    // full approach instead of cutting directly to the terminal point.
+    // Select one path node at a time. The final perch point is appended only after
+    // every real node, so the dragon flies the full approach instead of cutting in.
     if (!currentPath.empty() && pathCursor < currentPath.size())
     {
         const int index = currentPath[pathCursor++];
@@ -811,9 +809,8 @@ void EntityDragon::func_41006_aA()
         return;
     }
 
-    // Holding pattern: finish the current node-by-node path before choosing
-    // another action. Selecting a new node while the last one is still active
-    // makes the dragon reverse direction at the same ring coordinate forever.
+    // Finish the current node-by-node path before choosing another action. Picking
+    // a new node mid-path makes the dragon reverse at the same ring coordinate forever.
     if (!currentPath.empty() && pathCursor < currentPath.size())
     {
         navigateToNextPathNode();

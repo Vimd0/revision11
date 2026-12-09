@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Pumpkin or melon stem that grows fruit.
 class BlockStem : public BlockFlower
 {
     friend class Block;

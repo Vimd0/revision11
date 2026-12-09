@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Stronghold piece weight that needs six earlier rooms.
 class StructureStrongholdPieceWeight3 : public StructureStrongholdPieceWeight
 {
 public:

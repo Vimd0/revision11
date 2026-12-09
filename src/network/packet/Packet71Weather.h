@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 71: lightning strike location.
 class Packet71Weather : public Packet
 {
 public:

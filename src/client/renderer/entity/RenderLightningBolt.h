@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws the lightning bolt as a stack of translucent ribbons.
 class RenderLightningBolt : public Render
 {
 public:

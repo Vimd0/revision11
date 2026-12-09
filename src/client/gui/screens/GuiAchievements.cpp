@@ -34,10 +34,8 @@ int GuiAchievements::guiMapRight;
 
 GuiAchievements::GuiAchievements(StatFileWriter* statfilewriter) : achievementsPaneWidth(256), achievementsPaneHeight(202), mouseX(0), mouseY(0), isMouseButtonDown(0), statFileWriter(statfilewriter)
 {
-    // Java computes these in a static initializer, which runs at class-load
-    // (well after AchievementList::func_27374_a populates the display ranges).
-    // C++ static init runs before that at program load, so compute them here
-    // in the constructor where AchievementList is guaranteed populated.
+    // Java computes these in a static initializer after AchievementList is populated;
+    // C++ static init runs earlier, so compute them in the constructor.
     guiMapTop = AchievementList::minDisplayColumn * 24 - 112;
     guiMapLeft = AchievementList::minDisplayRow * 24 - 112;
     guiMapBottom = AchievementList::maxDisplayColumn * 24 - 77;
@@ -51,8 +49,7 @@ GuiAchievements::GuiAchievements(StatFileWriter* statfilewriter) : achievementsP
 void GuiAchievements::initGui()
 {
     controlList.clear();
-    controlList.push_back(new GuiSmallButton(1, width / 2 + 24, height / 2 + 74, 80, 20,
-        StatCollector::translateToLocal("gui.done")));
+    controlList.push_back(new GuiSmallButton(1, width / 2 + 24, height / 2 + 74, 80, 20, StatCollector::translateToLocal("gui.done")));
 }
 
 void GuiAchievements::actionPerformed(GuiButton* guibutton)
@@ -492,8 +489,7 @@ void GuiAchievements::genAchievementBackground(int i, int j, float f)
             drawGradientRect(k5 - 3, j6 - 3, k5 + i7 + 3, j6 + k7 + 12 + 3, 0xc0000000, 0xc0000000);
             fontRenderer->drawSplitString(s2, k5, j6 + 12, i7, 0xff705050);
         }
-        fontRenderer->drawStringWithShadow(s, k5, j6,
-            statFileWriter->canUnlockAchievement(achievement) ? (achievement->getSpecial() ? -128 : -1) : (achievement->getSpecial() ? 0xff808040 : 0xff808080));
+        fontRenderer->drawStringWithShadow(s, k5, j6, statFileWriter->canUnlockAchievement(achievement) ? (achievement->getSpecial() ? -128 : -1) : (achievement->getSpecial() ? 0xff808040 : 0xff808080));
     }
     glEnable(2929);
     glEnable(2896);

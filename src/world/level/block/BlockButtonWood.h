@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Wooden button that sends a short redstone pulse.
 class BlockButtonWood : public BlockButton
 {
 public:

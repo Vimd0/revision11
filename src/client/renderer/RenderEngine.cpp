@@ -176,9 +176,8 @@ std::vector<unsigned char> downsampleRgba(const std::vector<unsigned char>& src,
             }
             else
             {
-                // Keep the colour even when the whole 2x2 block is transparent;
-                // the alpha remains zero, but a later linear mip blend must not
-                // pull black into the visible edge.
+                // Keep the color even when the whole 2x2 block is transparent:
+                // a later linear mip blend must not pull black into the visible edge.
                 out[0] = static_cast<unsigned char>((plainR + 2) / 4);
                 out[1] = static_cast<unsigned char>((plainG + 2) / 4);
                 out[2] = static_cast<unsigned char>((plainB + 2) / 4);
@@ -444,10 +443,8 @@ void RenderEngine::setupTexture(const std::shared_ptr<ImageData>& bufferedimage,
     }
     if (clampTexture)
     {
-        // GLES 1.1 has no GL_CLAMP (10496); it only accepts
-        // GL_CLAMP_TO_EDGE (33071). Using the desktop enum leaves the
-        // default GL_REPEAT active on Android, which tiles clamped textures
-        // such as misc/shadow.png into a visible grid.
+        // GLES 1.1 has no GL_CLAMP, only GL_CLAMP_TO_EDGE. The desktop enum
+        // leaves GL_REPEAT active on Android, which tiles clamped textures.
         glTexParameteri(3553, 10242, 33071);
         glTexParameteri(3553, 10243, 33071);
     }
@@ -577,10 +574,8 @@ void RenderEngine::createTextureFromBytes(int ai[], int i, int j, int k)
     }
     if (clampTexture)
     {
-        // GLES 1.1 has no GL_CLAMP (10496); it only accepts
-        // GL_CLAMP_TO_EDGE (33071). Using the desktop enum leaves the
-        // default GL_REPEAT active on Android, which tiles clamped textures
-        // such as misc/shadow.png into a visible grid.
+        // GLES 1.1 has no GL_CLAMP, only GL_CLAMP_TO_EDGE. The desktop enum
+        // leaves GL_REPEAT active on Android, which tiles clamped textures.
         glTexParameteri(3553, 10242, 33071);
         glTexParameteri(3553, 10243, 33071);
     }
@@ -647,9 +642,8 @@ void RenderEngine::deleteTexture(const std::string& s)
 void RenderEngine::registerTextureFX(TextureFX* texturefx)
 {
     textureList.push_back(texturefx);
-    // The first tick writes the effect image over the stock terrain/items tile.
-    // With dynamic textures disabled those tiles have to stay untouched, so the
-    // first upload waits until updateDynamicTextures runs (option turned on).
+    // With dynamic textures off, the first upload waits for updateDynamicTextures
+    // so the stock terrain and item tiles stay untouched.
     if (options == nullptr || options->dynamicTextures)
     {
         texturefx->onTick();
@@ -658,9 +652,8 @@ void RenderEngine::registerTextureFX(TextureFX* texturefx)
 
 void RenderEngine::updateDynamicTextures()
 {
-    // Dynamic textures off: never upload an effect image, so the blocks keep
-    // the stock terrain.png tiles. Animated textures off: the single frame
-    // uploaded at registration stays on screen but is no longer advanced.
+    // Dynamic textures off: never upload an effect image, so blocks keep the
+    // stock tiles. Animated textures off: the first frame stays but no longer advances.
     if (options != nullptr && (!options->dynamicTextures || !options->animatedTextures))
     {
         return;
@@ -700,8 +693,7 @@ void RenderEngine::updateDynamicTextures()
         if (mipmappedTile)
         {
             // Animated blocks (water, lava, fire, portal) keep their distance
-            // levels in step with the frame just written. This runs after the
-            // level-0 pass because it reuses imageData.
+            // levels in step with the frame just written.
             for (int k = 0; k < texturefx->tileSize; k++)
             {
                 for (int l = 0; l < texturefx->tileSize; l++)
@@ -974,9 +966,8 @@ int RenderEngine::getSquaredGlintTexture()
         const int width = bufferedimage->width;
         const int height = bufferedimage->height;
         const std::size_t pixelCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
-        // imageData is the engine's shared 16 MiB upload buffer. A texture pack
-        // with an enormous glint.png must fall back to the normal glint rather
-        // than overflow the buffer or freeze the first frame after loading.
+        // imageData is the shared 16 MiB upload buffer, so a huge glint.png must
+        // fall back to the normal glint rather than overflow it.
         if (pixelCount == 0 || pixelCount > static_cast<std::size_t>(imageData.capacity) / 4)
         {
             return -1;

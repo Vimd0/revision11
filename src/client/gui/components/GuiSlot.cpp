@@ -292,9 +292,8 @@ void GuiSlot::drawScreen(int mouseX, int mouseY, float)
     }
     else if (!touchMode)
     {
-        // LWJGL Mouse.next()/getEventDWheel() drains the event queue.
-        // Our SDL port accumulates the delta per frame via getMouseDWheel().
-        // Java: while (!touchscreen && Mouse.next()) — touchscreen mode has no scroll-wheel handling.
+        // Java drains Mouse.next() for wheel events; the SDL port accumulates the delta
+        // per frame. Touchscreen mode has no scroll wheel.
         int j1 = mc->getMouseDWheel();
         if (j1 != 0)
         {

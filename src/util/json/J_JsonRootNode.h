@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Base class for a JSON document root.
 class J_JsonRootNode : public J_JsonNode
 {
 protected:

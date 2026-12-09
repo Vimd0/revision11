@@ -25,6 +25,7 @@ class EntityLiving;
 class IEnchantmentModifier;
 class InventoryPlayer;
 class ItemStack;
+// Helpers that apply enchantments to damage and drops.
 class EnchantmentHelper
 {
 public:

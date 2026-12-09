@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Music disc that plays in a jukebox.
 class ItemRecord : public Item
 {
 public:

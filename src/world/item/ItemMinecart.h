@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a minecart, chest cart or furnace cart.
 class ItemMinecart : public Item
 {
 public:

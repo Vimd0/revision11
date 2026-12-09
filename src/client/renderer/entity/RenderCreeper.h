@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityCreeper;
 class ModelBase;
 
+// Draws a creeper with its swell scale and the charged flash overlay.
 class RenderCreeper : public RenderLiving
 {
 public:

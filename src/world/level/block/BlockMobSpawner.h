@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Monster spawner with a tile entity.
 class BlockMobSpawner : public BlockContainer
 {
     friend class Block;

@@ -10,6 +10,7 @@ namespace RevisionEngine
 class Entity;
 class EntityLiving;
 
+// Damage source tied to the entity that dealt the hit.
 class EntityDamageSource : public DamageSource
 {
 public:

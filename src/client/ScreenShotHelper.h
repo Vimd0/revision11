@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Saves screenshots and panoramas from the current frame.
 class ScreenShotHelper
 {
 public:

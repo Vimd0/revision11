@@ -12,6 +12,7 @@ namespace nbt
 class NBTTagCompound;
 }
 
+// Stores world game rules and converts them to and from NBT.
 class GameRules
 {
 public:

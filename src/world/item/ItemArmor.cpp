@@ -16,11 +16,6 @@ int ItemArmor::getItemEnchantability()
     return enumArmorMaterialEnchantability(material);
 }
 
-const std::array<int, 4>& ItemArmor::getMaxDamageArray()
-{
-    return maxDamageArray;
-}
-
 int ItemArmor::func_94602_b(int armorType)
 {
     switch (armorType)

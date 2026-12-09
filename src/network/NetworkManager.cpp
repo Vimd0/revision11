@@ -369,14 +369,4 @@ void NetworkManager::serverShutdown()
     });
 }
 
-bool NetworkManager::isRunningInternal() const
-{
-    return isRunning;
-}
-
-bool NetworkManager::getIsTerminating() const
-{
-    return isTerminating;
-}
-
 } // namespace RevisionEngine

@@ -16,6 +16,7 @@ namespace RevisionEngine
 class StructurePieceTreasure;
 class World;
 
+// Room crossing piece of a stronghold.
 class ComponentStrongholdRoomCrossing : public ComponentStronghold
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a skeleton with its bow pose.
 class RenderSkeleton : public RenderBiped
 {
 public:

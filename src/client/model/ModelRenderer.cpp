@@ -141,9 +141,7 @@ void ModelRenderer::setRotationPoint(float f, float f1, float f2)
 void ModelRenderer::drawBoxes(float f)
 {
     // Console hotbar items shade each face through the Tessellator, which a
-    // display list would bake at compile time - and the chest model is also
-    // compiled for world rendering, where lighting does the shading. Draw the
-    // boxes directly for that one path instead of reusing the cached list.
+    // display list would bake at compile time, so draw the boxes directly.
     if (RenderHelper::guiItemShading)
     {
         Tessellator& tessellator = Tessellator::instance;

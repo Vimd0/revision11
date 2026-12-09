@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Saddle that lets the player ride a pig.
 class ItemSaddle : public Item
 {
 public:

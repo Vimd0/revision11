@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Network packet 13: player position and look angles.
 class Packet13PlayerLookMove : public Packet10Flying
 {
 public:

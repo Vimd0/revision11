@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class RenderEngine;
 
+// Footprint particle that fades on the ground behind a walking entity.
 class EntityFootStepFX : public EntityFX
 {
 public:

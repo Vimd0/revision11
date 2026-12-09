@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Soul sand that slows entities.
 class BlockSoulSand : public Block
 {
     friend class Block;

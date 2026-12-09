@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Stone block that hides a silverfish.
 class BlockSilverfish : public Block
 {
     friend class Block;

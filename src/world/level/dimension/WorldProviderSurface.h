@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// The overworld: normal sky, light table and terrain.
 class WorldProviderSurface : public WorldProvider
 {
 public:

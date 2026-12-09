@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 255: disconnect with a reason.
 class Packet255KickDisconnect : public Packet
 {
 public:

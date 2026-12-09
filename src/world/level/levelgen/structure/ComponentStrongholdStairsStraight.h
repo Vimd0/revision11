@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class World;
 
+// Straight stair piece of a stronghold.
 class ComponentStrongholdStairsStraight : public ComponentStronghold
 {
 public:

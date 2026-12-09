@@ -98,6 +98,7 @@ std::string StatBase::getNumberFormat(int i)
 namespace
 {
 
+// Unsigned 128-bit counter used for large statistics.
 struct UInt128
 {
     std::uint64_t lo;

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Animated fire texture used by burning blocks.
 class TextureFlamesFX : public TextureFX
 {
 public:

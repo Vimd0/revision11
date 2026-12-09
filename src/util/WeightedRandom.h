@@ -9,6 +9,7 @@
 namespace RevisionEngine::util
 {
 
+// Base choice that carries a selection weight.
 struct WeightedRandomChoice
 {
     int itemWeight;

@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class BiomeGenBase;
 
+// Chunk manager with one biome and fixed heat for the Nether.
 class WorldChunkManagerHell : public WorldChunkManager
 {
 public:

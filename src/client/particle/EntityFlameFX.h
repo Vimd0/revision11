@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Flame particle that shrinks and rises at full brightness.
 class EntityFlameFX : public EntityFX
 {
 public:

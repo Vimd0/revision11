@@ -15,6 +15,7 @@ namespace RevisionEngine
 class ComponentNetherBridgePiece;
 class StructureComponent;
 
+// Builds the corridors and rooms of a nether fortress.
 class StructureNetherBridgePieces
 {
 public:

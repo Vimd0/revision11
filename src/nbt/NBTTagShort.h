@@ -7,6 +7,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag holding a signed short.
 class NBTTagShort : public NBTBase
 {
 public:

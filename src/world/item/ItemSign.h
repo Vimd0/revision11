@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a sign with editable text.
 class ItemSign : public Item
 {
 public:

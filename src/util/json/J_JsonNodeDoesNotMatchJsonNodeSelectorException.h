@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Thrown when a JSON selector does not match a value.
 class J_JsonNodeDoesNotMatchJsonNodeSelectorException : public std::invalid_argument
 {
 public:

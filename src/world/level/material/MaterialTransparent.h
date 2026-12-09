@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Material for blocks that do not block light or movement.
 class MaterialTransparent : public Material
 {
 public:

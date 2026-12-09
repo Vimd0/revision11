@@ -8,6 +8,7 @@ namespace RevisionEngine
 class World;
 class IBlockAccess;
 
+// Stone button that sends a short redstone pulse.
 class BlockButton : public Block
 {
     friend class Block;

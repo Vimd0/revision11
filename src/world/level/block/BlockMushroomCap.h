@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Mushroom cap with pore and stem textures.
 class BlockMushroomCap : public Block
 {
     friend class Block;

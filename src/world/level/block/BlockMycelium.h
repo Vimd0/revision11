@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Mycelium that spreads to dirt and supports mushrooms.
 class BlockMycelium : public Block
 {
     friend class Block;

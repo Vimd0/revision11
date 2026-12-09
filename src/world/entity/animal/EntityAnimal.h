@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class EntityPlayer;
 class ItemStack;
+// Base animal that can breed and follows a mate.
 class EntityAnimal : public EntityCreature
 {
 public:

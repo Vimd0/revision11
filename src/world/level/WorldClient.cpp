@@ -50,9 +50,7 @@ WorldClient::~WorldClient()
 
 void WorldClient::tick()
 {
-    // /tick off: keep pumping packets and applying incoming chunks so the
-    // player stays live, but do not advance the client's day/night clock.
-    // (World::tick, which owns the clock in singleplayer, is frozen too.)
+    // /tick off keeps packets and chunks flowing but freezes the day/night clock.
     if (tickingEnabled)
     {
         setWorldTime(getWorldTime() + 1);

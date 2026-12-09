@@ -11,6 +11,7 @@ namespace RevisionEngine
 
 class SaveHandler;
 
+// Save format used by the current region-based worlds.
 class SaveFormatOld : public ISaveFormat
 {
 public:

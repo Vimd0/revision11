@@ -7,8 +7,7 @@ namespace RevisionEngine
 
 class EntityFishHook;
 
-// billboard quad from /particles.png (tile 1,2), and the fishing line as a
-// black GL line strip from the angler's casting hand down to the bobber.
+// Draws the fish hook and the fishing line to the angler's hand.
 class RenderFish : public Render
 {
 public:

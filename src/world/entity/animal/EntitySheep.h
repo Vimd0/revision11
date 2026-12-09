@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sheep mob that can be sheared and dyed.
 class EntitySheep : public EntityAnimal
 {
 public:

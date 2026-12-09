@@ -9,6 +9,7 @@ namespace RevisionEngine
 class EntityLiving;
 class PotionEffect;
 
+// Potion registry: ids, colors and effect behavior.
 class Potion
 {
 public:

@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class J_JsonStringNode;
 
+// Builds a JSON string node.
 class J_JsonStringNodeBuilder : public J_JsonNodeBuilder
 {
 public:

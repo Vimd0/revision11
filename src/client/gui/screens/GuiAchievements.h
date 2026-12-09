@@ -8,6 +8,7 @@ namespace RevisionEngine
 class StatFileWriter;
 class Achievement;
 
+// Achievements overview screen that lists earned achievements.
 class GuiAchievements : public GuiScreen
 {
 public:

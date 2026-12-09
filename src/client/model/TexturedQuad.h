@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class Tessellator;
 
+// Four-vertex quad with texture coordinates that can flip its face normal.
 class TexturedQuad
 {
 public:

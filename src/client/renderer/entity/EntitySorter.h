@@ -6,6 +6,7 @@ namespace RevisionEngine
 class Entity;
 class WorldRenderer;
 
+// Orders world renderers by distance from a fixed entity position.
 class EntitySorter
 {
 public:

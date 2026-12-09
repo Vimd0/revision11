@@ -12,6 +12,7 @@ class TileEntity;
 class World;
 class WorldChunkManager;
 
+// Block access over a small rectangle of loaded chunks.
 class ChunkCache : public IBlockAccess
 {
 public:

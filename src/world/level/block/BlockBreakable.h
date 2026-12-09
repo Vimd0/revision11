@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Block that renders its neighbors through it.
 class BlockBreakable : public Block
 {
     friend class Block;

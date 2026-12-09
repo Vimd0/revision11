@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places tall grass or ferns.
 class WorldGenTallGrass : public WorldGenerator
 {
 public:

@@ -9,6 +9,7 @@
 namespace RevisionEngine
 {
 
+// Chunk-sized cache of generated biomes.
 class BiomeCache
 {
 public:

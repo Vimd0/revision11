@@ -21,11 +21,6 @@ void EnumCreatureType::initializeTypes()
     waterCreature = new EnumCreatureType(nullptr, 5, Material::water, true);
 }
 
-const void* EnumCreatureType::getCreatureClass() const
-{
-    return creatureClass;
-}
-
 int EnumCreatureType::getMaxNumberOfCreature() const
 {
     return maxNumberOfCreature;

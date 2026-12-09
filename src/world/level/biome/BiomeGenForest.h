@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class WorldGenerator;
 
+// Forest and birch forest biomes.
 class BiomeGenForest : public BiomeGenBase
 {
 public:

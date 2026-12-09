@@ -10,6 +10,7 @@ namespace RevisionEngine
 {
 
 template <typename T>
+// Chained hash map from int keys to values.
 class IntHashMap
 {
 public:

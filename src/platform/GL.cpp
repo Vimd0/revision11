@@ -4,11 +4,8 @@
 
 #include <cmath>
 
-// Real-build definitions of the GL 1.3 multitexture entry points that
-// opengl32.lib does not export; glGenLists/glGenTextures/glDeleteLists/
-// glDeleteTextures resolve to opengl32.lib. Requires a current GL context
-// after glewInit(). This TU must not include GL.h (GLEW #defines these
-// names), hence the #undefs above.
+// Real-build definitions of the GL 1.3 multitexture entry points that opengl32.lib
+// does not export. Requires a current GL context; this TU must not include GL.h.
 
 #undef glActiveTexture
 #undef glClientActiveTexture

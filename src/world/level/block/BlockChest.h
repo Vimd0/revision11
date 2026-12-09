@@ -15,6 +15,7 @@ class IBlockAccess;
 class TileEntity;
 class World;
 
+// Chest that opens its container screen.
 class BlockChest : public BlockContainer
 {
     friend class Block;

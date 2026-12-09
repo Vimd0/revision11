@@ -176,9 +176,8 @@ void EffectRenderer::addBlockDestroyEffects(int i, int j, int k, int l, int i1)
     Block* block = Block::blocksList[static_cast<std::size_t>(l)];
     if (util::EnvironmentMode::isPocket())
     {
-        // Pocket splits the block into a 3x3x3 grid and
-        // skips the bottom layer, producing 18 particles instead of
-        // Java's 64. Its terrain particles sample the north face.
+        // Pocket splits the block into a 3x3x3 grid without the bottom layer
+        // (18 particles instead of 64) and samples the north face.
         const int subdivisions = 3;
         for (int k1 = 0; k1 < subdivisions; k1++)
         {

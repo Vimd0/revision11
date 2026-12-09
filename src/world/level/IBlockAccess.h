@@ -7,6 +7,7 @@ class Material;
 class TileEntity;
 class WorldChunkManager;
 
+// Read-only block and light access used by renderers and generators.
 class IBlockAccess
 {
 public:

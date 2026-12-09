@@ -11,6 +11,7 @@ class IRecipe;
 class InventoryCrafting;
 class ItemStack;
 
+// Recipe registry with shaped and shapeless lookup.
 class CraftingManager
 {
 public:

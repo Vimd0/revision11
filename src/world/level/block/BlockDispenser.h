@@ -10,6 +10,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// Dispenser that shoots items and arrows.
 class BlockDispenser : public BlockContainer
 {
     friend class Block;

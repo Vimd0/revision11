@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Grows a cluster of birch trees.
 class WorldGenForest : public WorldGenerator
 {
 public:

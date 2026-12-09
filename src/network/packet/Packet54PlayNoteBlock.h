@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 54: play a note block sound.
 class Packet54PlayNoteBlock : public Packet
 {
 public:

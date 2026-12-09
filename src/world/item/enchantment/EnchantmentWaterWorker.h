@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Aqua Affinity enchantment: normal mining speed underwater.
 class EnchantmentWaterWorker : public Enchantment
 {
 public:

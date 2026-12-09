@@ -18,6 +18,7 @@ class InventoryPlayer;
 class ModelBook;
 class World;
 
+// Enchanting table screen.
 class GuiEnchantment : public GuiContainer
 {
 public:

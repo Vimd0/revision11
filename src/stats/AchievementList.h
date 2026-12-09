@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class Achievement;
 
+// Creates and registers every achievement.
 class AchievementList
 {
 public:

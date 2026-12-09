@@ -7,6 +7,7 @@ namespace RevisionEngine
 class InventoryPlayer;
 class TileEntityBrewingStand;
 
+// Brewing stand inventory screen.
 class GuiBrewingStand : public GuiContainer
 {
 public:

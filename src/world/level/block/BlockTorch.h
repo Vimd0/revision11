@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class World;
 
+// Torch that emits light.
 class BlockTorch : public Block
 {
     friend class Block;

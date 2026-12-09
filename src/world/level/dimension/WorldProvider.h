@@ -20,6 +20,7 @@ class IChunkProvider;
 class World;
 class WorldChunkManager;
 
+// Describes one dimension: sky, light, spawn and chunk generation.
 class WorldProvider
 {
 public:

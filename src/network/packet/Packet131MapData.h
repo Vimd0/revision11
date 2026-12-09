@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 131: map item colour data.
 class Packet131MapData : public Packet
 {
 public:

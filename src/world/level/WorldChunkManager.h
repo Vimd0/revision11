@@ -19,6 +19,7 @@ class ChunkPosition;
 class GenLayer;
 class World;
 
+// Supplies biome, temperature and rainfall data for a world.
 class WorldChunkManager
 {
 public:

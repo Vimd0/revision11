@@ -17,6 +17,7 @@ class MapItemRenderer;
 class RenderEngine;
 class Tessellator;
 
+// Draws the held item, the first-person hand and the overlays of the local player.
 class ItemRenderer
 {
 public:

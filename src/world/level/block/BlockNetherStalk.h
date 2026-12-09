@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Nether wart that grows on soul sand.
 class BlockNetherStalk : public BlockFlower
 {
     friend class Block;

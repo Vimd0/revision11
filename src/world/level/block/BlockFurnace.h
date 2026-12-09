@@ -10,6 +10,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// Furnace that smelts items.
 class BlockFurnace : public BlockContainer
 {
     friend class Block;

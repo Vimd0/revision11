@@ -7,6 +7,7 @@
 namespace RevisionEngine::nbt
 {
 
+// NBT tag holding a 32-bit integer.
 class NBTTagInt : public NBTBase
 {
 public:

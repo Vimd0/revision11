@@ -7,7 +7,7 @@ namespace RevisionEngine
 
 class ModelRenderer;
 
-// horizontal body box, two legs and two wings with the flap pose.
+// Chicken model with body, legs, wings, head and beak.
 class ModelChicken : public ModelBase
 {
 public:

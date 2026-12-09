@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Stone brick with cracked variants.
 class BlockStoneBrick : public Block
 {
     friend class Block;

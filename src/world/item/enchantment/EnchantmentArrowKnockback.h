@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Punch enchantment: extra arrow knockback.
 class EnchantmentArrowKnockback : public Enchantment
 {
 public:

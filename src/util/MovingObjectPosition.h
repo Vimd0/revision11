@@ -16,6 +16,7 @@ enum class MovingObjectType
     Entity
 };
 
+// Result of a ray trace: the block or entity that was hit.
 class MovingObjectPosition
 {
 public:

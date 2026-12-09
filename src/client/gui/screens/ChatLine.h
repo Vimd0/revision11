@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// One line of chat text with its creation time and id.
 class ChatLine
 {
 public:

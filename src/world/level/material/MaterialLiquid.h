@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Material for liquids such as water and lava.
 class MaterialLiquid : public Material
 {
 public:

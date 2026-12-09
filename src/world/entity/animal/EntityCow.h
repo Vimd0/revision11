@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Cow mob that gives milk and breeds with wheat.
 class EntityCow : public EntityAnimal
 {
 public:

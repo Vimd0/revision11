@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Lookup tables for texture side swaps and per-side offsets.
 class Facing
 {
 public:

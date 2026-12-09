@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Network packet 31: relative entity movement.
 class Packet31RelEntityMove : public Packet30Entity
 {
 public:

@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Pressure plate that powers redstone under weight.
 class BlockPressurePlate : public Block
 {
     friend class Block;

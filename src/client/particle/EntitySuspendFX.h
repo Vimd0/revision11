@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Suspended particle used for water drips that hang and then fall.
 class EntitySuspendFX : public EntityFX
 {
 public:

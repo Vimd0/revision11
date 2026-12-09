@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 130: update the text on a sign.
 class Packet130UpdateSign : public Packet
 {
 public:

@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 60: explosion and destroyed blocks.
 class Packet60Explosion : public Packet
 {
 public:

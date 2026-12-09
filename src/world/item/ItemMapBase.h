@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Base class for items that hold map data.
 class ItemMapBase : public Item
 {
 protected:

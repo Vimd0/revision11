@@ -9,6 +9,7 @@ class EntityPlayer;
 class IInventory;
 class ItemStack;
 
+// Brewing slot that accepts bottles and potions.
 class SlotBrewingStandPotion : public Slot
 {
 public:

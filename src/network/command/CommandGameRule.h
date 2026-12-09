@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /gamerule.
 class CommandGameRule : public CommandBase
 {
 public:

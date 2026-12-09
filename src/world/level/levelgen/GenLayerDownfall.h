@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Converts climate values into biome downfalls.
 class GenLayerDownfall : public GenLayer
 {
 public:

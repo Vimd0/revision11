@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Leaves that decay without logs nearby.
 class BlockLeaves : public BlockLeavesBase
 {
     friend class Block;

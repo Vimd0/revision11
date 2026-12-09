@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Mixes downfalls from two parent layers.
 class GenLayerDownfallMix : public GenLayer
 {
 public:

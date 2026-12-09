@@ -462,8 +462,7 @@ void GameSettings::setOptionValue(EnumOptions option, int dir)
     {
         fullScreen = !fullScreen;
 
-        // Java compares the desired state with the DISPLAY's actual state:
-        // if (this.mc.isFullScreen() != this.fullScreen) this.mc.toggleFullscreen();
+        // Toggle only when the desired fullscreen state differs from the display's.
         if (mc != nullptr && mc->isFullScreen() != fullScreen)
         {
             mc->toggleFullscreen();

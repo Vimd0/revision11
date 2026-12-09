@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a boat on water.
 class ItemBoat : public Item
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Bubble particle that floats upward through water.
 class EntityBubbleFX : public EntityFX
 {
 public:

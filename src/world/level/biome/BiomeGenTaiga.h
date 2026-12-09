@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class WorldGenerator;
 
+// Taiga biome with spruce trees and snow.
 class BiomeGenTaiga : public BiomeGenBase
 {
 public:

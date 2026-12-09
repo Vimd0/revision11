@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Piece weight with an instance limit for strongholds.
 class StructureStrongholdPieceWeight
 {
 public:

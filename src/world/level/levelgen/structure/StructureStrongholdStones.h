@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class StructureStrongholdPieceWeight2;
 
+// Chooses stronghold stone and brick variants.
 class StructureStrongholdStones : public StructurePieceBlockSelector
 {
 public:

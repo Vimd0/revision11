@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Mooshroom: a cow with mushrooms that can be sheared.
 class EntityMooshroom : public EntityCow
 {
 public:

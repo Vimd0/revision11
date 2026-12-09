@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 5: held item change for an entity.
 class Packet5PlayerInventory : public Packet
 {
 public:

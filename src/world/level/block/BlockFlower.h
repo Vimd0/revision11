@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Flower or mushroom with color and drop variants.
 class BlockFlower : public Block
 {
     friend class Block;

@@ -11,6 +11,7 @@ namespace RevisionEngine
 class J_JsonListener;
 class J_PositionTrackingPushbackReader;
 
+// Parses JSON text and sends events to a listener.
 class J_SajParser
 {
 public:

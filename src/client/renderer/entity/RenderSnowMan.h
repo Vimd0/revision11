@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityLiving;
 class ModelSnowMan;
 
+// Draws a snow golem with its pumpkin head.
 class RenderSnowMan : public RenderLiving
 {
 public:

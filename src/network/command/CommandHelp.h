@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /help.
 class CommandHelp : public CommandBase
 {
 public:

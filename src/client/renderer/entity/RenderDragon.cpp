@@ -127,10 +127,8 @@ void RenderDragon::renderDragon(EntityDragon* entitydragon, double d, double d1,
         // (SRC_ALPHA, DST_ALPHA) as on Console. The window's pixel format has no
         // alpha channel, so the destination factor reads as 1 and the blend is effectively additive.
         glBlendFunc(770, 772);
-        // Console draws the beam with no brightness modulation and has no Java-style
-        // lightmap stage, so the beam is its raw texture colour.
-        // Turn the stage off for the beam and restore it
-        // afterwards so the following passes keep their lightmap.
+        // Console has no lightmap stage, so the beam is its raw texture colour.
+        // Turn the stage off for the beam and restore it for the later passes.
         OpenGlHelper::setActiveTexture(OpenGlHelper::lightmapEnabled);
         glDisable(3553);
         OpenGlHelper::setActiveTexture(OpenGlHelper::lightmapDisabled);

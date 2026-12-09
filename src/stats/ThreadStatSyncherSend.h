@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class StatsSyncher;
 
+// Background thread that sends player statistics.
 class ThreadStatSyncherSend
 {
 public:

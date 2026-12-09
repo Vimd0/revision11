@@ -10,6 +10,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 52: several block changes in one chunk.
 class Packet52MultiBlockChange : public Packet
 {
 public:

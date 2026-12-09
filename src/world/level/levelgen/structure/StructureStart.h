@@ -15,6 +15,7 @@ namespace RevisionEngine
 class StructureComponent;
 class World;
 
+// Holds the pieces of one generated structure.
 class StructureStart
 {
 public:
@@ -25,7 +26,6 @@ public:
     std::vector<StructureComponent*>& func_40560_b();
     void generateStructure(World* world, RevisionEngine::util::Random& random, StructureBoundingBox structureboundingbox);
     virtual bool isSizeableStructure();
-    void clipToWorldBounds(World* world);
 
 protected:
     std::vector<StructureComponent*> components;

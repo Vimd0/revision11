@@ -9,6 +9,7 @@ class EntityLiving;
 class EntityWolf;
 class ModelBase;
 
+// Draws a wolf with its tail, collar and sitting pose.
 class RenderWolf : public RenderLiving
 {
 public:

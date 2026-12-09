@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Base for JSON tree functions that return a value or throw.
 class J_Functor
 {
 public:

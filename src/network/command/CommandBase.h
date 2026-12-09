@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
+// Shared base for chat commands: permissions and argument parsing.
 class CommandBase : public ICommand
 {
 public:
@@ -34,8 +35,6 @@ public:
     static int parseIntWithMin(ICommandSender* isender, const std::string& s, int minimum);
     static int parseIntBounded(ICommandSender* isender, const std::string& s, int minimum, int maximum);
     static double parseDouble(ICommandSender* isender, const std::string& s);
-    static double parseDoubleBounded(ICommandSender* isender, const std::string& s, double minimum, double maximum);
-    static std::int64_t parseLong(ICommandSender* isender, const std::string& s);
 
     static std::vector<std::string> getListOfStringsMatchingLastWord(const std::vector<std::string>& args, const std::vector<std::string>& options);
     static std::vector<std::string> getListOfStringsMatchingLastWord(const std::vector<std::string>& args, std::initializer_list<const char*> options);

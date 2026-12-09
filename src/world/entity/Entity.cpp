@@ -92,9 +92,8 @@ Entity::Entity(World* world) : boundingBox(RevisionEngine::util::AxisAlignedBB::
     setPosition(0.0, 0.0, 0.0);
     dataWatcher->addObject(0, static_cast<std::int8_t>(0));
     dataWatcher->addObject(1, static_cast<std::int16_t>(300));
-    // Java's ctor calls the (virtual) entityInit() and dispatches to the
-    // subclass; C++ cannot virtual-dispatch during base construction, so each
-    // concrete subclass must call entityInit() at the start of its own ctor.
+    // Java calls the virtual entityInit() from the base constructor; C++ cannot
+    // do that, so each concrete subclass calls entityInit() in its own ctor.
 }
 
 Entity::~Entity()
@@ -125,9 +124,8 @@ void Entity::preparePlayerToSpawn()
     {
         return;
     }
-    // Spawn placement must stay inside a finite map; the columns outside the
-    // border are solid, so an out-of-bounds spawn could never find
-    // free space and the search below would climb forever.
+    // Spawn placement must stay inside the finite map: the border columns are
+    // solid, so an out-of-bounds search for free space would climb forever.
     if (worldObj->isFiniteWorld())
     {
         const double margin = static_cast<double>(width) / 2.0 + 0.05;
@@ -177,10 +175,8 @@ void Entity::setRotation(float f, float f1)
 void Entity::setPosition(double d, double d1, double d2)
 {
     float f = width / 2.0f;
-    // Deliberately no world-bound clamp here. The console border is a wall of
-    // invisible blocks resolved by collision only, so brute-force entries
-    // (noclip, an ender pearl thrown against the wall) still get the player
-    // outside - where they are then wedged inside those solid columns.
+    // No world-bound clamp here: the console border is only a collision wall, so
+    // noclip or a thrown ender pearl can still wedge the player inside it.
     posX = d;
     posY = d1;
     posZ = d2;
@@ -547,11 +543,8 @@ void Entity::moveEntity(double d, double d1, double d2)
             }
         }
     }
-    // Console worlds - including the invisible border columns outside them -
-    // sit on a bedrock floor at y=0 and have no void underneath. Pocket worlds
-    // and the End deliberately keep an open void. An entity that is wedged
-    // inside a console border shell (or is otherwise pushed under the map)
-    // is put back on that floor here instead of falling forever.
+    // Console worlds have a bedrock floor at y=0 instead of void; entities pushed
+    // under the map land on it. Pocket worlds and the End keep their open void.
     if (worldObj != nullptr && worldObj->hasWorldFloor() && boundingBox->minY < 0.0)
     {
         const double lift = -boundingBox->minY;
@@ -968,13 +961,6 @@ bool Entity::func_85031_j(Entity* entity)
 bool Entity::isEntityInvulnerable() const
 {
     return invulnerable;
-}
-
-bool Entity::setEntityInvulnerable(bool flag)
-{
-    bool flag1 = invulnerable;
-    invulnerable = flag;
-    return flag1;
 }
 
 bool Entity::canBeCollidedWith()

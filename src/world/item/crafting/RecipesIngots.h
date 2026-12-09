@@ -5,6 +5,7 @@ namespace RevisionEngine
 
 class CraftingManager;
 
+// Registers ingot and storage block recipes.
 class RecipesIngots
 {
 public:

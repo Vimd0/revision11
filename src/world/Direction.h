@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Lookup tables for head and foot facing and bed direction.
 class Direction
 {
 public:

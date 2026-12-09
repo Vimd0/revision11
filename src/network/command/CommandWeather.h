@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /weather.
 class CommandWeather : public CommandBase
 {
 public:
@@ -22,6 +23,7 @@ public:
     std::vector<std::string> addTabCompletionOptions(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /toggledownfall.
 class CommandToggleDownfall : public CommandBase
 {
 public:

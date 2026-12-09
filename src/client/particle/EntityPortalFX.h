@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Portal particle that drifts toward the portal centre and fades.
 class EntityPortalFX : public EntityFX
 {
 public:

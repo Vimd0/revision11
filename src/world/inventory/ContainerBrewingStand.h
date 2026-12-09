@@ -6,6 +6,7 @@ namespace RevisionEngine
 
 class TileEntityBrewingStand;
 
+// Brewing stand container with potion and ingredient slots.
 class ContainerBrewingStand : public Container
 {
 public:

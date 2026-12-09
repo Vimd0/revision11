@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Animated still water texture.
 class TextureWaterFX : public TextureFX
 {
 public:

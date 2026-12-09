@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Camera entity that takes a picture, then removes itself.
 class EntityCamera : public EntityLiving
 {
 public:

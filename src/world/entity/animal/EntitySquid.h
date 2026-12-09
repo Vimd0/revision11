@@ -12,6 +12,7 @@ class NBTTagCompound;
 namespace RevisionEngine
 {
 
+// Squid mob that swims in water and drops ink sacs.
 class EntitySquid : public EntityWaterMob
 {
 public:

@@ -18,6 +18,7 @@ class MapGenVillage;
 class SpawnListEntry;
 class World;
 
+// Generates superflat terrain.
 class ChunkProviderFlat : public IChunkProvider
 {
 public:

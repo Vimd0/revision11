@@ -6,6 +6,7 @@ namespace RevisionEngine
 class Container;
 class ItemStack;
 
+// Callback interface for container updates sent to a viewer.
 class ICrafting
 {
 public:

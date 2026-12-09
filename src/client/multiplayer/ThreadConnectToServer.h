@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class NetClientHandler;
 
+// Shared connection state for the background connect thread.
 struct GuiConnectingState
 {
     std::mutex mutex;
@@ -27,6 +28,7 @@ struct GuiConnectingState
     }
 };
 
+// Background thread that connects to a multiplayer server.
 class ThreadConnectToServer
 {
 public:

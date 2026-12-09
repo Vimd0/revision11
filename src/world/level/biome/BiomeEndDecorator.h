@@ -15,6 +15,7 @@ class BiomeGenBase;
 class PocketRandom;
 class WorldGenSpikes;
 
+// End decorator that places the obsidian pillars and exit portal.
 class BiomeEndDecorator : public BiomeDecorator
 {
 public:

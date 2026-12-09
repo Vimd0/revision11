@@ -12,6 +12,7 @@ namespace RevisionEngine
 {
 
 template <typename T>
+// Chained hash map keyed by 64-bit values, with corruption guards.
 class LongHashMap
 {
 public:

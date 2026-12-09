@@ -104,11 +104,6 @@ const std::set<std::string>& ServerConfigurationManager::getWhiteListedPlayers()
     return whiteListedPlayers;
 }
 
-bool ServerConfigurationManager::isWhiteListEnabled() const
-{
-    return whiteListEnabled;
-}
-
 void ServerConfigurationManager::setWhiteListEnabled(bool enabled)
 {
     whiteListEnabled = enabled;
@@ -143,36 +138,6 @@ const BanList& ServerConfigurationManager::getBannedPlayers() const
 const BanList& ServerConfigurationManager::getBannedIPs() const
 {
     return bannedIPs;
-}
-
-std::string ServerConfigurationManager::allowUserToConnect(
-    const std::string& remoteIp, const std::string& username) const
-{
-    if (bannedPlayers.isBanned(username))
-    {
-        const BanEntry* entry = bannedPlayers.getEntry(username);
-        std::string out = "You are banned from this server!\nReason: " + entry->getBanReason();
-        if (entry != nullptr && !entry->getBanEndDate().empty())
-        {
-            out += "\nYour ban will be removed on " + BanEntry::formatDate(entry->getBanEndDate());
-        }
-        return out;
-    }
-    if (!isAllowedToLogin(username))
-    {
-        return "You are not white-listed on this server!";
-    }
-    if (bannedIPs.isBanned(remoteIp))
-    {
-        const BanEntry* entry = bannedIPs.getEntry(remoteIp);
-        std::string out = "Your IP address is banned from this server!\nReason: " + entry->getBanReason();
-        if (entry != nullptr && !entry->getBanEndDate().empty())
-        {
-            out += "\nYour ban will be removed on " + BanEntry::formatDate(entry->getBanEndDate());
-        }
-        return out;
-    }
-    return "";
 }
 
 std::vector<std::string> ServerConfigurationManager::getAvailablePlayerDat() const

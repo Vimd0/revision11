@@ -14,6 +14,7 @@ namespace RevisionEngine
 class Achievement;
 class RenderItem;
 
+// Draws achievement and statistic toasts in the corner of the screen.
 class GuiAchievement : public Gui
 {
 public:

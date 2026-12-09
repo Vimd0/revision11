@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a camera that takes a picture of the world.
 class ItemCamera : public Item
 {
 public:

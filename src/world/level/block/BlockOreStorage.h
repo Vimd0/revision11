@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Storage block for a metal or gem.
 class BlockOreStorage : public Block
 {
     friend class Block;

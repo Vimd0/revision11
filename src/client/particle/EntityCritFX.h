@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Critical hit spark that shrinks and fades quickly.
 class EntityCritFX : public EntityFX
 {
 public:

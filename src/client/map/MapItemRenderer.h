@@ -14,6 +14,7 @@ class MapData;
 class RenderEngine;
 class World;
 
+// Draws held maps and their decorations.
 class MapItemRenderer
 {
 public:

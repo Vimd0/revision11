@@ -15,6 +15,8 @@ namespace RevisionEngine
 class DragonPart;
 class EntityEnderCrystal;
 class EntityLiving;
+
+// Ender dragon boss with body parts and a health bar.
 class EntityDragon : public EntityDragonBase
 {
 public:

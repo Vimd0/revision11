@@ -16,6 +16,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class ItemStack;
 
+// Chest inventory that pairs with a neighboring chest.
 class TileEntityChest : public TileEntity, public IInventory
 {
 public:

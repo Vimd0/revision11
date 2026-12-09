@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class GuiButton;
 
+// Warning screen shown when option files conflict.
 class GuiConflictWarning : public GuiScreen
 {
 public:

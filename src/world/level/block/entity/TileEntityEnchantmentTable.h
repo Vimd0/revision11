@@ -15,6 +15,7 @@ class Random;
 namespace RevisionEngine
 {
 
+// Enchantment table tile entity that animates the book.
 class TileEntityEnchantmentTable : public TileEntity
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Statistic for a crafted item or block.
 class StatCrafting : public StatBase
 {
 public:

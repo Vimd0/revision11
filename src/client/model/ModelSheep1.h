@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sheep wool layer model, inflated around the body and head.
 class ModelSheep1 : public ModelQuadruped
 {
 public:

@@ -193,11 +193,6 @@ EntityPlayer* LanServerManager::getHostPlayer() const
     return context.hostPlayer;
 }
 
-World* LanServerManager::getWorld() const
-{
-    return context.world;
-}
-
 int LanServerManager::getServerMode() const
 {
     return context.serverMode;

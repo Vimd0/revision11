@@ -12,6 +12,7 @@ class Entity;
 class TileEntity;
 class TileEntityMobSpawner;
 
+// Draws the spinning mob model inside a monster spawner.
 class TileEntityMobSpawnerRenderer : public TileEntitySpecialRenderer
 {
 public:

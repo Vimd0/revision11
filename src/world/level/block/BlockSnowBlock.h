@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Full snow block that drops snowballs.
 class BlockSnowBlock : public Block
 {
     friend class Block;

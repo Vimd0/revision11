@@ -8,6 +8,7 @@
 namespace RevisionEngine::util
 {
 
+// MD5 digest helper that mirrors Java MessageDigest output.
 class MD5
 {
 public:

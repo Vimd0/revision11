@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class World;
 
+// Starts a mineshaft with a room and corridors.
 class StructureMineshaftStart : public StructureStart
 {
 public:

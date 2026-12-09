@@ -36,6 +36,7 @@ struct TouchFeedbackRingGeometry
 
 TouchFeedbackRingGeometry computeTouchFeedbackRingGeometry(int pointerX, int pointerY, int viewportWidth, int viewportHeight);
 
+// In-game HUD: hotbar, health, chat and debug overlays.
 class GuiIngame : public Gui
 {
 public:

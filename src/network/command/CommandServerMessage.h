@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /tell.
 class CommandServerMessage : public CommandBase
 {
 public:

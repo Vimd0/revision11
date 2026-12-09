@@ -13,6 +13,7 @@ class StatsSyncher;
 
 typedef std::map<StatBase*, int> StatMap;
 
+// Reads, writes and caches player statistics.
 class StatFileWriter
 {
 public:

@@ -8,6 +8,7 @@ namespace RevisionEngine
 class ContainerPlayer;
 class InventoryPlayer;
 
+// Armor slot that accepts only armor for its body part.
 class SlotArmor : public Slot
 {
 public:

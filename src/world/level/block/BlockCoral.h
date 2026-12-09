@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Coral block with a bigger hitbox than normal blocks.
 class BlockCoral : public BlockLeavesBase
 {
     friend class Block;

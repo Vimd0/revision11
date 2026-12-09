@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Spell particle that drifts with a coloured tint and a random flicker.
 class EntitySpellParticleFX : public EntityFX
 {
 public:

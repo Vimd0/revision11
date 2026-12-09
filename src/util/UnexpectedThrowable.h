@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// A description paired with the exception that caused it.
 class UnexpectedThrowable
 {
 public:

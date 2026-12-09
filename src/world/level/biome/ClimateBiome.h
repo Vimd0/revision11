@@ -32,6 +32,7 @@ enum class ClimateBiomeKind
     POCKET_TUNDRA
 };
 
+// Biome with custom temperature, rainfall and height values.
 class ClimateBiome : public BiomeGenBase
 {
 public:

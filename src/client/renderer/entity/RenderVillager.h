@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class EntityLiving;
 
+// Draws a villager with its robe and hood.
 class RenderVillager : public RenderLiving
 {
 public:

@@ -11,6 +11,7 @@ template <typename T>
 class LongHashMap;
 
 template <typename T>
+// One key/value entry in a LongHashMap bucket chain.
 class LongHashMapEntry
 {
 public:

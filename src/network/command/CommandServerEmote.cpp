@@ -23,9 +23,8 @@ int CommandServerEmote::processCommand(ICommandSender* isender, const std::vecto
         throw WrongUsageException("commands.me.usage");
     }
 
-    // Java: the emote itself is permission level 0, but selector tokens inside
-    // the message resolve only when the sender passes
-    // canCommandSenderUseCommand(1, "me"); otherwise every token stays a literal word.
+    // The emote itself is permission level 0, but selector tokens inside the
+    // message resolve only when the sender passes canCommandSenderUseCommand(1, "me").
     const bool selectorAllowed = isender->canCommandSenderUseCommand(1, "me");
 
     std::string words;

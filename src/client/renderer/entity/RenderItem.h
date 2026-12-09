@@ -17,6 +17,7 @@ class RenderBlocks;
 class RenderEngine;
 class Tessellator;
 
+// Draws dropped items and the item icons in GUIs.
 class RenderItem : public Render
 {
 public:
@@ -40,7 +41,6 @@ private:
     void renderTexturedQuad(int i, int j, int k, int l, int i1, int j1);
     void renderQuad(Tessellator& tessellator, int i, int j, int k, int l, int i1);
     void func_40266_a(int seed, float x, float y, float w, float h, bool additive = false);
-    void func_40267_a(int i, int j);
 
     RenderBlocks* renderBlocks;
     RevisionEngine::util::Random* random;

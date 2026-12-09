@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Pushback reader that tracks line and column for errors.
 class J_PositionTrackingPushbackReader : public J_ThingWithPosition
 {
 public:

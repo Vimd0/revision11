@@ -9,6 +9,7 @@ class EntityMinecart;
 class ModelMinecart;
 class RenderBlocks;
 
+// Draws a minecart and the block or chest it carries.
 class RenderMinecart : public Render
 {
 public:

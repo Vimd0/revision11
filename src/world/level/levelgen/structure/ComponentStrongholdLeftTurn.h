@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class World;
 
+// Left turn piece of a stronghold.
 class ComponentStrongholdLeftTurn : public ComponentStronghold
 {
 public:

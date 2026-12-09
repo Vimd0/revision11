@@ -10,6 +10,7 @@ class InventoryCrafting;
 class InventoryCraftResult;
 class InventoryPlayer;
 
+// Player inventory container with armor and a 2x2 grid.
 class ContainerPlayer : public Container
 {
 public:

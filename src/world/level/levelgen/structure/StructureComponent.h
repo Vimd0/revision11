@@ -18,6 +18,7 @@ class StructurePieceTreasure;
 class TileEntityChest;
 class World;
 
+// Base class for one piece of a generated structure.
 class StructureComponent
 {
 public:

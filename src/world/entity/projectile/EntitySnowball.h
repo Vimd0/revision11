@@ -10,6 +10,7 @@ class MovingObjectPosition;
 namespace RevisionEngine
 {
 
+// Snowball projectile that knocks back and hurts blazes.
 class EntitySnowball : public EntityThrowable
 {
 public:

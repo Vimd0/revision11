@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Desert biome with sand, cacti and dead bushes.
 class BiomeGenDesert : public BiomeGenBase
 {
 public:

@@ -15,6 +15,7 @@ namespace RevisionEngine
 class ComponentStrongholdStairs2;
 class StructureComponent;
 
+// Builds the rooms and corridors of a stronghold.
 class StructureStrongholdPieces
 {
 public:

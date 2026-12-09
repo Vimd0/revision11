@@ -17,6 +17,7 @@ class Entity;
 class EntityPlayer;
 class ItemStack;
 
+// Player inventory: hotbar, main slots and armor.
 class InventoryPlayer : public IInventory
 {
 public:

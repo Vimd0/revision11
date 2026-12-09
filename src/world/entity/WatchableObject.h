@@ -13,6 +13,7 @@ class ItemStack;
 
 typedef std::variant<std::int8_t, std::int16_t, std::int32_t, float, std::string, ItemStack*, ChunkCoordinates> WatchableValue;
 
+// One typed value stored in a DataWatcher slot.
 class WatchableObject
 {
 public:

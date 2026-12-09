@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Small, fast spider that poisons on hit.
 class EntityCaveSpider : public EntitySpider
 {
 public:

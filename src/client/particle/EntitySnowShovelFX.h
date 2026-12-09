@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Snow shovel particle that scatters and fades.
 class EntitySnowShovelFX : public EntityFX
 {
 public:

@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class World;
 
+// Starts a village.
 class StructureVillageStart : public StructureStart
 {
 public:

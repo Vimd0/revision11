@@ -16,12 +16,8 @@
 namespace RevisionEngine
 {
 
-ThreadedChunkLoader::ThreadedChunkLoader(const std::filesystem::path& file)
-    : pendingChunkList(),
-      pendingChunkCoords(),
-      chunkSaveLock(),
-      chunkSaveLocation(file)
-      {
+ThreadedChunkLoader::ThreadedChunkLoader(const std::filesystem::path& file) : pendingChunkList(), pendingChunkCoords(), chunkSaveLock(), chunkSaveLocation(file)
+{
 }
 
 Chunk* ThreadedChunkLoader::loadChunk(World* world, int i, int j)
@@ -30,10 +26,8 @@ Chunk* ThreadedChunkLoader::loadChunk(World* world, int i, int j)
     bool ownedNbt = false;
     ChunkCoordIntPair chunkcoordintpair(i, j);
 
-    // Check pending writes first (may have a more recent version).
-    // NOTE: When the NBT comes from a pending entry we do NOT own it;
-    // the IO thread will write and free it later. We must not delete
-    // it here, otherwise writeNextIO hits use-after-free / heap corruption.
+    // Check pending writes first, since they may be newer. A pending NBT is owned
+    // by the IO thread, so deleting it here would cause a use-after-free.
     {
         std::lock_guard<std::mutex> lock(chunkSaveLock);
         std::int64_t key = ChunkCoordIntPair::chunkXZ2Int(i, j);

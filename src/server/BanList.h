@@ -10,6 +10,7 @@
 namespace RevisionEngine
 {
 
+// List of banned players, saved to banned-players.txt.
 class BanList
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Zooms the biome map with fuzzy cell selection.
 class GenLayerZoomFuzzy : public GenLayer
 {
 public:

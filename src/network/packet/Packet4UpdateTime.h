@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 4: world time.
 class Packet4UpdateTime : public Packet
 {
 public:

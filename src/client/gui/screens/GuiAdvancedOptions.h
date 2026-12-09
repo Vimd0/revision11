@@ -19,6 +19,7 @@ enum class EnumOptions;
 namespace RevisionEngine
 {
 
+// Advanced graphics and world option screen.
 class GuiAdvancedOptions : public GuiScreen
 {
 public:

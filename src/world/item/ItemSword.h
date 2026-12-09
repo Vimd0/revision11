@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// Sword that deals extra damage and can block.
 class ItemSword : public Item
 {
 public:

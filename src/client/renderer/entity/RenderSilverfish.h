@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a silverfish with its death rotation.
 class RenderSilverfish : public RenderLiving
 {
 public:

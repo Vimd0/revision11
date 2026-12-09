@@ -9,6 +9,7 @@ class EntityLightningBolt;
 class EntitySkeleton;
 class ItemStack;
 
+// Creeper mob that swells and explodes near a player.
 class EntityCreeper : public EntityMob
 {
 public:

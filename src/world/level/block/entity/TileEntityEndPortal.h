@@ -10,6 +10,7 @@ class NBTTagCompound;
 namespace RevisionEngine
 {
 
+// End portal tile entity that renders the portal.
 class TileEntityEndPortal : public TileEntity
 {
 public:

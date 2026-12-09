@@ -8,6 +8,7 @@ namespace RevisionEngine
 
 class J_ThingWithPosition;
 
+// Thrown when JSON text is malformed.
 class J_InvalidSyntaxException : public std::exception
 {
 public:

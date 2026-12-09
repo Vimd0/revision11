@@ -13,6 +13,7 @@ class IProgressUpdate;
 class SpawnListEntry;
 class World;
 
+// Provides, populates and saves the chunks of a world.
 class IChunkProvider
 {
 public:

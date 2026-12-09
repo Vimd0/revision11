@@ -10,6 +10,7 @@ namespace RevisionEngine::util
 namespace RevisionEngine
 {
 
+// Slider button that edits a floating-point option.
 class GuiSlider : public GuiButton
 {
 public:

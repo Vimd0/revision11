@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// The built-in default texture pack.
 class TexturePackDefault : public TexturePackBase
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Base class for village road pieces.
 class ComponentVillageRoadPiece : public ComponentVillage
 {
 protected:

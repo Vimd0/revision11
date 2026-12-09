@@ -11,6 +11,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Potion with effects, a color and splash behavior.
 class ItemPotion : public Item
 {
 public:

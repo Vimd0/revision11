@@ -11,6 +11,7 @@ namespace RevisionEngine
 class Container;
 class ItemStack;
 
+// Crafting grid inventory with a size and change handler.
 class InventoryCrafting : public IInventory
 {
 public:

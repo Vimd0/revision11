@@ -5,8 +5,7 @@ namespace RevisionEngine
 
 class GuiParticle;
 
-// particle used by GuiParticle (not an Entity subclass). Holds position,
-// velocity, tint, and alpha; GuiParticle drives update/preUpdate.
+// GUI particle driven by GuiParticle. It holds the position, velocity, tint and fade state.
 class Particle
 {
 public:

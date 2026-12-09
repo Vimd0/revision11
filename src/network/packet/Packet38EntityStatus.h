@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 38: entity status flag change.
 class Packet38EntityStatus : public Packet
 {
 public:

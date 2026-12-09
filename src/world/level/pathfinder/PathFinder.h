@@ -11,6 +11,7 @@ class Path;
 class PathEntity;
 class PathPoint;
 
+// A* search over blocks that builds a path between two positions.
 class PathFinder
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Dragon breath particle that shrinks after it hits the ground.
 class EntityDragonBreathFX : public EntityFX
 {
 public:

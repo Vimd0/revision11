@@ -8,6 +8,7 @@ namespace RevisionEngine
 class World;
 class IBlockAccess;
 
+// Lever that toggles redstone power.
 class BlockLever : public Block
 {
     friend class Block;

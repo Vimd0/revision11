@@ -6,6 +6,7 @@ namespace RevisionEngine
 class IInventory;
 class ItemStack;
 
+// One container slot: position, inventory index and click rules.
 class Slot
 {
 public:

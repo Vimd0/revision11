@@ -8,6 +8,7 @@ class Window;
 namespace RevisionEngine
 {
 
+// Reads relative mouse movement and grabs or releases the cursor.
 class MouseHelper
 {
 public:

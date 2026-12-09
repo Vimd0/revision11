@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Fire Aspect enchantment: ignites attacked entities.
 class EnchantmentFireAspect : public Enchantment
 {
 public:

@@ -126,13 +126,13 @@ PocketTreeKind pocketTreeForBiome(BiomeGenBase* biome, PocketRandom& random)
             }
             return PocketTreeKind::NORMAL;
         case ClimateBiomeKind::POCKET_RAINFOREST:
-            // if (random.nextInt(3) == 0) return new BasicTree();
+            // The BasicTree branch is disabled, but its random draw must stay.
             random.nextInt(3);
             return PocketTreeKind::NORMAL;
         case ClimateBiomeKind::POCKET_TAIGA:
             return random.nextInt(3) == 0 ? PocketTreeKind::PINE : PocketTreeKind::SPRUCE;
         default:
-            // if (random.nextInt(10) == 0) return new BasicTree();
+            // The BasicTree branch is disabled, but its random draw must stay.
             random.nextInt(10);
             return PocketTreeKind::NORMAL;
     }
@@ -523,6 +523,7 @@ void placePocketSpring(World* world, int block, int x, int y, int z)
     }
 }
 
+// Carves cave systems in the Pocket Edition Nether.
 class PocketHellCaves
 {
 public:
@@ -2319,16 +2320,6 @@ void ChunkProviderPocket::postProcess(int chunkX, int chunkZ)
     (void)mapFeaturesEnabled;
 }
 
-bool ChunkProviderPocket::isEndIslandChunk(int chunkX, int chunkZ) const
-{
-    const int center = worldObj->getWorldCenterBlock();
-    const int radius = worldObj->isFiniteWorld() ? std::min(112, worldObj->getWorldSizeBlocks() / 2 - 16) : 112;
-    const int dx = chunkX * 16 + 8 - center;
-    const int dz = chunkZ * 16 + 8 - center;
-    const int limit = radius + 24;
-    return dx * dx + dz * dz <= limit * limit;
-}
-
 Chunk* ChunkProviderPocket::createConsoleBorderChunk(int chunkX, int chunkZ)
 {
     std::uint8_t* blocks = new std::uint8_t[16 * worldObj->worldHeight * 16]();
@@ -2355,64 +2346,6 @@ Chunk* ChunkProviderPocket::createConsoleBorderChunk(int chunkX, int chunkZ)
     chunk->generateSkylightMap();
     chunk->neverSave = true;
     return chunk;
-}
-
-void ChunkProviderPocket::applyNetherTerrain(std::uint8_t* blocks)
-{
-    for (int x = 0; x < 16; x++)
-    {
-        for (int z = 0; z < 16; z++)
-        {
-            for (int y = 0; y < POCKET_HEIGHT; y++)
-            {
-                const int offset = (x * 16 + z) * POCKET_HEIGHT + y;
-                const int id = blocks[offset];
-                if (id == Block::waterStill->blockID || id == Block::waterMoving->blockID || id == Block::ice->blockID)
-                {
-                    blocks[offset] = static_cast<std::uint8_t>(Block::lavaStill->blockID);
-                }
-                else if (id != 0 && id != Block::bedrock->blockID && id != Block::obsidian->blockID && id != Block::lavaStill->blockID && id != Block::lavaMoving->blockID)
-                {
-                    blocks[offset] = static_cast<std::uint8_t>(Block::netherrack->blockID);
-                }
-            }
-        }
-    }
-}
-
-void ChunkProviderPocket::applyEndTerrain(int chunkX, int chunkZ, std::uint8_t* blocks)
-{
-    const int center = worldObj->getWorldCenterBlock();
-    const int radius = worldObj->isFiniteWorld() ? std::min(112, worldObj->getWorldSizeBlocks() / 2 - 16) : 112;
-    for (int x = 0; x < 16; x++)
-    {
-        for (int z = 0; z < 16; z++)
-        {
-            const int wx = chunkX * 16 + x;
-            const int wz = chunkZ * 16 + z;
-            const int dx = wx - center;
-            const int dz = wz - center;
-            const bool voidColumn = dx * dx + dz * dz > radius * radius;
-            for (int y = 0; y < POCKET_HEIGHT; y++)
-            {
-                const int offset = (x * 16 + z) * POCKET_HEIGHT + y;
-                if (voidColumn)
-                {
-                    blocks[offset] = 0;
-                    continue;
-                }
-                const int id = blocks[offset];
-                if (id == Block::waterStill->blockID || id == Block::waterMoving->blockID || id == Block::ice->blockID)
-                {
-                    blocks[offset] = 0;
-                }
-                else if (id != 0 && id != Block::bedrock->blockID && id != Block::obsidian->blockID && id != Block::whiteStone->blockID)
-                {
-                    blocks[offset] = static_cast<std::uint8_t>(Block::whiteStone->blockID);
-                }
-            }
-        }
-    }
 }
 
 Chunk* ChunkProviderPocket::provideChunk(int i, int j)

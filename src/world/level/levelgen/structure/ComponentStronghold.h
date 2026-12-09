@@ -17,6 +17,7 @@ class ComponentStrongholdStairs2;
 class StructureStrongholdPieces;
 class World;
 
+// Base class for stronghold pieces.
 class ComponentStronghold : public StructureComponent
 {
 protected:

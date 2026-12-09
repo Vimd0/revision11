@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Base class for data saved with a world under a named key.
 class WorldSavedData
 {
 public:

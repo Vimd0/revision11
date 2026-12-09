@@ -11,6 +11,7 @@ class BiomeGenBase;
 class ChunkCoordIntPair;
 class StructureStart;
 
+// Places strongholds at fixed ring positions.
 class MapGenStronghold : public MapGenStructure
 {
 public:

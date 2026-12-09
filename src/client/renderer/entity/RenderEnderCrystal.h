@@ -8,6 +8,7 @@ namespace RevisionEngine
 class Entity;
 class ModelBase;
 
+// Draws an ender crystal with its frame and inner cube.
 class RenderEnderCrystal : public Render
 {
 public:

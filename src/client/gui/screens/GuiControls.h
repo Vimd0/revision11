@@ -12,6 +12,7 @@ namespace RevisionEngine::util
 namespace RevisionEngine
 {
 
+// Key binding settings screen.
 class GuiControls : public GuiScreen
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /effect.
 class CommandEffect : public CommandBase
 {
 public:

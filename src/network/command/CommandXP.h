@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /xp.
 class CommandXP : public CommandBase
 {
 public:

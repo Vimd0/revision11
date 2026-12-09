@@ -9,6 +9,7 @@
 namespace RevisionEngine
 {
 
+// Binary heap of open path points ordered by distance to target.
 class Path
 {
 public:

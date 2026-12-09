@@ -5,6 +5,7 @@
 namespace RevisionEngine::util
 {
 
+// Three-dimensional vector.
 class Vec3D
 {
 public:
@@ -15,7 +16,6 @@ public:
     Vec3D(double x, double y, double z);
 
     static Vec3D* createVectorHelper(double x, double y, double z);
-    static void clearVectorList();
     static void initialize();
     static Vec3D* createVector(double x, double y, double z);
 

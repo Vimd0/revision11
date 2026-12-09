@@ -119,10 +119,7 @@ bool ComponentVillagePathGen::addComponentParts(World* world, RevisionEngine::ut
         }
     }
 
-    // Custom feature: one in six village path pieces spawns a villager
-    // (profession -1, the otherwise-unused default texture) at a random
-    // spot on its gravel. addComponentParts runs once per intersecting chunk, so
-    // a member flag keeps the roll to a single 1/6 chance per piece.
+    // One in six path pieces spawns a villager on its gravel; a flag stops repeats.
     if (!rolledForVillager)
     {
         rolledForVillager = true;

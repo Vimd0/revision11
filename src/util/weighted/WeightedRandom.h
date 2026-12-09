@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class WeightedRandomChoice;
 
+// Picks one entry from a list by item weight.
 class WeightedRandom
 {
 public:

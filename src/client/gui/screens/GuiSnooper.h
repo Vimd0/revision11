@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class GuiSnooperList;
 
+// Screen that lists the data the game may send to Mojang.
 class GuiSnooper : public GuiScreen
 {
 public:

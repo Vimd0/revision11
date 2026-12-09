@@ -27,12 +27,6 @@ AxisAlignedBB* AxisAlignedBB::getBoundingBox(double x0, double y0, double z0, do
     return new AxisAlignedBB(x0, y0, z0, x1, y1, z1);
 }
 
-void AxisAlignedBB::clearBoundingBoxes()
-{
-    boundingBoxes.clear();
-    numBoundingBoxesInUse = 0;
-}
-
 void AxisAlignedBB::clearBoundingBoxPool()
 {
     numBoundingBoxesInUse = 0;

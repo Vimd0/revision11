@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Redstone dust that places redstone wire.
 class ItemRedstone : public Item
 {
 public:

@@ -307,12 +307,6 @@ std::vector<EntityPlayer*> PlayerSelector::filterPlayers(const ChunkCoordinates*
     return result;
 }
 
-EntityPlayer* PlayerSelector::matchOnePlayer(ICommandSender* isender, const std::string& token)
-{
-    std::vector<EntityPlayer*> players = matchPlayers(isender, token);
-    return players.size() == 1 ? players[0] : nullptr;
-}
-
 std::string PlayerSelector::matchPlayersAsString(ICommandSender* isender, const std::string& token)
 {
     std::vector<EntityPlayer*> players = matchPlayers(isender, token);

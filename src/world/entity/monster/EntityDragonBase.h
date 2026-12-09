@@ -8,6 +8,7 @@ namespace RevisionEngine
 class DamageSource;
 class DragonPart;
 
+// Shared dragon behavior: flight, parts and targeting.
 class EntityDragonBase : public EntityLiving
 {
 public:

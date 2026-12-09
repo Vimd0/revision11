@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Result of a ray trace: a block or entity and the hit point.
 class MovingObjectPosition
 {
 public:

@@ -9,6 +9,7 @@ class ItemStack;
 class World;
 class EntityHanging;
 
+// Places a hanging entity such as a painting.
 class ItemHangingEntity : public Item
 {
 public:

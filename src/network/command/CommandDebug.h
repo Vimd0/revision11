@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /debug.
 class CommandDebug : public CommandBase
 {
 public:

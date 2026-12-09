@@ -10,6 +10,7 @@ namespace RevisionEngine
 class ItemStack;
 class NetHandler;
 
+// Network packet 102: click inside a container window.
 class Packet102WindowClick : public Packet
 {
 public:

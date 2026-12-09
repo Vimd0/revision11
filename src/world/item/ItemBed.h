@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a bed and links its two halves.
 class ItemBed : public Item
 {
 public:

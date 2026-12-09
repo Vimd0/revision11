@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// Straight corridor piece of a nether fortress.
 class ComponentNetherBridgeStraight : public ComponentNetherBridgePiece
 {
 public:

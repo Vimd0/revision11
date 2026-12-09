@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Rain splash particle that falls and disappears on impact.
 class EntityRainFX : public EntityFX
 {
 public:

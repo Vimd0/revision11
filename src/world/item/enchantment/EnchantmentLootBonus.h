@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Fortune and Looting enchantments: extra drops.
 class EnchantmentLootBonus : public Enchantment
 {
 public:

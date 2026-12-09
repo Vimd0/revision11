@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Bottle o' enchanting that releases experience.
 class ItemExpBottle : public Item
 {
 public:

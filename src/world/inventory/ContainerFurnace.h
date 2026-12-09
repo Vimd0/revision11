@@ -6,6 +6,7 @@ namespace RevisionEngine
 
 class TileEntityFurnace;
 
+// Furnace container with input, fuel and output slots.
 class ContainerFurnace : public Container
 {
 public:

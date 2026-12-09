@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Base for leaves and other see-through blocks.
 class BlockLeavesBase : public Block
 {
     friend class Block;

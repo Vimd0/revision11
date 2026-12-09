@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Cake that restores hunger one slice at a time.
 class BlockCake : public Block
 {
     friend class Block;

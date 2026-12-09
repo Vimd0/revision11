@@ -33,9 +33,6 @@ void GuiEditSign::onGuiClosed()
 {
     platform::setTextInputActive(false);
     keyboardVisible = false;
-    // Java: Keyboard.enableRepeatEvents(false) — no-op, see GuiChat.cpp.
-    // Java: if (mc.theWorld.multiplayerWorld) send Packet130UpdateSign
-    // → deferred: multiplayer packets not yet ported.
 }
 
 void GuiEditSign::updateScreen()

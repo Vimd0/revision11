@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class World;
 
+// Crossing piece of a stronghold.
 class ComponentStrongholdCrossing : public ComponentStronghold
 {
 public:

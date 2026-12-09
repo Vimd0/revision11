@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Marks cold biome cells for snow.
 class GenLayerSnow : public GenLayer
 {
 public:

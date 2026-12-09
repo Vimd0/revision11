@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Smooths neighboring biome cells.
 class GenLayerSmooth : public GenLayer
 {
 public:

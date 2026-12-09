@@ -14,9 +14,7 @@ class IChunkLoader;
 class IProgressUpdate;
 class World;
 
-// existing chunks from disk (via an IChunkLoader) or generates new ones around
-// a tracked player position.  Manages a 32×32 ring buffer of loaded chunks
-// keyed by (x & 0x1F, z & 0x1F).
+// Loads chunks from disk or generates them near the player, with a 32x32 ring buffer.
 class ChunkProviderLoadOrGenerate : public IChunkProvider
 {
 public:

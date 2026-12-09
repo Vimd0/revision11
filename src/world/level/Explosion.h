@@ -15,6 +15,7 @@ namespace RevisionEngine
 class Entity;
 class World;
 
+// Applies block damage and knockback around an explosion.
 class Explosion
 {
 public:

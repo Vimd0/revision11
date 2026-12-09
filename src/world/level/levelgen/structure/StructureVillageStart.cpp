@@ -42,9 +42,7 @@ StructureVillageStart::StructureVillageStart(World* world, RevisionEngine::util:
 
     updateBoundingBox();
 
-    // A village may not spill over the edge of a finite world.
-    // Console drops starts whose bounding box leaves the map.
-    // Pocket should start at block 0, console maps are centred on the origin.
+    // Reject villages that spill over a finite map edge.
     if (worldSizeBlocks > 0)
     {
         const int minBlock = world->getWorldMinBlock();

@@ -9,6 +9,7 @@
 namespace RevisionEngine
 {
 
+// Matches the two-character chunk folder names.
 class ChunkFolderPattern
 {
 public:

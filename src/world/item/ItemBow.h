@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Bow that fires arrows and uses durability.
 class ItemBow : public Item
 {
 public:

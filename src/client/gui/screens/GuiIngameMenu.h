@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Pause menu opened during play.
 class GuiIngameMenu : public GuiScreen
 {
 public:

@@ -8,6 +8,7 @@ namespace RevisionEngine
 class InventoryPlayer;
 class ItemStack;
 
+// Quiver that stores arrows for the bow.
 class ItemQuiver : public Item
 {
 public:

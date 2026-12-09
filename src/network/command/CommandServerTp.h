@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /tp.
 class CommandServerTp : public CommandBase
 {
 public:

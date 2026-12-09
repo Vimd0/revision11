@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetClientHandler;
 
+// Loading screen shown while terrain arrives from the server.
 class GuiDownloadTerrain : public GuiScreen
 {
 public:

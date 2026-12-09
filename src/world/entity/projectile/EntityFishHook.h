@@ -16,10 +16,8 @@ class Entity;
 class EntityPlayer;
 class World;
 
-// projectile with gravity/buoyancy that ray-traces its motion into
-// blocks (inGround), can snag an entity it collides with (bobber), sinks a
-// little when a fish bites (ticksCatchable, random.splash + bubble/splash
-// particles), and is reeled in by ItemFishingRod via catchFish().
+// Fishing bobber with gravity and buoyancy: ray-traces into blocks, can snag an
+// entity, sinks when a fish bites, and is reeled in by ItemFishingRod.
 class EntityFishHook : public Entity
 {
 public:

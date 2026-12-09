@@ -11,6 +11,7 @@ namespace RevisionEngine
 
 class ICommand;
 
+// Registry that parses, dispatches and tab-completes commands.
 class CommandHandler : public ICommandManager
 {
 public:

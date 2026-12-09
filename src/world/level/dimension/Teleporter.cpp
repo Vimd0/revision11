@@ -43,9 +43,8 @@ void Teleporter::placeInPortal(World* world, Entity* entity)
 {
     if (world->worldProvider->worldType == 1)
     {
-        // Beta End terrain is a natural sky island. Build the standard End
-        // obsidian pad into its surface, and snap there because the world-entry
-        // position is applied before the destination world has loaded chunks.
+        // Beta End terrain is a natural sky island. Build the standard obsidian
+        // pad into its surface and snap there before the destination has chunks.
         if (world->getWorldInfo()->func_46133_t() == EnumWorldType::BETA)
         {
             const int x = util::MathHelper::floor_double(entity->posX);

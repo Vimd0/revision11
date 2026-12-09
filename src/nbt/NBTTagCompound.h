@@ -12,6 +12,7 @@ namespace RevisionEngine::nbt
 
 class NBTTagList;
 
+// NBT tag holding named child tags.
 class NBTTagCompound : public NBTBase
 {
 public:

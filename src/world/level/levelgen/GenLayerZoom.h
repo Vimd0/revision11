@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Zooms the biome map by two.
 class GenLayerZoom : public GenLayer
 {
 public:

@@ -54,9 +54,7 @@ bool MapGenStronghold::canSpawnStructureAtCoords(int i, int j)
             }
             if (worldLimitChunks > 0)
             {
-                // Keep the whole stronghold (about 7 chunks of reach) inside
-                // the finite map instead of cutting rooms off at the border.
-                // Pocket worlds start at chunk 0, console worlds at -half.
+                // Keep the whole stronghold inside a finite map with a 7-chunk margin.
                 const int margin = 7;
                 const int minChunk = worldObj->getWorldMinChunk() + margin;
                 const int maxChunk = worldObj->getWorldMaxChunk() - 1 - margin;
@@ -100,10 +98,7 @@ std::vector<ChunkPosition*>* MapGenStronghold::func_40482_a()
 StructureStart* MapGenStronghold::getStructureStart(int i, int j)
 {
     StructureStrongholdStart* structurestrongholdstart = nullptr;
-    // Each attempt builds a whole structure, so an impossible placement used to
-    // spin forever and allocate a new (leaked) start on every iteration.
-    // The retry is bounded; if the map is too small or the layout cannot be built
-    // at all, the chunk simply gets no stronghold instead of freezing the game.
+    // Bound the retries so an impossible placement cannot freeze the game.
     const int maxAttempts = 32;
     for (int attempt = 0; attempt < maxAttempts; attempt++)
     {

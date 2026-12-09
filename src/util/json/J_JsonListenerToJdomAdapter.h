@@ -11,6 +11,7 @@ class J_JsonNodeBuilder;
 class J_JsonRootNode;
 class J_NodeContainer;
 
+// Builds a DOM tree from parser events.
 class J_JsonListenerToJdomAdapter : public J_JsonListener
 {
 public:

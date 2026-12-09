@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class World;
 
+// Builds the obsidian spikes of the End.
 class WorldGenSpikes : public WorldGenerator
 {
 public:

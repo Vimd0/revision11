@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Thin cross-platform TCP socket wrapper.
 class Socket
 {
 public:

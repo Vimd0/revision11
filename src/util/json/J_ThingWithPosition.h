@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Base that exposes the current parse position.
 class J_ThingWithPosition
 {
 public:

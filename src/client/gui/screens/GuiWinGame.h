@@ -11,6 +11,7 @@ namespace RevisionEngine
 class FontRenderer;
 class Tessellator;
 
+// End credits screen.
 class GuiWinGame : public GuiScreen
 {
 public:

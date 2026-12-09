@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sandstone with face variants.
 class BlockSandStone : public Block
 {
     friend class Block;

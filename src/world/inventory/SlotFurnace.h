@@ -9,6 +9,7 @@ class EntityPlayer;
 class IInventory;
 class ItemStack;
 
+// Furnace output slot that awards experience on take.
 class SlotFurnace : public Slot
 {
 public:

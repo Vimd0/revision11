@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Receives events from the JSON parser.
 class J_JsonListener
 {
 public:

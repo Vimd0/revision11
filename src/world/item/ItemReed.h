@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class Block;
 
+// Places sugar cane on valid ground.
 class ItemReed : public Item
 {
 public:

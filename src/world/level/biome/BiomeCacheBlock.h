@@ -10,6 +10,7 @@ class BiomeCache;
 class BiomeGenBase;
 class WorldChunkManager;
 
+// One cached biome block with temperature, rainfall and height.
 class BiomeCacheBlock
 {
 public:

@@ -66,6 +66,7 @@ namespace RevisionEngine::client
 class TouchInputHarness;
 class Harness;
 
+// Main game class: owns the window, world, renderers and the game loop.
 class Minecraft
 {
 public:
@@ -132,8 +133,6 @@ public:
     void shutdown();
 
     void changeWorld1(RevisionEngine::World* world);
-
-    bool lineIsCommand(const std::string& s);
     void runCommand(const std::string& line, RevisionEngine::ICommandSender* sender = nullptr);
     void broadcastChatMessage(const std::string& message);
 
@@ -221,7 +220,6 @@ public:
     RevisionEngine::GuiAchievement* guiAchievement;
     RevisionEngine::SoundManager* sndManager;
 
-    void installResource(const std::string& name, const std::filesystem::path& file);
     void onSoundOptionsChanged();
     void onRenderOptionsChanged();
     void updatePixelCalc();
@@ -252,7 +250,6 @@ private:
     void releasePendingWorlds();
 
     void loadScreen();
-    void scaledTessellator(int i, int j, int k, int l, int i1, int j1);
     void checkGLError(const char* label);
     void runTick();
     void setIngameNotInFocus();

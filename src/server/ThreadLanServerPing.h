@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Sends the LAN announcement for an open world.
 class ThreadLanServerPing
 {
 public:

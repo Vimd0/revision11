@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places an ore vein in stone.
 class WorldGenMinable : public WorldGenerator
 {
 public:

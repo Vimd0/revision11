@@ -9,8 +9,7 @@ class ModelChest;
 class TileEntity;
 class TileEntityChest;
 
-// the single or large chest model + texture, orients it from the block
-// metadata and animates the lid from the interpolated lid angle.
+// Draws a single chest or a double chest with the lid animation.
 class TileEntityChestRenderer : public TileEntitySpecialRenderer
 {
 public:

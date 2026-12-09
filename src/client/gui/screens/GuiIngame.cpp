@@ -197,9 +197,8 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
         }
     }
 
-    // FontRenderer forces full opacity when the colour's alpha byte is 0-3,
-    // which snapped HUD text back to opaque for settings in (0%, ~1%]. Clamp
-    // tiny-but-nonzero alphas to 4/255 and skip text draws entirely at 0.
+    // FontRenderer forces full opacity when the alpha byte is 0-3, so clamp tiny
+    // non-zero alphas to 4/255 and skip text draws entirely at zero.
     const int hudAlphaByte = (hudAlpha <= 0.0f) ? 0 : std::max(4, static_cast<int>(hudAlpha * 255.0f));
 
     // Console uses vertical layout: hotbar top = l - l/20 - l/10
@@ -678,9 +677,8 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
         glBlendFunc(770, 771);
         if (consoleUI)
         {
-            // Console: level top = hotbarTop - (canHurtPlayer ? 18 : 13)
-            // in GUI units, centred on the bar and drawn at the plain
-            // font size, exactly as Java draws it.
+            // Console places the level name above the hotbar in GUI units,
+            // centred on the bar and drawn at the plain font size.
             const bool canHurtPlayer = mc->playerController->shouldDrawHUD();
             const int levelX = (k - fontrenderer->getStringWidth(s)) / 2;
             const int levelY = hotbarTop - (canHurtPlayer ? 18 : 13);
@@ -778,9 +776,8 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
                 }
             }
 
-            // Java: "40 ticks with a 10-tick fade.
-            // Console: shows the selected-item name for 3 s and fades it out in the last 1 s;
-            // Pocket: one second total, full alpha for 0.75 s, then a smooth 0.25 s fade-out.
+            // Java shows the item name for 40 ticks with a 10-tick fade; the console
+            // theme uses 3 s with a 1 s fade, and Pocket uses 1 s with a 0.25 s fade.
             int alphaI;
             if (pocketUI)
             {
@@ -834,9 +831,8 @@ void GuiIngame::renderGameOverlay(float f, bool flag, int i, int j)
     glPushMatrix();
     if (consoleUI)
     {
-        // Console anchors the newest chat line at the bottom and older lines stack upward,
-        // like Java chat. drawChat already stacks upward from y=0, so the
-        // panel just needs a fixed bottom anchor.
+        // Newest chat line sits at the bottom and older lines stack upward like Java;
+        // the panel only needs a fixed bottom anchor.
         glTranslatef(0.0f, static_cast<float>(l) * 472.0f / 720.0f + 2.0f, 0.0f);
     }
     else if (pocketUI)
@@ -1138,10 +1134,8 @@ void GuiIngame::updateTick()
         }
         else
         {
-            // Java: uses 40 ticks.
-            // Console: shows the selected-item name for 3 s (60 ticks).
-            // Pocket: uses 20 ticks.
-            // Selecting a slot also starts the 6s HUD-opacity pulse.
+            // Java shows the name for 40 ticks; console uses 3 s and Pocket 20 ticks.
+            // Selecting a slot also starts the 6 s HUD-opacity pulse.
             const bool consoleUI = mc->gameSettings->uiTheme == 1;
             const bool pocketUI = mc->gameSettings->uiTheme == 2;
             remainingHighlightTicks = pocketUI ? 20 : (consoleUI ? 60 : 40);
@@ -1157,10 +1151,8 @@ void GuiIngame::updateTick()
         lastSelectedSlot = -1;
     }
 
-    // Java does NOT age chat lines here: ChatLine.updateCounterCreated is the
-    // GuiIngame tick stamp captured once at creation, and drawChat fades on
-    // (now - created). Incrementing per-line counters kept that delta
-    // constant, so messages never faded until refreshChat re-stamped them.
+    // Chat lines are not aged here: drawChat fades on (now - created), and
+    // incrementing per-line counters would keep that delta constant.
 }
 
 void GuiIngame::forgetItemStack(ItemStack* stack)
@@ -1203,9 +1195,8 @@ void GuiIngame::clearChatMessages()
         delete line;
     }
     chatMessageList.clear();
-    // Java GuiNewChat.clearChatMessages clears the wrapped list, the
-    // un-wrapped chatLines history AND sentMessages; leaving chatLines
-    // populated made old messages resurrect on the next refreshChat().
+    // Clear the wrapped list, the un-wrapped history and sentMessages, or old
+    // messages reappear on the next refreshChat().
     for (ChatLine* line : chatLines)
     {
         delete line;
@@ -1216,10 +1207,8 @@ void GuiIngame::clearChatMessages()
 
 void GuiIngame::addChatMessage(const std::string& s)
 {
-    // Java GuiNewChat.func_96129_a: wrap to the chat width, insert each line
-    // at the front of the display list, trim to 100, and keep the un-wrapped
-    // original in chatLines so refreshChat can re-wrap after settings change.
-    // Console caps the chat history at 10 instead.
+    // Wrap to the chat width, insert at the front, trim to 100 and keep the
+    // original line; the console theme caps history at 10.
     const int historyCap = (mc->gameSettings->uiTheme == 1) ? 10 : 100;
     const bool chatOpen = getChatOpen();
     const int width = getChatWidth();
@@ -1326,9 +1315,8 @@ void GuiIngame::renderTouchControls(int k, int l)
     }
     else if (!mc->isControllerActive())
     {
-        // Jump is the standalone right-hand control in the standard layout.
-        // A controller hides this right-hand cell too: the whole touch
-        // movement cluster is inactive in controller mode.
+        // Jump is the standalone right-hand cell. Controller mode hides this cell
+        // and the whole touch movement cluster.
         const TouchRect& jump = touch.getJumpRect();
         if (touch.isJumpButtonDown())
         {
@@ -1544,18 +1532,16 @@ void GuiIngame::renderInventorySlot(int slot, int x, int y, float partialTicks)
     }
     glEnable(3042);
     glBlendFunc(770, 771);
-    // Console parity: the creative hotbar does not print stack counts, so
-    // suppress them when the console HUD theme is active in creative mode.
-    // Pocket draws its own (smaller, top-left) count below instead.
+    // Console creative hotbars hide stack counts; Pocket draws a smaller count
+    // at the top left instead.
     const bool creative = mc->thePlayer != nullptr && mc->thePlayer->capabilities != nullptr && mc->thePlayer->capabilities->depleteBuckets;
     const bool pocketUI = mc->gameSettings->uiTheme == 2;
     const bool renderCount = !pocketUI && !(mc->gameSettings->uiTheme == 1 && creative);
     itemRenderer.renderItemOverlayIntoGUI(mc->fontRenderer, mc->renderEngine, itemstack, x, y, renderCount);
     if (pocketUI && !creative && itemstack->stackSize > 1)
     {
-        // Pocket: the stack count sits at the item's
-        // top-left in a half-size font, light grey with a shadow,
-        // caps at "99+", and is hidden entirely in creative.
+        // Pocket: half-size light grey count with a shadow at the top left,
+        // capped at "99+" and hidden in creative.
         std::string s = itemstack->stackSize >= 100 ? std::string("99+") : std::to_string(itemstack->stackSize);
         const float countAlpha = itemRenderer.guiAlpha;
         const int countA = (countAlpha <= 0.0f) ? 0 : std::max(4, static_cast<int>(countAlpha * 255.0f));
@@ -1706,10 +1692,8 @@ void GuiIngame::drawChat(int par1)
                 }
                 if (consoleChat)
                 {
-                    // Console chat is point size 20, so its glyphs are about 2/3 the
-                    // height of the 3x Java font. The selected-item name and the
-                    // boss health name use the same helper, which is what keeps
-                    // all three labels at one exact size.
+                    // Console chat is point size 20, about 2/3 of the 3x Java font. The
+                    // item and boss names use the same helper to keep one exact size.
                     drawConsoleHudString(mc->fontRenderer, var17, static_cast<float>(var15), static_cast<float>(var16 - pitch + 2), 16777215 + (var14 << 24));
                 }
                 else

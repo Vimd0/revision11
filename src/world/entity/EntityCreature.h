@@ -6,6 +6,7 @@ namespace RevisionEngine
 {
 
 class PathEntity;
+// Living entity with pathfinding and a move target.
 class EntityCreature : public EntityLiving
 {
 public:

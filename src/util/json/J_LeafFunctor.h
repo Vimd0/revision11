@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Base for selectors that act on one leaf value.
 class J_LeafFunctor : public J_Functor
 {
 public:

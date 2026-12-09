@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// Interface for a chat command.
 class ICommand
 {
 public:

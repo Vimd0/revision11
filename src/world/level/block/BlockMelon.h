@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Melon that drops slices.
 class BlockMelon : public Block
 {
     friend class Block;

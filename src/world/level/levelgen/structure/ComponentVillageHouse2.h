@@ -16,6 +16,7 @@ class StructureBoundingBox;
 class StructurePieceTreasure;
 class World;
 
+// House with a chest in a village.
 class ComponentVillageHouse2 : public ComponentVillage
 {
 public:

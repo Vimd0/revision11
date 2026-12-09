@@ -16,6 +16,7 @@ class Entity;
 class EntityPlayer;
 class ItemRenderer;
 
+// Draws one frame for the local player: camera, mouse pick, fog, lightmap and hand.
 class EntityRenderer
 {
 public:

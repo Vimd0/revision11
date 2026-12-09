@@ -15,6 +15,7 @@ class NetHandler;
 class Packet;
 class Socket;
 
+// Owns the socket and the read/write threads for one connection.
 class NetworkManager
 {
 public:
@@ -34,9 +35,6 @@ public:
     void processReadPackets();
     void networkShutdown(const std::string& s, const std::vector<std::string>& arguments);
     void serverShutdown();
-
-    bool isRunningInternal() const;
-    bool getIsTerminating() const;
 
 private:
     void readThreadRun();

@@ -79,6 +79,7 @@ namespace RevisionEngine
 namespace
 {
 
+// Lookup entry that ties a packet id to its constructor.
 struct PacketMapping
 {
     int id;

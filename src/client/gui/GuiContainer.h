@@ -16,6 +16,7 @@ class ItemStack;
 class RenderEngine;
 class Slot;
 
+// Base screen for containers; it draws the slot grid and the player inventory.
 class GuiContainer : public GuiScreen, public ICrafting
 {
 public:
@@ -70,7 +71,6 @@ protected:
 private:
     void drawSlot(Slot* slotIn);
     void drawItemStack(ItemStack* itemstack, int x, int y, const std::string& altText = "");
-    void func_85141_a(ItemStack* itemstack, int i, int j, bool flag);
     int func_85144_a(int i);
 
     // Touchscreen tap-to-select / tap-to-place state.

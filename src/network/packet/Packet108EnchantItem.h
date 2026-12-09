@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 108: apply an enchantment.
 class Packet108EnchantItem : public Packet
 {
 public:

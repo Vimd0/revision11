@@ -131,9 +131,4 @@ int NBTTagList::tagCount() const
     return static_cast<int>(tagList.size());
 }
 
-std::int8_t NBTTagList::getTagType() const
-{
-    return tagType;
-}
-
 } // namespace RevisionEngine::nbt

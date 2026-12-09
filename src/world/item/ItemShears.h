@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Shears that cut leaves, wool and tall grass.
 class ItemShears : public Item
 {
 public:

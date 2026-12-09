@@ -12,6 +12,7 @@ enum class InputMode
     Touchscreen
 };
 
+// Platform services: paths, dialogs, timing and app lifecycle.
 class AppPlatform
 {
 public:
@@ -108,7 +109,5 @@ void setTextInputActive(bool active, bool panWindow = true);
 std::filesystem::path showOpenFileDialog(const std::string& title, const std::string& filterDescription, const std::string& filterPatterns);
 
 void openFolder(const std::string& path);
-
-void setTextInputRect(int x, int y, int width, int height);
 
 } // namespace RevisionEngine::platform

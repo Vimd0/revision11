@@ -17,6 +17,7 @@ namespace RevisionEngine
 class ItemStack;
 class NetHandler;
 
+// Base class for every network packet.
 class Packet
 {
 public:

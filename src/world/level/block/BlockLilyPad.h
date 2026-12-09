@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Lily pad that entities can stand on.
 class BlockLilyPad : public BlockFlower
 {
     friend class Block;

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Snowball that can be thrown to knock back mobs.
 class ItemSnowball : public Item
 {
 public:

@@ -28,6 +28,7 @@ constexpr float HeadZ1 = -6.0f / 16.0f;
 constexpr float HeadZ2 = 4.0f / 16.0f;
 constexpr float HeadLift = 11.0f / 16.0f;
 
+// One quad of a camera model, with its corners, texture coordinates and normal.
 struct QuadFace
 {
     int corners[4];
@@ -141,7 +142,6 @@ void RenderCamera::doRender(Entity* entity, double d, double d1, double d2, floa
     const float yaw = entity->prevRotationYaw + (entity->rotationYaw - entity->prevRotationYaw) * f1;
     const float pitch = entity->prevRotationPitch + (entity->rotationPitch - entity->prevRotationPitch) * f1;
     const float brightness = entity->getEntityBrightness(f1);
-    const bool hurt = camera->hurtTime > 0 || camera->deathTime > 0;
 
     client::Minecraft* mc = client::Minecraft::theMinecraft;
     Entity* lookedAt = (mc != nullptr && mc->objectMouseOver != nullptr) ? mc->objectMouseOver->entityHit : nullptr;

@@ -49,26 +49,31 @@ class WorldProvider;
 class WorldSettings;
 class WorldSavedData;
 
+// Orders scheduled ticks by due time.
 struct NextTickEntryTreeOrder
 {
     bool operator()(const NextTickListEntry* a, const NextTickListEntry* b) const;
 };
 
+// Hashes scheduled tick pointers.
 struct NextTickEntryPtrHash
 {
     std::size_t operator()(const NextTickListEntry* entry) const;
 };
 
+// Compares scheduled tick pointers.
 struct NextTickEntryPtrEqual
 {
     bool operator()(const NextTickListEntry* a, const NextTickListEntry* b) const;
 };
 
+// Hashes chunk coordinates for unordered maps.
 struct ChunkCoordIntPairHash
 {
     std::size_t operator()(const ChunkCoordIntPair& chunkcoordintpair) const;
 };
 
+// The block world: chunks, entities, lighting, weather and saving.
 class World : public IBlockAccess
 {
 public:
@@ -155,7 +160,6 @@ public:
     float getBrightness(int i, int j, int k, int l) override;
     float getLightBrightness(int i, int j, int k) override;
     bool isDaytime();
-    bool isNightMode() const;
     void setNightMode(bool flag);
     RevisionEngine::util::MovingObjectPosition* rayTraceBlocks(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1);
     RevisionEngine::util::MovingObjectPosition* rayTraceBlocks(RevisionEngine::util::Vec3D* vec3d, RevisionEngine::util::Vec3D* vec3d1, bool hitOutsideBounds);
@@ -269,8 +273,6 @@ public:
     virtual void setChunkData(int i, int j, int k, int l, int i1, int j1, std::uint8_t* abyte0);
     WorldChunkManager* getWorldChunkManager() const;
     void setBiomeIds(int chunkX, int chunkZ, const std::uint8_t* ids, int count);
-    int getLoadedChunkCount() const;
-    BiomeGenBase* getBiomeCacheBiome(int x, int z) const;
     virtual void sendQuittingDisconnectingPacket();
     void checkSessionLock();
     void setWorldTime(std::int64_t l);
@@ -374,6 +376,7 @@ private:
     std::array<int, 32768> lightUpdateBlockList;
     std::vector<Entity*> entitiesWithinAABBExcludingEntity;
 
+    // Entity queued for removal after the current tick.
     struct PendingEntityDelete
     {
         Entity* entity;

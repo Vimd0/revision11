@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places pumpkins on grass.
 class WorldGenPumpkin : public WorldGenerator
 {
 public:

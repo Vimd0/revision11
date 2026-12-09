@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class EntityLiving;
 
+// End portal frame that holds an eye of ender.
 class BlockEndPortalFrame : public Block
 {
     friend class Block;

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Egg that can be thrown to spawn a chicken.
 class ItemEgg : public Item
 {
 public:

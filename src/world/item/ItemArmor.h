@@ -8,14 +8,13 @@
 namespace RevisionEngine
 {
 
+// Wearable armor that reduces damage and loses durability.
 class ItemArmor : public Item
 {
 public:
     ItemArmor(int i, EnumArmorMaterial enumarmormaterial, int j, int k);
 
     int getItemEnchantability() override;
-
-    static const std::array<int, 4>& getMaxDamageArray();
 
     static int func_94602_b(int armorType);
 

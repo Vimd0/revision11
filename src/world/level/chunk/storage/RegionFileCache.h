@@ -12,6 +12,7 @@ namespace RevisionEngine
 class RegionFile;
 class ChunkDataOutputStream;
 
+// Shared cache of open region files, keyed by path.
 class RegionFileCache
 {
 public:

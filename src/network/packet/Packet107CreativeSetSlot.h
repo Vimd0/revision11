@@ -8,6 +8,7 @@ namespace RevisionEngine
 class ItemStack;
 class NetHandler;
 
+// Network packet 107: set a slot in creative mode.
 class Packet107CreativeSetSlot : public Packet
 {
 public:

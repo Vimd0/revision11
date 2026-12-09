@@ -15,6 +15,7 @@ class ComponentVillageStartPiece;
 class StructureComponent;
 class StructureVillagePieceWeight;
 
+// Builds the houses and paths of a village.
 class StructureVillagePieces
 {
 public:

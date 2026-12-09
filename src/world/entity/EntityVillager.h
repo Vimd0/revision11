@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class EntityPlayer;
 
+// Villager mob with a profession and trade offers.
 class EntityVillager : public EntityCreature
 {
 public:

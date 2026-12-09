@@ -91,11 +91,8 @@ void MapItemRenderer::renderMap(EntityPlayer* entityplayer, RenderEngine* render
     tessellator.addVertexWithUV(128.0f + 7.0f, 0.0f - 7.0f, 0.0, 1.0f, 0.0f);
     tessellator.addVertexWithUV(0.0f - 7.0f, 0.0f - 7.0f, 0.0, 0.0f, 0.0f);
     tessellator.draw();
-    // Console maps draw their 864-block world across 108 of the 128 texels
-    // (scale 3 = 8 blocks per pixel), leaving a 10 px parchment frame.
-    // Pocket never had this, but maps store their smaller world in the whole texture,
-    // so those texels are drawn at the console frame size instead of stretching over the entire item.
-    // That keeps the same world-to-parchment framing as a console map.
+    // Console draws its 864-block world across 108 of the 128 texels (8 blocks per
+    // pixel), leaving a 10 px frame. Pocket maps use the same console framing.
     float mapMin = 0.0f;
     float mapMax = 128.0f;
     float u0 = 0.0f;
@@ -126,9 +123,8 @@ void MapItemRenderer::renderMap(EntityPlayer* entityplayer, RenderEngine* render
     const float mapPixelScale = worldSpan > 0.0f ? mapSpan / worldSpan : 1.0f;
     if (pocket)
     {
-        // The drawn world quad leaves a parchment ring around it, while a
-        // console map fills that ring with outside-world dither. Draw the same
-        // translucent dither around the world area so the framing matches.
+        // The world quad leaves a parchment ring; console maps fill it with
+        // outside-world dither, so draw the same translucent dither here.
         renderengine->bindTexture(ditherTexture);
         glEnable(3042);
         glBlendFunc(1, 771);

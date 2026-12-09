@@ -9,9 +9,8 @@ class EntityLiving;
 class EntityMob;
 class World;
 
-// Chases the mob's last attacker (or the nearest vulnerable player within
-// range) and lands attackEntityAsMob on a 20-tick cooldown once the mob is
-// within 2 blocks; updates every tick from func_46081_b().
+// Chases the last attacker or the nearest vulnerable player within range and
+// attacks on a 20-tick cooldown within 2 blocks; updates each tick.
 class EntityAIAttackOnCollide : public EntityAIBase
 {
 public:

@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Placeholder screen kept for unused menu entries.
 class GuiUnused : public GuiScreen
 {
 public:

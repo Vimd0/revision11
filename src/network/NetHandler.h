@@ -73,6 +73,7 @@ class Packet250CustomPayload;
 class Packet254ServerPing;
 class Packet255KickDisconnect;
 
+// Base class that dispatches incoming packets to handle methods.
 class NetHandler
 {
 public:

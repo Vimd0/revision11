@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class StructureStart;
 
+// Places mineshafts in the world.
 class MapGenMineshaft : public MapGenStructure
 {
 public:

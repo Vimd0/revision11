@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Pending redstone update for one block position.
 class RedstoneUpdateInfo
 {
 public:

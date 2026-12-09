@@ -10,6 +10,7 @@ namespace RevisionEngine
 class EntityLiving;
 class ModelBase;
 
+// Base renderer for living entities: model, render passes, labels and equipped items.
 class RenderLiving : public Render
 {
 public:

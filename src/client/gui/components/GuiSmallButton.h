@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class FontRenderer;
 
+// Compact button that can carry an options enum.
 class GuiSmallButton : public GuiButton
 {
 public:

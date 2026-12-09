@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class Tessellator;
 
+// Base class for world particles. It stores the texture index, age, size, colour and gravity.
 class EntityFX : public Entity
 {
 public:

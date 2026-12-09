@@ -12,6 +12,7 @@ class NBTTagCompound;
 namespace RevisionEngine
 {
 
+// Blaze mob that flies and shoots fireballs.
 class EntityBlaze : public EntityMob
 {
 public:

@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Maps EnumOS2 values to their platform index.
 class EnumOSMappingHelper
 {
 public:

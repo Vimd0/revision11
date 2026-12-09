@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Adds rivers through swamp biomes.
 class GenLayerSwampRivers : public GenLayer
 {
 public:

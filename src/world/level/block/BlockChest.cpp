@@ -78,7 +78,7 @@ int BlockChest::getBlockTexture(IBlockAccess* iblockaccess, int i, int j, int k,
         return Block::getBlockTexture(iblockaccess, i, j, k, l);
     }
 
-    // b1.7.3: The two chest halves select the left/right double-chest tiles 
+    // b1.7.3: The two chest halves select the left/right double-chest tiles
     // (42/58) based on the adjacent chest and the surrounding opaque blocks.
     auto isOpaque = [iblockaccess](int x, int y, int z) { return iblockaccess->isBlockOpaqueCube(x, y, z); };
     if (l == 1 || l == 0)

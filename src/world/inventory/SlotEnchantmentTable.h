@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ContainerEnchantment;
 
+// Enchanting table inventory that notifies its container on change.
 class SlotEnchantmentTable : public InventoryBasic
 {
 public:

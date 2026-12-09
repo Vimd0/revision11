@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Footstep and place sounds for a block.
 class StepSound
 {
 public:

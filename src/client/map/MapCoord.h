@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class MapData;
 
+// One pixel update for a map, with position and colour.
 class MapCoord
 {
 public:

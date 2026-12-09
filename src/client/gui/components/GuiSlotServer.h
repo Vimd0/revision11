@@ -8,6 +8,7 @@ namespace RevisionEngine
 class GuiMultiplayer;
 class Tessellator;
 
+// Server list rows for LAN, internet and scanning states.
 class GuiSlotServer : public GuiSlot
 {
 public:

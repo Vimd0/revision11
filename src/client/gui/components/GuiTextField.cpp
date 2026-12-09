@@ -235,9 +235,8 @@ bool GuiTextField::textboxKeyTyped(const std::string& c, int i)
                 writeText("");
                 return true;
 
-            // Android soft keyboards (and SDL's text-input path) deliver
-            // backspace as a control character with keyCode 0 instead of the
-            // hardware LWJGL key code, so handle both forms here.
+            // Android and SDL deliver backspace as a control character with keyCode 0,
+            // not the hardware key code, so handle both forms.
             case '\b':
             case '\x7f':
                 if (client::Minecraft::theMinecraft->isCtrlKeyDown())
@@ -500,12 +499,6 @@ void GuiTextField::setMaxStringLength(int len)
     {
         text = text.substr(0, utf8::advance(text, 0, len));
     }
-}
-
-void GuiTextField::setTextColor(int enabledColorIn, int disabledColorIn)
-{
-    enabledColor = enabledColorIn;
-    disabledColor = disabledColorIn;
 }
 
 int GuiTextField::getWidth() const

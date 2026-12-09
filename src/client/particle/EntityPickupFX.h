@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Item pickup particle that moves from the item to the player who collects it.
 class EntityPickupFX : public EntityFX
 {
 public:

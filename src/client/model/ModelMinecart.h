@@ -8,6 +8,7 @@ namespace RevisionEngine
 class Entity;
 class ModelRenderer;
 
+// Minecart model built from the base and side boxes.
 class ModelMinecart : public ModelBase
 {
 public:

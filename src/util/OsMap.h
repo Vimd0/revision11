@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Maps EnumOS1 values to their platform index.
 class OsMap
 {
 public:

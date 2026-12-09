@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Confirmation dialog shown before opening an external link.
 class GuiConfirmOpenLink : public GuiYesNo
 {
 public:

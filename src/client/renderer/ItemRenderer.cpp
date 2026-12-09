@@ -370,9 +370,8 @@ void ItemRenderer::renderItemInFirstPerson(float f)
         glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
         glRotatef(f10 * -85.0f, 0.0f, 0.0f, 1.0f);
         glEnable(32826);
-        // Java binds RenderEngine::getTextureForDownloadableImage(skinUrl,
-        // getEntityTexture()) here; the downloadable-image path is not ported,
-        // so the default mob texture is always used.
+        // Java binds getTextureForDownloadableImage here. That path is not
+        // ported, so the default mob texture is always used.
         mc->renderEngine->bindTexture(mc->renderEngine->getTexture(mc->thePlayer->getEntityTexture()));
         for (f15 = 0; f15 < 2; f15++)
         {
@@ -525,9 +524,8 @@ void ItemRenderer::renderItemInFirstPerson(float f)
         f27 = RevisionEngine::util::MathHelper::sin(RevisionEngine::util::MathHelper::sqrt_float(f13) * 3.141593f);
         glRotatef(f27 * 70.0f, 0.0f, 1.0f, 0.0f);
         glRotatef(-f19 * 20.0f, 0.0f, 0.0f, 1.0f);
-        // Java binds RenderEngine::getTextureForDownloadableImage(skinUrl,
-        // getEntityTexture()) here; the downloadable-image path is not ported,
-        // so the default mob texture is always used.
+        // Java binds the skin URL texture here; that path is not ported, so the
+        // default mob texture is always used.
         mc->renderEngine->bindTexture(mc->renderEngine->getTexture(mc->thePlayer->getEntityTexture()));
         glTranslatef(-1.0f, 3.6f, 3.5f);
         glRotatef(120.0f, 0.0f, 0.0f, 1.0f);

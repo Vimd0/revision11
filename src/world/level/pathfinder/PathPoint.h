@@ -8,6 +8,7 @@
 namespace RevisionEngine
 {
 
+// One node in a path search, with its cost and predecessor.
 class PathPoint
 {
 public:

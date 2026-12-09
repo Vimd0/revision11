@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Spawn egg that creates the stored mob type.
 class ItemMonsterPlacer : public Item
 {
 public:

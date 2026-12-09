@@ -12,6 +12,7 @@ namespace RevisionEngine
 
 class WorldGenerator;
 
+// Swamp biome with shallow water and vines.
 class BiomeGenSwamp : public BiomeGenBase
 {
     friend class BiomeGenBase;

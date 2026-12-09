@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 39: mount or dismount an entity.
 class Packet39AttachEntity : public Packet
 {
 public:

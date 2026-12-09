@@ -13,6 +13,7 @@ enum class EnumArmorMaterial
     Count
 };
 
+// Values for an armor material: durability, defense and enchantability.
 struct EnumArmorMaterialInfo
 {
     int maxDamageFactor;

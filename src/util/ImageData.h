@@ -7,13 +7,8 @@
 namespace RevisionEngine
 {
 
-// Replacement for java.awt.image.BufferedImage.TYPE_INT_ARGB in the render
-// foundation: a width/height plus a flat array of 0xAARRGGBB pixels
-// (native-endian ints, exactly what BufferedImage.getRGB() produces).
-// PNG decoding uses stb_image (external/include/stb) instead of
-// javax.imageio.ImageIO; Graphics2D drawing (the "missingtex" label and the
-// icon-sheet column unwrap) is reduced to raw pixel operations, documented
-// where it diverges from the Java source.
+// ARGB image buffer: width, height and 0xAARRGGBB pixels. PNG loading uses
+// stb_image, and Graphics2D drawing is reduced to raw pixel operations.
 class ImageData
 {
 public:
@@ -31,9 +26,7 @@ public:
         return std::make_shared<ImageData>(w, h);
     }
 
-    // ImageIO.read() equivalent: decodes a PNG/JPEG/... from memory into an
-    // ARGB image. Returns nullptr when the data cannot be decoded, matching
-    // ImageIO returning null / throwing for undecodable input.
+    // Decodes a PNG/JPEG from memory into an ARGB image; nullptr on failure.
     static std::shared_ptr<ImageData> load(const unsigned char* data, std::size_t length);
 
     // BufferedImage.getRGB(0, 0, w, h, out, 0, w): copies the full pixel

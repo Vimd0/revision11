@@ -125,15 +125,6 @@ void EntityList::addMapping(const std::string& s, int i, EntityFactory factory)
     classToIDMapping[factory] = i;
 }
 
-void EntityList::addAlias(const std::string& alias, const std::string& canonical)
-{
-    std::map<std::string, EntityFactory>::const_iterator it = stringToClassMapping.find(canonical);
-    if (it != stringToClassMapping.end())
-    {
-        stringToClassMapping[alias] = it->second;
-    }
-}
-
 void EntityList::func_46152_a(const std::string& s, int i, int j, int k, EntityFactory factory)
 {
     addMapping(s, i, factory);

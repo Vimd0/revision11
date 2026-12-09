@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Shared snow golem behavior: snow trail and snowballs.
 class EntitySnowmanBase : public EntityCreature
 {
 public:

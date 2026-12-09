@@ -6,6 +6,7 @@ namespace RevisionEngine
 class EntityLiving;
 class WorldRenderer;
 
+// Orders world renderers by distance from the camera entity.
 class RenderSorter
 {
 public:

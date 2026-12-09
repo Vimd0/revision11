@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Implements /save-all.
 class CommandServerSaveAll : public CommandBase
 {
 public:
@@ -21,6 +22,7 @@ public:
     int processCommand(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /save-on.
 class CommandServerSaveOn : public CommandBase
 {
 public:
@@ -37,6 +39,7 @@ public:
     int processCommand(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /save-off.
 class CommandServerSaveOff : public CommandBase
 {
 public:
@@ -53,6 +56,7 @@ public:
     int processCommand(ICommandSender* isender, const std::vector<std::string>& args) override;
 };
 
+// Implements /stop.
 class CommandServerStop : public CommandBase
 {
 public:

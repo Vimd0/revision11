@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 201: add or remove a tab-list player.
 class Packet201PlayerInfo : public Packet
 {
 public:

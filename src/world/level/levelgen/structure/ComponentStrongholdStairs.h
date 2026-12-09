@@ -15,6 +15,7 @@ namespace RevisionEngine
 
 class World;
 
+// Stair piece of a stronghold.
 class ComponentStrongholdStairs : public ComponentStronghold
 {
 public:

@@ -9,6 +9,7 @@ class IChunkLoader;
 class WorldInfo;
 class WorldProvider;
 
+// Save handler for a multiplayer client; nothing is written locally.
 class SaveHandlerMP : public ISaveHandler
 {
 public:

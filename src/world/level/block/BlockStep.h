@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Slab with half and double states.
 class BlockStep : public Block
 {
     friend class Block;

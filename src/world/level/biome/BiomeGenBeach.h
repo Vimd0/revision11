@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Beach biome of sand next to water.
 class BiomeGenBeach : public BiomeGenBase
 {
 public:

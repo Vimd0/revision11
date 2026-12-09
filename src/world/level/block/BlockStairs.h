@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Stairs with an orientation and a shape.
 class BlockStairs : public Block
 {
     friend class Block;

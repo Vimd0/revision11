@@ -8,6 +8,7 @@ namespace RevisionEngine
 class Entity;
 class ModelRenderer;
 
+// Boat model built from the hull sides and two paddles.
 class ModelBoat : public ModelBase
 {
 public:

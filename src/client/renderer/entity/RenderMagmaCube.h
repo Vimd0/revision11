@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Draws a magma cube with its squash and stretch.
 class RenderMagmaCube : public RenderLiving
 {
 public:

@@ -10,9 +10,8 @@ namespace RevisionEngine
 
 class PathEntity;
 
-// slots 16 (packed sitting/angry/tamed byte), 17 (owner name) and 18 (health
-// int); taming/breeding via interact, sheep-hunting AI, wolf shaking/interest
-// animation state and the pack-aggression attackEntityFrom revenge logic.
+// Uses DataWatcher slots 16 (sitting/angry/tamed), 17 (owner name) and 18 (health),
+// with taming, breeding, sheep hunting and pack-aggression revenge.
 class EntityWolf : public EntityAnimal
 {
 public:

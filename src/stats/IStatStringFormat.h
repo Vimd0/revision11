@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Formats statistic strings before they are shown.
 class IStatStringFormat
 {
 public:

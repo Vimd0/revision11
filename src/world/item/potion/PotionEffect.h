@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class EntityLiving;
 
+// Active potion effect with id, duration and amplifier.
 class PotionEffect
 {
 public:

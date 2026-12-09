@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Fire charge that launches a ghast fireball.
 class ItemFireball : public Item
 {
 public:

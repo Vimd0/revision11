@@ -13,6 +13,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class World;
 
+// Tracks connected players and their permissions.
 class ServerConfigurationManager
 {
 public:
@@ -26,7 +27,6 @@ public:
     void addToWhiteList(const std::string& username);
     void removeFromWhiteList(const std::string& username);
     const std::set<std::string>& getWhiteListedPlayers() const;
-    bool isWhiteListEnabled() const;
     void setWhiteListEnabled(bool enabled);
     void loadWhiteList();
     bool isAllowedToLogin(const std::string& username) const;
@@ -35,8 +35,6 @@ public:
     BanList& getBannedIPs();
     const BanList& getBannedPlayers() const;
     const BanList& getBannedIPs() const;
-
-    std::string allowUserToConnect(const std::string& remoteIp, const std::string& username) const;
     std::vector<std::string> getAvailablePlayerDat() const;
     void setPlayersDirectory(const std::filesystem::path& dir);
     void setBanListsActive(bool active);

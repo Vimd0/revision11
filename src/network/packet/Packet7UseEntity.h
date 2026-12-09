@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 7: attack or interact with an entity.
 class Packet7UseEntity : public Packet
 {
 public:

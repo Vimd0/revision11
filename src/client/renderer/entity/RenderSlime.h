@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class EntityLiving;
 
+// Draws a slime with its size scale and the translucent outer layer.
 class RenderSlime : public RenderLiving
 {
 public:

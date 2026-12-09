@@ -97,11 +97,6 @@ TileEntitySpecialRenderer* TileEntityRenderer::getSpecialRendererForClass(const 
     return tileentityspecialrenderer;
 }
 
-bool TileEntityRenderer::hasSpecialRenderer(TileEntity* tileentity)
-{
-    return getSpecialRendererForEntity(tileentity) != nullptr;
-}
-
 TileEntitySpecialRenderer* TileEntityRenderer::getSpecialRendererForEntity(TileEntity* tileentity)
 {
     if (tileentity == nullptr)

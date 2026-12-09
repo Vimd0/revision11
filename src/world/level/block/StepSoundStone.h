@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Footstep and break sounds for stone.
 class StepSoundStone final : public StepSound
 {
 public:

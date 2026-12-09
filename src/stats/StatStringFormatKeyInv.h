@@ -11,6 +11,7 @@ namespace RevisionEngine::client
 namespace RevisionEngine
 {
 
+// Formats statistics that show an item or block name.
 class StatStringFormatKeyInv : public IStatStringFormat
 {
 public:

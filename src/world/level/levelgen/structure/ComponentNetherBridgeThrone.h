@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// Throne room of a nether fortress.
 class ComponentNetherBridgeThrone : public ComponentNetherBridgePiece
 {
 public:

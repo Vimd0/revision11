@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class TileEntitySign;
 
+// Sign text editor.
 class GuiEditSign : public GuiScreen
 {
 public:

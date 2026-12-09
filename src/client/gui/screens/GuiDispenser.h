@@ -7,6 +7,7 @@ namespace RevisionEngine
 class InventoryPlayer;
 class TileEntityDispenser;
 
+// Dispenser inventory screen.
 class GuiDispenser : public GuiContainer
 {
 public:

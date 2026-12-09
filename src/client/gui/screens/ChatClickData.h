@@ -8,6 +8,7 @@ namespace RevisionEngine
 class ChatLine;
 class FontRenderer;
 
+// Finds the URL under the mouse in a chat line and opens it.
 class ChatClickData
 {
 public:

@@ -10,6 +10,7 @@ template <typename T>
 class IntHashMap;
 
 template <typename T>
+// One key/value entry in an IntHashMap bucket chain.
 class IntHashMapEntry
 {
 public:

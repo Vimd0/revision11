@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class EntityLiving;
 
+// Sums damage enchantments into an attack value.
 class EnchantmentModifierLiving : public IEnchantmentModifier
 {
 public:

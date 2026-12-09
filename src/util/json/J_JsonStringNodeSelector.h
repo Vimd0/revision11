@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Selects the text of a JSON string node.
 class J_JsonStringNodeSelector : public J_LeafFunctor
 {
 public:

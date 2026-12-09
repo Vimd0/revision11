@@ -10,6 +10,7 @@ namespace RevisionEngine
 class ItemStack;
 class NetHandler;
 
+// Network packet 104: send all container slots.
 class Packet104WindowItems : public Packet
 {
 public:

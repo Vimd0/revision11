@@ -14,6 +14,7 @@ namespace RevisionEngine
 class ChunkCoordinates;
 class ItemStack;
 
+// Entity data slots that stay in sync with clients.
 class DataWatcher
 {
 public:

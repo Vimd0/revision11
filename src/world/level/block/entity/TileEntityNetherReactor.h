@@ -17,6 +17,7 @@ namespace RevisionEngine
 
 class ItemStack;
 
+// Nether reactor tile entity that runs the reaction.
 class TileEntityNetherReactor : public TileEntity
 {
 public:
@@ -31,7 +32,6 @@ public:
 
 private:
     void buildDome(int x, int y, int z);
-    void clearDomeSpace(int x, int y, int z);
     void finishReactorRun();
     int getNumEnemiesPerLevel(int level);
     int getNumItemsPerLevel(int level);

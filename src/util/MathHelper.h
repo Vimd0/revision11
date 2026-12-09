@@ -7,6 +7,7 @@ namespace RevisionEngine::util
 
 class Random;
 
+// Static math helpers that match java.lang.Math results.
 class MathHelper
 {
 public:
@@ -26,8 +27,6 @@ public:
     static double abs_max(double d, double d1);
     static int bucketInt(int i, int j);
     static float wrapAngleTo180_float(float value);
-    static float stepToward(float current, float target);
-    static bool stringNullOrLengthZero(const char* s);
     static int getRandomIntegerInRange(Random& random, int i, int j);
 };
 

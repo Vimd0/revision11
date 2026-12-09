@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityPlayer;
 class TileEntity;
 
+// Jukebox that plays music discs.
 class BlockJukeBox : public BlockContainer
 {
     friend class Block;

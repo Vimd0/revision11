@@ -17,6 +17,7 @@ class Tessellator;
 class TileEntity;
 class World;
 
+// Holds the compiled display lists and the visibility state of one 16x16x16 world section.
 class WorldRenderer
 {
 public:

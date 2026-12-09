@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Flowing fluid that spreads to neighbors.
 class BlockFlowing : public BlockFluid
 {
     friend class Block;

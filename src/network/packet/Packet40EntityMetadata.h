@@ -11,6 +11,7 @@ namespace RevisionEngine
 class NetHandler;
 class DataWatcher;
 
+// Network packet 40: entity metadata values.
 class Packet40EntityMetadata : public Packet
 {
 public:

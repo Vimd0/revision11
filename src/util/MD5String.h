@@ -7,6 +7,7 @@
 namespace RevisionEngine
 {
 
+// Salted MD5 hasher used for player and server identifiers.
 class MD5String
 {
 public:

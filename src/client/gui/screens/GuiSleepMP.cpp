@@ -73,9 +73,8 @@ void GuiSleepMP::actionPerformed(GuiButton* guibutton)
 
 void GuiSleepMP::stopSleeping()
 {
-    // Java: if the local player is a multiplayer client, tell the server we
-    // left the bed (Packet19EntityAction state 3 = leave bed). The screen stays
-    // open until the wake-up packet clears the sleeping state.
+    // Tell the server we left the bed (Packet19 state 3). The screen stays open
+    // until the wake-up packet clears the sleeping state.
     EntityClientPlayerMP* mp = dynamic_cast<EntityClientPlayerMP*>(mc->thePlayer);
     if (mp != nullptr)
     {

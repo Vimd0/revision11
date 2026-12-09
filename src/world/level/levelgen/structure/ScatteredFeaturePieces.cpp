@@ -28,36 +28,6 @@ ScatteredFeaturePiece::ScatteredFeaturePiece(RevisionEngine::util::Random& rando
     }
 }
 
-bool ScatteredFeaturePiece::updateAverageGroundHeight(World* world, StructureBoundingBox& chunkBB, int offset)
-{
-    if (heightPosition >= 0)
-    {
-        return true;
-    }
-
-    int total = 0;
-    int count = 0;
-    for (int z = boundingBox.minZ; z <= boundingBox.maxZ; z++)
-    {
-        for (int x = boundingBox.minX; x <= boundingBox.maxX; x++)
-        {
-            if (chunkBB.isVecInside(x, 64, z))
-            {
-                total += std::max(world->getTopSolidOrLiquidBlock(x, z), 64);
-                count++;
-            }
-        }
-    }
-
-    if (count == 0)
-    {
-        return false;
-    }
-    heightPosition = total / count;
-    boundingBox.offset(0, heightPosition - boundingBox.minY + offset, 0);
-    return true;
-}
-
 void ScatteredFeaturePiece::placeBlock(World* world, int blockId, int metadata, int x, int y, int z, StructureBoundingBox& chunkBB)
 {
     placeBlockAtCurrentPosition(world, blockId, metadata, x, y, z, chunkBB);
@@ -91,11 +61,6 @@ void ScatteredFeaturePiece::generateBox(World* world, StructureBoundingBox& chun
             }
         }
     }
-}
-
-void ScatteredFeaturePiece::generateAirBox(World* world, StructureBoundingBox& chunkBB, int x0, int y0, int z0, int x1, int y1, int z1)
-{
-    fillWithBlocks(world, chunkBB, x0, y0, z0, x1, y1, z1, 0, 0, false);
 }
 
 void ScatteredFeaturePiece::fillColumnDown(World* world, int blockId, int metadata, int x, int startY, int z, StructureBoundingBox& chunkBB)

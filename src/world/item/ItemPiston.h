@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a piston that faces the player.
 class ItemPiston : public ItemBlock
 {
 public:

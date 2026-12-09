@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class NetHandler;
 
+// Network packet 61: door or gate sound and particles.
 class Packet61DoorChange : public Packet
 {
 public:

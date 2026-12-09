@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Integer block position with comparison helpers.
 class ChunkCoordinates
 {
 public:

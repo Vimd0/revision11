@@ -8,6 +8,7 @@ namespace RevisionEngine
 class EntityLiving;
 class ModelBiped;
 
+// Renderer for humanoid entities with held items and armour.
 class RenderBiped : public RenderLiving
 {
 public:

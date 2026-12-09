@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// One banned player entry with reason, source and expiry.
 class BanEntry
 {
 public:
@@ -12,10 +13,7 @@ public:
 
     const std::string& getBannedUsername() const;
     void setBanStartDate(const std::string& formattedDate); // empty = start ban now
-    const std::string& getBanStartDate() const;
     void setBannedBy(const std::string& s);
-    const std::string& getBannedBy() const;
-    void setBanEndDate(const std::string& formattedDate);
     const std::string& getBanEndDate() const;
     // True when the end date passed (never true for "Forever" bans).
     bool hasBanExpired() const;

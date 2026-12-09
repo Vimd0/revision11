@@ -12,6 +12,7 @@ namespace RevisionEngine
 class ChunkPosition;
 class StructureStart;
 
+// Finds and places structure starts in chunks.
 class MapGenStructure : public MapGenBase
 {
 public:

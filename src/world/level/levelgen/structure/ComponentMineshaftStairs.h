@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// Stair piece of a mineshaft.
 class ComponentMineshaftStairs : public StructureComponent
 {
 public:

@@ -9,6 +9,7 @@ class EntityPlayer;
 class IBlockAccess;
 class World;
 
+// Trapdoor that opens by hand or redstone.
 class BlockTrapDoor : public Block
 {
     friend class Block;

@@ -9,6 +9,7 @@ namespace RevisionEngine
 class EntityEnderman;
 class ModelEnderman;
 
+// Draws an enderman with glowing eyes and any carried block.
 class RenderEnderman : public RenderLiving
 {
 public:

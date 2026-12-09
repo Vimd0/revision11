@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Ocean biome.
 class BiomeGenOcean : public BiomeGenBase
 {
 public:

@@ -72,6 +72,7 @@ class Packet9Respawn;
 class Packet10Flying;
 class WorldClient;
 
+// Client-side packet handler that updates the local world from the server.
 class NetClientHandler : public NetHandler
 {
 public:

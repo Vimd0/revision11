@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Places a painting with one of the artwork choices.
 class ItemPainting : public Item
 {
 public:

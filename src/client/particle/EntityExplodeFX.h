@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Explosion puff that expands and fades.
 class EntityExplodeFX : public EntityFX
 {
 public:

@@ -15,6 +15,7 @@ namespace util
 class Random;
 }
 
+// Chest loot entry with an item, stack range and weight.
 class WeightedRandomChestContent : public WeightedRandomChoice
 {
 public:

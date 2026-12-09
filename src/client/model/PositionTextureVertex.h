@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Vertex with a 3D position and a texture coordinate.
 class PositionTextureVertex
 {
 public:

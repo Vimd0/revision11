@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Zombie mob that attacks players and villagers.
 class EntityZombie : public EntityMob
 {
 public:

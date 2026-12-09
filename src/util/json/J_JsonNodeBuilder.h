@@ -5,6 +5,7 @@ namespace RevisionEngine
 
 class J_JsonNode;
 
+// Interface for builders that create JSON nodes.
 class J_JsonNodeBuilder
 {
 public:

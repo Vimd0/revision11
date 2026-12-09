@@ -9,8 +9,7 @@ class ModelBook;
 class TileEntity;
 class TileEntityEnchantmentTable;
 
-// draws the floating, wobbling book above the table using the interpolated
-// table animation state.
+// Draws the floating book that hovers above an enchantment table.
 class RenderEnchantmentTable : public TileEntitySpecialRenderer
 {
 public:

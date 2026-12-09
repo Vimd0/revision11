@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// Clay block that drops clay balls.
 class BlockClay : public Block
 {
     friend class Block;

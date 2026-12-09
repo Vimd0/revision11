@@ -3,6 +3,7 @@
 namespace RevisionEngine
 {
 
+// Weighted nether fortress piece with an instance limit.
 class StructureNetherBridgePieceWeight
 {
 public:

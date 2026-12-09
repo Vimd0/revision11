@@ -14,6 +14,7 @@ namespace RevisionEngine
 
 class World;
 
+// Corridor piece of a mineshaft.
 class ComponentMineshaftCorridor : public StructureComponent
 {
 public:

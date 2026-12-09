@@ -6,6 +6,7 @@
 namespace RevisionEngine
 {
 
+// One queued chunk load: chunk coordinates and its NBT tag.
 class ThreadedChunkLoaderPending
 {
 public:

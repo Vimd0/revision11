@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class EntityLiving;
 
+// Draws a spider with its death rotation and the red eye pass.
 class RenderSpider : public RenderLiving
 {
 public:

@@ -12,6 +12,7 @@ class FontRenderer;
 class GuiButton;
 class Tessellator;
 
+// Scrollable list that draws rows and handles mouse, touch and controller input.
 class GuiSlot
 {
 public:

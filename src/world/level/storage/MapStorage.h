@@ -10,6 +10,7 @@ namespace RevisionEngine
 class ISaveHandler;
 class WorldSavedData;
 
+// Stores named WorldSavedData entries and their id counters.
 class MapStorage
 {
 public:

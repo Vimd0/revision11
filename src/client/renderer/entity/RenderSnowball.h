@@ -7,6 +7,7 @@ namespace RevisionEngine
 
 class Tessellator;
 
+// Draws a snowball or egg as a billboard item icon.
 class RenderSnowball : public Render
 {
 public:

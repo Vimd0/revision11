@@ -302,9 +302,7 @@ Chunk* ChunkProviderGenerate::provideChunk(int i, int j)
         Chunk* oceanChunk = new Chunk(worldObj, oceanBlocks, i, j);
         generateOceanChunk(oceanBlocks);
         oceanChunk->generateSkylightMap();
-        // Purely visual continuation of the sea beyond the console border.
-        // It is not real terrain, so writing it to the region files only bloats
-        // the save and slows the next load; regenerate it instead.
+        // The ocean border is visual only, so never save it.
         oceanChunk->neverSave = true;
         return oceanChunk;
     }

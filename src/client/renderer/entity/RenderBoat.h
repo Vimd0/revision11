@@ -8,8 +8,7 @@ namespace RevisionEngine
 class EntityBoat;
 class ModelBoat;
 
-// ModelBoat, applying the interpolated yaw plus the damage/time-since-hit
-// rocking rotation around the X axis.
+// Draws a boat with its yaw and the rocking rotation from damage.
 class RenderBoat : public Render
 {
 public:

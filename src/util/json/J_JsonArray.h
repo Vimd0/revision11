@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// JSON array node.
 class J_JsonArray : public J_JsonRootNode
 {
 public:

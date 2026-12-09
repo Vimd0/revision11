@@ -9,6 +9,7 @@ class Block;
 class Material;
 class World;
 
+// Places a two-block door with the correct hinge side.
 class ItemDoor : public Item
 {
 public:

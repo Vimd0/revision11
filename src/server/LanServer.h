@@ -5,6 +5,7 @@
 namespace RevisionEngine
 {
 
+// A LAN world found by the discovery thread.
 class LanServer
 {
 public:
@@ -13,7 +14,6 @@ public:
     const std::string& getServerMotd() const;
     const std::string& getServerIpPort() const;
     void updateLastSeen();
-    long long getTimeLastSeen() const;
 
 private:
     std::string lanServerMotd;

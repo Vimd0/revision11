@@ -9,6 +9,7 @@ namespace RevisionEngine
 
 class FontRenderer;
 
+// Editable single-line text field with selection and scrolling.
 class GuiTextField : public Gui
 {
 public:
@@ -38,7 +39,6 @@ public:
     int getCursorPosition() const { return cursorPosition; }
     bool getEnableBackgroundDrawing() const { return enableBackgroundDrawing; }
     void setEnableBackgroundDrawing(bool enabled) { enableBackgroundDrawing = enabled; }
-    void setTextColor(int enabledColorIn, int disabledColorIn);
     void setVisible(bool visibleIn) { visible = visibleIn; }
     bool getVisible() const { return visible; }
     void setCanLoseFocus(bool canLoseFocusIn) { canLoseFocus = canLoseFocusIn; }

@@ -20,6 +20,7 @@ namespace RevisionEngine
 class TextureFX;
 class TexturePackList;
 
+// Loads and binds textures, keeps their contents, and drives the animated texture effects.
 class RenderEngine
 {
 public:
@@ -29,9 +30,8 @@ public:
 
     RenderEngine(TexturePackList* texturepacklist, util::GameSettings* gamesettings);
 
-    // getTextureContents(String): the cached ARGB contents (like the int[]
-    // the Java version hands to the colorizers). Returns a reference into the
-    // cache; refreshTextures writes back into the same array.
+    // Cached ARGB contents of a texture, like the int[] Java gives to the
+    // colorizers. refreshTextures writes back into the same array.
     const std::vector<int>& getTextureContents(const std::string& s);
 
     int getTexture(const std::string& s);
