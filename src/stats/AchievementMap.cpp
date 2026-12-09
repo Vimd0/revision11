@@ -1,9 +1,9 @@
 #include "stats/AchievementMap.h"
 
-#include "common/J_JdomParser.h"
-#include "common/J_JsonNode.h"
-#include "common/J_JsonRootNode.h"
-#include "common/StringTranslate.h"
+#include "util/json/J_JdomParser.h"
+#include "util/json/J_JsonNode.h"
+#include "util/json/J_JsonRootNode.h"
+#include "locale/StringTranslate.h"
 
 #include <cstdio>
 #include <fstream>

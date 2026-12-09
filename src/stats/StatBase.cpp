@@ -2,7 +2,7 @@
 
 #include "stats/AchievementMap.h"
 #include "stats/IStatType.h"
-#include "common/StatCollector.h"
+#include "locale/StatCollector.h"
 #include "stats/StatList.h"
 #include "stats/StatTypeDistance.h"
 #include "stats/StatTypeSimple.h"

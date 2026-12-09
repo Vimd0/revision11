@@ -1,9 +1,9 @@
 #include "server/ServerConfigurationManager.h"
 
 #include "client/Minecraft.h"
-#include "common/Session.h"
-#include "world/World.h"
-#include "world/WorldInfo.h"
+#include "client/Session.h"
+#include "world/level/World.h"
+#include "world/level/WorldInfo.h"
 
 #include <algorithm>
 #include <fstream>

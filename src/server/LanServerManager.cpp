@@ -3,14 +3,14 @@
 
 #include "platform/AppPlatform.h"
 
-#include "entity/EntityOtherPlayerMP.h"
+#include "world/entity/player/EntityOtherPlayerMP.h"
 #include "network/NetworkManager.h"
-#include "network/Packet255KickDisconnect.h"
-#include "network/Packet29DestroyEntity.h"
-#include "network/Packet3Chat.h"
-#include "network/Packet53BlockChange.h"
+#include "network/packet/Packet255KickDisconnect.h"
+#include "network/packet/Packet29DestroyEntity.h"
+#include "network/packet/Packet3Chat.h"
+#include "network/packet/Packet53BlockChange.h"
 #include "network/Socket.h"
-#include "server/NetServerHandler.h"
+#include "network/NetServerHandler.h"
 #include "server/ThreadLanServerPing.h"
 
 #include <stdexcept>

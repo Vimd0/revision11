@@ -1,6 +1,6 @@
-#include "StatStringFormatKeyInv.h"
+#include "stats/StatStringFormatKeyInv.h"
 #include "client/Minecraft.h"
-#include "util/GameSettings.h"
+#include "client/GameSettings.h"
 
 namespace RevisionEngine
 {

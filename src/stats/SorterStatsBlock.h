@@ -1,6 +1,6 @@
 #pragma once
 
-#include "StatCrafting.h"
+#include "stats/StatCrafting.h"
 
 namespace RevisionEngine
 {

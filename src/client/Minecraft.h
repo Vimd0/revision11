@@ -1,8 +1,8 @@
 #pragma once
 
-#include "client/TouchControls.h"
-#include "renderer/PixelCalc.h"
-#include "util/Timer.h"
+#include "client/player/input/touchscreen/TouchControls.h"
+#include "client/PixelCalc.h"
+#include "client/Timer.h"
 
 #include <array>
 #include <cstdint>

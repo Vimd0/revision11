@@ -2,7 +2,7 @@
 
 #include "network/DataStream.h"
 #include "network/NetHandler.h"
-#include "network/Packet.h"
+#include "network/packet/Packet.h"
 #include "network/Socket.h"
 
 #include <chrono>

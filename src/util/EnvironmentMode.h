@@ -1,7 +1,7 @@
 #pragma once
 
 #include "client/Minecraft.h"
-#include "util/GameSettings.h"
+#include "client/GameSettings.h"
 
 namespace RevisionEngine::util::EnvironmentMode
 {

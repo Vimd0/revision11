@@ -1,8 +1,8 @@
-#include "SorterStatsItem.h"
-#include "gui/GuiSlotStatsItem.h"
-#include "gui/GuiStats.h"
-#include "StatList.h"
-#include "StatFileWriter.h"
+#include "stats/SorterStatsItem.h"
+#include "client/gui/components/GuiSlotStatsItem.h"
+#include "client/gui/screens/GuiStats.h"
+#include "stats/StatList.h"
+#include "stats/StatFileWriter.h"
 
 namespace RevisionEngine
 {

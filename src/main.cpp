@@ -1,11 +1,11 @@
 #include "client/Minecraft.h"
-#include "block/Block.h"
-#include "entity/EnumCreatureType.h"
-#include "item/Item.h"
-#include "world/BiomeGenBase.h"
-#include "common/StringTranslate.h"
+#include "world/level/block/Block.h"
+#include "world/entity/EnumCreatureType.h"
+#include "world/item/Item.h"
+#include "world/level/biome/BiomeGenBase.h"
+#include "locale/StringTranslate.h"
 #include "platform/AppPlatform.h"
-#include "client/TouchInputHarness.h"
+#include "client/player/input/touchscreen/TouchInputHarness.h"
 
 #if defined(__ANDROID__)
 #include "AndroidNative.h"

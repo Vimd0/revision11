@@ -1,9 +1,9 @@
 #include "stats/AchievementList.h"
 
 #include "stats/Achievement.h"
-#include "block/Block.h"
-#include "item/Item.h"
-#include "item/ItemPotion.h"
+#include "world/level/block/Block.h"
+#include "world/item/Item.h"
+#include "world/item/ItemPotion.h"
 
 #include <cstdio>
 

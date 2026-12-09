@@ -1,6 +1,6 @@
 #include "stats/StatsSyncher.h"
 
-#include "common/Session.h"
+#include "client/Session.h"
 #include "stats/StatBase.h"
 #include "stats/StatFileWriter.h"
 #include "stats/ThreadStatSyncherReceive.h"

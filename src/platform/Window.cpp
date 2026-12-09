@@ -1,7 +1,7 @@
-#include "Window.h"
+#include "platform/Window.h"
 
-#include "common/ImageData.h"
-#include "common/StringTranslate.h"
+#include "util/ImageData.h"
+#include "locale/StringTranslate.h"
 #include "util/Utf8.h"
 
 #ifndef __ANDROID__

@@ -1,6 +1,6 @@
 #include "util/MovingObjectPosition.h"
 
-#include "util/Vec3D.h"
+#include "world/phys/Vec3D.h"
 
 namespace RevisionEngine::util
 {

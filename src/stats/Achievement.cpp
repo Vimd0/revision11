@@ -2,8 +2,8 @@
 
 #include "stats/AchievementList.h"
 #include "stats/IStatStringFormat.h"
-#include "item/ItemStack.h"
-#include "common/StatCollector.h"
+#include "world/item/ItemStack.h"
+#include "locale/StatCollector.h"
 
 namespace RevisionEngine
 {

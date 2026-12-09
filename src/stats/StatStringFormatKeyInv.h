@@ -1,7 +1,7 @@
 #pragma once
 
 #include <string>
-#include "IStatStringFormat.h"
+#include "stats/IStatStringFormat.h"
 
 namespace RevisionEngine::client
 {
