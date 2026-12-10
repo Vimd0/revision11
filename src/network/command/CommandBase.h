@@ -42,7 +42,7 @@ public:
     static std::string joinNiceString(const std::vector<std::string>& parts);
 
     // Tab-completion convenience: match the last word of args against options.
-    static bool isUsernameIndex(const std::vector<std::string>& args, int i)
+    int isUsernameIndex(const std::vector<std::string>& args, int i) const override
     {
         (void)args;
         (void)i;

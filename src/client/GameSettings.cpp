@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <fstream>
 #include <vector>
+#include <charconv>
 
 namespace RevisionEngine::util
 {
