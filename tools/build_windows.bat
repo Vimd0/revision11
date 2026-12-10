@@ -23,8 +23,7 @@ echo == Revision11 build: %CFG% ^| %PLAT% ==
 set RC=%ERRORLEVEL%
 
 if not %RC%==0 (echo == Build FAILED with code %RC% == exit /b %RC%)
-if /I "%PLAT%"=="x64" (set OUT=%~dp0..\platform\windows\x64\%CFG%)
-else (set OUT=%~dp0..\platform\windows\%CFG%)
+if /I "%PLAT%"=="x64" (set OUT=%~dp0..\platform\windows\x64\%CFG%) else (set OUT=%~dp0..\platform\windows\%CFG%)
 
 echo == Build succeeded ==
 echo Output: %OUT%\Revision11.exe

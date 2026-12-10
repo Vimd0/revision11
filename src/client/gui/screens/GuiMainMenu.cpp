@@ -709,7 +709,7 @@ void GuiMainMenu::drawScreen(int mouseX, int mouseY, float f)
         break;
     }
 
-    drawNotice();
+    // drawNotice(); // TODO
 
     GuiScreen::drawScreen(mouseX, mouseY, f);
 

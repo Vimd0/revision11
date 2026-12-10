@@ -28,9 +28,15 @@ if(REV11_SDL2_DIR)
     add_subdirectory("${REV11_SDL2_DIR}" "${CMAKE_BINARY_DIR}/sdl2")
 else()
     include(FetchContent)
+    # DOWNLOAD_EXTRACT_TIMESTAMP needs CMake 3.24. The Android SDK ships 3.22.
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24)
+        set(REV11_SDL2_FETCH_ARGS DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+    else()
+        set(REV11_SDL2_FETCH_ARGS "")
+    endif()
     FetchContent_Declare(SDL2
         URL https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz
-        DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+        ${REV11_SDL2_FETCH_ARGS})
     FetchContent_MakeAvailable(SDL2)
 endif()
 
